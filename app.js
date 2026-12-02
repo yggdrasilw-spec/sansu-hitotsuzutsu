@@ -1,0 +1,320 @@
+"use strict";
+
+const app = document.querySelector("#app");
+const soundButton = document.querySelector("#speak-toggle");
+const speakAvailable = typeof window.speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
+const storageKey = "sansu-hitotsuzutsu-v1";
+let saved = {};
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey));
+  if (stored && typeof stored === "object") saved = stored;
+} catch {}
+
+const state = { unit:null, stage:0, item:0, choice:null, hint:0, feedback:null, complete:false, groups:0, sound:saved.sound === true };
+
+function persist() {
+  try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
+}
+
+function speak(text) {
+  if (!state.sound || !speakAvailable) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "ja-JP";
+  utterance.rate = .87;
+  speechSynthesis.speak(utterance);
+}
+
+function updateSound() {
+  soundButton.hidden = !speakAvailable;
+  soundButton.setAttribute("aria-pressed", String(state.sound));
+  document.querySelector("#sound-state").textContent = state.sound ? "オン" : "オフ";
+}
+
+soundButton.addEventListener("click", () => {
+  state.sound = !state.sound;
+  saved.sound = state.sound;
+  persist();
+  updateSound();
+  if (state.sound) speak(state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  else if (speakAvailable) speechSynthesis.cancel();
+});
+
+function point(angle, radius) {
+  return { x:120+Math.sin(angle*Math.PI/180)*radius, y:120-Math.cos(angle*Math.PI/180)*radius };
+}
+
+function hand(angle, length, color, width, opacity = 1) {
+  const end = point(angle, length);
+  return '<line x1="120" y1="120" x2="'+end.x+'" y2="'+end.y+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" opacity="'+opacity+'"/>';
+}
+
+function clock(h,m,config={}) {
+  const { faceOnly=false, shortOnly=false, selected=null, showMinuteScale=false, clue=0, hourOffset=m/60, simple=false } = config;
+  const fragments = ['<svg class="clock-art" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="111" fill="#fff" stroke="#91afd6" stroke-width="3"/>'];
+  for (let i=0;i<60;i++) {
+    if (simple && i%5) continue;
+    const main=i%5===0;
+    const inner=point(i*6,main?94:100), outer=point(i*6,106);
+    const focus=(faceOnly && i===m) || (clue>=2 && showMinuteScale && i>=m-m%5 && i<=m);
+    fragments.push('<line x1="'+inner.x+'" y1="'+inner.y+'" x2="'+outer.x+'" y2="'+outer.y+'" stroke="'+(focus?"#bf690f":main?"#4a6d9b":"#a9bcd4")+'" stroke-width="'+(focus?5:main?3:1.4)+'" stroke-linecap="round"/>');
+  }
+  for (let i=1;i<=12;i++) {
+    const {x,y}=point(i*30,79);
+    if (clue>=1 && i===h && !faceOnly && !shortOnly) fragments.push('<circle cx="'+x+'" cy="'+y+'" r="14" fill="#ddeaff"/>');
+    fragments.push('<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" fill="#19385d" font-family="Segoe UI,sans-serif" font-weight="700" font-size="19">'+i+'</text>');
+  }
+  if (clue>=2 && showMinuteScale) {
+    const anchor=m-m%5;
+    const label=point(anchor*6,124);
+    fragments.push('<text x="'+label.x+'" y="'+label.y+'" dominant-baseline="central" text-anchor="middle" fill="#874504" font-size="14" font-weight="800">'+anchor+'</text>');
+  }
+  if (!faceOnly) {
+    fragments.push(hand((h+hourOffset)*30,54,"#2155a9",9));
+    if (!shortOnly) fragments.push(hand(m*6,89,"#a95314",5));
+    else if (selected!==null) fragments.push(hand(selected*6,89,"#a95314",5));
+    else if (clue>=3) fragments.push(hand(m*6,89,"#a95314",5,.32));
+    fragments.push('<circle cx="120" cy="120" r="5" fill="#17385e"/>');
+  }
+  fragments.push("</svg>");
+  return fragments.join("");
+}
+
+function clockDescription(h,m,offset=m/60) {
+  const hour = offset===0 ? h+"を さす みじかい はり" : h+"と "+nextHour(h)+"の あいだの みじかい はり";
+  const start = Math.floor(m/5) || 12;
+  return hour+"。ながい はりは "+start+"の めもり"+(m%5?"から "+m%5+"こ すすんだ ところ。":"。");
+}
+
+function home() {
+  app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけいと かずを、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
+    '<span class="number-art">100</span><span class="spark">✦</span></div></section><h2 class="section-title">なにを する？</h2><div class="cards">'+
+    Object.entries(units).map(([id,unit]) => {
+      const icon=unit.icon==="number" ? '<span class="number-art">10</span>' : clock(unit.icon==="clock"?3:7,unit.icon==="clock"?0:25,{simple:true});
+      return '<a class="unit-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+unit.title+'</h3><p>'+unit.description+'</p><span class="card-action">'+(saved[id]>0?"つづきから":"はじめる")+'</span></a>';
+    }).join("")+"</div>";
+}
+
+function resetItem() {
+  state.choice=null;
+  state.hint=0;
+  state.feedback=null;
+  state.groups=0;
+}
+
+function route(shouldFocus = true) {
+  const match = /^#(half|minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
+  if (!match) {
+    state.unit=null;
+    home();
+    if (shouldFocus) {
+      const title=app.querySelector("h1");
+      title.tabIndex=-1;
+      title.focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }
+    return;
+  }
+  state.unit=match[1];
+  const unit=units[state.unit];
+  const savedIndex = Number.isInteger(saved[state.unit]) ? saved[state.unit] : 0;
+  const requested = match[2] ? Number(match[2])-1 : savedIndex;
+  state.stage=Math.min(Math.max(requested,0),unit.stages.length-1);
+  state.item=0;
+  state.complete=false;
+  resetItem();
+  saved[state.unit]=state.stage;
+  persist();
+  const steps=unit.stages.map(([title],index)=>'<button type="button" class="step-button" data-stage="'+index+'"'+(index===state.stage?' aria-current="step"':'')+'>'+title+'</button>').join("");
+  app.innerHTML='<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div><section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+unit.stages[state.stage][0]+'</h2><div id="progress" class="progress"></div></div><div id="question"></div><p id="announcement" class="visually-hidden" role="status" aria-atomic="true"></p></section>'+
+    '<details class="steps"><summary>やる ところを えらぶ</summary><div class="step-list">'+steps+'</div></details>';
+  renderQuestion(shouldFocus?"prompt":null);
+  if (shouldFocus) {
+    window.scrollTo(0,0);
+    speak(question().prompt);
+  }
+}
+
+function question() { return units[state.unit].stages[state.stage][1](state.item); }
+
+function passiveGroup(tens,ones,hundreds=0,removedTens=0,removedOnes=0) {
+  const removed=removedTens||removedOnes?"。このうち 10のまとまり "+removedTens+"こ、ばら "+removedOnes+"こを とりのぞく。":"";
+  return '<div class="field" role="img" aria-label="'+(hundreds?'100のまとまり '+hundreds+'こ、':'')+'10のまとまり '+tens+'こ、ばら '+ones+'こ'+removed+'">'+
+    (hundreds?'<span class="hundred" aria-hidden="true">'+'<i></i>'.repeat(10)+'</span>':'')+
+    Array.from({length:tens},(_,i)=>'<span class="ten'+(i>=tens-removedTens?' removed':'')+'" aria-hidden="true">'+'<i class="dot"></i>'.repeat(10)+'</span>').join("")+
+    (ones?'<span class="loose" aria-hidden="true">'+Array.from({length:ones},(_,i)=>'<i class="dot'+(i>=ones-removedOnes?' removed':'')+'"></i>').join("")+'</span>':'')+'</div>';
+}
+
+function showBundles(total,hundreds=0) {
+  return passiveGroup(Math.floor((total-hundreds*100)/10),total%10,hundreds);
+}
+
+function panel(content) { return '<div class="exercise-visual">'+content+'</div>'; }
+
+function marker(value, text, className, index) {
+  const recommended=state.hint>=3 && question().correct===value;
+  return '<button type="button" class="'+className+(recommended?' recommended':'')+'" data-choice="'+index+'" id="pick-'+index+'" aria-pressed="'+(state.choice===value)+'"'+(state.feedback==="correct"?' disabled':'') +'> '+text+'</button>';
+}
+
+function positionTargets(q) {
+  const v=q.visual;
+  return q.options.map(({value,label},index)=>{
+    const p=point(value*6,111);
+    const dial=value/5||12;
+    const showMinutes=v.choices.length>2 && (state.item===0 || state.hint>=2);
+    return marker(value,v.choices.length===2?dial:showMinutes?value:"•","clock-target",index)
+      .replace(' id="pick-'+index+'"',' id="pick-'+index+'" style="left:'+p.x/2.4+'%;top:'+p.y/2.4+'%" aria-label="'+(showMinutes?label:'もじばんの '+dial)+'"');
+  }).join("");
+}
+
+function renderVisual(q) {
+  const v=q.visual;
+  const clue=state.hint;
+  if (v.type==="none") return "";
+  if (v.type==="clock") return '<div class="clock-widget" role="img" aria-label="'+(v.faceOnly?'もじばんの めもり':clockDescription(v.h,v.m))+'">'+clock(v.h,v.m,{ ...v,clue })+'</div>';
+  if (v.type==="hand") return '<div class="clock-widget interactive" role="group" aria-label="ながい はりの いち">'+
+    clock(v.h,v.m,{ shortOnly:true,selected:state.choice,clue })+positionTargets(q)+'</div>';
+  if (v.type==="bundles") {
+    if (!v.groupable) return panel(showBundles(v.total,v.hundreds?1:0));
+    const groups=state.groups;
+    return panel(passiveGroup(groups,v.total-groups*10)+'<button type="button" class="quiet-button" data-action="group" id="group"'+(groups===Math.floor(v.total/10)||state.feedback==="correct"?' disabled':'')+'>10こで まとめる</button>');
+  }
+  if (v.type==="places") {
+    const digits=String(v.n).split("");
+    return '<div class="place-board">'+digits.map((digit,i)=>'<div><small>'+(v.unlabeled && !clue?'　':i?'一のくらい':'十のくらい')+'</small><strong>'+digit+'</strong></div>').join("")+'</div>';
+  }
+  if (v.type==="compare") {
+    if (!clue) return "";
+    return panel(v.values.map((num)=>'<div class="visual-note">'+num+showBundles(num)+'</div>').join(""));
+  }
+  if (v.type==="line") {
+    const moving=v.move!==0;
+    const targetIndex=v.target+v.move;
+    return '<div class="number-line" aria-label="かずの せん">'+Array.from({length:8},(_,i)=>{
+      const value=v.start+i*v.spacing;
+      const label=i===v.target && !moving?"？":i===targetIndex && moving && clue>=3?value:
+        i===0||i===7||(moving && i===v.target)?value:"&nbsp;";
+      const highlighted=i===v.target || (moving && clue>=2 && i>=Math.min(v.target,targetIndex) && i<=Math.max(v.target,targetIndex));
+      return '<span class="tick'+(highlighted?' target':'')+'">'+label+'</span>';
+    }).join("")+'</div>';
+  }
+  if (v.type==="sequence") return '<div class="number-line" aria-label="かずの ならび">'+v.values.map((num,i)=>'<span class="tick'+(i===v.missing?' target':'')+'">'+(i===v.missing?'？':num)+'</span>').join("")+'</div>';
+  const equation='<div class="large-value">'+v.a+' '+v.symbol+' '+v.b+' ＝ ？</div>';
+  if (!clue && state.item>0) return panel(equation);
+  const parts=v.subtract
+    ? passiveGroup(Math.floor(v.a/10),v.a%10,0,v.bundled?v.b/10:0,v.bundled?0:v.b)+
+      '<p class="visual-note">'+(v.bundled?'うすい まとまりを '+v.b/10+'こ':'うすい つぶを '+v.b+'こ')+' へらす</p>'
+    : '<div class="addends">'+showBundles(v.a)+'<strong aria-hidden="true">＋</strong>'+showBundles(v.b)+'</div>';
+  return panel(equation+parts);
+}
+
+function sortedOptions(q) {
+  if (q.visual.type==="hand") return q.options;
+  const offset=(state.item+state.stage+1)%q.options.length;
+  return [...q.options.slice(offset), ...q.options.slice(0,offset)];
+}
+
+function choiceRow(q) {
+  if (q.visual.type==="hand") return "";
+  return '<div class="choice-row" role="group" aria-label="こたえ">'+sortedOptions(q).map(({value,label,h,m,hourOffset},index)=>{
+    if (label!==undefined) return marker(value,label,"option",index);
+    return marker(value,clock(h,m,{hourOffset,clue:0}),"option clock-option",index).replace(' id="pick-'+index+'"',' id="pick-'+index+'" aria-label="'+(index+1)+'ばん。'+clockDescription(h,m,hourOffset)+'"');
+  }).join("")+'</div>';
+}
+
+function setProgress() {
+  const progress=document.querySelector("#progress");
+  const done=state.complete?3:state.item+(state.feedback==="correct"?1:0);
+  progress.innerHTML=Array.from({length:3},(_,i)=>'<i aria-hidden="true" class="'+(i<done?'done':i===state.item?'current':'')+'"></i>').join("")+
+    '<span>'+(state.complete?"3もん おわり":(state.item+1)+" / 3")+'</span>';
+}
+
+function renderQuestion(focusId) {
+  const container=document.querySelector("#question");
+  setProgress();
+  if (state.complete) {
+    const last=state.stage===units[state.unit].stages.length-1;
+    container.innerHTML='<div class="complete"><h3 id="prompt" tabindex="-1">3もん おわったね</h3><div class="action-row"><button type="button" class="quiet-button" data-action="again">もう いちど</button>'+
+      (last?'<a class="primary" href="#home">もくじへ</a>':'<button type="button" class="primary" data-stage="'+(state.stage+1)+'">つぎの ステップ</button>')+'</div></div>';
+  } else {
+    const q=question();
+    const correct=state.feedback==="correct";
+    const comparison=q.visual.type==="compare";
+    const hasVisual=q.visual.type!=="none"&&!comparison;
+    const message=correct?(q.explanation||"できたね。"):state.hint>=3?"おてほんの こたえに わくが ついたよ。":
+      state.hint?q.hints[state.hint-1]:"";
+    container.innerHTML='<div class="question"><h3 id="prompt" tabindex="-1">'+q.prompt+'</h3>'+
+      (hasVisual?'<div class="question-visual">'+renderVisual(q)+'</div>':'')+choiceRow(q)+
+      (comparison&&state.hint?'<div class="comparison-hint">'+renderVisual(q)+'</div>':'')+
+      '<p class="result-slot" id="feedback"'+(correct?' data-kind="success"':'')+'>'+message+'</p><div class="action-row">'+
+      (speakAvailable?'<button type="button" class="quiet-button" data-action="read" id="read">よみあげ</button>':'')+
+      '<button type="button" class="quiet-button" data-action="hint" id="hint"'+(correct||state.hint>=3?' disabled':'')+'>ヒント</button>'+
+      (correct?'<button type="button" class="primary" data-action="next" id="next">つぎへ</button>':
+        '<button type="button" class="primary" data-action="check" id="check"'+(state.choice===null?' disabled':'')+'>たしかめる</button>')+'</div></div>';
+  }
+  const announcement=document.querySelector("#announcement");
+  const message=container.querySelector("#feedback")?.textContent || "";
+  if (announcement.textContent!==message) announcement.textContent=message;
+  if (focusId) {
+    const target=document.getElementById(focusId);
+    (target && !target.disabled ? target : document.getElementById("prompt"))?.focus({preventScroll:focusId==="prompt"});
+  }
+}
+
+app.addEventListener("click", (event) => {
+  const button=event.target.closest("button");
+  if (!button || !state.unit || button.disabled) return;
+  if (button.hasAttribute("data-stage")) {
+    const hash="#"+state.unit+"/"+(Number(button.dataset.stage)+1);
+    if (location.hash===hash) route(); else location.hash=hash;
+    return;
+  }
+  if (button.hasAttribute("data-choice")) {
+    state.choice=sortedOptions(question())[Number(button.dataset.choice)].value;
+    renderQuestion(button.id);
+    return;
+  }
+  const action=button.dataset.action;
+  if (action==="read") {
+    if (!state.sound && speakAvailable) {
+      const utterance=new SpeechSynthesisUtterance(question().prompt);
+      utterance.lang="ja-JP";
+      utterance.rate=.87;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    } else speak(question().prompt);
+  }
+  if (action==="group") {
+    state.groups++;
+    renderQuestion("group");
+  }
+  if (action==="hint") {
+    state.hint=Math.min(state.hint+1,3);
+    renderQuestion("hint");
+    speak(document.querySelector("#feedback").textContent);
+  }
+  if (action==="check") {
+    if (state.choice===question().correct) {
+      state.feedback="correct";
+      renderQuestion("next");
+    } else {
+      state.hint=Math.min(state.hint+1,3);
+      renderQuestion("check");
+    }
+    speak(document.querySelector("#feedback").textContent);
+  }
+  if (action==="next") {
+    if (state.item===2) state.complete=true;
+    else {
+      state.item++;
+      resetItem();
+    }
+    renderQuestion("prompt");
+    speak(state.complete?"3もん おわったね。":question().prompt);
+  }
+  if (action==="again") route();
+});
+
+window.addEventListener("hashchange", () => route());
+updateSound();
+route(false);
