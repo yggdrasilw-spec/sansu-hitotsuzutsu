@@ -42,7 +42,7 @@ async function run(){
     if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception.description);
     return r.result.value;
   };
-  const wait=async expression=>{for(let i=0;i<80;i++){if(await evalIn(expression))return;await delay(50);}throw new Error('Wait: '+expression);};
+  const wait=async (expression,attempts=80)=>{for(let i=0;i<attempts;i++){if(await evalIn(expression))return;await delay(50);}throw new Error('Wait: '+expression);};
   const navigate=async hash=>{await send('Page.navigate',{url:appUrl+hash});await wait('document.readyState==="complete"&&!!document.querySelector("#app")');};
   const click=selector=>evalIn('document.querySelector('+JSON.stringify(selector)+').click()');
   const hash=async (id,selector)=>{await evalIn('location.hash='+JSON.stringify(id));await wait('location.hash==='+JSON.stringify(id)+'&&!!document.querySelector('+JSON.stringify(selector)+')');};
@@ -197,11 +197,18 @@ async function run(){
     const links=require('../db-links.js');
     const topic='s2-add-column', step='column/4';
     const dbUrl=links.dbUrl(step,topic), lessonUrl=links.appUrl(step,topic);
-    await send('Page.navigate',{url:dbUrl});
-    await wait('location.href==='+JSON.stringify(dbUrl)+'&&document.readyState==="complete"');
+    await send('Page.navigate',{url:new URL('./',dbUrl).href});
+    try { await wait('!!document.querySelector("#trial-search")&&!!document.querySelector(".trial-topic")',600); }
+    catch (error) {
+      const state=await evalIn('({url:location.href,title:document.title,body:document.body?.innerText.slice(0,350),search:!!document.querySelector("#trial-search")})');
+      throw new Error(JSON.stringify({state,errors}),{cause:error});
+    }
+    await evalIn('(()=>{const search=document.querySelector("#trial-search");search.value='+JSON.stringify(topic)+
+      ';search.dispatchEvent(new Event("input",{bubbles:true}));})()');
     const link='a[href="'+lessonUrl+'"]';
     await wait('!!document.querySelector('+JSON.stringify(link)+')');
-    await evalIn('(()=>{const a=document.querySelector('+JSON.stringify(link)+');a.removeAttribute("target");a.click();})()');
+    await evalIn('document.querySelector('+JSON.stringify(link)+').closest("details").open=true');
+    await click(link);
     await wait('location.href==='+JSON.stringify(lessonUrl)+'&&!!document.querySelector(".lesson-db a")');
     assert.equal(await evalIn('document.querySelector(".lesson-db a").href'),dbUrl);
     await click('.lesson-db a');
