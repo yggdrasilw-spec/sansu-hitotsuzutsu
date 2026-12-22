@@ -142,11 +142,12 @@
         from===1 ? 'たとえば、十のたば1こを ほどくと、一のばら10こです。' : genericDown,
       aid:aid(introductory,introductory,introductory)
     });
+    const move = (from,to) => ({kind:'exchange',from,to,model:modelAt(from,to)});
     function carry(from,to) {
       const model = modelAt(from,to);
       return number(places[to]+'へ、いくつ くり上げますか。',1,
         places[from]+'のまとまりを 10こずつ かぞえます。となりの くらいに できるまとまりは？',
-        {...variation(from,to), mistakes:{0:'10こになる まとまりが あります。となりのくらいに うつせます。',10:'10こは、となりの くらいでは 1つのまとまりに なります。'},
+        {...variation(from,to),work:move(from,to), writing:'carry', mistakes:{0:'10こになる まとまりが あります。となりのくらいに うつせます。',10:'10こは、となりの くらいでは 1つのまとまりに なります。'},
           note:model.from+'から '+model.to+'へ、1つのまとまりを うつします。'});
     }
     function borrow(from,to,target=to) {
@@ -162,7 +163,7 @@
       if (target === to && before!==0) mistakes[10] = '10こは もらった分だけです。はじめから あった分も あわせます。';
       if (target === from && before===10) mistakes[8] = '十のたばを 2こではなく、1こだけ 一のくらいへ わたします。';
       return number('1つ ほどいたあと、'+places[target]+'は '+type,model.after[target],hint,
-        {...variation(from,to),column:target,mistakes,note:places[from]+'の1こを、'+places[to]+'の10こに しました。'});
+        {...variation(from,to),work:move(from,to),writing:'borrow',column:target,mistakes,note:places[from]+'の1こを、'+places[to]+'の10こに しました。'});
     }
     function alignment() {
       const large = Math.max(a,b), small = Math.min(a,b);
@@ -171,7 +172,7 @@
       const offset = small+' と '+left;
       const hint = '数の いちばん 右が 一のくらい。けたが ちがっても 右を そろえます。';
       return choice('「'+small+'」を、どの 数字と たてに そろえますか。',correct,[offset],hint,
-        {view:'horizontal',example:genericAlign,aid:aid(false,false,introductory),
+        {view:'horizontal',work:{kind:'place',digit:small,large,upper:a===small,model:i===0},example:genericAlign,aid:aid(),
           mistakes:{[offset]:'「'+left+'」は 十のくらいです。'+hint},
           note:correct+' は、どちらも 一のくらいです。'});
     }
@@ -231,7 +232,7 @@
     switch (id) {
       case 'bundle-up':
         phases.push(number('十のたば10こで、百のまとまりは いくつ？',1,
-          '十のたばを 10こずつ かこみます。1つの まとまりが できます。',variation(1,0)));
+          '十のたばを 10こずつ かこみます。1つの まとまりが できます。',{...variation(1,0),work:move(1,0)}));
         break;
       case 'carry-hundreds': phases.push(carry(1,0)); break;
       case 'carry-chain': phases.push(carry(2,1),carry(1,0)); break;
@@ -240,7 +241,7 @@
       case 'story-subtract': story(); break;
       case 'bundle-down':
         phases.push(number('百のまとまり1こを ほどくと、十のたばは 何こ ふえますか。',10,
-          '百は、十を 10こ あつめた数です。ふえた分だけ 数えます。',variation(0,1)));
+          '百は、十を 10こ あつめた数です。ふえた分だけ 数えます。',{...variation(0,1),work:move(0,1)}));
         break;
       case 'borrow-hundreds': phases.push(borrow(0,1)); break;
       case 'borrow-chain': phases.push(borrow(1,2,1),borrow(0,1)); break;
@@ -305,5 +306,21 @@
     return response===expected ? {ok:true,kind:'correct',hint:''} :
       {ok:false,kind:'try-again',hint:phase.mistakes?.[response] ?? phase.hint};
   }
-  return {stages,problem,check,analyze};
+  function checkWork(work, selection, destination) {
+    const validPlace = Number.isInteger(destination) && destination >= 0 && destination < places.length;
+    if (!validPlace) return 'destination';
+    if (work.kind === 'place') {
+      if (!selection?.picked) return 'pick';
+      return destination === 2 ? 'correct' : 'place';
+    }
+    const tiles = selection?.tiles || [];
+    if (!tiles.length) return 'pick';
+    const {from,to,model} = work;
+    if (tiles.some(([column]) => column !== from)) return 'source';
+    if (new Set(tiles.map(([,index]) => index)).size !== tiles.length ||
+        tiles.some(([,index]) => !Number.isInteger(index) || index < 0 || index >= model.before[from])) return 'tiles';
+    if (tiles.length !== model.before[from]-model.after[from]) return 'count';
+    return destination === to ? 'correct' : 'destination';
+  }
+  return {stages,problem,check,analyze,checkWork};
 });

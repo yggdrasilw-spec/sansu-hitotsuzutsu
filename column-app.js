@@ -4,13 +4,13 @@
 const ColumnLesson = (() => {
   const data = window.ColumnArithmetic;
   const key = "sansu-hitotsuzutsu-column-v1";
-  const supports = {diagram:"まとまりの 図", frame:"くらいの わく", position:"見る くらい", example:"べつの お手本", trace:"うすい なぞり"};
+  const supports = {diagram:"まとまりの 図", frame:"くらいの わく", position:"見る くらい", example:"べつの お手本"};
   const names = ["百の位","十の位","一の位"];
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   let host, audio, toggle, stageIndex, stage, live, active = false;
   let records = {};
   try { const parsed=JSON.parse(localStorage.getItem(key)); if (parsed && typeof parsed === "object") records=parsed; } catch {}
-  const fresh = () => ({item:0,phase:0,value:"",verified:false,used:false,retry:false,copied:false,aidLog:{},outcomes:[],done:false,overrides:{}});
+  const fresh = () => ({item:0,phase:0,value:"",verified:false,used:false,retry:false,copied:false,aidLog:{},outcomes:[],done:false,overrides:{},work:{},workLog:{}});
   const save = () => {
     records[stage.id] = live;
     records.latest = stageIndex;
@@ -33,7 +33,16 @@ const ColumnLesson = (() => {
         return '<a class="step-button" href="#column/'+(i+1)+'"'+(i===stageIndex?' aria-current="step"':'')+'>'+String(i+1)+'. '+esc(s.title)+(finished?' <span aria-label="おわり">✓</span>':'')+'</a>';
       }).join("")+'</div>').join("")+'</details>';
   }
+  const bound = new WeakSet();
   function route(element, index, onSpeak, available, shouldFocus) {
+    if (!bound.has(element)) {
+      bound.add(element);
+      ColumnWork.bindPlacement(element,(token,target)=>{
+        if (!active||live.done||live.verified) return;
+        if(token.dataset.columnAction==="work-pick") live.work.picked=true;
+        doWork("work-drop",target);
+      });
+    }
     active = true; host=element; audio=onSpeak; toggle=available;
     stageIndex=Math.min(Math.max(index ?? resumeIndex(),0),data.stages.length-1);
     stage=data.stages[stageIndex];
@@ -41,6 +50,8 @@ const ColumnLesson = (() => {
     if (!live || !Number.isInteger(live.item) || live.item<0 || live.item>=stage.count ||
       !Array.isArray(live.outcomes) || !live.overrides || !Number.isInteger(live.phase) ||
       live.phase<0 || live.phase>=current().phases.length) live=fresh();
+    live.work ||= {};
+    if(live.verified&&phase().work?.kind==="place") live.work.done=true;
     message=live.verified ? "できたね。" : ""; detail=false; settings=false; modelShown=false; save();
     host.innerHTML='<div class="unit-bar">'+back+'<h1>たし算と ひき算の ひっ算</h1></div><section class="lesson-panel column-lesson" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+esc(stage.title)+'</h2><div id="column-progress" class="progress"></div></div><div id="column-body"></div><p id="column-announcement" role="status" aria-atomic="true" class="visually-hidden"></p></section><div id="column-nav">'+nav()+'</div>';
     addDbReturn("column", stageIndex);
@@ -50,56 +61,84 @@ const ColumnLesson = (() => {
   function equation(problem,q) {
     if (!equationVisible(q)) return "";
     if (q.view==="horizontal") return '<p class="column-horizontal">'+esc(problem.a)+' '+esc(problem.op)+' '+esc(problem.b)+'</p>';
-    const frame=aidActive("frame",q), position=aidActive("position",q), trace=aidActive("trace",q), verified=live.verified;
+    const frame=aidActive("frame",q), position=!q.work&&aidActive("position",q), verified=live.verified;
     const align=problem.rightAlign!==false;
     const digits=(number,right) => {
       const str=String(number);
       return (right?str.padStart(3," "):str.padEnd(3," ")).split("");
     };
-    const cells=(list,marked=false)=>list.map((x,i)=>'<span class="column-place p'+i+(position&&q.column===i?" column-focus":"")+(marked?" column-trace":"")+'">'+(x===" "?"&nbsp;":esc(x))+'</span>').join("");
+    const cells=list=>list.map((x,i)=>'<span class="column-place p'+i+(position&&q.column===i?" column-focus":"")+'">'+(x===" "?"&nbsp;":esc(x))+'</span>').join("");
+    const cancel = q.writing==="borrow" && live.work.done && !live.work.crossed && !live.verified;
+    const writing = q.writing && live.work.done && !cancel;
+    const donor=q.work?.from;
+    const changeRow=q.writing==="borrow"&&live.work.done ?
+      '<div class="column-writing-row"><span></span>'+names.map((name,i)=>
+        '<div class="column-writing-cell">'+(i!==donor?"":cancel?
+          '<button type="button" id="column-cancel" data-column-action="cross" class="column-cancel" aria-label="'+name+'の もとの 数を けす">'+q.work.model.before[donor]+'</button>':
+          '<s aria-label="'+name+'の もとの 数 '+q.work.model.before[donor]+'を けした">'+q.work.model.before[donor]+'</s>')+'</div>').join("")+'</div>' : "";
+    const writingRow = writing ? '<div class="column-writing-row"><span></span>'+names.map((name,i)=>
+      '<div class="column-writing-cell">'+(i===q.column?numberInput(name+'に 書く 数',true):'')+'</div>').join("")+'</div>' : "";
     const wrong=problem.wrong!==undefined && q.showWrong!==false;
     const reveal=verified && live.phase===problem.phases.length-1 && q.type==="number" && Number(q.answer)===problem.result && q.showResult!==false;
     const text=problem.a+" "+problem.op+" "+problem.b+(wrong?"。まちがいれい "+problem.wrong:!align?"。位が ずれた れい。":"")+(reveal?"。こたえ "+problem.result:"");
     return '<figure class="column-figure">'+((wrong||!align)?'<figcaption>まちがいの れい</figcaption>':'')+
-      '<div class="column-board'+(frame?" column-framed":"")+'" role="img" aria-label="'+esc(text)+'"><div aria-hidden="true" class="column-grid">'+
+      '<div class="column-board'+(frame?" column-framed":"")+'">'+
+      '<span class="visually-hidden">'+esc(text)+'</span>'+changeRow+writingRow+'<div aria-hidden="true" class="column-grid">'+
       '<span></span>'+names.map((n,i)=>'<span class="p'+i+' column-place column-axis">'+n+'</span>').join("")+
       '<span></span>'+cells(digits(problem.a,true))+'<span class="column-symbol">'+esc(problem.op)+'</span>'+cells(digits(problem.b,align))+
-      '<span></span>'+cells(wrong?digits(problem.wrong,true):reveal?digits(problem.result,true):trace?["・","・","・"]:[" "," "," "],!wrong&&!reveal)+'</div></div></figure>';
+      '<span></span>'+cells(wrong?digits(problem.wrong,true):reveal?digits(problem.result,true):[" "," "," "])+'</div></div></figure>';
   }
   function diagram(q) {
-    if (!aidActive("diagram",q) || !q.model?.before) return "";
+    if (q.work || !aidActive("diagram",q) || !q.model?.before) return "";
     const mark=(value,i,active)=>Array.from({length:value},(_,j)=>'<i class="unit-glyph shape'+i+(j<active?" exchanging":"")+'" aria-hidden="true"></i>').join("");
     const row=(values,label,exchange) => '<div class="bundle-label">'+label+'</div><div class="bundle-row">'+values.map((count,i)=>'<div class="bundle-cell p'+i+'"><b>'+names[i]+'：'+count+'こ</b><span class="bundle-icons">'+mark(count,i,exchange?.[i]||0)+'</span></div>').join("")+'</div>';
     const m=q.model, after=(live.verified||modelShown)&&m.after;
     return '<div class="column-model">'+row(m.before,after?"かえる まえ":"まとまりを 見よう",after?m.before.map((n,i)=>Math.max(0,n-after[i])):null)+(after?'<p class="bundle-arrow">'+esc(m.from)+' から '+esc(m.to)+' へ</p>'+row(m.after,"かえた あと",m.after.map((n,i)=>Math.max(0,n-m.before[i]))):'')+
       (!live.verified&&m.after?'<button type="button" class="quiet-button column-model-action" id="column-model-action" data-column-action="model" aria-expanded="'+modelShown+'">'+(modelShown?"かえる まえに もどす":"まとまりを かえてみる")+'</button>':"")+'</div>';
   }
+  function supportAvailable(id,q) {
+    if (id==="diagram") return !q.work && !!q.model?.before;
+    if (id==="example") return !!q.example;
+    if (id==="position") return q.column!==undefined && verticalVisible(q) && !q.work;
+    return verticalVisible(q);
+  }
   function supportPanel(q) {
     if (!settings) return "";
     return '<fieldset class="column-supports"><legend>この もんだいの てだすけ</legend>'+Object.entries(supports).map(([id,label])=>{
-      const available=id==="diagram"?!!q.model?.before:id==="example"?!!q.example:id==="position"?q.column!==undefined&&verticalVisible(q):verticalVisible(q);
+      const available=supportAvailable(id,q);
       return available?'<label><input type="checkbox" data-column-aid="'+id+'"'+(aidActive(id,q)?" checked":"")+(live.verified?" disabled":"")+'> '+label+'</label>':"";
     }).join("")+'<p>つぎの もんだいでは、もとの てだすけに もどります。</p></fieldset>';
   }
   function markAid(id) {
     live.used=true;
+    if(phase().work&&!live.work.done) live.work.helped=true;
     live.aidLog ||= {};
     (live.aidLog[live.item] ||= {})[live.phase+":"+id]=true;
   }
   function worked(prob,q) {
     const add=prob.op==="+";
-    let pair=add?[68,57]:q.model?.before[1]===0?[502,76]:[326,64];
-    if ((prob.a===pair[0] && prob.b===pair[1]) || (add&&prob.a===pair[1]&&prob.b===pair[0])) pair=add?[59,68]:[514,72];
+    if(q.work?.kind==="place") {
+      const [a,b]=[[45,3],[72,6]].find(([large,small])=>!(large===q.work.large&&small===q.work.digit));
+      return '<div class="column-example"><b>べつの お手本</b><p>'+a+' ＋ '+b+' では、'+b+'を '+(a%10)+'と たてに そろえるよ。どちらも 一のくらい。</p></div>';
+    }
+    const pairs=add?(q.work?.from===2?[[34,28],[67,25]]:[[68,57],[59,68]]):
+      q.work?.from===1?[[357,29],[243,16]]:q.model?.before[1]===0?[[502,76],[603,48]]:[[326,64],[615,73]];
+    const pair=pairs.find(([a,b])=> !(prob.a===a&&prob.b===b) && !(add&&prob.a===b&&prob.b===a));
     const a=pair[0], b=pair[1], info=data.analyze(a,b,prob.op);
     const transfers=info.transitions.map(t=>t.from+"の "+(add?"10こ":"1こ")+"を、"+t.to+"の "+(add?"1こ":"10こ")+"に かえます。").join("");
     return '<div class="column-example"><b>べつの お手本</b><p>'+esc(q.example)+'</p><p>'+esc(a+" "+prob.op+" "+b+"。一のくらいから はじめます。"+transfers+"答えは "+info.result+"。")+'</p></div>';
   }
   function recordAid(problem,q) {
-    if (verticalVisible(q)) for(const id of ["frame","position","trace"]) {
-      if(aidActive(id,q)&&(id!=="position"||q.column!==undefined)) markAid(id);
+    if (verticalVisible(q)) for(const id of ["frame","position"]) {
+      if(aidActive(id,q)&&supportAvailable(id,q)) markAid(id);
     }
-    if (q.model?.before&&aidActive("diagram",q)) markAid("diagram");
+    if (supportAvailable("diagram",q)&&aidActive("diagram",q)) markAid("diagram");
     if (q.example&&aidActive("example",q)) markAid("example");
+  }
+  function numberInput(label="こたえ", inline=false) {
+    return '<label class="'+(inline?'visually-hidden':'column-number-label')+'" for="column-value">'+esc(label)+'</label>'+
+      '<input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="8" id="column-value" name="column-value"'+
+      (inline?' form="column-form"':'')+' value="'+esc(live.value)+'"'+(live.verified?' readonly':'')+'>';
   }
   function render(focus) {
     const body=host.querySelector("#column-body"), p=host.querySelector("#column-progress");
@@ -108,38 +147,49 @@ const ColumnLesson = (() => {
       const solo=live.outcomes.filter(x=>x==="solo").length;
       const supported=live.outcomes.filter(x=>x==="support").length;
       const observed=live.outcomes.filter(x=>x==="model").length;
-      body.innerHTML='<div class="complete"><h3 id="column-prompt" tabindex="-1">'+stage.count+'もん おわったね</h3><p>じぶんで：'+solo+'もん　てだすけあり：'+supported+'もん　ひっ算の うごきを 見て：'+observed+'もん</p><div class="action-row"><button type="button" data-column-action="restart" class="quiet-button">もう いちど</button>'+
+      const actions=Object.values(live.workLog||{}).flatMap(Object.values);
+      const actionSummary=actions.length?'<p>数字を おく・まとまりを かえる<br>じぶんで：'+actions.filter(x=>x==="solo").length+
+        'かい　てだすけあり：'+actions.filter(x=>x==="support").length+'かい</p>':"";
+      body.innerHTML='<div class="complete"><h3 id="column-prompt" tabindex="-1">'+stage.count+'もん おわったね</h3><p>じぶんで：'+solo+'もん　てだすけあり：'+supported+'もん　ひっ算の うごきを 見て：'+observed+'もん</p>'+actionSummary+'<div class="action-row"><button type="button" data-column-action="restart" class="quiet-button">もう いちど</button>'+
         (stageIndex<data.stages.length-1?'<a href="#column/'+(stageIndex+2)+'" class="primary">つぎの ステップ</a>':'<a href="#home" class="primary">もくじへ</a>')+'</div></div>';
       host.querySelector("#column-nav").innerHTML=nav();
     } else {
       const prob=current(), q=phase();
       recordAid(prob,q); save();
-      const options=q.type==="choice" ? '<fieldset class="column-choices"><legend class="visually-hidden">えらぶ</legend>'+q.options.map((v,i)=>
+      const working=q.work&&!live.work.done&&!live.verified;
+      const crossing=q.writing==="borrow"&&live.work.done&&!live.work.crossed&&!live.verified;
+      const options=working||q.work?.kind==="place"||q.writing&&live.work.done ? "" : q.type==="choice" ? '<fieldset class="column-choices"><legend class="visually-hidden">えらぶ</legend>'+q.options.map((v,i)=>
         '<label class="column-option"><input type="radio" name="column-choice" id="column-choice-'+i+'" value="'+esc(v)+'"'+(String(v)===live.value?' checked':'')+(live.verified?' disabled':'')+'><span>'+esc(v)+'</span></label>').join("")+'</fieldset>' :
-        '<label class="column-number-label" for="column-value">こたえ</label><input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="8" pattern="[0-9０-９ ]*" id="column-value" name="column-value" value="'+esc(live.value)+'"'+(live.verified?' readonly':'')+'>';
+        numberInput();
       const reading=prob.story?'<p class="column-story">'+esc(prob.story)+'</p>':'';
       const confirmedStory=prob.story&&live.phase>0?'<p class="column-story-work">'+prob.phases.slice(0,live.phase).map(previous=>'<span>✓ '+esc(previous.answer)+'</span>').join("")+'</p>':'';
       const trail=!prob.story&&live.phase>0?prob.phases.slice(0,live.phase).map(previous=>previous.note).filter(Boolean):[];
       const memo=trail.length?'<details class="column-memo"><summary>とちゅうの メモ</summary><ul>'+trail.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></details>' : "";
       const note=live.verified&&q.note?'<p class="column-note">'+esc(q.note)+'</p>':'';
-      body.innerHTML='<div class="question column-question">'+reading+confirmedStory+
-        '<h3 id="column-prompt" tabindex="-1">'+esc(q.prompt)+'</h3>'+
+      if (working && q.work.model===true && !live.work.hideModel) { markAid("placement-model"); save(); }
+      const prompt=working?ColumnWork.prompt(q.work,live.work):q.work?.kind==="place"?"くらいが そろったね。":crossing?names[q.work.from]+"の もとの 数を おして、せんで けそう。":q.writing ?
+        (q.writing==="carry"?names[q.column]+"の 上に、くり上げた 数を 書こう。":names[q.column]+"に、かえた あとの まとまりの 数を 書こう。"):q.prompt;
+      body.innerHTML='<div class="question column-question">' +reading+confirmedStory+
+        '<h3 id="column-prompt" tabindex="-1">'+esc(prompt)+'</h3>'+
         (prob.phases.length>1?'<p class="column-phase">てじゅん '+(live.phase+1)+' / '+prob.phases.length+'</p>':'')+
-        equation(prob,q)+diagram(q)+memo+
+        (q.work?.kind==="place"?"":equation(prob,q))+
+        (q.work && (working||live.work.done) ? ColumnWork.render(q.work,live.work,esc,names,Boolean(q.writing&&live.item>=2&&!live.verified)):"")+diagram(q)+memo+
         '<form id="column-form" novalidate>'+options+
         '<p id="column-result" class="result-slot"'+(live.verified?' data-kind="success"':'')+'>'+esc(message)+'</p>'+note+
         '<div class="action-row column-actions">'+
         (toggle?'<button type="button" class="quiet-button" data-column-action="read">よみあげ</button>':'')+
-        (!live.verified?'<button type="button" class="quiet-button" id="column-hint" data-column-action="hint" aria-expanded="'+detail+'">ヒント</button>':'')+
+        (!live.verified?'<button type="button" class="quiet-button" id="column-hint" data-column-action="hint" aria-expanded="'+Boolean(detail||live.work.level)+'">'+(working&&live.work.level?(live.work.level===4?'ヒントを とじる':'つぎの ヒント'):'ヒント')+'</button>':'')+
         (live.verified?'<button type="button" class="primary" id="column-next" data-column-action="next">'+(live.phase+1<prob.phases.length?"つぎの てじゅん":"つぎへ")+'</button>':
-          '<button class="primary" id="column-check" type="submit">たしかめる</button>')+'</div></form>'+
-        (detail?'<p class="column-hint" id="column-hint-text">'+esc(q.hint)+'</p>':'')+
+          working||crossing?"":'<button class="primary" id="column-check" type="submit">たしかめる</button>')+'</div></form>'+
+        (working&&live.work.level?'<div class="column-hint" id="column-hint-text">'+esc(ColumnWork.hint(q.work,live.work))+
+          (live.work.level===4?worked(prob,q):"")+'</div>':detail?'<p class="column-hint" id="column-hint-text">'+esc(q.hint)+'</p>':'')+
         (aidActive("example",q)&&q.example?worked(prob,q):'')+
-        (Object.keys(supports).some(id=>id==="diagram"?q.model?.before:id==="example"?q.example:id==="position"?q.column!==undefined&&verticalVisible(q):verticalVisible(q))?
+        (Object.keys(supports).some(id=>supportAvailable(id,q))?
           '<button type="button" class="quiet-button column-support-button" data-column-action="settings" id="column-settings" aria-expanded="'+settings+'">てだすけの 表示</button>'+supportPanel(q):"")+'</div>';
     }
     const announcement=host.querySelector("#column-announcement");
-    const announcementText=message||(detail&&!live.done?phase().hint:"");
+    const announcementText=message || (!live.done && (detail?phase().hint:
+      phase().work?.kind==="exchange"&&!live.work.done&&live.work.tiles?.length?live.work.tiles.length+"こ えらんだ":"")) || "";
     if (announcement.textContent!==announcementText) announcement.textContent=announcementText;
     if (focus) {
       const el=host.querySelector("#"+focus) || host.querySelector("#column-prompt");
@@ -161,6 +211,7 @@ const ColumnLesson = (() => {
     if (!active || event.target.id!=="column-form") return;
     event.preventDefault(); if(live.done||live.verified) return;
     const q=phase(), value=live.value;
+    if(q.work&&!live.work.done || q.writing==="borrow"&&!live.work.crossed) return;
     if (!value.trim()) { message=q.type==="choice"?"ひとつ えらぼう。":"こたえを いれよう。"; render(q.type==="choice"?"column-choice-0":"column-value"); return; }
     if (q.type==="number" && !/^[0-9]+$/.test(value.normalize("NFKC").trim())) { message="すうじを いれよう。"; render("column-value"); return; }
     const result=data.check(q,value);
@@ -170,6 +221,45 @@ const ColumnLesson = (() => {
     render(result.ok?"column-next":q.type==="number"?"column-value":"column-choice-"+q.options.map(String).indexOf(value));
     audio(message);
   }
+  function doWork(action, button) {
+    const q=phase(), work=q.work, state=live.work;
+    if (!work || state.done || live.verified) return;
+    if (action==="work-pick") {
+      state.picked=!state.picked; message="";
+      save(); render(button.id); return;
+    }
+    if (action==="work-tile") {
+      const tile=[Number(button.dataset.place),Number(button.dataset.tile)];
+      const tiles=state.tiles ||= [];
+      const index=tiles.findIndex(([c,i])=>c===tile[0]&&i===tile[1]);
+      if(index>=0) tiles.splice(index,1);
+      else tiles.push(tile);
+      message=""; save(); render(button.id); return;
+    }
+    if (action==="work-clear") {
+      state.tiles=[]; state.picked=false; message="";
+      save(); render("column-work-first"); return;
+    }
+    const to=Number(button.dataset.place);
+    const verdict=data.checkWork(work,state,to);
+    if(verdict==="correct") {
+      state.done=true;
+      live.workLog ||= {};
+      (live.workLog[live.item] ||= {})[live.phase]=state.helped?"support":"solo";
+      message=work.kind==="place"?"一のくらいが そろったね。":"同じ 大きさの まま、まとまりが かわったね。";
+      // The successful placement itself completes the alignment phase.
+      if(work.kind==="place"){ live.verified=true; live.value=q.answer; }
+    } else {
+      state.guide=verdict;
+      if (verdict!=="pick") {
+        live.retry=true; markAid("work-"+verdict);
+      }
+      message=ColumnWork.feedback(work,verdict,to);
+    }
+    save();
+    render(verdict==="correct"?(live.verified?"column-next":q.writing==="borrow"?"column-cancel":"column-value"):button.id);
+    audio(message);
+  }
   function onClick(event) {
     if (!active) return;
     const button=event.target.closest("[data-column-action]");
@@ -177,7 +267,11 @@ const ColumnLesson = (() => {
     const action=button.dataset.columnAction;
     if (action==="restart") { live=fresh(); message=""; detail=false; settings=false; modelShown=false; save(); render("column-prompt"); audio(ColumnLesson.spoken()); return; }
     if (live.done) return;
-    if (action==="read"){audio((current().story?current().story+"。":"")+phase().prompt,true); return;}
+    if (action==="cross"&&phase().writing==="borrow"&&live.work.done&&!live.verified) {
+      live.work.crossed=true; message=""; save(); render("column-value"); return;
+    }
+    if (action.startsWith("work-")) { doWork(action,button); return; }
+    if (action==="read"){audio(ColumnLesson.spoken(),true); return;}
     if (action==="settings") {settings=!settings; render("column-settings"); return;}
     if (action==="model"&&!live.verified&&phase().model?.after) {
       modelShown=!modelShown;
@@ -186,6 +280,17 @@ const ColumnLesson = (() => {
       return;
     }
     if (action==="hint"&&!live.verified) {
+      if (phase().work&&!live.work.done) {
+        live.work.level=((live.work.level||0)+1)%5;
+        live.work.hideModel=live.work.level===0;
+        if(live.work.level) markAid("work-hint-"+live.work.level);
+        message=""; save(); render("column-hint");
+        if(live.work.level) {
+          host.querySelector("#column-hint-text")?.scrollIntoView({block:"nearest"});
+          audio(ColumnWork.hint(phase().work,live.work));
+        }
+        return;
+      }
       detail=!detail;
       if(detail){ markAid("hint"); message=""; save(); }
       render("column-hint"); if(detail){ host.querySelector("#column-hint-text")?.scrollIntoView({block:"nearest"}); audio(phase().hint); } return;
@@ -198,12 +303,12 @@ const ColumnLesson = (() => {
         if (live.item+1>=stage.count) live.done=true;
         else { live.item++; live.phase=0; live.overrides={}; live.retry=false; live.used=false; live.copied=false; }
       }
-      live.value=""; live.verified=false; message=""; detail=false; settings=false; modelShown=false; save();
+      live.value=""; live.work={}; live.verified=false; message=""; detail=false; settings=false; modelShown=false; save();
       render("column-prompt");
       host.querySelector("#column-progress").scrollIntoView({block:"nearest"});
       audio(live.done?stage.count+"もん おわったね。":ColumnLesson.spoken());
     }
   }
   return {route, onInput, onSubmit, onClick, deactivate:()=>{active=false;}, active:()=>active, resumeIndex,
-    spoken:()=>active&&!live.done?(current().story?current().story+"。":"")+phase().prompt:""};
+    spoken:()=>active&&!live.done?(current().story?current().story+"。":"")+(phase().work&&!live.verified&&!live.work.done?ColumnWork.prompt(phase().work,live.work):phase().prompt):""};
 })();

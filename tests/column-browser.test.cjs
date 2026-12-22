@@ -55,8 +55,15 @@ async function run(){
   };
   const noOverflow=()=>evalIn('document.documentElement.scrollWidth<=innerWidth');
   const shot=async name=>{if(!process.env.QA_SHOTS)return;const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(process.env.QA_SHOTS,name+'.png'),Buffer.from(r.data,'base64'));};
+  const point=selector=>evalIn('(()=>{const e=document.querySelector('+JSON.stringify(selector)+');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
+  const focus=selector=>evalIn('document.querySelector('+JSON.stringify(selector)+').focus()');
+  const enter=async ()=>{
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:"\r",windowsVirtualKeyCode:13});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  };
   const touch=async selector=>{
-    const pt=await evalIn('(()=>{const e=document.querySelector('+JSON.stringify(selector)+');e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
+    await evalIn('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center"})');
+    const pt=await point(selector);
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
@@ -68,21 +75,15 @@ async function run(){
   await shot('01-desktop-initial');
   await dimensions(390,680,true);
   assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
-  await touch('#column-model-action');
-  await wait('document.querySelector("#column-model-action").getAttribute("aria-expanded")==="true"');
-  await shot('02-small-exchange');
-  await input(9);
-  await touch('#column-check');
-  assert.match(await text('#column-result'),/まとまり/);
-  assert.equal(await evalIn('document.activeElement.id'),'column-value');
+  await touch('[data-column-action=work-tile][data-place="1"][data-tile="0"]');
+  await touch('#column-work-to-0');
+  assert.match(await text('#column-result'),/10こ/);
   await touch('#column-hint');
-  assert.equal(await evalIn('document.querySelector("#column-value").value'),'9');
-  await touch('#column-settings');
-  await click('[data-column-aid=frame]');
-  assert.equal(await evalIn('document.querySelector("#column-value").value'),'9');
-  await navigate('#column/1');await wait('!!document.getElementById("column-value")');
-  assert.equal(await evalIn('document.querySelector("#column-value").value'),'9');
-  await send("Page.reload"); await wait('document.readyState==="complete"&&document.getElementById("column-value")?.value==="9"');
+  await send("Page.reload"); await wait('document.readyState==="complete"&&document.querySelector("[data-column-action=work-tile][aria-pressed=true]")');
+  assert.match(await text('#column-hint-text'),/十のくらい/);
+  await shot('02-small-exchange');
+  await touch('[data-column-action=work-clear]');
+  assert.equal(await evalIn('document.querySelectorAll(".column-work-tile[aria-pressed=true]").length'),0);
   await dimensions(320,600);
   assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
   await dimensions(640,800);
@@ -103,6 +104,61 @@ async function run(){
         if (s===11&&i===0&&j===0) {await dimensions(390,680,true);assert.ok(await noOverflow());await shot("05-repair");await dimensions(1366,768);}
         if (s===4&&i===0&&j===0) {await dimensions(390,680,true);assert.ok(await noOverflow());await shot("06-story");await dimensions(1366,768);}
         if(q.showEquation===false)assert.ok(!(await evalIn('!!document.querySelector(".column-board")')));
+        if(q.work?.kind==='place') {
+          assert.equal(await evalIn('!!document.querySelector(".column-work-ghost")'),i===0);
+          if(i===0) {
+            await shot("07-place-model");
+            const from=await point('#column-work-first'), to=await point('#column-work-to-2');
+            await send('Input.dispatchMouseEvent',{type:'mousePressed',...from,button:'left',buttons:1,clickCount:1});
+            await send('Input.dispatchMouseEvent',{type:'mouseMoved',...to,button:'left',buttons:1});
+            await send('Input.dispatchMouseEvent',{type:'mouseReleased',...to,button:'left',clickCount:1});
+          } else if(i===1) {
+            await dimensions(320,640,true);assert.ok(await noOverflow());
+            await touch('#column-work-first');
+            await touch('#column-work-to-1');
+            assert.match(await text('#column-result'),/十のくらい/);
+            assert.equal(await evalIn('!!document.querySelector(".column-work-ghost")'),false);
+            assert.equal(await evalIn('document.querySelector(".column-work-guide").dataset.place'),'2');
+            await touch('#column-work-to-2');
+            await dimensions(1366,768);
+          } else if(i===2) {
+            await focus('#column-work-first'); await enter();
+            await focus('#column-work-to-2'); await enter();
+          } else if(i===3) {
+            const from=await point('#column-work-first'), to=await point('#column-work-to-2');
+            await send('Input.dispatchMouseEvent',{type:'mousePressed',pointerType:'pen',...from,button:'left',buttons:1,clickCount:1});
+            await send('Input.dispatchMouseEvent',{type:'mouseMoved',pointerType:'pen',...to,buttons:1});
+            await send('Input.dispatchMouseEvent',{type:'mouseReleased',pointerType:'pen',...to,button:'left',clickCount:1});
+          } else {
+            await dimensions(390,670,true);
+            await evalIn('document.querySelector("#column-work-first").scrollIntoView({block:"center"})');
+            const from=await point('#column-work-first'), to=await point('#column-work-to-2');
+            await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]});
+            await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[to]});
+            await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+            await dimensions(1366,768);
+          }
+          try {await wait('!!document.querySelector("#column-next")');} catch(e) {
+            throw new Error(JSON.stringify({i,prompt:await text("#column-prompt"),result:await text("#column-result"),picked:await evalIn('document.querySelector("#column-work-first")?.getAttribute("aria-pressed")')}),{cause:e});
+          }
+          checked++;
+          await click('#column-next');
+          continue;
+        }
+        if(q.work?.kind==='exchange') {
+          const {from,to,model}=q.work;
+          for(let tile=0;tile<model.before[from]-model.after[from];tile++) {
+            const selector='[data-column-action=work-tile][data-place="'+from+'"][data-tile="'+tile+'"]';
+            if(s===0&&i===0) await touch(selector); else await click(selector);
+          }
+          if(s===0&&i===0) await touch('#column-work-to-'+to); else await click('#column-work-to-'+to);
+          if(q.writing==='borrow') {
+            await wait('!!document.querySelector("#column-cancel")');
+            if(s===6&&i===0) {await focus('#column-cancel');await enter();} else await click('#column-cancel');
+          }
+          await wait('!!document.querySelector("#column-value")');
+          if(q.writing) assert.ok(await evalIn('!!document.querySelector(".column-writing-cell #column-value")'));
+        }
         if(q.type==='choice')await selectIndex(q.options.indexOf(q.answer));
         else await input(String(q.answer).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xfee0)));
         // Submit from the public page via the form/button, including one real Enter keyboard event.
@@ -116,7 +172,11 @@ async function run(){
       }
     }
     assert.match(await text('#column-prompt'),/5もん/);
-    if(s===0){assert.match(await text('.complete p'),/ひっ算の うごきを 見て：1もん/);await shot('03-summary');}
+    if(s===3) {
+      assert.match(await text('.complete p'),/じぶんで：3もん　てだすけあり：2もん/);
+      assert.match(await text('.complete p:nth-of-type(2)'),/じぶんで：3かい　てだすけあり：2かい/);
+    }
+    if(s===0){assert.match(await text('.complete p'),/じぶんで：3もん　てだすけあり：2もん/);await shot('03-summary');}
   }
   for(const [unit,count] of [['half',5],['minutes',5],['numbers',17]]) {
     for(let stage=1;stage<=count;stage++) {
@@ -133,6 +193,21 @@ async function run(){
     }
   }
   assert.deepEqual(errors,[]);
+  if (process.env.QA_DB_ROUNDTRIP) {
+    const links=require('../db-links.js');
+    const topic='s2-add-column', step='column/4';
+    const dbUrl=links.dbUrl(step,topic), lessonUrl=links.appUrl(step,topic);
+    await send('Page.navigate',{url:dbUrl});
+    await wait('location.href==='+JSON.stringify(dbUrl)+'&&document.readyState==="complete"');
+    const link='a[href="'+lessonUrl+'"]';
+    await wait('!!document.querySelector('+JSON.stringify(link)+')');
+    await evalIn('(()=>{const a=document.querySelector('+JSON.stringify(link)+');a.removeAttribute("target");a.click();})()');
+    await wait('location.href==='+JSON.stringify(lessonUrl)+'&&!!document.querySelector(".lesson-db a")');
+    assert.equal(await evalIn('document.querySelector(".lesson-db a").href'),dbUrl);
+    await click('.lesson-db a');
+    await wait('location.href==='+JSON.stringify(dbUrl)+'&&document.readyState==="complete"');
+    console.log('Published DB to lesson and back checked');
+  }
   console.log('Browser phases and legacy answers checked:',checked);
 }
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{if(ws)ws.close();if(proc)proc.kill();});

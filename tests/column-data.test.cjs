@@ -134,3 +134,43 @@ test('focused current-item aids distinguish support from required views; novel 0
   assert.equal(zero.phases[0].model.after[1],10);
   assert.equal(zero.phases[1].model.after[1],9);
 });
+
+test('placement and exchange require the right source, quantity and destination for all active phases',()=>{
+  let place=0, exchange=0;
+  for(const stage of api.stages) for(let i=0;i<stage.count;i++){
+    const problem=lookup(stage.id,i);
+    for(const phase of problem.phases) {
+      const work=phase.work;
+      if(!work) continue;
+      for(const invalid of [-1,3,1.5,undefined]) assert.equal(api.checkWork(work,{},invalid),'destination');
+      assert.equal(api.checkWork(work,{},2),'pick');
+      if(work.kind==='place') {
+        assert.equal(work.digit,Math.min(problem.a,problem.b));
+        assert.equal(work.large,Math.max(problem.a,problem.b));
+        assert.equal(work.upper,work.digit===problem.a);
+        assert.equal(work.model,i===0);
+        for(const destination of [0,1,2]) {
+          assert.equal(api.checkWork(work,{picked:true},destination),destination===2?'correct':'place');
+        }
+        place++;
+      } else {
+        const {from,to,model}=work;
+        const count=model.before[from]-model.after[from];
+        const tiles=Array.from({length:count},(_,index)=>[from,index]);
+        assert.equal(weighted(model.before),weighted(model.after));
+        assert.equal(count,problem.op===plus?10:1);
+        assert.equal(api.checkWork(work,{tiles},to),'correct');
+        assert.equal(api.checkWork(work,{tiles:[...tiles].reverse()},to),'correct');
+        assert.equal(api.checkWork(work,{tiles},from),'destination');
+        assert.equal(api.checkWork(work,{tiles:[[to,0]]},to),'source');
+        assert.equal(api.checkWork(work,{tiles:[[from,model.before[from]]]},to),'tiles');
+        assert.equal(api.checkWork(work,{tiles:[...tiles,tiles[0]]},to),'tiles');
+        if(model.before[from]>count) assert.equal(api.checkWork(work,{tiles:[...tiles,[from,count]]},to),'count');
+        if(count>1) assert.equal(api.checkWork(work,{tiles:tiles.slice(1)},to),'count');
+        exchange++;
+      }
+    }
+  }
+  assert.equal(place,5);
+  assert.equal(exchange,55);
+});
