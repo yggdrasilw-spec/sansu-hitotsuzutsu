@@ -1,0 +1,48 @@
+.place-card .unit-icon { background: #e4f4ee; color: #195c49; font-weight: 800; }
+.place-grid, .place-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 2vw, 14px); }
+.place-grid, .place-actions-grid, .place-line { width: min(100%, 640px); margin: 14px auto; }
+.place-cell { min-width: 0; background: #f4f8fd; border: 1px solid var(--line); border-radius: 12px; padding: 6px 3px; }
+.place-cell h4 { font-size: clamp(.72rem, 2.8vw, 1rem); margin: 2px 0 8px; }
+.place-cell.place-guide, .place-guide { outline: 3px solid #b66a15; outline-offset: -2px; }
+.place-cell .quiet-button { width: 100%; min-height: 44px; padding: 3px; }
+.place-tiles { display: flex; justify-content: center; align-content: start; flex-wrap: wrap; min-height: 48px; gap: 2px; margin: 5px 0; }
+.place-tiles button { display: grid; place-items: center; position: relative; width: 44px; height: 44px; padding: 2px; border-radius: 7px; border: 1px solid var(--line); background: white; }
+.place-tiles button[aria-pressed=true], .place-palette button[aria-pressed=true], .place-line button[aria-pressed=true] { border: 2px solid #2057a4; background: #d9eaff; }
+.place-tiles button[aria-pressed=true]::after { content: "✓"; position: absolute; inset: 0 2px auto auto; font-size: .8rem; color: #17385e; }
+.place-tile { display: inline-block; flex: none; width: 20px; height: 20px; border: 1px solid #3d638d; border-radius: 2px; background-color: #cbdff8; }
+.place-tile.p0 { background-image: linear-gradient(#7597bf 1px, transparent 1px), linear-gradient(90deg, #7597bf 1px, transparent 1px); background-size: 4px 4px; }
+.place-tile.p1 { width: 20px; height: 7px; background-image: linear-gradient(90deg, #7597bf 1px, transparent 1px); background-size: 4px auto; }
+.place-tile.p2 { width: 8px; height: 8px; border-radius: 50%; }
+.place-drop { font-size: 1.4rem; }
+.place-ghost { color: #687990; border-bottom: 2px dotted currentColor; }
+.place-palette { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 4px; width: min(100%, 380px); margin: 12px auto; }
+.place-palette .quiet-button { padding: 0; font-size: 1.3rem; touch-action: none; }
+.place-group { display: inline-block; padding: 8px; border: 2px dashed #2057a4; border-radius: 15px; touch-action: none; }
+.place-tiles button, .place-group[data-work-drag] { cursor: pointer; }
+.place-sum input { width: 100%; min-width: 0; min-height: 46px; text-align: center; font: inherit; font-size: 1.25rem; border: 1px solid #7692b4; border-radius: 8px; }
+.place-sum label { display: block; }
+.place-line { padding: 0 4%; }
+.place-tens-groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 8px; }
+.place-tens-group, .place-tens-groups .quiet-button { padding: 4px; border: 2px dashed #7692b4; border-radius: 9px; }
+.place-tens-groups .quiet-button[aria-pressed=true] { border-style: solid; background: #d9eaff; }
+.place-tens-groups .place-tiles { display: grid; grid-template-columns: repeat(5, auto); align-content: center; min-height: 34px; }
+.place-relative-input { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.place-line-input { max-width: 10rem; margin: 8px auto; }
+.place-line-labels { display: flex; justify-content: space-between; }
+.place-ticks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: linear-gradient(#3d638d, #3d638d) center / 86% 2px no-repeat; }
+.place-ticks .quiet-button { width: 100%; min-height: 48px; position: relative; padding: 0; border-color: transparent; background: transparent; }
+.place-ticks .quiet-button::before { content: ""; display: block; width: 2px; height: 14px; margin: auto; background: #29496d; }
+.place-ticks .quiet-button[aria-pressed=true] { border-color: #2057a4; }
+.place-exchange .place-drop { font-size: 1rem; }
+.place-lesson .result-slot:empty { min-height: 24px; margin: 4px auto; }
+.place-lesson .column-hint { max-width: 640px; margin-inline: auto; }
+.place-lesson .column-work-moving { position: relative; z-index: 3; pointer-events: none; }
+@media (max-width: 450px) {
+  .place-exchange { grid-template-columns: 1fr; }
+  .place-exchange .place-cell { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 4px 8px; }
+  .place-exchange .place-cell h4 { text-align: left; font-size: .9rem; margin: 0; }
+  .place-exchange .place-drop { padding-inline: 10px; }
+  .place-exchange .place-tiles { grid-column: 1 / -1; justify-content: flex-start; min-height: 0; }
+  .place-line { padding: 0; }
+  .place-tiles button { width: 44px; }
+}

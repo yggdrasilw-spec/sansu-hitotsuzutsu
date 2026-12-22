@@ -68,7 +68,7 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===4');
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===5');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
   await click('[data-unit=column]');await wait('!!document.querySelector(".column-board")');
   assert.equal(await text('#stage-title'),bank.stages[0].title);
@@ -91,6 +91,9 @@ async function run(){
   assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
   await evalIn('document.body.style.zoom=""');
   await dimensions(1366,768);
+  await require("./place-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+  assert.deepEqual(errors,[]);
+  if (process.env.QA_PLACE_ONLY) return;
   let checked=0;
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');
@@ -193,9 +196,14 @@ async function run(){
     }
   }
   assert.deepEqual(errors,[]);
-  if (process.env.QA_DB_ROUNDTRIP) {
+  if (process.env.QA_DB_ROUNDTRIP) for (const [step, topic] of [
+    ['column/4','s2-add-column'],
+    ['place/5','s2-place'],
+    ['place/9','tb-n2-unit-ten-hundred-thousand'],
+    ['place/10','tb-n2-unit-ten-hundred-thousand'],
+    ['place/10','s2-place'],
+  ]) {
     const links=require('../db-links.js');
-    const topic='s2-add-column', step='column/4';
     const dbUrl=links.dbUrl(step,topic), lessonUrl=links.appUrl(step,topic);
     await send('Page.navigate',{url:new URL('./',dbUrl).href});
     try { await wait('!!document.querySelector("#trial-search")&&!!document.querySelector(".trial-topic")',600); }
@@ -213,7 +221,8 @@ async function run(){
     assert.equal(await evalIn('document.querySelector(".lesson-db a").href'),dbUrl);
     await click('.lesson-db a');
     await wait('location.href==='+JSON.stringify(dbUrl)+'&&document.readyState==="complete"');
-    console.log('Published DB to lesson and back checked');
+    await wait('document.querySelector("#topic")?.value==='+JSON.stringify(topic),600);
+    console.log('Published DB round trip:',step,topic);
   }
   console.log('Browser phases and legacy answers checked:',checked);
 }

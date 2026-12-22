@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#place(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -92,7 +92,9 @@ function home() {
     Object.entries(units).map(([id,unit]) => {
       const icon=unit.icon==="number" ? '<span class="number-art">10</span>' : clock(unit.icon==="clock"?3:7,unit.icon==="clock"?0:25,{simple:true});
       return '<a class="unit-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+unit.title+'</h3><p>'+unit.description+'</p><span class="card-action">'+(saved[id]>0?"つづきから":"はじめる")+'</span></a>';
-    }).join("")+'<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
+    }).join("")+'<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
+    '<a class="unit-card place-card" data-unit="place" href="#place"><span class="unit-icon" aria-hidden="true">100</span><h3>'+PlaceData.title+'</h3><p>2年生。まとまりを うごかして、3けたの数を つくろう。</p><span class="card-action">'+
+    (PlaceLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
 }
 
 function resetItem() {
@@ -125,6 +127,14 @@ function route(shouldFocus = true) {
     return;
   }
   ColumnLesson.deactivate();
+  const place = /^#place(?:\/(\d+))?$/.exec(location.hash);
+  if (place) {
+    state.unit = null;
+    const stage = PlaceLesson.route(app, place[1] ? Number(place[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    addDbReturn("place", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const match = /^#(half|minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
   if (!match) {
     state.unit=null;

@@ -85,7 +85,7 @@ const ColumnWork = (() => {
         '<p class="column-work-instructions">えらんだら、うつす くらいの「ここへ」を おそう。</p>')+'</div>';
   }
 
-  function bindPlacement(host, drop) {
+  function bindPlacement(host, drop, targetSelector = "[data-column-action=work-drop]") {
     let gesture;
     host.addEventListener("pointerdown",event=>{
       const token=event.target.closest("[data-work-drag]");
@@ -108,7 +108,7 @@ const ColumnWork = (() => {
       token.style.transform="";
       token.classList.remove("column-work-moving");
       if(!moving || event.type!=="pointerup") return;
-      const to=document.elementFromPoint(event.clientX,event.clientY)?.closest("[data-column-action=work-drop]");
+      const to=document.elementFromPoint(event.clientX,event.clientY)?.closest(targetSelector);
       if(to&&host.contains(to)) drop(token,to);
     }
     host.addEventListener("pointerup",end);
