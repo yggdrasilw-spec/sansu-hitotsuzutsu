@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs=require('node:fs'), os=require('node:os'), path=require('node:path'), net=require('node:net');
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..'), profile=fs.mkdtempSync(path.join(os.tmpdir(),'column-qa-'));
-const appUrl=require("node:url").pathToFileURL(process.env.QA_APP_PATH||path.join(root,"index.html")).href;
+const appUrl=process.env.QA_APP_URL||require("node:url").pathToFileURL(process.env.QA_APP_PATH||path.join(root,"index.html")).href;
 const browser=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const bank=require('../column-data.js');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
