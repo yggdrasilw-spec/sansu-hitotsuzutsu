@@ -9,6 +9,7 @@ const place = require("../place-data.js");
 const diagram = require("../diagram-data.js");
 const graph = require("../graph-data.js");
 const prep = require("../prep-data.js");
+const review = require("../review-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
@@ -27,6 +28,13 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...graph.stages.map(({ title }, i) => ["graph/" + (i + 1), title]));
   assert.equal(linkUnits.prep, prep.title);
   expected.push(...prep.stages.map(({ title }, i) => ["prep/" + (i + 1), title]));
+  assert.equal(linkUnits.review, review.title);
+  expected.push(...review.stages.map(({ title }, i) => ["review/" + (i + 1), title]));
+  const reviewLinks = steps.filter(([id]) => id.startsWith("review/"));
+  assert.deepEqual(reviewLinks.map(row => row.slice(2)), review.stages.map(stage => stage.topics));
+  for (const { practice } of review.stages) {
+    assert.ok(practice.every(route => steps.some(([id]) => id === route)));
+  }
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

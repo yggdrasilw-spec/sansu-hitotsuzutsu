@@ -1,0 +1,96 @@
+.review { max-width: 46rem; margin: 0 auto; }
+.review h2, .review h3 { line-height: 1.45; }
+.review li { margin-block: .65rem; }
+.review a, .review summary { line-height: 1.65; }
+.review-area, .review-actions, .review-time-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.review-actions { justify-content: flex-start; }
+.review-choices { display: grid; gap: .5rem; margin-block: 1rem; }
+.review button { min-height: 44px; }
+.review a:focus-visible, .review button:focus-visible, .review summary:focus-visible {
+  outline: 3px solid #15519e;
+  outline-offset: 2px;
+}
+.review [aria-pressed="true"], .review-marked {
+  background: #d7f4e8;
+  color: #123729;
+  border-color: #177254;
+  text-decoration: underline;
+  text-decoration-thickness: .14em;
+  text-underline-offset: .2em;
+}
+.review .review-guide { outline: 2px dashed #935019; outline-offset: -4px; }
+.review-mark { display: inline-grid; place-items: center; min-width: 0; }
+.review-place { display: grid; grid-template-columns: 1fr 2fr; gap: .5rem; }
+.review-place > div { border: 1px solid #bdcbc8; border-radius: .55rem; padding: .4rem; min-width: 0; }
+.review-rods, .review-tiles { display: flex; flex-wrap: wrap; gap: .25rem; padding-block: .4rem; }
+.review-tiles .review-mark { padding: .15rem; width: 2.75rem; min-height: 44px; }
+.review-story { text-align: center; }
+.review-story > strong { display: block; border: 2px solid #4e6f68; border-radius: .4rem; padding: .5rem; }
+.review-parts { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; margin-block: .35rem; }
+.review-parts .review-mark { padding: .35rem; border: 2px solid #899c97; border-radius: .4rem; }
+.review-shape { position: relative; width: min(100%, 18rem); aspect-ratio: 1; margin: auto; }
+.review-shape svg { display: block; width: 100%; height: 100%; }
+.review-shape polygon { fill: #e5f0ee; stroke: #275e54; stroke-width: 1.25; }
+.review-shape circle { fill: #275e54; }
+.review-shape .review-mark {
+  position: absolute;
+  width: 44px;
+  min-height: 44px;
+  transform: translate(-50%,-50%);
+  border: 1px solid #68918a;
+  border-radius: 50%;
+  padding: 0;
+}
+.review-ruler { position: relative; padding-top: 2.5rem; }
+.review-tape {
+  position: absolute;
+  top: .5rem;
+  height: 2rem;
+  left: calc((var(--start) + .5) * 12.5%);
+  width: calc(var(--length) * 12.5%);
+  border: 2px solid #905222;
+  background: #ffedbf;
+}
+.review-ticks, .review-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.review-ticks { border-top: 2px solid #637774; }
+.review-ruler > span { display: block; text-align: right; }
+.review-ticks .review-mark::before { content: ""; height: .6rem; border-left: 2px solid #637774; }
+.review .review-ticks .review-mark, .review .review-bar .review-mark {
+  padding: 0;
+  width: 100%;
+  border-radius: .2rem;
+}
+.review-time { display: flex; align-items: flex-end; }
+.review-time .review-mark { flex: 1; padding: 0 .1rem; white-space: nowrap; font-size: .9rem; }
+.review-time-tick { position: relative; height: 44px; border-left: 1px solid #647a76; }
+.review-time-tick strong {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #185d50;
+  font-size: .75rem;
+}
+.review-time { padding-top: 1.25rem; }
+.review-bar { gap: .12rem; align-items: center; margin-bottom: .2rem; }
+.review-bar strong { text-align: center; }
+.review-empty { border: 1px solid #cbd6d3; min-height: 44px; }
+.review-bar .review-mark { min-height: 44px; }
+#review-result { min-height: 1.5em; }
+#review-help { border-left: 3px solid #80a8a0; margin-top: 1rem; padding-left: .6rem; }
+.review-demo > div { display: flex; align-items: center; gap: .5rem; min-height: 3rem; }
+.review-demo-dots { border: 2px dashed #367b6b; padding: .1rem; letter-spacing: .04em; }
+.review-trade-in { animation: review-trade .32s ease-out both; }
+@keyframes review-trade {
+  from { opacity: .4; transform: translateX(1.25rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-trade-in { animation: none; }
+}

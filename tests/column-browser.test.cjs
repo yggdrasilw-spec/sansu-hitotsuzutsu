@@ -66,8 +66,13 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===9');
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===10');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
+  if (process.env.QA_REVIEW_ONLY) {
+    await require("./review-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    assert.deepEqual(errors,[]);
+    return;
+  }
   if (process.env.QA_PREP_ONLY) {
     await require("./prep-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
     assert.deepEqual(errors,[]);
@@ -114,6 +119,7 @@ async function run(){
   await require("./diagram-browser.cjs")(placeControls);
   await require("./graph-browser.cjs")(placeControls);
   await require("./prep-browser.cjs")(placeControls);
+  await require("./review-browser.cjs")(placeControls);
   let checked=0;
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');
