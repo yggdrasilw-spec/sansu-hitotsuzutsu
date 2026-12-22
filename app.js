@@ -16,8 +16,8 @@ function persist() {
   try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
 }
 
-function speak(text) {
-  if (!state.sound || !speakAvailable) return;
+function speak(text, force = false) {
+  if ((!state.sound && !force) || !speakAvailable || !text) return;
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "ja-JP";
@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -87,12 +87,12 @@ function clockDescription(h,m,offset=m/60) {
 }
 
 function home() {
-  app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけいと かずを、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
+  app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけい・かず・ひっ算を、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
     '<span class="number-art">100</span><span class="spark">✦</span></div></section><h2 class="section-title">なにを する？</h2><div class="cards">'+
     Object.entries(units).map(([id,unit]) => {
       const icon=unit.icon==="number" ? '<span class="number-art">10</span>' : clock(unit.icon==="clock"?3:7,unit.icon==="clock"?0:25,{simple:true});
       return '<a class="unit-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+unit.title+'</h3><p>'+unit.description+'</p><span class="card-action">'+(saved[id]>0?"つづきから":"はじめる")+'</span></a>';
-    }).join("")+"</div>";
+    }).join("")+'<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
 }
 
 function resetItem() {
@@ -103,6 +103,14 @@ function resetItem() {
 }
 
 function route(shouldFocus = true) {
+  if (speakAvailable) speechSynthesis.cancel();
+  const column = /^#column(?:\/(\d+))?$/.exec(location.hash);
+  if (column) {
+    state.unit = null;
+    ColumnLesson.route(app, column[1] ? Number(column[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    return;
+  }
+  ColumnLesson.deactivate();
   const match = /^#(half|minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
   if (!match) {
     state.unit=null;
@@ -315,6 +323,10 @@ app.addEventListener("click", (event) => {
   if (action==="again") route();
 });
 
+app.addEventListener("click", ColumnLesson.onClick);
+app.addEventListener("input", event => { if (!event.target.dataset.columnAid) ColumnLesson.onInput(event); });
+app.addEventListener("change", event => { if (event.target.dataset.columnAid) ColumnLesson.onInput(event); });
+app.addEventListener("submit", ColumnLesson.onSubmit);
 window.addEventListener("hashchange", () => route());
 updateSound();
 route(false);

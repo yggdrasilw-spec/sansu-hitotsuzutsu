@@ -1,0 +1,138 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path'), net=require('node:net');
+const {spawn}=require('node:child_process');
+const root=path.resolve(__dirname,'..'), profile=fs.mkdtempSync(path.join(os.tmpdir(),'column-qa-'));
+const appUrl=require("node:url").pathToFileURL(process.env.QA_APP_PATH||path.join(root,"index.html")).href;
+const browser=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const bank=require('../column-data.js');
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+let proc,ws;
+async function port(){
+  const server=net.createServer();
+  await new Promise((resolve,reject)=>server.listen(0,'127.0.0.1',resolve).on('error',reject));
+  const selected=server.address().port;
+  await new Promise(resolve=>server.close(resolve));return selected;
+}
+async function run(){
+  const p=await port();
+  proc=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port='+p,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+  proc.on('error',e=>console.error(e));
+  let targets;
+  for(let i=0;i<60&&!targets;i++){
+    try{targets=await (await fetch('http://127.0.0.1:'+p+'/json/list')).json();}catch{await delay(200);}
+  }
+  assert.ok(targets,'Chromium DevTools did not start');
+  ws=new WebSocket(targets.find(x=>x.type==='page').webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+  let id=0; const pending=new Map(), errors=[];
+  ws.addEventListener('message', ev=>{
+    const m=JSON.parse(ev.data);
+    if(m.id){const task=pending.get(m.id); if(!task)return;pending.delete(m.id);if(m.error)task.reject(new Error(m.error.message));else task.resolve(m.result);}
+    else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);
+  });
+  const send=(method,params={})=>new Promise((resolve,reject)=>{
+    const msg={id:++id,method,params};pending.set(id,{resolve,reject});
+    ws.send(JSON.stringify(msg));
+    setTimeout(()=>{if(pending.delete(msg.id))reject(new Error('Timeout '+method));},15000).unref();
+  });
+  await send('Runtime.enable');await send('Page.enable');
+  const evalIn=async expression=>{
+    const r=await send('Runtime.evaluate',{expression,returnByValue:true});
+    if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception.description);
+    return r.result.value;
+  };
+  const wait=async expression=>{for(let i=0;i<80;i++){if(await evalIn(expression))return;await delay(50);}throw new Error('Wait: '+expression);};
+  const navigate=async hash=>{await send('Page.navigate',{url:appUrl+hash});await wait('document.readyState==="complete"&&!!document.querySelector("#app")');};
+  const click=selector=>evalIn('document.querySelector('+JSON.stringify(selector)+').click()');
+  const hash=async (id,selector)=>{await evalIn('location.hash='+JSON.stringify(id));await wait('location.hash==='+JSON.stringify(id)+'&&!!document.querySelector('+JSON.stringify(selector)+')');};
+  const selectIndex=async i=>click('#column-choice-'+i);
+  const input=value=>evalIn('(()=>{const e=document.getElementById("column-value");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  const text=selector=>evalIn('document.querySelector('+JSON.stringify(selector)+')?.textContent');
+  const dimensions=async (width,height,touch=false)=>{
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    await send('Emulation.setTouchEmulationEnabled',{enabled:touch,maxTouchPoints:1});
+  };
+  const noOverflow=()=>evalIn('document.documentElement.scrollWidth<=innerWidth');
+  const shot=async name=>{if(!process.env.QA_SHOTS)return;const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(process.env.QA_SHOTS,name+'.png'),Buffer.from(r.data,'base64'));};
+  const touch=async selector=>{
+    const pt=await evalIn('(()=>{const e=document.querySelector('+JSON.stringify(selector)+');e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
+    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
+    await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  await dimensions(1366,768);
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===4');
+  assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
+  await click('[data-unit=column]');await wait('!!document.querySelector(".column-board")');
+  assert.equal(await text('#stage-title'),bank.stages[0].title);
+  await shot('01-desktop-initial');
+  await dimensions(390,680,true);
+  assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
+  await touch('#column-model-action');
+  await wait('document.querySelector("#column-model-action").getAttribute("aria-expanded")==="true"');
+  await shot('02-small-exchange');
+  await input(9);
+  await touch('#column-check');
+  assert.match(await text('#column-result'),/まとまり/);
+  assert.equal(await evalIn('document.activeElement.id'),'column-value');
+  await touch('#column-hint');
+  assert.equal(await evalIn('document.querySelector("#column-value").value'),'9');
+  await touch('#column-settings');
+  await click('[data-column-aid=frame]');
+  assert.equal(await evalIn('document.querySelector("#column-value").value'),'9');
+  await navigate('#column/1');await wait('!!document.getElementById("column-value")');
+  assert.equal(await evalIn('document.querySelector("#column-value").value'),'9');
+  await send("Page.reload"); await wait('document.readyState==="complete"&&document.getElementById("column-value")?.value==="9"');
+  await dimensions(320,600);
+  assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
+  await dimensions(640,800);
+  await evalIn('document.body.style.zoom="200%"');
+  assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
+  await evalIn('document.body.style.zoom=""');
+  await dimensions(1366,768);
+  let checked=0;
+  for(let s=0;s<bank.stages.length;s++){
+    await hash('#column/'+(s+1),'#column-progress');
+    await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(bank.stages[s].title));
+    const stage=bank.stages[s];
+    for(let i=0;i<stage.count;i++){
+      const p=bank.problem(stage.id,i);
+      for(let j=0;j<p.phases.length;j++){
+        const q=p.phases[j];
+        if (s===8&&i===0&&j===1) {await dimensions(768,1024,true);assert.ok(await noOverflow());await shot("04-zero-donor");await dimensions(1366,768);}
+        if (s===11&&i===0&&j===0) {await dimensions(390,680,true);assert.ok(await noOverflow());await shot("05-repair");await dimensions(1366,768);}
+        if (s===4&&i===0&&j===0) {await dimensions(390,680,true);assert.ok(await noOverflow());await shot("06-story");await dimensions(1366,768);}
+        if(q.showEquation===false)assert.ok(!(await evalIn('!!document.querySelector(".column-board")')));
+        if(q.type==='choice')await selectIndex(q.options.indexOf(q.answer));
+        else await input(String(q.answer).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xfee0)));
+        // Submit from the public page via the form/button, including one real Enter keyboard event.
+        if(s===0&&i===0&&j===0){
+          await evalIn('document.querySelector("#column-value").focus()');
+          await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:"\r",windowsVirtualKeyCode:13});
+          await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+        } else await click('#column-check');
+        try {await wait('!!document.querySelector("#column-next")');} catch(e) { throw new Error(JSON.stringify({s,i,j,answer:q.answer,prompt:await text("#column-prompt"),result:await text("#column-result"),value:await evalIn('document.getElementById("column-value")?.value')}),{cause:e}); } checked++;
+        await click('#column-next');
+      }
+    }
+    assert.match(await text('#column-prompt'),/5もん/);
+    if(s===0){assert.match(await text('.complete p'),/ひっ算の うごきを 見て：1もん/);await shot('03-summary');}
+  }
+  for(const [unit,count] of [['half',5],['minutes',5],['numbers',17]]) {
+    for(let stage=1;stage<=count;stage++) {
+      await hash('#'+unit+'/'+stage,'#question');
+      await wait('document.querySelector(".step-button[aria-current=step]")?.dataset.stage==='+JSON.stringify(String(stage-1)));
+      assert.ok(await evalIn('document.querySelector("#progress").textContent.includes("1 / 3")'));
+      for(let i=0;i<3;i++){
+        const okay=await evalIn('(()=>{const q=question(); return sortedOptions(q).findIndex(o=>o.value===q.correct);})()');
+        assert.ok(okay>=0);
+        await evalIn('document.querySelector("[data-choice=\\\"'+okay+'\\\"]").click();document.querySelector("#check").click();document.querySelector("#next").click();');
+        checked++;
+      }
+      assert.match(await text('#prompt'),/3もん/);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Browser phases and legacy answers checked:',checked);
+}
+run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{if(ws)ws.close();if(proc)proc.kill();});

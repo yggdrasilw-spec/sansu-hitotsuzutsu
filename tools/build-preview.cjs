@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const read=name=>fs.readFileSync(path.join(root,name),'utf8').trimEnd();
+const dest=process.argv[2];
+if(!dest) throw new Error('Usage: node tools/build-preview.cjs <preview.html>');
+// Inline only the explicit runtime allowlist. No analysis, tests, git data, or telemetry.
+const sheets=['style.css','column.css'];
+const scripts=['lessons.js','column-data.js','column-app.js','app.js'];
+let html=read('index.html').replace('<title>さんすう ひとつずつ</title>','<title>さんすう ひとつずつ（試作）</title>');
+for(const css of sheets)html=html.replace('<link rel="stylesheet" href="'+css+'">','<style>\n'+read(css).replace(/<\/style/gi,'<\\/style')+'\n</style>');
+for(const js of scripts)html=html.replace(new RegExp('  <script src="'+js+'" defer></script>\\r?\\n'),'');
+html=html.replace(/<script type="module" data-edu-feedback-loader[^>]*><\/script>/,'');
+html=html.replace(/<span data-edu-feedback[^>]*><\/span>/,'<small>授業で使う前の試作です。ここから感想は送信しません。</small>');
+html=html.replace('</body>',scripts.map(js=>'<script>\n'+read(js).replace(/<\/script/gi,'<\\/script')+'\n</script>').join('\n')+'\n</body>');
+fs.writeFileSync(dest,html+'\n','utf8');
