@@ -10,6 +10,7 @@ const diagram = require("../diagram-data.js");
 const graph = require("../graph-data.js");
 const prep = require("../prep-data.js");
 const review = require("../review-data.js");
+const fraction = require("../fraction-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
@@ -35,6 +36,10 @@ test("every lesson step has exactly one stable link entry, including its current
   for (const { practice } of review.stages) {
     assert.ok(practice.every(route => steps.some(([id]) => id === route)));
   }
+  assert.equal(linkUnits.fraction, fraction.title);
+  expected.push(...fraction.stages.map(({ title }, i) => ["fraction/" + (i + 1), title]));
+  assert.ok(steps.filter(([id]) => id.startsWith("fraction/")).every(row =>
+    row.length === 3 && row[2] === fraction.topic));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

@@ -1,0 +1,121 @@
+/* G2 fractions — the whole outline stays visible during each operation. */
+.fraction { --fraction-line: #475b74; --fraction-fill: #d4e6ff; }
+.fraction h3 { margin-block: 12px; }
+.fraction-menu { padding-inline-start: 1.45rem; }
+.fraction-menu a { display: inline-flex; align-items: center; min-height: 44px; }
+.fraction-caption { color: #405473; font-size: .94rem; }
+.fraction-paper, .fraction-tapes, .fraction-demo, .fraction-cut { max-width: 27rem; }
+.fraction-paper .fraction-caption { display: block; margin-block: 5px; }
+.fraction-strip {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  border: 2px solid var(--fraction-line);
+  border-radius: 4px;
+  background: #fffdf3;
+  color: #19365b;
+}
+.fraction-piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: var(--piece) 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: #19365b;
+  font: inherit;
+  touch-action: manipulation;
+}
+.fraction-piece + .fraction-piece { box-shadow: inset 2px 0 var(--fraction-line); }
+.fraction-piece:focus-visible { z-index: 1; outline-offset: -4px; }
+.fraction-piece.fraction-guide { outline: 3px dashed #8a6009; outline-offset: -5px; }
+.fraction-filled { background: var(--fraction-fill); }
+.fraction-dot { position: relative; font-weight: 800; }
+.fraction-units { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.fraction-units i { flex: 1; }
+.fraction-units i + i { border-left: 1px dotted #697890; }
+.fraction-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(100%, 7.5rem);
+  border: 1px solid var(--fraction-line);
+}
+.fraction-grid i {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fraction-line);
+  aspect-ratio: 1;
+  font-style: normal;
+}
+.fraction-options, .fraction-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.fraction-options:has(.fraction-strip), .fraction-options:has(.fraction-grid) {
+  flex-direction: column;
+  max-width: 23rem;
+}
+.fraction-option { min-width: 62px; padding: 5px 10px; font-size: 1.07rem; }
+.fraction-option:has(.fraction-strip) .fraction-strip { min-height: 36px; }
+.fraction-symbol {
+  display: inline-grid;
+  min-width: 1.2em;
+  text-align: center;
+  font-size: 1.23rem;
+  line-height: 1.08;
+}
+.fraction-symbol span + span { border-top: 2px solid currentColor; }
+.fraction-cut { padding-inline: 7px; }
+.fraction-cut-paper { position: relative; padding-bottom: 94px; }
+.fraction-cut-marker { position: absolute; inset-block-start: 0; left: var(--x); }
+.fraction-cut-marker i { position: absolute; height: 52px; border-left: 2px solid #174686; pointer-events: none; }
+.fraction-cut-button {
+  position: absolute;
+  inset-block-start: 54px;
+  transform: translateX(-50%);
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid #8293a9;
+  border-radius: 9px;
+  background: white;
+  color: #19365b;
+  font-size: 1.2rem;
+}
+.fraction-cut-marker:nth-child(odd) .fraction-cut-button { inset-block-start: 100px; }
+.fraction-cut-marker:nth-child(odd)::before {
+  content: "";
+  position: absolute;
+  top: 52px;
+  height: 48px;
+  border-left: 1px dotted #8293a9;
+  pointer-events: none;
+}
+.fraction-cut-button[aria-pressed="true"] { background: var(--fraction-fill); border-color: #174686; }
+.fraction-tape { display: block; width: 100%; margin-block: 5px 12px; text-align: left; }
+.fraction-tape-label, .fraction-tape-width { display: block; }
+.fraction-tape-choice {
+  padding: 3px;
+  border-radius: 7px;
+  border: 2px solid transparent;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.fraction-tape-choice[aria-pressed="true"] { border-color: #275eb1; background: #eff5fd; }
+.fraction-empty-tape { display: block; min-height: 52px; }
+.fraction-base { margin-inline-start: 5px; font-size: .87rem; }
+.fraction-guide { outline: 2px dashed #8a6009; outline-offset: 1px; }
+.fraction button[aria-disabled="true"] { opacity: .65; cursor: default; }
+#fraction-feedback { min-height: 1.5em; margin-block: 6px; }
+#fraction-help {
+  margin-block-start: 12px;
+  border-inline-start: 3px solid #7891b3;
+  padding-inline-start: 12px;
+}
+.fraction-demo .fraction-symbol { margin-inline-end: 12px; vertical-align: middle; }
+.fraction-demo-highlight { display: block; }
+.fraction-demo-highlight .fraction-filled { animation: fraction-mark .34s ease-out; }
+@keyframes fraction-mark { from { background: #fffdf3; } to { background: var(--fraction-fill); } }
+@media (prefers-reduced-motion: reduce) {
+  .fraction-demo-highlight .fraction-filled { animation: none; }
+}

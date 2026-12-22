@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(/^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -107,7 +107,9 @@ function home() {
     '</h3><p>2年生。横の 式から 一のくらいを 見つけて、十の たばを つくろう。</p><span class="card-action">'+
     (PrepLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
     '<a class="unit-card" data-unit="review" href="#review"><span class="unit-icon" aria-hidden="true">✓</span><h3>'+ReviewData.title+
-    '</h3><p>2年生。気に なる ところを えらんで たしかめよう。</p><span class="card-action">カードを えらぶ</span></a></div>';
+    '</h3><p>2年生。気に なる ところを えらんで たしかめよう。</p><span class="card-action">カードを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="fraction" href="#fraction"><span class="unit-icon" aria-hidden="true">½</span><h3>'+FractionData.title+
+    '</h3><p>2年生。紙や テープを 分けて、一つ分を 見つけよう。</p><span class="card-action">れんしゅうを えらぶ</span></a></div>';
 }
 
 function resetItem() {
@@ -145,6 +147,14 @@ function route(shouldFocus = true) {
     state.unit = null;
     const stage = PlaceLesson.route(app, place[1], place[2] ? Number(place[2])-1 : undefined, speak, speakAvailable, shouldFocus);
     addDbReturn(place[1], stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const fraction = /^#fraction(?:\/(\d+))?$/.exec(location.hash);
+  if (fraction) {
+    state.unit = null;
+    const stage = FractionLesson.route(app, fraction[1] ? Number(fraction[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("fraction", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
