@@ -4,6 +4,12 @@
 const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
+  const units = {
+    half: "なんじ なんじはん",
+    minutes: "なんじ なんぷん",
+    numbers: "おおきい かず",
+    column: "たし算と ひき算の ひっ算",
+  };
   const steps = [
     ["half/1","なんじ？","tb-me1-clock"],
     ["half/2","なんじはん？","tb-me1-clock"],
@@ -68,6 +74,6 @@ const SansuDbLinks = (() => {
     return url.href;
   }
 
-  return { steps, appUrl, dbUrl };
+  return { units, steps, appUrl, dbUrl };
 })();
 if (typeof module === "object") module.exports = SansuDbLinks;

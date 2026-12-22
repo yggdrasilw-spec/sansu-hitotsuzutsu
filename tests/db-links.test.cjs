@@ -3,11 +3,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { test } = require("node:test");
-const { steps, appUrl, dbUrl } = require("../db-links.js");
+const { units: linkUnits, steps, appUrl, dbUrl } = require("../db-links.js");
 const column = require("../column-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
+  for (const [unit, { title }] of Object.entries(units)) assert.equal(linkUnits[unit], title);
+  assert.equal(linkUnits.column, "たし算と ひき算の ひっ算");
   const expected = Object.entries(units).flatMap(([unit, { stages }]) =>
     stages.map(([title], i) => [unit + "/" + (i + 1), title]));
   expected.push(...column.stages.map(({ title }, i) => ["column/" + (i + 1), title]));
