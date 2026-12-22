@@ -1,12 +1,11 @@
 "use strict";
 
 const PlaceLesson = (() => {
-  const { title, stages, problem, names, weights } = PlaceData;
-  const key = "sansu-place-v1";
-  const records = readRecords();
-  let host, say, canSpeak, index, live, message = "";
+  const { courses, problem, namesFor, weightsFor } = PlaceData;
+  const saved = Object.fromEntries(Object.entries(courses).map(([unit, course]) => [unit, readRecords(course.key)]));
+  let host, say, canSpeak, index, live, course, routeId, stages, names, weights, records, message = "";
 
-  function readRecords() {
+  function readRecords(key) {
     try {
       const result = JSON.parse(localStorage.getItem(key));
       return result?.stages ? result : { resume: 0, stages: {} };
@@ -16,14 +15,15 @@ const PlaceLesson = (() => {
   function store() {
     records.resume = index;
     records.stages[index] = live;
-    try { localStorage.setItem(key, JSON.stringify(records)); } catch {}
+    try { localStorage.setItem(course.key, JSON.stringify(records)); } catch {}
   }
 
   function newItem(outcomes = []) {
     return {
       outcomes, level: 0, shown: false, aids: [], actions: [],
-      selected: [], marks: [], digits: [null, null, null], counts: [0, 0, 0],
-      amounts: ["", "", ""], card: null, tick: 0, placed: false, focus: null, correct: false,
+      selected: [], marks: [], digits: names.map(() => null), counts: names.map(() => 0),
+      amounts: names.map(() => ""), card: null, tick: 0, placed: false, focus: null, correct: false,
+      compared: null, symbol: null, demo: 0,
       phase: 0, added: false,
     };
   }
@@ -33,6 +33,8 @@ const PlaceLesson = (() => {
     if (q.kind === "boundary" && !live.added) return { ...q, kind: "addOne" };
     if (q.moves && q.moves[live.phase]) return { ...q, series: q.kind, ...q.moves[live.phase], kind: "exchange" };
     if (q.kind === "relative") return { ...q, kind: "relativeAnswer" };
+    if (q.kind === "reading" || q.kind === "compose") return { ...q, cardTask: q.kind, kind: "digits" };
+    if (q.kind === "neighbors") return { ...q, kind: "line" };
     return q;
   }
   function prompt() {
@@ -41,7 +43,14 @@ const PlaceLesson = (() => {
     if (q.kind === "addOne") return q.number+"に ばらを 1こ たそう。";
     if (q.kind === "relativeAnswer") return q.number+"の 十のくらいと、十の まとまりの 数を 書こう。";
     if (q.kind === "exchange") return weights[q.from]+"の まとまりを "+q.take+"こ えらんで、交かんしよう。";
+    if (q.cardTask === "reading") return "漢字で 書いた 数を 見て、数字を おこう。";
+    if (q.cardTask === "compose") return "カードを 1まいずつ つかって、いちばん "+(q.smallest ? "小さい" : "大きい")+" 4けたの 数を つくろう。";
     if (q.kind === "digits") return "まとまりの 数を かぞえて、数字を おこう。";
+    if (q.kind === "compare") return "上と 下の 数を 左から 見て、はじめに ちがう くらいを おそう。";
+    if (q.kind === "unitValue") return "百の まとまり "+q.groups+"こは いくつ？";
+    if (q.kind === "unitCount") return q.number+"の "+names[q.place]+"と、"+q.unit+"の まとまりの 数を 書こう。";
+    if (q.kind === "unitMath") return (q.groups*q.unit)+(q.change > 0 ? " ＋ " : " − ")+(Math.abs(q.change)*q.unit)+"を、百の まとまりで 考えよう。";
+    if (q.anchor !== undefined) return q.anchor+"の すぐ "+(q.direction < 0 ? "まえ" : "あと")+"の めもりに しるしを おこう。";
     if (q.kind === "build") return q.number+"に なるように、まとまりを おこう。";
     if (q.kind === "sum") return "それぞれの くらいの ぶんを、たし算の 式に 書こう。";
     return q.number+"の めもりに しるしを おこう。";
@@ -64,14 +73,14 @@ const PlaceLesson = (() => {
   }
 
   function guidedPlace(q) {
-    if (q.kind === "addOne") return 2;
+    if (q.kind === "addOne") return names.length-1;
     if (q.kind === "relativeAnswer") return live.focus;
     if (q.kind === "exchange") return live.focus ?? (live.selected.length === q.take ? q.to : q.from);
     return live.focus ?? Math.max(0, firstMismatch(q));
   }
 
   function hint(q) {
-    const place = q.kind === "line" ? null : guidedPlace(q);
+    const place = ["line", "compare", "unitValue", "unitCount", "unitMath"].includes(q.kind) ? null : guidedPlace(q);
     const prefix = place === null ? "" : names[place]+"を 見よう。";
     if (q.kind === "addOne") return live.level === 4 ?
       "べつの れい。126に ばらを 1こ たすと、一の ばらは 7こに なるよ。" :
@@ -87,16 +96,52 @@ const PlaceLesson = (() => {
       if (live.level === 1) return prefix;
       if (live.level === 2) return "えらんだ まとまりを わくに 入れて、"+q.take+"こに しよう。そろったら、となりへ うつそう。";
       if (live.level === 3) return weights[q.from]+"が "+q.take+"こ → "+weights[q.to]+"が "+q.give+"こ。同じ 大きさだよ。";
+      if (q.width) return "べつの れいで、同じ 大きさの まとまりに 交かんする うごきを 見よう。";
       return q.take === 10 && q.from === 2 ? "べつの れい。ばら 10こと 2こが あれば、10この わくを つくると、十の たば 1本と ばら 2こに なるよ。" :
         q.take === 10 ? "べつの れい。十の たば 15本から 10本を かこむと、百の 板 1まいと 十の たば 5本に なるよ。" :
         "べつの れい。百の 板 1まいと ばら 8こが あれば、板を 十の たば 10本に ほどけるよ。ばら 8こは そのまま。";
     }
     if (q.kind === "line") {
+      if (q.anchor !== undefined) {
+        if (live.level === 1) return "数が 書いてある めもりを 見よう。";
+        if (live.level === 2) return "その めもりから、すぐ まえは 左へ 1つ。すぐ あとは 右へ 1つ。";
+        if (live.level === 3) return q.anchor+"の めもりに しるしを おいてから、"+(q.direction < 0 ? "左" : "右")+"へ 1つ うごかそう。";
+        return "べつの れい。2600の すぐ まえは、左へ 1めもりの 2599。すぐ あとは 2601。";
+      }
       if (live.level === 1) return "左の 数から、右の 数へ 大きくなるよ。左は "+q.start+"。";
       if (live.level === 2) return "1めもりで "+q.step+"ずつ。しるしを 1めもりずつ 動かそう。";
       if (live.level === 3) return "左の 数は "+q.start+"。1めもり 右は "+(q.start+q.step)+"。そこから すすもう。";
       return "べつの れい。左が 240で、1めもりが 10なら、250、260と すすむよ。260は 2めもり 右。";
     }
+    if (q.kind === "compare") return [
+      "千のくらいから 見よう。",
+      "同じ 数字なら 右の くらいへ。はじめに ちがう ところを おそう。",
+      "口の 広い ほうが 大きい数。同じ ときは ＝。",
+      "べつの れい。2467と 2438は、十のくらいで はじめに ちがう。6は 3より 大きいから、2467 ＞ 2438。",
+    ][live.level-1];
+    if (["unitValue", "unitCount", "unitMath"].includes(q.kind)) return [
+      q.kind === "unitMath" ? "はじめの 数と、たすか ひくかを 見よう。" : (q.kind === "unitCount" ? names[q.place]+"の 数字と、その 左を 見よう。" : "百の まとまりの 数を 見よう。"),
+      "わくを おして、まとまりを かぞえよう。",
+      q.kind === "unitValue" ? "百が 10こで 千 が 1こ。千の ぶんと 百の ぶんを あわせよう。" :
+        q.kind === "unitMath" ? "百の まとまりの 数で 計算しよう。その あと、ぜんぶの 数に もどそう。" :
+        "大きい くらいの まとまりも、"+q.unit+"の まとまりに ほどいて あわせよう。",
+      q.kind === "unitValue" ? "べつの れい。百が 21こなら、千が 2こと 百が 1こで 2100。" :
+        q.kind === "unitMath" ? "べつの れい。2500 − 300は、百が 25こから 3こ へって、22こで 2200。" :
+        q.unit === 100 ? "べつの れい。2304の 百のくらいは 3。百の まとまりは 20 ＋ 3で 23こ。" :
+          "べつの れい。2304の 十のくらいは 0。十の まとまりは 230こ。",
+    ][live.level-1];
+    if (q.cardTask === "compose") return [
+      prefix+"左の くらいほど 大きさが かわるよ。",
+      "カードを 1まいずつ おこう。千のくらいには 0を おけないよ。",
+      "千のくらいには、つかえる カードの 中で "+(q.smallest ? "いちばん 小さい 0いがいの 数字" : "いちばん 大きい 数字")+"を おこう。",
+      "べつの れい。0・2・6・9で いちばん 小さい 数は 2069。千のくらいに 2、その つぎに 0を おくよ。",
+    ][live.level-1];
+    if (q.cardTask === "reading") return [
+      prefix+"同じ くらいの 漢字を さがそう。",
+      "千・百・十の まえの 数字を おこう。くらいの 漢字だけなら 1だよ。",
+      prefix+"うすい 数字を 手がかりに、その くらいへ おこう。",
+      "べつの れい。六千四十は、千が 6、十が 4。百と 一が 0だから 6040。",
+    ][live.level-1];
     if (live.level === 1) return prefix+(q.kind === "digits" ? "空の くらいにも 数字を おこう。" : "");
     if (live.level === 2) {
       if (q.kind === "build") return prefix+"その 数字の 分だけ、まとまりを 1こずつ おこう。";
@@ -108,12 +153,17 @@ const PlaceLesson = (() => {
       if (q.kind === "sum") return prefix+weights[place]+"が "+q.counts[place]+"こぶん。"+q.answer[place]+"を 書こう。";
       return prefix+q.answer[place]+"こに なるまで、まとまりを おこう。";
     }
+    if (q.width) return q.kind === "digits" ? "べつの れい。千が 3こ、百が 0こ、十が 2こ、一が 0こで 3020。" :
+      q.kind === "build" ? "べつの れい。4210なら、千を 4こ、百を 2こ、十を 1こ おくよ。一は 0こ。" :
+        "べつの れい。2806は 2000 ＋ 800 ＋ 0 ＋ 6。";
     return q.kind === "digits" ? "べつの れい。百が 5こ、十が 0こ、一が 2こ。5・0・2と おくと 502。" :
       q.kind === "build" ? "べつの れい。410なら、百の 板を 4まい、十の たばを 1本 おくよ。一の ばらは 0こ。" :
         "べつの れい。835は、百が 8こで 800、十が 3こで 30、一が 5こで 5。800 ＋ 30 ＋ 5。";
   }
 
-  function tile(place) { return '<span class="place-tile p'+place+'" aria-hidden="true"></span>'; }
+  function tile(place) {
+    return '<span class="place-tile p'+(names.length-1-place)+'" aria-hidden="true"></span>';
+  }
   function tiles(count, place, mode) {
     const selection = mode === "select" ? live.selected : live.marks;
     return '<div class="place-tiles" role="group" aria-label="'+weights[place]+'の まとまり '+count+'こ">'+
@@ -141,25 +191,60 @@ const PlaceLesson = (() => {
         tiles(count, i, live.correct || (q.series === "relative" && i !== q.from && count > 10) ? "" : "select"))).join("")+'</div>'+
       (live.correct ? '<p>'+weights[q.from]+'が '+q.take+'こ から、'+weights[q.to]+'が '+q.give+'こに なったね。ぜんぶで '+q.number+'。</p>' :
         '<div class="action-row"><span class="place-group"'+(live.selected.length ? ' data-work-drag' : '')+'>わく '+live.selected.length+'こ</span>'+
-        '<button type="button" class="quiet-button" id="place-clear" data-place-action="clear"'+(live.selected.length ? "" : " disabled")+'>えらびなおす</button></div>');
+        '<button type="button" class="quiet-button" id="place-clear" data-place-action="clear"'+(live.selected.length ? "" : " disabled")+'>えらびなおす</button></div>')+
+      (q.width && !live.correct ? (live.shown && live.level === 4 ? exchangeExample(q) :
+        '<button type="button" class="quiet-button" id="place-example" data-place-action="example">交かんの れいを 見る</button>') : "");
+  }
+
+  function exchangeExample(q) {
+    const demo = PlaceData.example(q);
+    const received = live.demo === 2;
+    const counts = received ? demo.after : demo.before;
+    const description = [
+      "交かんする まえ。ぜんぶで "+demo.number+"。",
+      weights[demo.from]+"の まとまり "+demo.take+"こを かこむよ。",
+      weights[demo.to]+"の まとまり "+demo.give+"こに なったよ。ぜんぶで "+demo.number+"。",
+    ][live.demo];
+    const movement = received ? '<span class="place-demo-arrival">'+tile(demo.to)+'</span>' : "";
+    return '<section class="place-demo"><h4>べつの れい</h4><p>'+description+'</p><div class="place-grid place-demo-grid">'+counts.map((n, i) => {
+        const circled = live.demo === 1 && i === demo.from;
+        const arrives = received && i === demo.to;
+        return '<div class="place-cell"><h4>'+names[i]+'</h4><div class="place-demo-tiles">'+
+          (circled ? '<span class="place-demo-circle">'+tile(i).repeat(demo.take)+'</span>'+tile(i).repeat(n-demo.take) :
+            (arrives ? movement+tile(i).repeat(n-1) : tile(i).repeat(n)))+'</div><small>'+n+'こ</small></div>';
+      }).join("")+'</div><div class="action-row">'+
+      '<button type="button" class="quiet-button" id="place-demo-back" data-place-action="demoBack"'+(live.demo === 0 ? " disabled" : "")+'>1つ もどる</button>'+
+      '<button type="button" class="quiet-button" id="place-demo-next" data-place-action="demoNext">'+
+      ["かこむ", "交かんを 見る", "はじめから"][live.demo]+'</button></div></section>';
+  }
+
+  function kanji(counts) {
+    const figures = "〇一二三四五六七八九";
+    return counts.map((n,i) => !n ? "" : (n === 1 && i < 3 ? "" : figures[n])+["千","百","十",""][i]).join("");
   }
 
   function chart(q) {
     const countWithHelp = i => !live.correct && live.shown && live.level >= 2 && guidedPlace(q) === i;
     const counting = i => countWithHelp(i) ? '<small>'+live.marks.filter(id => id.startsWith(i+"-")).length+'こ かぞえた</small>' : "";
     if (q.kind === "digits") {
-      const frames = q.counts.map((count, i) => {
-        const ghost = countWithHelp(i) && live.level === 3;
+      const frames = names.map((_, i) => {
+        const count = q.counts?.[i] ?? 0;
+        const ghost = countWithHelp(i) && live.level === 3 && q.cardTask !== "compose";
         const value = live.digits[i] ?? "□";
-        return cell(q, i, tiles(count, i, countWithHelp(i) ? "mark" : "")+counting(i)+
+        return cell(q, i, (q.cardTask ? "" : tiles(count, i, countWithHelp(i) ? "mark" : "")+counting(i))+
           (live.correct ? '<strong>'+value+'</strong>' : drop(i, names[i]+"に おく。いまは "+(live.digits[i] ?? "空欄"), value)+
-            (ghost ? '<small class="place-ghost">見本 '+count+'</small>' : "")));
+            (ghost ? '<small class="place-ghost">見本 '+(q.cardTask ? q.answer[i] : count)+'</small>' : "")));
       }).join("");
-      const palette = Array.from({ length: 10 }, (_, n) =>
-        '<button type="button" class="quiet-button" id="place-card-'+n+'" data-place-action="card" data-digit="'+n+
-        '" data-work-drag aria-pressed="'+(live.card === n)+'">'+n+'</button>').join("");
-      return '<div class="place-grid">'+frames+'</div>'+
-        (live.correct ? "" : '<p>数字を おしてから、わくへ。はこんでも いいよ。</p><div class="place-palette">'+palette+'</div>');
+      const palette = (q.cards ?? Array.from({ length: 10 }, (_, n) => n)).map(n => {
+        const used = q.cards && live.digits.includes(n);
+        return '<button type="button" class="quiet-button" id="place-card-'+n+'" data-place-action="card" data-digit="'+n+
+          '"'+(used ? ' disabled' : ' data-work-drag')+' aria-pressed="'+(live.card === n)+'">'+n+'</button>';
+      }).join("");
+      return (q.cardTask === "reading" ? '<p class="place-number"><strong>'+kanji(q.counts)+'</strong></p>' : "")+
+        '<div class="place-grid">'+frames+'</div>'+
+        (live.correct ? "" : '<p>数字を おしてから、わくへ。はこんでも いいよ。'+
+          (q.cards ? '数字を えらばずに わくを おすと、カードが もどるよ。' : '')+
+          '</p><div class="place-palette">'+palette+'</div>');
     }
     if (q.kind === "build") {
       return '<p class="place-number"><strong>'+q.number+'</strong></p><div class="place-grid">'+live.counts.map((count, i) =>
@@ -172,21 +257,27 @@ const PlaceLesson = (() => {
     return '<div class="place-grid place-sum">'+q.counts.map((count, i) => cell(q, i,
       tiles(count, i, countWithHelp(i) ? "mark" : "")+counting(i)+
       '<label for="place-amount-'+i+'">'+weights[i]+'の ぶん</label><input id="place-amount-'+i+'" data-amount="'+i+
-      '" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="'+live.amounts[i]+'"'+(live.correct ? ' readonly' : '')+'>')).join("")+'</div>'+
-      '<p aria-label="百のぶん たす 十のぶん たす 一のぶん">'+live.amounts.map(n => n || "□").join(" ＋ ")+' ＝ '+(live.correct ? q.number : "□")+'</p>';
+      '" type="text" inputmode="numeric" maxlength="'+names.length+'" autocomplete="off" value="'+live.amounts[i]+'"'+(live.correct ? ' readonly' : '')+'>')).join("")+'</div>'+
+      '<p aria-label="'+weights.map(n => n+"の ぶん").join(" たす ")+'">'+live.amounts.map(n => n || "□").join(" ＋ ")+' ＝ '+(live.correct ? q.number : "□")+'</p>';
   }
 
   function line(q) {
     const aid = !live.correct && live.shown;
     const amount = q.start + live.tick * q.step;
-    return '<div class="place-line"><div class="place-line-labels"><strong>'+q.start+'</strong><strong>'+q.end+'</strong></div>'+
+    const anchorTick = q.anchor === undefined ? null : q.anchor - q.start;
+    const widthInput = anchorTick === null ? '<div class="place-line-input place-sum"><label for="place-amount-0">1めもり ぶんの 数</label><input id="place-amount-0" data-amount="0" type="text" inputmode="numeric" maxlength="'+(q.width ?? 3)+'" value="'+live.amounts[0]+'"'+(live.correct ? ' readonly' : '')+'></div>' : "";
+    return '<div class="place-line">'+(anchorTick === null ?
+      '<div class="place-line-labels"><strong>'+q.start+'</strong><strong>'+q.end+'</strong></div>' : "")+
       '<div class="place-ticks" role="group" aria-label="'+q.start+'から '+q.end+'まで 6つの あいだ">'+
       Array.from({ length: 7 }, (_, i) =>
-        '<button class="quiet-button'+(aid && (live.level === 1 ? i === 0 : live.level === 3 && i === 1) ? " place-guide" : "")+
-        '" type="button" id="place-tick-'+i+'" data-place-action="tick" data-tick="'+i+'" aria-label="左から '+(i+1)+'ばんめの めもり" aria-pressed="'+
-        ((live.placed || aid && live.level >= 2) && i === live.tick)+'"'+(live.correct ? " disabled" : "")+'></button>').join("")+'</div></div>'+
-      '<div class="place-line-input place-sum"><label for="place-amount-0">1めもり ぶんの 数</label><input id="place-amount-0" data-amount="0" type="text" inputmode="numeric" maxlength="3" value="'+live.amounts[0]+'"'+(live.correct ? ' readonly' : '')+'></div>'+
-      (aid && live.level >= 2 ? '<div class="action-row"><button class="quiet-button" id="place-left" type="button" data-place-action="left" aria-disabled="'+
+        '<button class="quiet-button'+(aid && (anchorTick !== null ? i === anchorTick : live.level === 1 ? i === 0 : live.level === 3 && i === 1) ? " place-guide" : "")+
+        '" type="button" id="place-tick-'+i+'" data-place-action="tick" data-tick="'+i+'" aria-label="'+
+        (i === anchorTick ? q.anchor+"の めもり" : "左から "+(i+1)+"ばんめの めもり")+'" aria-pressed="'+
+        ((live.placed || aid && live.level >= 2 && anchorTick === null) && i === live.tick)+'"'+(live.correct ? " disabled" : "")+'>'+
+        (i === anchorTick ? '<span class="place-anchor'+(i === 6 ? ' edge' : '')+'">'+q.anchor+'</span>' : "")+'</button>').join("")+'</div></div>'+
+      widthInput+
+      (live.correct && anchorTick !== null ? '<p>'+q.anchor+'の すぐ '+(q.direction < 0 ? 'まえ' : 'あと')+'は '+q.number+'。</p>' : "")+
+      (aid && live.level >= 2 && anchorTick === null ? '<div class="action-row"><button class="quiet-button" id="place-left" type="button" data-place-action="left" aria-disabled="'+
         (live.tick === 0)+'">← 1めもり</button><output>'+amount+'</output><button class="quiet-button" id="place-right" type="button" data-place-action="right" aria-disabled="'+
         (live.tick === 6)+'">1めもり →</button></div>' : "");
   }
@@ -195,10 +286,53 @@ const PlaceLesson = (() => {
     if (q.kind === "addOne") return '<div class="place-grid">'+q.counts.map((count, i) =>
       cell(q, i, tiles(count, i, ""))).join("")+'</div>'+
       '<button class="primary" type="button" id="place-add" data-place-action="add">ばらを 1こ おく</button>';
+    if (q.kind === "compare") return compare(q);
+    if (["unitValue", "unitCount", "unitMath"].includes(q.kind)) return unitQuestion(q);
     if (q.kind === "relativeAnswer") return relativeAnswer(q);
     if (q.kind === "exchange") return exchange(q);
     if (q.kind === "line") return line(q);
     return chart(q);
+  }
+
+  function compare(q) {
+    const symbols = [["<", "＜", "右が 大きい"], ["=", "＝", "同じ 大きさ"], [">", "＞", "左が 大きい"]];
+    const sign = symbols.find(([symbol]) => symbol === live.symbol)?.[1] ?? "□";
+    return '<div class="place-grid place-compare">'+q.leftDigits.map((digit, i) =>
+      '<button type="button" class="quiet-button place-cell'+(live.shown && live.level <= 2 && i === (live.level === 1 ? 0 : q.different) ? " place-guide" : "")+
+      '" id="place-compare-'+i+'" data-place-action="compare" data-place="'+i+'" aria-pressed="'+(live.compared === i)+
+      '"'+(live.correct ? ' disabled' : '')+'><small>'+names[i]+'</small><strong>'+digit+'</strong><strong>'+q.rightDigits[i]+'</strong></button>').join("")+'</div>'+
+      '<div class="action-row"><button type="button" class="quiet-button" id="place-compare-same" data-place-action="compare" data-place="-1" aria-pressed="'+
+      (live.compared === -1)+'"'+(live.correct ? ' disabled' : '')+'>ぜんぶ 同じ</button></div>'+
+      '<p class="place-comparison-expression"><strong>'+q.leftDigits.join("")+' '+sign+' '+q.rightDigits.join("")+'</strong></p>'+
+      '<div class="action-row place-signs">'+symbols.map(([symbol, glyph, label], i) =>
+        '<button type="button" class="quiet-button" id="place-symbol-'+i+'" data-place-action="symbol" data-symbol="'+symbol+'" aria-label="'+glyph+' '+label+
+        '" aria-pressed="'+(live.symbol === symbol)+'"'+(live.correct ? ' disabled' : '')+'>'+glyph+'</button>').join("")+'</div>';
+  }
+
+  function unitQuestion(q) {
+    const counting = live.shown && live.level >= 2 && !live.correct;
+    const groups = q.kind === "unitCount" ?
+      q.counts.flatMap((n, i) => weights[i] < q.unit ? [] : Array(n).fill(weights[i]/q.unit)) :
+      Array(Math.floor(q.groups/10)).fill(10).concat(q.groups%10 ? [q.groups%10] : []);
+    const labels = q.kind === "unitCount" ? [names[q.place]+"の 数字", q.unit+"の まとまりは ぜんぶで 何こ"] :
+      q.kind === "unitMath" ? ["百の まとまりは 何こに なった？", "ぜんぶで いくつ？"] : ["ぜんぶで いくつ？"];
+    const showing = live.shown || live.correct;
+    return (q.kind === "unitCount" ? '<div class="place-grid">'+q.counts.map((n,i) =>
+      cell(q, i, '<strong>'+n+'</strong>')).join("")+'</div>' : "")+
+      (showing ? '<div class="place-tens-groups" aria-label="'+q.unit+'の まとまりを かぞえる わく">'+
+        groups.map((n,i) => {
+          const visual = n > 10 ? '<span>'+q.unit+'が '+n+'こ</span>' : tile(weights.indexOf(q.unit)).repeat(n);
+          const element = counting ? 'button' : 'div';
+          return '<'+element+' class="'+(counting ? 'quiet-button' : 'place-tens-group')+' place-unit-group"'+
+            (counting ? ' type="button" id="place-group-'+i+'" data-place-action="countGroup" data-tile="'+i+'" aria-label="'+q.unit+
+              'の まとまり '+n+'こ" aria-pressed="'+live.marks.includes(String(i))+'"' : '')+'>'+visual+'</'+element+'>';
+        }).join("")+'</div>' : "")+
+      (counting ? '<p>'+live.marks.reduce((sum, i) => sum+groups[Number(i)], 0)+'こ かぞえた。'+
+        (q.kind === "unitMath" ? " ここから "+Math.abs(q.change)+"こ "+(q.change > 0 ? "たそう。" : "ひこう。") : "")+'</p>' : "")+
+      '<div class="place-actions-grid place-sum place-relative-input">'+labels.map((label, i) =>
+        '<label class="place-cell'+(live.shown && live.focus === i ? ' place-guide' : '')+'">'+label+
+        '<input id="place-amount-'+i+'" data-amount="'+i+'" type="text" inputmode="numeric" maxlength="4" value="'+live.amounts[i]+'"'+
+        (live.correct ? " readonly" : "")+'></label>').join("")+'</div>';
   }
 
   function relativeAnswer(q) {
@@ -222,6 +356,7 @@ const PlaceLesson = (() => {
 
   function nextExchange() {
     live.phase++;
+    live.demo = 0;
     live.selected = [];
     live.marks = [];
     live.focus = null;
@@ -237,11 +372,11 @@ const PlaceLesson = (() => {
     if (done) {
       const solo = live.outcomes.filter(item => !item.aids.length).length;
       const actions = live.outcomes.flatMap(item => item.actions);
-      lesson.innerHTML = '<div class="complete"><h3 id="place-prompt" tabindex="-1">5もん おわったね</h3>'+
+      lesson.innerHTML = '<div class="complete"><h3 id="place-prompt" tabindex="-1">'+live.outcomes.length+'もん おわったね</h3>'+
         '<p>じぶんで '+solo+'もん　てだすけあり '+(live.outcomes.length-solo)+'もん</p>'+
         '<p>できた そうさ<br>じぶんで '+actions.filter(x => x === "solo").length+'かい　てだすけあり '+actions.filter(x => x === "support").length+'かい</p>'+
         '<div class="action-row"><button class="quiet-button" type="button" data-place-action="restart">もう いちど</button>'+
-        (index+1 < stages.length ? '<a class="primary" href="#place/'+(index+2)+'">つぎの ステップ</a>' : '<a class="primary" href="#home">もくじへ</a>')+'</div></div>';
+        (index+1 < stages.length ? '<a class="primary" href="#'+routeId+'/'+(index+2)+'">つぎの ステップ</a>' : '<a class="primary" href="#home">もくじへ</a>')+'</div></div>';
     } else {
       lesson.innerHTML = '<div class="question"><h3 id="place-prompt" tabindex="-1">'+prompt()+'</h3>'+body(q)+
         '<p id="place-result" class="result-slot"'+(live.correct ? ' data-kind="success"' : '')+'>'+message+'</p>'+
@@ -255,6 +390,15 @@ const PlaceLesson = (() => {
         (live.shown && !live.correct ? hint(q) : "")+'</p></div>';
       lesson.querySelectorAll("[data-amount]").forEach(input => input.setAttribute("form", "place-form"));
     }
+    if (focus === "place-demo-next" && live.demo === 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const arrival = lesson.querySelector(".place-demo-arrival");
+      const source = lesson.querySelectorAll(".place-demo-grid .place-cell")[q.from];
+      if (arrival && source) {
+        const from = source.getBoundingClientRect(), to = arrival.getBoundingClientRect();
+        const x = from.left + from.width/2 - to.left - to.width/2;
+        arrival.animate([{ transform: "translateX("+x+"px)" }, { transform: "translateX(0)" }], { duration: 520, easing: "ease-in-out" });
+      }
+    }
     const status = host.querySelector("#place-status");
     const announcement = message || (q && live.shown && !live.correct ? hint(q) : "");
     if (status.textContent !== announcement) status.textContent = announcement;
@@ -265,21 +409,33 @@ const PlaceLesson = (() => {
   function verify() {
     if (live.correct) return;
     const q = current();
-    const wrongWidth = q.kind === "line" && Number(live.amounts[0]) !== q.step;
-    const wrong = q.kind === "line" ? wrongWidth || !live.placed || live.tick !== q.tick : firstMismatch(q) >= 0;
+    const wrongWidth = q.kind === "line" && q.anchor === undefined && Number(live.amounts[0]) !== q.step;
+    if (q.kind === "compare") {
+      [live.compared === q.different, live.symbol === q.symbol].forEach((correct, place) => {
+        if (correct && !live.actions.some(action => action.place === place))
+          live.actions.push({ place, result: live.level ? "support" : "solo" });
+      });
+    }
+    const wrong = q.kind === "line" ? wrongWidth || !live.placed || live.tick !== q.tick :
+      q.kind === "compare" ? live.compared !== q.different || live.symbol !== q.symbol : firstMismatch(q) >= 0;
     if (wrong) {
-      if (q.kind !== "line") live.focus = firstMismatch(q);
+      if (q.kind !== "line" && q.kind !== "compare") live.focus = firstMismatch(q);
       useAid(Math.max(live.level, 1));
       const i = live.focus;
-      message = q.kind === "line" ? (wrongWidth ? "となりあう めもりの あいだを たしかめよう。" : !live.placed ? "さきに めもりに しるしを おこう。" :
+      message = q.kind === "compare" ? (live.compared !== q.different ?
+        "左から、同じ くらいの 数字を くらべよう。" : "えらんだ くらいの 数字を 見て、しるしを たしかめよう。") :
+        ["unitCount", "unitValue", "unitMath"].includes(q.kind) ?
+          (q.kind === "unitCount" && i === 0 ? names[q.place]+"の 数字を そのまま 書こう。" : q.kind === "unitMath" && i === 0 ?
+            "百の まとまりの 数で 計算しよう。" : "百や 十の まとまりと、ぜんぶの 数を たしかめよう。") :
+        q.kind === "line" ? (wrongWidth ? "となりあう めもりの あいだを たしかめよう。" : !live.placed ? "さきに めもりに しるしを おこう。" :
         live.tick < q.tick ? "しるしより 右を さがそう。" : "しるしより 左を さがそう。") : q.kind === "relativeAnswer" ?
         (i === 0 ? "もとの 数の まんなかを たしかめよう。" : "百から ほどいた 十の たばも あわせよう。") :
-        names[i]+"を たしかめよう。"+(q.kind === "digits" && q.counts[i] === 0 ? "まとまりが ない くらいだよ。" :
+        names[i]+"を たしかめよう。"+(q.kind === "digits" && !q.cardTask && q.counts[i] === 0 ? "まとまりが ない くらいだよ。" :
           q.kind === "sum" ? "まとまり 1この 大きさも たしかめよう。" : "");
       render("place-check");
       return;
     }
-    if (q.kind !== "digits") act();
+    if (q.kind !== "digits" && q.kind !== "compare") act();
     accept();
   }
 
@@ -295,8 +451,16 @@ const PlaceLesson = (() => {
     message = "";
     if (q.kind === "digits") {
       const digit = draggedDigit ?? live.card;
-      if (digit === null) {
+      if (q.cards && digit === null && live.digits[to] !== null) {
+        live.digits[to] = null;
+      } else if (digit === null) {
         message = "さきに 数字を えらぼう。";
+      } else if (q.cards && live.digits.includes(digit)) {
+        message = "その カードは、もう おいて あるよ。";
+      } else if (q.cards && to === 0 && digit === 0) {
+        message = "千のくらいには 0を おけないよ。";
+        live.focus = 0;
+        useAid(Math.max(1, live.level));
       } else {
         live.digits[to] = digit;
         live.card = null;
@@ -342,6 +506,14 @@ const PlaceLesson = (() => {
         if (live.shown && live.level === 4) live.shown = false;
         else useAid(live.shown ? live.level+1 : Math.max(1, live.level));
         break;
+      case "example": useAid(4); live.demo = 0; render("place-demo-next"); return;
+      case "demoBack":
+        live.demo--;
+        render(live.demo ? button.id : "place-demo-next");
+        return;
+      case "demoNext": live.demo = (live.demo+1)%3; break;
+      case "compare": live.compared = place; break;
+      case "symbol": live.symbol = button.dataset.symbol; break;
       case "select":
       case "mark": {
         const list = action === "select" ? live.selected : live.marks;
@@ -367,7 +539,7 @@ const PlaceLesson = (() => {
       case "more": live.counts[place]++; break;
       case "less": live.counts[place]--; break;
       case "tick":
-        if (live.shown && live.level >= 2 && Math.abs(Number(button.dataset.tick)-live.tick)>1) {
+        if (current().anchor === undefined && live.shown && live.level >= 2 && Math.abs(Number(button.dataset.tick)-live.tick)>1) {
           message = "1めもりずつ うごかそう。";
           break;
         }
@@ -388,19 +560,25 @@ const PlaceLesson = (() => {
     render(focus);
   }
 
-  function route(container, requested, speak, soundAvailable, focus) {
+  function route(container, unit, requested, speak, soundAvailable, focus) {
     host = container;
     say = speak;
     canSpeak = soundAvailable;
+    course = courses[unit];
+    routeId = unit;
+    stages = course.stages;
+    records = saved[unit];
     index = Math.min(stages.length-1, Math.max(0, requested ?? records.resume));
+    names = namesFor(stages[index]);
+    weights = weightsFor(stages[index]);
     live = records.stages[index] ?? newItem();
     message = live.correct ? "できたね。" : "";
-    host.innerHTML = '<div class="place-lesson"><div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+title+'</h1></div>'+
+    host.innerHTML = '<div class="place-lesson" style="--place-columns:'+names.length+'"><div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+course.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stages[index].title+
       '</h2><div id="place-progress" class="progress"></div></div><div id="place-body"></div>'+
       '<p id="place-status" class="visually-hidden" role="status" aria-atomic="true"></p></section>'+
       '<details class="steps"><summary>やる ところを えらぶ</summary><div class="step-list">'+stages.map(({ title }, i) =>
-        '<a class="step-button" href="#place/'+(i+1)+'"'+(i === index ? ' aria-current="step"' : '')+'>'+title+'</a>').join("")+'</div></details></div>';
+        '<a class="step-button" href="#'+routeId+'/'+(i+1)+'"'+(i === index ? ' aria-current="step"' : '')+'>'+title+'</a>').join("")+'</div></details></div>';
     const view = host.firstElementChild;
     view.addEventListener("click", click);
     view.addEventListener("submit", event => { event.preventDefault(); verify(); });
@@ -426,5 +604,5 @@ const PlaceLesson = (() => {
     formula.textContent = live.amounts.map(n => n || "□").join(" ＋ ")+" ＝ □";
   }
 
-  return { route, spoken: prompt, resumeIndex: () => records.resume };
+  return { route, spoken: prompt, resumeIndex: unit => saved[unit].resume };
 })();

@@ -14,8 +14,10 @@ test("every lesson step has exactly one stable link entry, including its current
   const expected = Object.entries(units).flatMap(([unit, { stages }]) =>
     stages.map(([title], i) => [unit + "/" + (i + 1), title]));
   expected.push(...column.stages.map(({ title }, i) => ["column/" + (i + 1), title]));
-  assert.equal(linkUnits.place, place.title);
-  expected.push(...place.stages.map(({ title }, i) => ["place/" + (i + 1), title]));
+  for (const [unit, course] of Object.entries(place.courses)) {
+    assert.equal(linkUnits[unit], course.title);
+    expected.push(...course.stages.map(({ title }, i) => [unit + "/" + (i + 1), title]));
+  }
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

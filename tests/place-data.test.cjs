@@ -47,3 +47,52 @@ test("digits, part values, relative tens, and scale give separately checkable qu
   assert.deepEqual(problem(stages[9],0).answer, [4,24]);
   assert.equal(stages.reduce((n, s) => n+s.items.length, 0), 50);
 });
+
+const { courses, weightsFor, example } = require("../place-data.js");
+
+test("four-digit exercises keep their own quantities, place indices and answer constraints", () => {
+  const four = courses.place4.stages;
+  assert.equal(four.reduce((n, s) => n+s.items.length, 0), 71);
+  for (const stage of four) for (const [i, item] of stage.items.entries()) {
+    const q = problem(stage, i), units = weightsFor(stage);
+    const whole = amounts => total(amounts, units);
+    for (const move of q.moves ?? (q.kind === "exchange" ? [q] : [])) {
+      assert.equal(whole(move.before), whole(move.after));
+      assert.equal(whole(move.before), move.number);
+      assert.equal(move.take * units[move.from], move.give * units[move.to]);
+      assert.equal(move.from - move.to, 1);
+      assert.ok(move.after.every(n => n >= 0));
+      const demo = example(move === q ? q : { ...q, ...move });
+      assert.notEqual(demo.number, move.number);
+      assert.equal(whole(demo.before), whole(demo.after));
+    }
+    if (q.kind === "boundary") assert.equal(whole(q.answer), item+1);
+    if (["digits", "reading", "build"].includes(q.kind)) assert.equal(whole(q.answer), item);
+    if (q.kind === "sum") assert.equal(q.answer.reduce((n, part) => n+part, 0), item);
+    if (q.kind === "unitValue") assert.equal(q.answer[0], item*100);
+    if (q.kind === "unitCount") assert.deepEqual(q.answer, [Math.floor(item/q.unit)%10, Math.floor(item/q.unit)]);
+    if (q.kind === "unitMath") assert.deepEqual(q.answer, [item[0]+item[1], 100*item[0]+100*item[1]]);
+    if (["line", "neighbors"].includes(q.kind)) {
+      assert.ok(Number.isInteger(q.tick) && q.tick >= 0 && q.tick <= 6);
+      assert.equal(q.start + q.tick*q.step, q.number);
+      assert.ok(q.end <= 10000);
+      if (q.kind === "neighbors") assert.equal(q.number, item[0]+item[1]);
+    }
+    if (q.kind === "compare") {
+      assert.equal(q.symbol, ["<", "=", ">"][Math.sign(item[0]-item[1])+1]);
+      assert.equal(q.different, [...String(item[0])].findIndex((n,j) => n !== String(item[1])[j]));
+    }
+    if (q.kind === "compose") {
+      const candidates = [];
+      for (const a of q.cards) if (a) for (const b of q.cards) for (const c of q.cards) for (const d of q.cards) {
+        if (new Set([a,b,c,d]).size === 4) candidates.push(a*1000+b*100+c*10+d);
+      }
+      assert.equal(whole(q.answer), (q.smallest ? Math.min : Math.max)(...candidates));
+    }
+  }
+  assert.deepEqual(problem(four[1],0).moves.map(q => q.after), [[0,9,10,0], [0,10,0,0], [1,0,0,0]]);
+  assert.deepEqual(problem(four[2],1).answer, [5,0,7,4]);
+  assert.deepEqual(problem(four[10],0).after, [1,0,0,0,0]);
+  assert.equal(problem(four[11],3).number, 10000);
+  assert.equal(problem(four[11],4).number, 9999);
+});

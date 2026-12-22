@@ -68,7 +68,7 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===5');
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===6');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
   await click('[data-unit=column]');await wait('!!document.querySelector(".column-board")');
   assert.equal(await text('#stage-title'),bank.stages[0].title);
@@ -91,7 +91,11 @@ async function run(){
   assert.ok(await noOverflow(),JSON.stringify(await evalIn('[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]')));
   await evalIn('document.body.style.zoom=""');
   await dimensions(1366,768);
-  await require("./place-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+  const placeBrowser = require("./place-browser.cjs");
+  const placeControls = { click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot };
+  if (!process.env.QA_FOUR_ONLY) await placeBrowser(placeControls);
+  await placeBrowser.fourDigits(placeControls);
+  if (process.env.QA_FOUR_ONLY) return;
   assert.deepEqual(errors,[]);
   if (process.env.QA_PLACE_ONLY) return;
   let checked=0;
@@ -202,6 +206,10 @@ async function run(){
     ['place/9','tb-n2-unit-ten-hundred-thousand'],
     ['place/10','tb-n2-unit-ten-hundred-thousand'],
     ['place/10','s2-place'],
+    ['place4/1','tb-n2-unit-ten-hundred-thousand'],
+    ['place4/3','s2-four-digit'],
+    ['place4/11','s2-four-digit'],
+    ['place4/13','s2-four-digit'],
   ]) {
     const links=require('../db-links.js');
     const dbUrl=links.dbUrl(step,topic), lessonUrl=links.appUrl(step,topic);

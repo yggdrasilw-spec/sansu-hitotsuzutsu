@@ -104,3 +104,103 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   }
   console.log("Three-digit browser problems checked:",checked);
 };
+
+
+module.exports.fourDigits = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot }) => {
+  const { courses } = require("../place-data.js");
+  const tapKey = async selector => { await focus(selector); await enter(); };
+  async function input(values) {
+    for (const [i, value] of values.entries()) await evalIn('(()=>{const e=document.querySelector("#place-amount-'+i+
+      '");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  }
+  let checked = 0;
+  for (const [s, stage] of courses.place4.stages.entries()) {
+    await hash("#place4/"+(s+1), "#place-form");
+    await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(stage.title));
+    for (const [i] of stage.items.entries()) {
+      const q = problem(stage, i);
+      assert.equal((await text("#place-progress")).trim(), (i+1)+" / "+stage.items.length);
+      if (i === 0) {
+        await dimensions(320,760,true);
+        assert.ok(await noOverflow(), stage.title);
+        await shot("four-"+(s+1));
+        await dimensions(640,760);
+        await evalIn('document.body.style.zoom="200%"');
+        assert.ok(await noOverflow(), stage.title+" at 200%");
+        await evalIn('document.body.style.zoom=""');
+        await dimensions(320,760,true);
+      }
+      if (q.kind === "exchange" || q.kind === "boundary") {
+        if (q.kind === "boundary") await (i === 0 ? tapKey : click)("#place-add");
+        if (s === 0 && i === 0) {
+          await touch("#place-to-0");
+          assert.match(await text("#place-result"),/10こ/);
+          await touch("#place-example");
+          await touch("#place-demo-next");
+          assert.equal(await evalIn('document.querySelectorAll(".place-demo-circle .place-tile").length'),10);
+          assert.ok(await noOverflow(), "outlined group");
+          await touch("#place-demo-next");
+          await wait('!!document.querySelector(".place-demo-arrival")');
+          await shot("four-demo");
+          await tapKey("#place-demo-back");
+          assert.ok(await evalIn('!!document.querySelector(".place-demo-circle")'));
+          await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+          await tapKey("#place-demo-next");
+          assert.equal(await evalIn('document.querySelector(".place-demo-arrival").getAnimations().length'),0);
+          await send("Emulation.setEmulatedMedia",{features:[]});
+          await touch("#place-hint");
+        }
+        for (const move of q.moves ?? [q]) {
+          const action = s === 0 && i === 0 ? touch : s === 1 && i === 0 ? tapKey : click;
+          for (let j=0; j<move.take; j++) await action("#place-tile-"+move.from+"-"+j);
+          await action("#place-to-"+move.to);
+        }
+      } else if (["digits","reading","compose"].includes(q.kind)) {
+        if (q.kind === "reading" && i === 1) assert.equal(await text(".place-number"),"千十八");
+        if (q.kind === "compose" && i === 0) {
+          await touch("#place-card-0"); await touch("#place-to-0");
+          assert.match(await text("#place-result"),/0を おけない/);
+          await touch("#place-card-2"); await touch("#place-to-1");
+          await touch("#place-to-1");
+          assert.ok(await evalIn('!document.querySelector("#place-card-2").disabled'));
+        }
+        for (const [col,n] of q.answer.entries()) {
+          const action = i === 0 ? tapKey : click;
+          await action("#place-card-"+n); await action("#place-to-"+col);
+        }
+        if (q.kind === "digits" && i === 0) {
+          await send("Page.reload");
+          await wait('document.querySelector("#place-to-3")?.textContent==='+JSON.stringify(String(q.answer[3])));
+        }
+      } else if (q.kind === "build") {
+        for (const [col,n] of q.answer.entries()) for (let j=0; j<n; j++) await click("#place-more-"+col);
+      } else if (["line","neighbors"].includes(q.kind)) {
+        if (q.kind === "line") await input([q.step]);
+        await (i === 0 ? touch : click)("#place-tick-"+q.tick);
+      } else if (q.kind === "compare") {
+        await (i === 0 ? touch : tapKey)(q.different === -1 ? "#place-compare-same" : "#place-compare-"+q.different);
+        await tapKey("#place-symbol-"+["<","=",">"].indexOf(q.symbol));
+      } else {
+        if (q.kind === "unitCount" && i === 0) {
+          await click("#place-hint"); await click("#place-hint");
+          await touch("#place-group-0");
+          assert.match(await text(".place-tens-groups + p"),/^\d+こ/);
+        }
+        await input(q.answer);
+      }
+      if (!["exchange","boundary"].includes(q.kind)) {
+        if (q.kind === "sum" && i === 0) await tapKey("#place-amount-3");
+        else await click("#place-check");
+      }
+      assert.equal(await text("#place-result"),"できたね。", JSON.stringify({s,i}));
+      if (q.kind === "neighbors") assert.match(await text(".place-line + p"),new RegExp(q.number+"。$"));
+      await click("#place-next");
+      checked++;
+      if (i === 0) await dimensions(1366,900);
+    }
+    assert.match(await text("#place-prompt"),new RegExp(stage.items.length+"もん"));
+    if (s === 0 || s === 13) assert.match(await text(".complete p"),/じぶんで 4もん.*てだすけあり 1もん/);
+    if (s === 12) assert.match(await text(".complete p:nth-of-type(2)"),/じぶんで 10かい/);
+  }
+  console.log("Four-digit browser problems checked:",checked);
+};
