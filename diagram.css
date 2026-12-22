@@ -1,0 +1,103 @@
+.diagram-story, .diagram-instruction, .diagram-answer {
+  text-align: center;
+  font-size: 1.15rem;
+  line-height: 1.65;
+}
+.diagram-story span { display: block; }
+.diagram-reading-clue {
+  background: #fff4d8;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.diagram-choices, .diagram-band {
+  max-width: 32rem;
+  margin: .55rem auto;
+}
+.diagram-choices {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.diagram-choices .diagram-choice {
+  min-width: 0;
+  font-size: 1.05rem;
+}
+.diagram-choice[data-work-drag] { touch-action: none; cursor: grab; }
+.diagram-choice:disabled { opacity: .42; cursor: default; }
+.diagram-choices .column-work-moving { position: relative; z-index: 2; pointer-events: none; }
+.diagram-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem;
+}
+.diagram-slot {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 66px;
+  padding: .35rem;
+  border: 2px solid #7495ba;
+  border-radius: .55rem;
+  background: #e9f3ff;
+  color: var(--ink);
+  line-height: 1.3;
+  text-align: center;
+}
+.diagram-slot:first-child {
+  grid-column: 1 / -1;
+  border-color: #4b6896;
+  background: #f4f7ff;
+}
+.diagram-slot:last-child {
+  border-color: #9e7548;
+  background: #fff4e4;
+}
+.diagram-slot strong { font-size: 1.2rem; }
+.diagram-lesson .diagram-target {
+  outline: 2px dashed #9b590e;
+  outline-offset: 2px;
+}
+.diagram-lesson .diagram-target:focus-visible { outline: 3px solid #1c59ab; }
+.diagram-repair {
+  margin: .4rem auto;
+  text-align: center;
+  font-size: .9rem;
+}
+.diagram-answer { display: block; }
+.diagram-answer input {
+  width: 4.5rem;
+  min-height: 48px;
+  border: 2px solid #7495ba;
+  border-radius: .5rem;
+  font: inherit;
+  text-align: center;
+}
+.diagram-lesson .column-hint { max-width: 32rem; }
+.diagram-lesson .column-hint p { margin: .25rem 0 .6rem; }
+.diagram-demo { margin-top: .6rem; }
+.diagram-demo-board { position: relative; height: 3rem; max-width: 18rem; margin: .6rem auto; }
+.diagram-demo-box {
+  position: absolute;
+  inset: 0 31% 0 0;
+  border: 2px solid #496a92;
+  background: #fff;
+  border-radius: .35rem;
+}
+.diagram-demo-base, .diagram-demo-move {
+  position: absolute;
+  top: .4rem;
+  height: 2.2rem;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.diagram-demo-base { left: 5%; }
+.diagram-demo-move { left: 72%; padding: .18rem; }
+.diagram-demo-move.in-box { left: 42%; }
+.diagram-demo-move.marked { outline: 2px dashed #9b590e; }
+.diagram-demo-board i { width: clamp(7px, 2.8vw, 14px); height: 1rem; border-radius: 2px; background: #38668f; }
+.diagram-demo-move i { background: #a76218; }
+.diagram-summary { margin: .75rem auto; max-width: 24rem; }
+.diagram-summary div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem; padding: .25rem; }
+.diagram-summary dd { margin: 0; }

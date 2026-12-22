@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs=require('node:fs'), os=require('node:os'), path=require('node:path'), net=require('node:net');
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..'), profile=fs.mkdtempSync(path.join(os.tmpdir(),'column-qa-'));
 const appUrl=process.env.QA_APP_URL||require("node:url").pathToFileURL(process.env.QA_APP_PATH||path.join(root,"index.html")).href;
@@ -8,21 +8,19 @@ const browser=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Applic
 const bank=require('../column-data.js');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let proc,ws;
-async function port(){
-  const server=net.createServer();
-  await new Promise((resolve,reject)=>server.listen(0,'127.0.0.1',resolve).on('error',reject));
-  const selected=server.address().port;
-  await new Promise(resolve=>server.close(resolve));return selected;
-}
 async function run(){
-  const p=await port();
-  proc=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port='+p,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+  proc=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe'],windowsHide:true});
+  let startup = "", targets;
+  proc.stderr.on("data", chunk => { startup = (startup + chunk).slice(-3000); });
   proc.on('error',e=>console.error(e));
-  let targets;
-  for(let i=0;i<60&&!targets;i++){
-    try{targets=await (await fetch('http://127.0.0.1:'+p+'/json/list')).json();}catch{await delay(200);}
+  const portFile = path.join(profile, "DevToolsActivePort");
+  for (let i=0; i<100 && !targets && proc.exitCode === null; i++) {
+    try {
+      const port = fs.readFileSync(portFile,"utf8").split("\n")[0].trim();
+      targets = await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
+    } catch { await delay(200); }
   }
-  assert.ok(targets,'Chromium DevTools did not start');
+  assert.ok(targets,'Chromium DevTools did not start: '+startup);
   ws=new WebSocket(targets.find(x=>x.type==='page').webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
   let id=0; const pending=new Map(), errors=[];
@@ -68,8 +66,13 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===6');
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===7');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
+  if (process.env.QA_DIAGRAM_ONLY) {
+    await require("./diagram-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    assert.deepEqual(errors,[]);
+    return;
+  }
   await click('[data-unit=column]');await wait('!!document.querySelector(".column-board")');
   assert.equal(await text('#stage-title'),bank.stages[0].title);
   await shot('01-desktop-initial');
@@ -98,6 +101,7 @@ async function run(){
   if (process.env.QA_FOUR_ONLY) return;
   assert.deepEqual(errors,[]);
   if (process.env.QA_PLACE_ONLY) return;
+  await require("./diagram-browser.cjs")(placeControls);
   let checked=0;
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');
