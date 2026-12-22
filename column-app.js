@@ -43,6 +43,7 @@ const ColumnLesson = (() => {
       live.phase<0 || live.phase>=current().phases.length) live=fresh();
     message=live.verified ? "できたね。" : ""; detail=false; settings=false; modelShown=false; save();
     host.innerHTML='<div class="unit-bar">'+back+'<h1>たし算と ひき算の ひっ算</h1></div><section class="lesson-panel column-lesson" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+esc(stage.title)+'</h2><div id="column-progress" class="progress"></div></div><div id="column-body"></div><p id="column-announcement" role="status" aria-atomic="true" class="visually-hidden"></p></section><div id="column-nav">'+nav()+'</div>';
+    addDbReturn("column", stageIndex);
     render(shouldFocus?"column-prompt":null);
     if (shouldFocus) { window.scrollTo(0,0); if(!live.done) audio(ColumnLesson.spoken()); }
   }

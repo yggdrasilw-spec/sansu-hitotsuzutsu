@@ -1,0 +1,29 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+const { steps, appUrl, dbUrl } = require("../db-links.js");
+const column = require("../column-data.js");
+const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
+
+test("every lesson step has exactly one stable link entry, including its current title", () => {
+  const expected = Object.entries(units).flatMap(([unit, { stages }]) =>
+    stages.map(([title], i) => [unit + "/" + (i + 1), title]));
+  expected.push(...column.stages.map(({ title }, i) => ["column/" + (i + 1), title]));
+  assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
+});
+
+test("links use the published URLs and the return topic is limited to that step", () => {
+  for (const [route, title, ...topics] of steps) {
+    assert.ok(title && topics.length);
+    assert.equal(new Set(topics).size, topics.length);
+    for (const topic of topics) {
+      assert.match(topic, /^[a-z0-9-]+$/);
+      assert.equal(appUrl(route, topic), "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/?topic=" + topic + "#" + route);
+      assert.equal(dbUrl(route, topic), "https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=" + topic);
+    }
+    assert.equal(dbUrl(route, "https://example.com/"), dbUrl(route, topics[0]));
+  }
+  assert.equal(dbUrl("column/999"), null);
+});

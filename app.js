@@ -102,6 +102,20 @@ function resetItem() {
   state.groups=0;
 }
 
+function addDbReturn(unit, stageIndex) {
+  const topic = new URLSearchParams(location.search).get("topic");
+  const url = SansuDbLinks.dbUrl(unit+"/"+(stageIndex+1), topic);
+  if (!url) return;
+  const footer = document.createElement("div");
+  footer.className = "lesson-db";
+  const link = document.createElement("a");
+  link.className = "back-link";
+  link.href = url;
+  link.textContent = "さんすうステップの この内容へ";
+  footer.append(link);
+  app.append(footer);
+}
+
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   const column = /^#column(?:\/(\d+))?$/.exec(location.hash);
@@ -136,6 +150,7 @@ function route(shouldFocus = true) {
   const steps=unit.stages.map(([title],index)=>'<button type="button" class="step-button" data-stage="'+index+'"'+(index===state.stage?' aria-current="step"':'')+'>'+title+'</button>').join("");
   app.innerHTML='<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div><section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+unit.stages[state.stage][0]+'</h2><div id="progress" class="progress"></div></div><div id="question"></div><p id="announcement" class="visually-hidden" role="status" aria-atomic="true"></p></section>'+
     '<details class="steps"><summary>やる ところを えらぶ</summary><div class="step-list">'+steps+'</div></details>';
+  addDbReturn(state.unit, state.stage);
   renderQuestion(shouldFocus?"prompt":null);
   if (shouldFocus) {
     window.scrollTo(0,0);

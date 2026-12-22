@@ -28,3 +28,13 @@
 小1・小2の出題と採点、狭幅・拡大相当の再レイアウト、タッチ・キーボード、エラー時入力の保持は検証対象です。学校の実機、児童の授業での試用、日本語音声の実聴、支援技術での利用と外部フィードバック送信は未検証です。
 
 段階設計の参考：株式会社ジャンプジャパンの [すらすらぷりんと](https://surapuri.jp/)。
+
+## 算数DBとの連携
+
+[さんすうステップ trial](https://yggdrasilw-spec.github.io/shogakusansu-trial/)の学習内容一覧で「さんすう ひとつずつ」を開くと、該当するステップに直接移動できます。教材画面下部からその内容に戻れます。
+
+公開URLは `?topic=<DBの内容ID>#<教材の単元ID>/<1始まりの番号>` です。例は [十が0のひっ算](https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/?topic=s2-sub-column#column/9)。既存の `#column/9` のようなURLも使えます。公開済み番号の意味を保ち、追加は末尾に行います。
+
+`db-links.js` に、実装済みステップのURL・画面名・対応するDB内容IDを登録します。複数の内容から開けるステップは、`topic` が登録済みなら同じ内容に戻り、単独で開いた場合は先頭の内容に戻ります。登録表をDBリポジトリの `data/resource-catalog/sansu-db-links.js` に同じ内容で同期し、両リポジトリのチェックを通してから反映します。問題・図・記録は各教材が持ちます。
+
+    node --test tests/column-data.test.cjs tests/db-links.test.cjs

@@ -7,7 +7,7 @@ const dest=process.argv[2];
 if(!dest) throw new Error('Usage: node tools/build-preview.cjs <preview.html>');
 // Inline only the explicit runtime allowlist. No analysis, tests, git data, or telemetry.
 const sheets=['style.css','column.css'];
-const scripts=['lessons.js','column-data.js','column-app.js','app.js'];
+const scripts=['lessons.js','column-data.js','db-links.js','column-app.js','app.js'];
 let html=read('index.html').replace('<title>さんすう ひとつずつ</title>','<title>さんすう ひとつずつ（試作）</title>');
 for(const css of sheets)html=html.replace('<link rel="stylesheet" href="'+css+'">','<style>\n'+read(css).replace(/<\/style/gi,'<\\/style')+'\n</style>');
 for(const js of scripts)html=html.replace(new RegExp('  <script src="'+js+'" defer></script>\\r?\\n'),'');
