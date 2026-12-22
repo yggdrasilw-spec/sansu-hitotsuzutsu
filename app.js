@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(/^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -87,7 +87,7 @@ function clockDescription(h,m,offset=m/60) {
 }
 
 function home() {
-  app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけい・かず・ひっ算・図を、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
+  app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけい・かず・ひっ算・図・グラフを、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
     '<span class="number-art">100</span><span class="spark">✦</span></div></section><h2 class="section-title">なにを する？</h2><div class="cards">'+
     Object.entries(units).map(([id,unit]) => {
       const icon=unit.icon==="number" ? '<span class="number-art">10</span>' : clock(unit.icon==="clock"?3:7,unit.icon==="clock"?0:25,{simple:true});
@@ -99,7 +99,10 @@ function home() {
       (PlaceLesson.resumeIndex(id)>0?"つづきから":"はじめる")+'</span></a>').join("")+
     '<a class="unit-card" data-unit="diagram" href="#diagram"><span class="unit-icon" aria-hidden="true">▤</span><h3>'+DiagramData.title+
     '</h3><p>2年生。お話の 数を 図に おいて、式を つくろう。</p><span class="card-action">'+
-    (DiagramLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
+    (DiagramLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
+    '<a class="unit-card" data-unit="graph" href="#graph"><span class="unit-icon" aria-hidden="true">▥</span><h3>'+GraphData.title+
+    '</h3><p>2年生。絵を 分けて、ひょうと グラフに しよう。</p><span class="card-action">'+
+    (GraphLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
 }
 
 function resetItem() {
@@ -137,6 +140,14 @@ function route(shouldFocus = true) {
     state.unit = null;
     const stage = PlaceLesson.route(app, place[1], place[2] ? Number(place[2])-1 : undefined, speak, speakAvailable, shouldFocus);
     addDbReturn(place[1], stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const graph = /^#graph(?:\/(\d+))?$/.exec(location.hash);
+  if (graph) {
+    state.unit = null;
+    const stage = GraphLesson.route(app, graph[1] ? Number(graph[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    addDbReturn("graph", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }

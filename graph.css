@@ -1,0 +1,129 @@
+.graph-lesson .question { text-align: center; }
+.graph-example {
+  max-width: 33rem;
+  margin: .65rem auto;
+  padding: 0 .5rem;
+}
+.graph-example summary { cursor: pointer; font-weight: 700; padding: .55rem 0; }
+.graph-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .35rem;
+  max-width: 31rem;
+  margin: .6rem auto 1rem;
+}
+.graph-icon { font-size: 1.2rem; line-height: 1; }
+.graph-lesson .graph-picture {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .2rem .35rem;
+  display: inline-grid;
+  place-items: center;
+}
+.graph-picture[data-work-drag] { touch-action: none; cursor: grab; }
+.graph-picture.column-work-moving { z-index: 3; pointer-events: none; }
+.graph-picture small {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  color: #123f20;
+  background: #e8f6e6;
+  border-radius: .2rem;
+}
+.graph-bins {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .35rem;
+  max-width: 33rem;
+  margin: auto;
+}
+.graph-bin {
+  min-width: 0;
+  min-height: 5.5rem;
+  padding: .2rem;
+  border: 1px solid #9eb5d0;
+  border-radius: .55rem;
+  background: #f5faff;
+}
+.graph-lesson .graph-category {
+  display: grid;
+  place-content: center;
+  gap: .25rem;
+  min-width: 0;
+  width: 100%;
+  padding: .3rem .1rem;
+  overflow-wrap: anywhere;
+}
+.graph-sorted { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem; margin-top: .3rem; }
+.graph-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: center;
+  gap: .65rem 1.2rem;
+}
+.graph-table, .graph-grid {
+  border-collapse: collapse;
+  margin: .35rem auto;
+  line-height: 1.25;
+}
+.graph-views > .graph-table, .graph-views > .graph-grid { margin-inline: 0; }
+.graph-grid caption { display: table-caption; text-align: center; font-weight: 700; padding-bottom: .2rem; }
+.graph-table th, .graph-table td {
+  border: 1px solid #7896b7;
+  padding: .3rem .45rem;
+  min-height: 44px;
+}
+.graph-table thead, .graph-table tbody th, .graph-grid thead { background: #e9f3ff; }
+.graph-table tbody th .graph-icon { margin-right: .3rem; }
+.graph-grid th { padding: .2rem; }
+.graph-grid thead .graph-icon { display: block; margin-bottom: .2rem; }
+.graph-grid tbody td { padding: 0; }
+.graph-lesson .graph-cell {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 53px;
+  min-height: 44px;
+  border: 1px solid #8ba6c2;
+  background: white;
+  color: #164770;
+  border-radius: 0;
+}
+.graph-lesson .graph-cell.filled { background: #d8eafd; border-color: #547ca8; }
+.graph-grid tfoot { border-top: 2px solid #365d87; }
+.graph-lesson .graph-guide {
+  outline: 2px dashed #995415;
+  outline-offset: -3px;
+  background: #fff4db;
+}
+.graph-lesson .graph-guide:focus-visible, .graph-cell:focus-visible {
+  outline: 3px solid #1c59ab;
+  outline-offset: -3px;
+}
+.graph-tally-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2rem; }
+.graph-tally-row .quiet-button { min-width: 44px; padding-inline: .25rem; }
+.graph-tallies { min-width: 2rem; color: #163b66; font-weight: 800; overflow-wrap: anywhere; }
+.graph-table input {
+  width: 3.6rem;
+  min-height: 46px;
+  border: 2px solid #7495ba;
+  border-radius: .4rem;
+  font: inherit;
+  text-align: center;
+}
+.graph-demo { text-align: center; padding: .35rem; }
+.graph-model-pictures { display: flex; gap: .4rem; justify-content: center; }
+.graph-model-pictures > span { border: 1px solid #8ba6c2; padding: .45rem; border-radius: .3rem; }
+.graph-model-pictures .counted { background: #e9f3ff; text-decoration: line-through 2px; }
+.graph-model-mark { display: inline-block; font-weight: 800; }
+.graph-demo td[id], .graph-demo .graph-cell.filled, .graph-model-mark { position: relative; z-index: 1; }
+.graph-lesson .column-hint { max-width: 33rem; }
+.graph-pair { font-weight: 700; }
+@media (max-width:420px) {
+  .graph-table th, .graph-table td { padding-inline: .25rem; }
+  .graph-table tbody th .graph-icon { display: block; margin: 0 0 .15rem; }
+  .graph-tally-row .graph-tallies { min-width: 1.6rem; }
+}

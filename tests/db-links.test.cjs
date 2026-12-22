@@ -7,6 +7,7 @@ const { units: linkUnits, steps, appUrl, dbUrl } = require("../db-links.js");
 const column = require("../column-data.js");
 const place = require("../place-data.js");
 const diagram = require("../diagram-data.js");
+const graph = require("../graph-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
@@ -21,6 +22,8 @@ test("every lesson step has exactly one stable link entry, including its current
   }
   assert.equal(linkUnits.diagram, diagram.title);
   expected.push(...diagram.stages.map(({ title }, i) => ["diagram/" + (i + 1), title]));
+  assert.equal(linkUnits.graph, graph.title);
+  expected.push(...graph.stages.map(({ title }, i) => ["graph/" + (i + 1), title]));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

@@ -1,0 +1,441 @@
+"use strict";
+
+const GraphLesson = (() => {
+  const { title, height, stages, problem, graphColumn, verdict } = GraphData;
+  const key = "sansu-hitotsuzutsu-graph-v1";
+  const labels = { sort:"なかま分け", tally:"しるし", table:"ひょう", readTable:"グラフから ひょう", graph:"グラフ", compare:"くらべ方", expression:"しき", amount:"こたえ" };
+  const storage = read();
+  let view, stage, item, say, sound, message, demo, modelOpen;
+
+  function read() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved?.stages && Number.isInteger(saved.resume)) return saved;
+    } catch {}
+    return { resume: 0, stages: {} };
+  }
+
+  function save() {
+    storage.resume = stage;
+    storage.stages[stage] = item;
+    try { localStorage.setItem(key, JSON.stringify(storage)); } catch {}
+  }
+
+  function fresh(outcomes = []) {
+    const q = problem(stages[stage], Math.min(outcomes.length, stages[stage].rows.length-1));
+    return { outcomes, step:0, sorted:q.pictures.map(() => null), marks:q.pictures.map(() => false),
+      tallies:[0,0,0], numbers:["","",""], grid:q.counts.map(() => graphColumn(0)), answer:"", choice:null,
+      level:0, open:false, error:null, checks:[], aids:[], mistakes:0 };
+  }
+
+  function current() {
+    return item.outcomes.length < stages[stage].rows.length ? problem(stages[stage], item.outcomes.length) : null;
+  }
+
+  const phase = () => stages[stage].phases[item.step];
+  const instruction = {
+    sort: () => "絵を えらんで、同じ なかまの わくに おこう。",
+    tally: () => "絵を 1つずつ おして、同じ なかまの「＋」で しるしを 1本 書こう。",
+    table: () => "なかまごとに 数えて、ひょうに 数を 書こう。",
+    readTable: () => "グラフを 読んで、同じ 名まえの 行に 数を 書こう。",
+    graph: () => "ひょうを 見て、同じ 名まえの ますに 下から 1つずつ おこう。",
+    compare: q => "「"+q.names[q.pair[0]]+"」は「"+q.names[q.pair[1]]+"」より？",
+    expression: q => (q.total ? "この 2つを あわせた 数" : "この 2つの ちがい") + "を もとめる しきを えらぼう。",
+    amount: q => (q.total ? "この 2つを あわせると" : "この 2つの ちがいは") + " 何こ？",
+  };
+
+  function spoken() {
+    const q = current();
+    return q && phase() ? q.subject+"。"+instruction[phase()](q) : "";
+  }
+
+  function button(action, id, title, options = "") {
+    return '<button type="button" id="'+id+'" data-graph="'+action+'" '+options+'>'+title+'</button>';
+  }
+
+  function picture(q, kind) {
+    return '<span aria-hidden="true" class="graph-icon">'+q.icons[kind]+'</span>';
+  }
+
+  function name(q, kind) {
+    return picture(q,kind)+'<span>'+q.names[kind]+'</span>';
+  }
+
+  function focusTarget(q) {
+    if (!item.open || !item.level) return -1;
+    const { target } = item.error ?? verdict(q,phase(),item);
+    return target ?? -1;
+  }
+
+  function pictures(q, mode, target, indices = q.pictures.map((_,i) => i)) {
+    const sorted = mode === "sort";
+    const editable = sorted || mode === "tally" || mode === "table";
+    return '<div class="graph-pictures" role="group" aria-label="数える 絵">'+indices.map(i => {
+      const kind = q.pictures[i];
+      if (sorted && item.sorted[i] !== null) return "";
+      const marked = item.marks[i];
+      const guide = (sorted ? i === target : item.level >= 2 && kind === target) ? " graph-guide" : "";
+      const contents = picture(q,kind)+(marked && !sorted ? '<small aria-hidden="true">✓</small>' : "");
+      return editable ? button(sorted ? "select" : "mark", "graph-picture-"+i, contents,
+        'class="option graph-picture'+guide+'" data-i="'+i+'" aria-label="'+q.names[kind]+'、絵 '+(i+1)+
+        '" aria-pressed="'+(sorted ? item.selected === i : marked)+'"'+(sorted ? ' data-work-drag' : '')) :
+        '<span class="graph-picture">'+contents+'</span>';
+    }).join("")+'</div>';
+  }
+
+  function sorting(q, target) {
+    return pictures(q,"sort",target)+'<div class="graph-bins">'+q.names.map((label,k) => {
+      const moved = q.pictures.map((kind,i) => item.sorted[i] === k ? button("undo","graph-undo-"+i,picture(q,kind),
+        'class="quiet-button graph-picture'+(i === target ? " graph-guide" : "")+'" data-i="'+i+'" aria-label="'+label+'から '+q.names[kind]+'の 絵 '+(i+1)+'を もどす"') : "").join("");
+      const guide = item.level >= 2 && q.pictures[target] === k ? " graph-guide" : "";
+      return '<div class="graph-bin">'+button("sort","graph-bin-"+k,name(q,k),
+        'class="option graph-category'+guide+'" data-i="'+k+'" aria-label="'+label+'の わくに おく"')+
+        '<div class="graph-sorted">'+moved+'</div></div>';
+    }).join("")+'</div>';
+  }
+
+  function grouped(q,target) {
+    return '<div class="graph-bins">'+q.names.map((label,k) => '<div class="graph-bin"><strong>'+label+'</strong>'+
+      pictures(q,"table",target,item.sorted.flatMap((kind,i) => kind === k ? [i] : []))+'</div>').join("")+'</div>';
+  }
+
+  function field(id, value, label, attrs = "") {
+    return '<input id="'+id+'" form="graph-form" inputmode="numeric" type="text" maxlength="2" value="'+value+
+      '" aria-label="'+label+'" '+attrs+'>';
+  }
+
+  function table(q, mode, target) {
+    return '<table class="graph-table"><thead><tr><th scope="col">なかま</th>'+
+      (mode === "tally" || mode === "tallied" ? '<th scope="col">しるし</th>' : "")+
+      (mode !== "tally" ? '<th scope="col">数（こ）</th>' : '')+
+      '</tr></thead><tbody>'+q.names.map((label,k) => {
+        const n = item.tallies[k];
+        const marks = '<span class="graph-tallies" aria-label="しるし '+n+'本">'+
+          '<span aria-hidden="true">'+("│".repeat(n) || "・")+'</span></span>';
+        const controls = mode === "tally" ?
+          button("minus","graph-minus-"+k,"−",'class="quiet-button" data-i="'+k+'" aria-label="'+label+'の しるしを けす"'+(n === 0 ? " disabled" : ""))+
+          marks+button("plus","graph-plus-"+k,"＋",'class="quiet-button" data-i="'+k+'" aria-label="'+label+'に しるしを 書く"'+(n === 12 ? " disabled" : "")) : marks;
+        return '<tr'+(target === k ? ' class="graph-guide"' : '')+'><th scope="row">'+name(q,k)+'</th>'+
+          (mode === "tally" || mode === "tallied" ? '<td><div class="graph-tally-row">'+controls+'</div></td>' : "")+
+          (mode === "tally" ? "" : '<td>'+(mode === "read" ? q.counts[k] : field("graph-number-"+k,item.numbers[k],label+"の 数",'data-i="'+k+'"'))+'</td>')+'</tr>';
+      }).join("")+'</tbody></table>';
+  }
+
+  function grid(q, edit, target) {
+    const cells = edit ? item.grid : q.counts.map(graphColumn);
+    const [a,b] = q.pair.map(k => q.counts[k]);
+    const highlightPair = !edit && (phase() === "expression" || phase() === "amount" || phase() === "compare" && item.open);
+    return '<table class="graph-grid"><caption>1ますに 1こ</caption><thead><tr><th scope="col">こ</th>'+
+      q.order.map(k => '<th scope="col"'+(k === target || highlightPair && q.pair.includes(k) ? ' class="graph-guide"' : "")+'>'+name(q,k)+'</th>').join("")+
+      '</tr></thead><tbody>'+Array.from({length:height}, (_, row) => {
+        const i = height-1-row;
+        return '<tr><th scope="row">'+(i+1)+'</th>'+q.order.map(k => {
+          const filled = cells[k][i];
+          const label = q.names[k]+"、下から "+(i+1)+"ます目";
+          const guide = edit && item.level >= 2 && item.open && k === target && i === cells[k].findIndex((v,j) => v !== (j < q.counts[k]));
+          const unmatched = highlightPair && item.open && item.level >= 2 && !q.total &&
+            q.pair.includes(k) && filled && i >= Math.min(a,b);
+          const css = 'class="graph-cell'+(filled ? " filled" : "")+(guide || unmatched ? " graph-guide" : "")+'"';
+          return '<td>'+(edit ? button("cell","graph-cell-"+k+"-"+i,filled ? picture(q,k) : " ",
+            css+' data-i="'+k+'" data-row="'+i+'" aria-label="'+label+'" aria-pressed="'+filled+'"') :
+            '<span '+css+' aria-label="'+label+(filled ? "、1こ" : "、空")+'">'+(filled ? picture(q,k)+'<span class="visually-hidden">1こ</span>' : "")+'</span>')+'</td>';
+        }).join("")+'</tr>';
+      }).join("")+'</tbody><tfoot><tr><th scope="row">0</th>'+q.order.map(() => '<td></td>').join("")+'</tr></tfoot></table>';
+  }
+
+  function activity(q) {
+    const mode = phase();
+    const target = focusTarget(q);
+    switch (mode) {
+      case "sort": return sorting(q,target);
+      case "tally": return pictures(q,mode,target)+table(q,mode,target);
+      case "table":
+        return (stages[stage].phases.includes("tally") ? table(q,"tallied",target) :
+          (stages[stage].phases.includes("sort") ? grouped(q,target) : pictures(q,mode,target))+table(q,mode,target));
+      case "readTable": return '<div class="graph-views">'+grid(q,false,target)+table(q,"table",target)+'</div>';
+      case "graph": return '<div class="graph-views">'+table(q,"read",target)+grid(q,true,target)+'</div>'+
+        '<p class="diagram-repair">おいた ますは、もう一度 おすと けせるよ。</p>';
+      case "compare":
+        return '<div class="graph-views">'+table(q,"read",-1)+grid(q,false,-1)+'</div>'+choices([
+          ["more","多い"],["equal","同じ"],["less","少ない"]
+        ]);
+      case "expression":
+        return grid(q,false,-1)+'<p class="graph-pair">'+q.pair.map(k => q.names[k]).join(" と ")+'</p>'+choices([
+          ["+",q.operands[0]+" ＋ "+q.operands[1]],["−",q.operands[0]+" − "+q.operands[1]]
+        ]);
+      case "amount":
+        return grid(q,false,-1)+'<p class="graph-pair">'+q.pair.map(k => q.names[k]).join(" と ")+'</p>'+
+          '<label class="diagram-answer">こたえ '+field("graph-answer",item.answer,"こたえ")+' こ</label>';
+    }
+  }
+
+  function choices(entries) {
+    return '<div class="diagram-choices">'+entries.map(([value,label], i) => button("choice","graph-choice-"+i,label,
+      'class="option diagram-choice" data-choice="'+value+'" aria-pressed="'+(item.choice === value)+'"')).join("")+'</div>';
+  }
+
+  function advice(q) {
+    const mode = phase(), { code } = item.error ?? {};
+    const tips = {
+      sort:["絵の 形と、わくの 名まえを 見くらべよう。","点線の 絵を、同じ 絵が ついた わくへ うつそう。","わくに おいた 絵は、もう 一度 おすと もどせるよ。"],
+      tally:["しるしを つけた なかまの 行を 見よう。","絵に ✓ が 1つ ついたら、同じ 行に しるしを 1本。✓ が ある 絵は もう 数えないよ。","しるしは ＋ で 1本 ふえて、− で 1本 へるよ。絵の ✓ と 1つずつ つき合わせよう。"],
+      table:["点線の 行の 名まえを 見て、同じ なかまだけ 数えよう。","数えた 絵に ✓ を つけると、同じ 絵を 2回 数えずに すむよ。しるしが ある ときは、1本ずつ 数えよう。","何も ない なかまも 行が あるよ。0こなら、数の らんに 0 と 書こう。"],
+      readTable:["ひょうと グラフで、同じ 名まえを さがそう。","グラフは 下から 1ますずつ 数えるよ。","色が ついた いちばん 上の ますを 左の めもりと くらべよう。"],
+      graph:["ひょうの 行と グラフの 上の 名まえを 見よう。","同じ 名まえの れつに、0の すぐ 上から すきまを あけずに おこう。","たとえば 2こなら、下から 1つ目と 2つ目。0こなら、どの ますにも おかないよ。"],
+      compare:["聞かれた じゅんに、2つの 名まえを たしかめよう。","同じ たかさの ますを 下から 見くらべよう。上に はみ出す 分は あるかな。","2つの いちばん 上が 同じ たかさなら、数も 同じだよ。"],
+      expression:q.total ? ["「あわせる」の ことばを 見よう。","2つの なかまの ますを、どちらも ぜんぶ 数えるよ。","あわせる ときは ＋ を つかうよ。"] :
+        ["「ちがい」の ことばを 見よう。","下から ますを そろえて、はみ出した 分を 見よう。","ちがいは、多い 数から 少ない 数を ひくと わかるよ。"],
+      amount:q.total ? ["聞かれた 2つの なかまを 見よう。","2つの 数を たそう。聞かれて いない なかまは 入れないよ。","ひとつの れつを 数えて、もう ひとつの れつの 分だけ 数えたそう。"] :
+        ["聞かれた 2つの れつを 見よう。","下から くらべて、片方だけに ある ますを 数えよう。","2つが 同じ 数なら、はみ出す ますは 0こ だよ。"],
+    };
+    const repair = {
+      double:"同じ 絵を もう 一度 数えたか、しるしが 多く ないか、たしかめよう。",
+      unmarked:"まだ ✓ が ついて いない 絵が あるよ。点線の 行の なかまを さがそう。",
+      tally:"✓ を つけた 同じ なかまの 絵と、しるしの 本数を そろえよう。",
+      zero:mode === "graph" ? "ひょうで 0この れつは、ますを ぜんぶ 空に するよ。" : "絵が ない なかまも 数を 書くよ。0こ だね。",
+      gap:"ますの あいだが 空いて いるよ。0の すぐ 上から つめて おこう。",
+      equal:"2つの なかまを 下から そろえると、上の たかさも 同じだよ。",
+      difference:"「ちがい」は ぜんぶの 数より、はみ出した 分を 見るよ。",
+      total:"「あわせる」は、この 2つの 分を どちらも 数えるよ。",
+    };
+    return (item.level === 1 && repair[code]) || tips[mode][Math.min(item.level,3)-1];
+  }
+
+  const model = { names:["はた","かばん"], icons:["⚑","🎒"] };
+  const cards = [0,1,0];
+  const demoText = [
+    "はたと かばんの 絵を、1つずつ 数えるよ。",
+    "はたが 1つ。はたの 行に しるしを 1本。",
+    "かばんが 1つ。かばんの 行に しるしを 1本。",
+    "もう 1つの はた。はたの 行に しるしを 1本 たすよ。",
+    "しるしを 数えて、同じ 行の 数の らんに 書くよ。",
+    "ひょうの 名まえを 見て、グラフの 同じ れつに 下から おくよ。",
+  ];
+
+  function demoBoard() {
+    return '<div class="graph-demo" aria-label="べつの 絵の 見本"><p role="status">'+demoText[demo]+'</p>'+
+      '<div class="graph-model-pictures">'+cards.map((k,i) =>
+        '<span id="graph-model-card-'+i+'"'+(i < demo ? ' class="counted"' : '')+'>'+picture(model,k)+'</span>').join("")+'</div>'+
+      '<div class="graph-views"><table class="graph-table"><thead><tr><th scope="col">なかま</th><th scope="col">しるし</th><th scope="col">数</th></tr></thead><tbody>'+
+      model.names.map((_,k) => '<tr><th scope="row">'+name(model,k)+'</th><td>'+
+        cards.map((kind,i) => kind === k && i < demo ? '<span class="graph-model-mark" id="graph-model-mark-'+i+'">│</span>' : "").join("")+
+        '</td><td id="graph-model-number-'+k+'">'+(demo >= 4 ? (k === 0 ? 2 : 1) : "")+'</td></tr>').join("")+
+      '</tbody></table><table class="graph-grid graph-model-grid"><thead><tr><th scope="col">こ</th>'+[1,0].map(k => '<th scope="col">'+name(model,k)+'</th>').join("")+
+      '</tr></thead><tbody>'+[2,1].map(n => '<tr><th scope="row">'+n+'</th>'+[1,0].map(k => {
+        const placed = demo >= 5 && n <= (k === 0 ? 2 : 1);
+        return '<td><span id="graph-model-cell-'+k+'-'+n+'" class="graph-cell'+(placed ? ' filled' : '')+'">'+(placed ? picture(model,k) : "")+'</span></td>';
+      }).join("")+'</tr>').join("")+'</tbody><tfoot><tr><th scope="row">0</th><td></td><td></td></tr></tfoot></table></div>'+
+      '<div class="action-row">'+button("backDemo","graph-demo-back","まえ",'class="quiet-button"'+(demo === 0 ? " disabled" : ""))+
+      button("nextDemo","graph-demo-next",demo === 5 ? "もう 一度" : "すすむ",'class="quiet-button"')+'</div></div>';
+  }
+
+  function animateDemo() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const move = (from, to, delay = 0) => {
+      const origin = view.querySelector(from).getBoundingClientRect();
+      const dest = view.querySelector(to);
+      const end = dest.getBoundingClientRect();
+      const x = origin.x+origin.width/2-end.x-end.width/2, y = origin.y+origin.height/2-end.y-end.height/2;
+      dest.animate([{ transform:"translate("+x+"px,"+y+"px)", opacity:.5 },
+        { transform:"translate(0,0)", opacity:1 }], { duration:480, delay, fill:"backwards", easing:"ease-in-out" });
+    };
+    if (demo >= 1 && demo <= 3) move("#graph-model-card-"+(demo-1),"#graph-model-mark-"+(demo-1));
+    if (demo === 4) {
+      move("#graph-model-mark-2","#graph-model-number-0");
+      move("#graph-model-mark-1","#graph-model-number-1",160);
+    }
+    if (demo === 5) {
+      move("#graph-model-number-0","#graph-model-cell-0-1");
+      move("#graph-model-number-0","#graph-model-cell-0-2",240);
+      move("#graph-model-number-1","#graph-model-cell-1-1",480);
+    }
+  }
+
+  function result(q) {
+    const mode = stages[stage].phases.at(-1);
+    const [a,b] = q.pair.map(k => q.names[k]);
+    if (mode === "amount") return a+" と "+b+"。"+q.operands.join(q.total ? " ＋ " : " − ")+" ＝ "+q.amount+"こ。";
+    if (mode === "compare") return q.relation === "equal" ? a+" と "+b+"は 同じ 数。" :
+      a+"は "+b+"より "+(q.relation === "more" ? "多い。" : "少ない。");
+    return q.names.map((name,k) => name+" "+q.counts[k]+"こ").join("、")+"。";
+  }
+
+  function summary() {
+    const solo = item.outcomes.filter(row => !row.aids.length).length;
+    return '<div class="complete"><h3 id="graph-prompt" tabindex="-1">'+item.outcomes.length+'もん おわったね</h3>'+
+      '<p>じぶんで '+solo+'もん　てだすけあり '+(item.outcomes.length-solo)+'もん</p>'+
+      '<dl class="diagram-summary">'+stages[stage].phases.map((mode,i) => {
+        const count = item.outcomes.filter(row => row.checks[i].result === "solo").length;
+        return '<div><dt>'+labels[mode]+'</dt><dd>じぶんで '+count+'　てだすけあり '+(item.outcomes.length-count)+'</dd></div>';
+      }).join("")+'</dl><div class="action-row">'+button("restart","graph-restart","もう 一度",'class="quiet-button"')+
+      '<a class="primary" href="'+(stage+1 < stages.length ? '#graph/'+(stage+2)+'">つぎの ステップ' : '#home">もくじへ')+'</a></div></div>';
+  }
+
+  function render(focus) {
+    const q = current(), mode = phase();
+    const body = view.querySelector("#graph-body");
+    view.querySelector("#graph-progress").textContent = q ?
+      (item.outcomes.length+1)+" / "+stages[stage].rows.length : item.outcomes.length+"もん おわり";
+    if (!q) body.innerHTML = summary();
+    else body.innerHTML = '<div class="question"><h3 id="graph-prompt" tabindex="-1">'+q.subject+'</h3>'+
+      (mode ? '<p class="diagram-instruction">'+instruction[mode](q)+'</p>'+activity(q) :
+        '<div class="graph-views">'+table(q,"read",-1)+grid(q,false,-1)+'</div><p>'+result(q)+'</p>')+
+      '<p id="graph-result" class="result-slot"'+(!mode ? ' data-kind="success"' : '')+'>'+message+'</p>'+
+      '<form id="graph-form" class="action-row">'+
+      (sound && mode ? button("read","graph-read","よみあげ",'class="quiet-button"') : "")+
+      (mode ? button("hint","graph-hint",item.open ? "ヒントを とじる" : "ヒント",
+        'class="quiet-button" aria-controls="graph-support" aria-expanded="'+item.open+'"')+
+        '<button type="submit" id="graph-check" class="primary">たしかめる</button>' :
+        button("next","graph-next","つぎへ",'class="primary"'))+
+      '</form><div id="graph-support" class="column-hint"'+(item.open && mode ? "" : " hidden")+'>'+
+      (item.open && mode ? '<p>'+advice(q)+'</p>'+(item.level < 4 ?
+        button("more","graph-more",item.level === 3 ? "べつの 絵の 見本" : "つぎの ヒント",'class="quiet-button"') : demoBoard()) : "")+
+      '</div></div>';
+    const modelHost = view.querySelector("#graph-example");
+    if (modelHost.open !== modelOpen) modelHost.open = modelOpen;
+    modelHost.querySelector("#graph-model").innerHTML = modelOpen && !(mode && item.open && item.level === 4) ? demoBoard() : "";
+    const status = view.querySelector("#graph-status");
+    const announcement = message || (q && mode && item.open ? advice(q) : "");
+    if (status.textContent !== announcement) status.textContent = announcement;
+    if (focus) (view.querySelector("#"+focus+':not(:disabled)') ?? view.querySelector("#graph-prompt"))?.focus();
+    save();
+  }
+
+  function aid(level) {
+    item.level = level;
+    if (!item.aids.some(a => a.phase === phase() && a.level === level)) item.aids.push({ phase:phase(), level });
+  }
+
+  function verify() {
+    const q = current(), mode = phase();
+    if (!q || !mode) return;
+    const check = verdict(q,mode,item);
+    if (check.code !== "ok") {
+      item.error = check;
+      if (check.code === "missing" || check.code === "unmarked" && !item.marks.some(Boolean) && !item.tallies.some(Boolean)) {
+        message = {sort:"わくに まだ おいて いない 絵が あるよ。", tally:"絵を 数えて、しるしを 書こう。",
+          table:"空いて いる らんにも 数を 書こう。", readTable:"空いて いる らんにも 数を 書こう。", compare:"どれか 1つ えらぼう。",
+          expression:"しきを 1つ えらぼう。", amount:"こたえを 書こう。"}[mode];
+      } else {
+        item.mistakes++;
+        item.open = true;
+        aid(Math.max(item.level,1));
+        message = advice(q);
+      }
+      const focus = check.target === undefined ? "graph-check" :
+        mode === "table" || mode === "readTable" ? "graph-number-"+check.target :
+        mode === "sort" ? (check.code === "missing" ? "graph-picture-" : "graph-undo-")+check.target : "graph-check";
+      render(focus);
+      return;
+    }
+    item.checks.push({ phase:mode, result:item.aids.some(a => a.phase === mode) ? "support" : "solo", mistakes:item.mistakes });
+    item.step++;
+    modelOpen = false;
+    Object.assign(item,{ level:0, open:false, error:null, mistakes:0, choice:null });
+    message = phase() ? labels[mode]+"が できたね。" : "できたね。";
+    render(phase() ? "graph-prompt" : "graph-next");
+    if (phase()) say(spoken());
+  }
+
+  function place(k, i = item.selected) {
+    if (phase() !== "sort" || !current()) return;
+    if (i == null || item.sorted[i] !== null) {
+      message = "さきに 絵を 1つ えらぼう。";
+      render("graph-bin-"+k);
+      return;
+    }
+    item.sorted[i] = k;
+    item.selected = null;
+    item.error = null;
+    message = current().names[k]+"の わくに おいたよ。";
+    render("graph-bin-"+k);
+  }
+
+  function click(event) {
+    const el = event.target.closest("[data-graph]");
+    if (!el || el.disabled) return;
+    const { graph:action, i, row, choice } = el.dataset;
+    const k = Number(i);
+    let focus = el.id;
+    message = "";
+    switch (action) {
+      case "read": say(spoken(),true); return;
+      case "select": item.selected = item.selected === k ? null : k; break;
+      case "sort": place(k); return;
+      case "undo": item.sorted[k] = null; focus = "graph-picture-"+k; break;
+      case "mark": item.marks[k] = !item.marks[k]; break;
+      case "plus": item.tallies[k]++; if (item.tallies[k] === 12) focus = "graph-minus-"+k; break;
+      case "minus": item.tallies[k]--; if (item.tallies[k] === 0) focus = "graph-plus-"+k; break;
+      case "cell": item.grid[k][row] = !item.grid[k][row]; break;
+      case "choice": item.choice = choice; break;
+      case "hint":
+        item.open = !item.open;
+        if (item.open) aid(Math.max(item.level,1));
+        break;
+      case "more":
+        aid(item.level+1);
+        if (item.level === 4) { demo = 0; modelOpen = false; focus = "graph-demo-next"; }
+        break;
+      case "backDemo": demo--; if (!demo) focus = "graph-demo-next"; break;
+      case "nextDemo": demo = (demo+1)%6; break;
+      case "next":
+        if (phase()) return;
+        item = fresh([...item.outcomes,{ checks:item.checks, aids:item.aids }]);
+        modelOpen = false;
+        focus = "graph-prompt";
+        break;
+      case "restart": item = fresh(); modelOpen = false; focus = "graph-prompt"; break;
+    }
+    if (["select","undo","mark","plus","minus","cell","choice"].includes(action)) item.error = null;
+    render(focus);
+    if (action === "hint" && item.open) view.querySelector("#graph-support").scrollIntoView({block:"nearest"});
+    if (action === "nextDemo") animateDemo();
+    if (action === "next" || action === "restart") say(spoken());
+  }
+
+  function route(host, requested, speak, canSpeak, focus) {
+    stage = Math.min(stages.length-1,Math.max(0,requested ?? storage.resume));
+    item = storage.stages[stage] ?? fresh();
+    say = speak;
+    sound = canSpeak;
+    message = current() && !phase() ? "できたね。" : "";
+    demo = 0;
+    modelOpen = false;
+    host.innerHTML = '<div class="graph-lesson"><div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+title+
+      '</h1></div><section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stages[stage].title+
+      '</h2><div class="progress" id="graph-progress"></div></div><details class="graph-example" id="graph-example"><summary>絵が グラフに なる 見本</summary><div id="graph-model"></div></details>'+
+      '<div id="graph-body"></div><p id="graph-status" class="visually-hidden" role="status" aria-atomic="true"></p>'+
+      '</section><details class="steps"><summary>やる ところを えらぶ</summary><div class="step-list">'+stages.map(({title},i) =>
+        '<a class="step-button" href="#graph/'+(i+1)+'"'+(i === stage ? ' aria-current="step"' : "")+'>'+title+'</a>').join("")+'</div></details></div>';
+    view = host.firstElementChild;
+    view.addEventListener("click",click);
+    view.addEventListener("submit",event => { event.preventDefault(); verify(); });
+    view.addEventListener("input",event => {
+      const input = event.target;
+      if (!input.matches("#graph-answer, input[data-i]")) return;
+      input.value = input.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,2);
+      if (input.id === "graph-answer") item.answer = input.value;
+      else item.numbers[input.dataset.i] = input.value;
+      item.error = null;
+      save();
+    });
+    view.querySelector("#graph-example").addEventListener("toggle",event => {
+      if (modelOpen === event.target.open) return;
+      modelOpen = event.target.open;
+      if (modelOpen) {
+        demo = 0;
+        if (current() && phase()) {
+          item.open = false;
+          if (!item.aids.some(a => a.phase === phase() && a.level === 4)) item.aids.push({phase:phase(),level:4});
+        }
+      }
+      render();
+    });
+    ColumnWork.bindPlacement(view,(token,slot) => place(Number(slot.dataset.i),Number(token.dataset.i)),"[data-graph=sort]");
+    render(focus ? "graph-prompt" : null);
+    if (focus) say(spoken());
+    return stage;
+  }
+
+  return { route, spoken, resumeIndex: () => storage.resume };
+})();
