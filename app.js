@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(/^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -102,7 +102,10 @@ function home() {
     (DiagramLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
     '<a class="unit-card" data-unit="graph" href="#graph"><span class="unit-icon" aria-hidden="true">▥</span><h3>'+GraphData.title+
     '</h3><p>2年生。絵を 分けて、ひょうと グラフに しよう。</p><span class="card-action">'+
-    (GraphLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
+    (GraphLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
+    '<a class="unit-card" data-unit="prep" href="#prep"><span class="unit-icon" aria-hidden="true">1 → 10</span><h3>'+PrepData.title+
+    '</h3><p>2年生。横の 式から 一のくらいを 見つけて、十の たばを つくろう。</p><span class="card-action">'+
+    (PrepLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a></div>';
 }
 
 function resetItem() {
@@ -140,6 +143,14 @@ function route(shouldFocus = true) {
     state.unit = null;
     const stage = PlaceLesson.route(app, place[1], place[2] ? Number(place[2])-1 : undefined, speak, speakAvailable, shouldFocus);
     addDbReturn(place[1], stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const prep = /^#prep(?:\/(\d+))?$/.exec(location.hash);
+  if (prep) {
+    state.unit = null;
+    const stage = PrepLesson.route(app, prep[1] ? Number(prep[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    addDbReturn("prep", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
