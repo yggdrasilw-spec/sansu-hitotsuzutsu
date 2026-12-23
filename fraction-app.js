@@ -48,7 +48,8 @@ const FractionLesson = (() => {
         '<span class="'+classes+'" '+style+'>'+core+'</span>';
     }).join("");
     const summary = band.length+"つの 部分"+(paint.length ? "、ぬった 部分 "+paint.length+"つ" : "")+
-      (units ? "。左から "+band.join("、")+"ます" : "");
+      (units ? "。左から "+band.join("、")+"ます" : "")+
+      (!active && marked >= 0 && marked < band.length ? "。左から"+(marked+1)+"つめに しるし" : "");
     return '<span class="fraction-strip" role="'+(active ? "group" : "img")+'" aria-label="'+summary+'">'+contents+'</span>';
   }
 

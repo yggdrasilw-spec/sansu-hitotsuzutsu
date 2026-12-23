@@ -43,6 +43,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await click(id("demo"));
           assert.equal(await evalIn('!!document.querySelector(".fraction-demo-highlight")'),false);
         }
+        if (stageIndex === 2 && index === 1 && phase.kind === "find") {
+          const labels = await evalIn('Array.from(document.querySelectorAll(".fraction-options [role=img]"), el => el.ariaLabel)');
+          assert.ok(labels.includes("4つの 部分。左から 2、2、2、2ます。左から3つめに しるし"));
+          assert.ok(labels.includes("4つの 部分。左から 1、3、2、2ます。左から1つめに しるし"));
+        }
         if (phase.kind === "copies") {
           const missed = stageIndex === 5 && index === 0;
           for (let i=0; i<first+(missed?1:0); i++) await click(id("lay"));
