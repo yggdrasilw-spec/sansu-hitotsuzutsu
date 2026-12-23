@@ -1,0 +1,150 @@
+"use strict";
+const assert = require("node:assert/strict");
+const { stages, tens, ones, relation } = require("../early-tens-data.js");
+
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+  const id = name => "#early-tens-"+name;
+  const press = name => click(id(name));
+  const keyboard = async name => { await focus(id(name)); await enter(); };
+  const saved = i => evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-early-tens-v1"))['+i+']');
+  const reload = async () => {
+    await send("Page.reload");
+    await wait('document.readyState==="complete"&&!!document.querySelector("#early-tens-prompt")');
+  };
+  const mouse = async name => {
+    await evalIn('document.querySelector("'+id(name)+'").scrollIntoView({block:"center"})');
+    const p = await point(id(name));
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...p, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...p, button: "left", clickCount: 1 });
+  };
+  const input = async (i, n) => {
+    const field = id("value-"+i);
+    await focus(field);
+    await evalIn('document.querySelector("'+field+'").select()');
+    const digits = [...String(n)].map(c => String.fromCharCode(0xff10+Number(c))).join("");
+    await send("Input.insertText", { text: digits });
+  };
+  const fits = async () => {
+    assert.ok(await noOverflow());
+    assert.ok(await evalIn('[...document.querySelectorAll(".early-tens-lesson button, .early-tens-inputs input")].every(el => el.offsetHeight >= 44 && el.offsetWidth >= 44)'));
+  };
+  const at = async n => { await touch(id("point-"+n)); await keyboard("check"); };
+  await dimensions(320, 850, true);
+  await hash("#early-tens", ".early-tens-lesson ul");
+  assert.equal(await evalIn('document.querySelectorAll(".early-tens-lesson ul a").length'), 4);
+  let questions = 0;
+  let checks = 0;
+  for (const [i, stage] of stages.entries()) {
+    await hash("#early-tens/"+(i+1), id("prompt"));
+    assert.equal(await text("#stage-title"), stage.title);
+    assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'), stage.topics[0]);
+    for (const [j, q] of stage.rows.entries()) {
+      await fits();
+      if (i === 0) {
+        if (j === 0) {
+          await mouse("mark-11");
+          await keyboard("check");
+          assert.match(await text(id("feedback")), /まだ 10こ/);
+          await keyboard("more");
+          assert.match(await text(id("help")), /ひとつの たば/);
+          await keyboard("more");
+          assert.ok(await evalIn('!!document.querySelector("button[data-guide]")'));
+          await reload();
+          assert.deepEqual((await saved(i)).marked, [11]);
+          await keyboard("more");
+          assert.match(await text(id("help")), /べつの れい/);
+          await keyboard("hint");
+        }
+        for (let n = 0; n < 10; n++) await touch(id("mark-"+n));
+        if (j === 0) {
+          await keyboard("check");
+          assert.match(await text(id("feedback")), /10こより おおい/);
+          await keyboard("mark-11");
+        }
+        await keyboard("check");
+        assert.equal(await evalIn('document.querySelectorAll(".early-tens-ring .dot").length'), 10);
+        await fits();
+        if (j === 0) await shot("early-tens-circle-320");
+        await keyboard("check");
+        assert.equal(await evalIn('document.querySelectorAll(".early-tens-pieces .dot").length'), q.total);
+        if (j === 0) {
+          await input(0, ones(q.total));
+          await keyboard("value-0");
+          assert.match(await text(id("feedback")), /それは ばら/);
+        }
+        await input(0, q.total);
+        if (j === 0) {
+          await reload();
+          assert.equal((await saved(i)).values[0], String(q.total));
+        }
+        await keyboard("value-0");
+      } else if (i === 1) {
+        if (j === 0) {
+          await keyboard("check");
+          assert.match(await text(id("feedback")), /たばは いくつ/);
+        }
+        for (let n = 0; n < tens(q.total); n++) await touch(id("bundles-add"));
+        for (let n = 0; n < ones(q.total); n++) await keyboard("loose-add");
+        await press("loose-add");
+        await keyboard("loose-remove");
+        await keyboard("check");
+        await input(0, tens(q.total));
+        await keyboard("value-0");
+        assert.equal(await evalIn('document.activeElement.id'), "early-tens-value-1");
+        if (q.total === 20) {
+          await input(1, 1);
+          await keyboard("value-1");
+          assert.match(await text(id("feedback")), /ばらが なければ 0/);
+        }
+        await input(1, ones(q.total));
+        await keyboard("value-1");
+      } else if (i === 2) {
+        if (j === 0) {
+          await at(q.from-1);
+          assert.match(await text(id("feedback")), /ひだりの かず/);
+        }
+        await at(q.from);
+        assert.ok((await text(id("prompt"))).includes("あと "+q.jumps+"かい"));
+        if (j === 2) {
+          await at(q.from);
+          assert.match(await text(id("feedback")), /いまの しるしより みぎ/);
+          await at(q.from+1);
+          assert.match(await text(id("feedback")), /すすみかた/);
+          await shot("early-tens-line-320");
+        }
+        for (let n = 1; n <= q.jumps; n++) {
+          await at(q.from+n*q.stride);
+          if (j === 2 && n === 1) {
+            await reload();
+            assert.deepEqual((await saved(i)).landings, [q.from, q.from+q.stride]);
+            assert.match(await text(id("prompt")), /あと 1かい/);
+          }
+        }
+      } else {
+        await at(q.left);
+        await at(q.right);
+        if (q.fade) assert.ok(!(await evalIn('!!document.querySelector(".early-tens-line")')));
+        if (j === 0) {
+          await mouse("choice-more");
+          await keyboard("check");
+          assert.match(await text(id("feedback")), /しるしの かずが おおきい/);
+        }
+        await touch(id("choice-"+relation(q)));
+        await keyboard("check");
+      }
+      assert.match(await text(id("prompt")), /たしかめた/);
+      await keyboard("next");
+      questions++;
+    }
+    const outcomes = (await saved(i)).outcomes;
+    assert.equal(outcomes.length, 3);
+    if (i === 0) assert.deepEqual(outcomes[0], [4, 0, 1]);
+    if (i === 1) assert.deepEqual(outcomes[2], [0, 1]);
+    if (i === 2) assert.deepEqual(outcomes[2], [0, 1, 0]);
+    if (i === 3) assert.deepEqual(outcomes[2], [0, 0, 0]);
+    checks += outcomes.flat().length;
+  }
+  assert.equal(questions, 12);
+  assert.equal(checks, 35);
+  console.log("Early tens browser questions and checks:", questions, checks);
+};
