@@ -1,0 +1,31 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { answer, check, stages, phases } = require("../group-data.js");
+const start = { phase: 0, value: null, pairs: [], selected: [], bins: [], pending: null };
+
+test("group lessons cover zero, ten, both comparison directions, and equal quantities", () => {
+  assert.equal(stages.reduce((total,stage)=>total+stage.rows.length,0),19);
+  assert.equal(stages.reduce((total,stage)=>total+stage.rows.length*phases(stage.kind),0),35);
+  assert.deepEqual(stages.find(stage=>stage.kind==="compare").rows.map(row=>answer("compare",row,1)),[0,1,-1]);
+  const values = stages.find(stage=>stage.kind==="count").rows;
+  assert.ok(values.includes(0) && values.includes(10));
+  assert.equal(check("count",0,start),"");
+  assert.equal(check("count",0,{...start,phase:1}),"blank");
+  assert.equal(check("count",0,{...start,phase:1,value:0}),"");
+});
+
+test("sorting checks the assignment of each token before accepting the totals", () => {
+  assert.equal(check("sort","01",{...start,bins:[[0,1],[1,0]]}),"wrongBin");
+  assert.equal(check("sort","01",{...start,bins:[[0,0]]}),"unsorted");
+  assert.equal(check("sort","01",{...start,bins:[[0,0],[1,1]]}),"");
+});
+
+test("matching requires distinct operations before reading the answer", () => {
+  assert.equal(check("mark",2,{...start,pending:1,pairs:[[0,0]]}),"unfinishedPair");
+  assert.equal(check("mark",2,{...start,pairs:[[0,0]]}),"missingPair");
+  assert.equal(check("compare",[2,4,true],{...start,pairs:[[0,3],[1,0]]}),"");
+  assert.equal(check("parts",[8,3,0],{...start,phase:1,value:3}),"inside");
+  assert.equal(check("parts",[8,3,0],{...start,phase:1,value:8}),"whole");
+});
