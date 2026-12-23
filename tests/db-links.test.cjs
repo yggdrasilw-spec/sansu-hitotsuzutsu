@@ -14,6 +14,7 @@ const fraction = require("../fraction-data.js");
 const queue = require("../queue-data.js");
 const shape = require("../shape-data.js");
 const group = require("../group-data.js");
+const ordinal = require("../ordinal-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
@@ -54,6 +55,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...group.stages.map(({ title }, i) => ["group/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("group/")).map(row => row.slice(2)),
     group.stages.map(({ topics }) => topics));
+  assert.equal(linkUnits.ordinal, ordinal.title);
+  expected.push(...ordinal.stages.map(({ title }, i) => ["ordinal/" + (i + 1), title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("ordinal/")).map(row => row.slice(2)),
+    ordinal.stages.map(({ topics }) => topics));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 
