@@ -1,7 +1,7 @@
 "use strict";
 
 const ShapeLesson = (() => {
-  const { title, stages, problem, coverage, edgeKey, cornerNames, cellName, dotName, sectors } = ShapeData;
+  const { title, stages, problem, coverage, edgeKey, cornerNames, cellName, dotName, sectors, lineSegments } = ShapeData;
   const key = "sansu-hitotsuzutsu-shape-v1";
   const fresh = (outcomes = []) => ({
     outcomes, phase: 0, levels: [], level: 0, open: false, demo: false, error: "", issue: "",
@@ -223,9 +223,11 @@ const ShapeLesson = (() => {
     if (q.kind === "take") return state.tray.length === q.row.length ? "" : "take";
     if (q.kind === "sticks") return state.edges.length === q.row.length ? "" : "sticks";
     if (q.kind === "dots") {
-      const target = q.row.map(([a,b]) => edgeKey(a,b));
-      if (state.edges.some(id => !target.includes(id))) return "wrong";
-      return state.edges.length === target.length ? "" : "short";
+      // A straight line may be drawn in one move or through its middle dot.
+      const target = lineSegments(q.row.map(([a,b]) => edgeKey(a,b)));
+      const drawn = lineSegments(state.edges);
+      if ([...drawn].some(id => !target.has(id))) return "wrong";
+      return drawn.size === target.size ? "" : "short";
     }
     if (!state.pieces.length) return "start";
     const intended = coverage(q.row);

@@ -32,6 +32,16 @@ const ShapeData = (() => {
   const sectors = [[0, 3], [0, 1], [1, 2], [2, 3]];
   const coverage = pieces => pieces.flatMap(([cell, turn]) => sectors[turn].map(side => cell * 4 + side));
   const edgeKey = (a, b) => a < b ? a + ":" + b : b + ":" + a;
+  function lineSegments(edges) {
+    return new Set(edges.flatMap(id => {
+      const [a,b] = id.split(":").map(Number);
+      const x = a%3+b%3;
+      const y = Math.floor(a/3)+Math.floor(b/3);
+      if (x%2 || y%2) return [id];
+      const middle = (y/2)*3+x/2;
+      return [edgeKey(a,middle),edgeKey(middle,b)];
+    }));
+  }
   const cornerNames = ["ひだりうえ", "みぎうえ", "みぎした", "ひだりした"];
   const cellName = cell => (cell < 3 ? "うえ" : "した") + "の れつ、ひだりから " + (cell % 3 + 1) + "ばんめ";
   const dotName = dot => ["うえ", "まんなか", "した"][Math.floor(dot / 3)] + "の れつ、ひだりから " + (dot % 3 + 1) + "ばんめ";
@@ -43,7 +53,7 @@ const ShapeData = (() => {
     dots: "みほんと おなじ ところの てんを むすぼう。",
   };
   const problem = (stage, index) => ({ kind: stage.kind, row: stage.rows[index], prompt: moves[stage.kind] });
-  return { title, topic, stages, problem, coverage, edgeKey, cornerNames, cellName, dotName, sectors };
+  return { title, topic, stages, problem, coverage, edgeKey, cornerNames, cellName, dotName, sectors, lineSegments };
 })();
 
 if (typeof module !== "undefined") module.exports = ShapeData;

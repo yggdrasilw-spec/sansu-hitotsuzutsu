@@ -94,7 +94,12 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           assert.match(await text(id("feedback")),/みほんに ない/);
           await connect(8,0);
         }
-        for (const [a,b] of [...row].reverse()) await connect(b,a);
+        for (const [a,b] of [...row].reverse()) {
+          if (stage.kind === "dots" && index === 0 && a === 3 && b === 5) {
+            await connect(4,3);
+            await connect(5,4);
+          } else await connect(b,a);
+        }
       }
       await click(id("check"));
       assert.equal(await text(id("feedback")),"");

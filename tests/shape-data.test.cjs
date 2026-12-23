@@ -2,13 +2,16 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { stages, problem, coverage, edgeKey } = require("../shape-data.js");
+const { stages, problem, coverage, edgeKey, lineSegments } = require("../shape-data.js");
 
 test("original shape problems use distinct pieces, valid frames and unique undirected edges", () => {
+  assert.deepEqual(lineSegments(["3:5"]),lineSegments(["3:4","4:5"]));
+  assert.deepEqual(lineSegments(["0:8"]),lineSegments(["0:4","4:8"]));
+  assert.deepEqual(lineSegments(["0:5"]),new Set(["0:5"]));
   assert.equal(stages.length,5);
   assert.equal(stages.reduce((total,stage) => total+stage.rows.length,0),15);
   for (const stage of stages) {
-    assert.equal(new Set(stage.rows.map(JSON.stringify)).size,stage.rows.length);
+    assert.equal(new Set(stage.rows.map(row => JSON.stringify(row))).size,stage.rows.length);
     for (const index of stage.rows.keys()) {
       const { kind, row, prompt } = problem(stage,index);
       assert.ok(prompt);
