@@ -11,6 +11,7 @@ const measureLength = require("../measure-length-data.js");
 const ruler = require("../ruler-data.js");
 const strategy = require("../strategy-data.js");
 const time = require("../time-data.js");
+const multiply = require("../multiply-data.js");
 const timeCalc = require("../time-calc-data.js");
 const longLength = require("../long-length-data.js");
 const water = require("../water-data.js");
@@ -180,6 +181,10 @@ test("every lesson step has exactly one stable link entry, including its current
   const measureRows = measureLength.stages.map(({title,topics},i) => ["measure-length/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("measure-length/")),measureRows);
   assert.equal(linkUnits["time-calc"],timeCalc.title);
+  assert.equal(linkUnits.multiply,multiply.title);
+  const multiplyRows = multiply.stages.map(({title,topics},i) => ["multiply/"+(i+1),title,...topics]);
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("multiply/")),multiplyRows);
+  expected.push(...multiplyRows.map(row => row.slice(0,2)));
   const timeRows = timeCalc.stages.map(({title,topics},i) => ["time-calc/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("time-calc/")),timeRows);
   expected.push(...timeRows.map(row => row.slice(0,2)));

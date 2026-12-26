@@ -8,7 +8,7 @@ const SansuLearningControls = (() => {
     "make-ten":EarlyTensLesson, "take-ten":EarlyTensLesson, "early-tens":EarlyTensLesson, three:ThreeLesson,
     capacity:CapacityLesson, carry:CarryLesson, "ten-bridge":BorrowLesson, borrow:BorrowLesson, remain:RemainLesson,
     length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
-    box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson, "time-calc":TimeCalcLesson,
+    box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson, "time-calc":TimeCalcLesson, multiply:MultiplyLesson,
     strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");
@@ -61,7 +61,7 @@ const SansuLearningControls = (() => {
     const lesson = lessonFor[route];
     const canonical = base || lesson?.spoken(route === "review-one" ? selection : undefined) ||
       visibleText(promptSelector).at(-1) || visibleText("#stage-title").at(-1);
-    const extras = visibleText(supporting);
+    const extras = visibleText(supporting+(route === "multiply" ? ", .mul-parts" : ""));
     const parts = [];
     for (const candidate of [canonical, ...extras, includeHint ? hintText() : ""]) {
       const item = clean(candidate);

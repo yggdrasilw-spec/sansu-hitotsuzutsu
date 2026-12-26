@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const multiply = /^#multiply(?:\/(\d+))?$/.exec(location.hash);
+  if (multiply) {
+    state.unit = null;
+    const stage = MultiplyLesson.route(app, multiply[1] ? Number(multiply[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("multiply",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const timeCalc = /^#time-calc(?:\/(\d+))?$/.exec(location.hash);
   if (timeCalc) {
     state.unit = null;
