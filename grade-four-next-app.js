@@ -4,13 +4,14 @@ const GradeFourNextLesson = (() => {
   const courses={"solid-space":GradeFourSolids,"division-column":GradeFourDivision,
     "angle-size":GradeFourAngle,"rounding":GradeFourRounding,
     "multiples":GradeFourMultiples,"calculation-rules":GradeFourCalculation,
-    "change-patterns":GradeFourChange,"large-numbers":GradeFourLarge};
+    "change-patterns":GradeFourChange,"large-numbers":GradeFourLarge,"line-graph":GradeFourLineGraph};
   const {render:model,initial}=GradeFourNextModel;
   const prerequisite={
     "solid-space":["box","はこの形"],"division-column":["division","わり算"],
     "angle-size":["parallel-shapes","垂直、平行と四角形"],rounding:["place4","4けたの数"],
     multiples:["division","わり算"],"calculation-rules":["strategy","計算のくふう"],
     "change-patterns":["rectangle","長方形と 正方形"],"large-numbers":["place4","4けたの数"],
+    "line-graph":["graph","グラフとひょう"],
   };
   const phases=["quotient","multiply","subtract","drop"];
   let host,id,course,stage,index,state,narrate;
@@ -68,7 +69,7 @@ const GradeFourNextLesson = (() => {
     let body='<p>'+promptHint(step)+'</p>';
     if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
-    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic"].includes(q.model.kind))
+    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
       const sample=stage.build(8);
@@ -114,7 +115,7 @@ const GradeFourNextLesson = (() => {
         button("trace","見本を なぞる　"+value,'aria-label="見本を なぞる '+value+'"',"primary");
     }
     const slider=step.range ? '<label class="g4measure-slider">'+(step.range.label || "位置を 動かす")+' <output id="g4next-range-value" '+
-      (state.hint>=2 ? "" : "hidden")+'>'+displayRange(step,state.answer)+'</output><input id="g4next-range" type="range" min="'+(step.range.min??0)+'" max="'+step.range.max+
+      (state.hint>=2 || step.range.show ? "" : "hidden")+'>'+displayRange(step,state.answer)+'</output><input id="g4next-range" type="range" min="'+(step.range.min??0)+'" max="'+step.range.max+'" step="'+(step.range.step??1)+
       '" value="'+(state.answer??step.range.initial??step.range.min??0)+'" aria-valuetext="'+displayRange(step,state.answer)+'"></label>' : "";
     return '<form class="g4next-form">'+(slider || (step.options ?
       '<div class="g4next-choices" role="group" aria-label="答えの 選択肢">'+step.options.map((name,i)=>
@@ -137,7 +138,7 @@ const GradeFourNextLesson = (() => {
 
   function questionModel(q,step,done){
     return model(q.model,{view:state.view,support:state.mode==="guide" || state.hint>=2,folded:state.folded,
-      current:step,completed:q.steps.slice(0,state.move),share:state.share,guess:state.answer,solved:done});
+      guide:state.mode==="guide",current:step,completed:q.steps.slice(0,state.move),share:state.share,guess:state.answer,solved:done});
   }
 
   function render(focus="") {
@@ -210,6 +211,14 @@ const GradeFourNextLesson = (() => {
   }
 
   function click(event) {
+    const plot=event.target.closest("[data-g4-plot]");
+    if(plot && current()?.kind==="g4-plot" && state.mode!=="guide") {
+      const field=host.querySelector("#g4next-range");
+      field.value=plot.dataset.g4Plot;
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+      field.focus({preventScroll:true});
+      return;
+    }
     const target=event.target.closest("button[type=button][id^=g4next-]");
     if(!target || target.getAttribute("aria-disabled")==="true") return;
     const action=target.id.slice(7);

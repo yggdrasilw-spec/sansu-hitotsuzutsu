@@ -1,0 +1,47 @@
+.g4line-chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 320 / 216;
+  max-width: 520px;
+  margin: .55rem auto;
+  background: #f7fafc;
+  border: 1px solid #b8cbe0;
+  border-radius: .8rem;
+}
+.g4line-chart text { font-size: 12px; fill: #183049; }
+.g4line-chart .axis-value { text-anchor: end; }
+.g4line-chart .day-label { text-anchor: middle; font-size: 14px; }
+.g4line-chart .unit-label { font-weight: 700; }
+.g4line-chart .grid { stroke: #9db3c7; stroke-width: 1; }
+.g4line-chart .grid-vertical { stroke: #bfcedb; stroke-width: 1; }
+.g4line-chart .chart-axis { stroke: #183049; stroke-width: 2; }
+.g4line-chart .axis-cut { fill: none; stroke: #183049; stroke-width: 2; }
+.g4line-chart .guide-column { stroke: #b06700; stroke-width: 7; opacity: .36; }
+.g4line-chart .reading-pair { stroke: #cc8b10; stroke-width: 9; opacity: .5; }
+.g4line-chart .series-a { stroke: #174684; stroke-width: 3; }
+.g4line-chart .series-a-point { fill: #174684; }
+.g4line-chart .series-b { stroke: #943c1f; stroke-width: 3; stroke-dasharray: 8 5; }
+.g4line-chart .series-b-point { fill: #fff; stroke: #943c1f; stroke-width: 1.9; }
+.g4line-chart .preview-point { fill: #f7d990; stroke: #6c4700; stroke-width: 2; }
+.g4line-chart .preview-link { stroke: #6c4700; stroke-width: 2; stroke-dasharray: 3 4; }
+.g4line-target { fill: transparent; cursor: crosshair; }
+.g4line-key { display: flex; flex-wrap: wrap; gap: .45rem 1rem; color: #174684; }
+.g4line-key span + span { color: #80361d; }
+.g4line-table td, .g4line-table th { text-align: center; padding-inline: .3rem; }
+.g4line-table .active-row { background: #d4f1e9; box-shadow: inset 0 0 0 2px #31695d; }
+.g4line-tokens { display: flex; flex-wrap: wrap; gap: .26rem; margin: .45rem 0; }
+.g4line-tokens span { border: 1px solid #aabdd2; border-radius: .4rem; padding: .18rem .32rem; }
+.g4line-tokens .active-slot { background: #d4f1e9; border: 2px solid #31695d; padding: .12rem .26rem; }
+.g4line-tokens .red-token { color: #9b2f30; }
+.g4line-tokens .blue-token { color: #225b8a; }
+.g4review-form { display: grid; justify-items: start; gap: .65rem; }
+.g4review-form input { width: min(8rem, 100%); }
+.g4review-form .g4next-choices { margin: 0; max-width: 100%; }
+.g4review-list { padding-inline-start: 1.5em; }
+.g4review-list li { margin-block: .65rem; }
+.g4review-practice {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: .35rem;
+}

@@ -26,6 +26,7 @@ const SansuLearningControls = (() => {
     "angle-size":GradeFourNextLesson, rounding:GradeFourNextLesson,
     multiples:GradeFourNextLesson, "calculation-rules":GradeFourNextLesson,
     "change-patterns":GradeFourNextLesson, "large-numbers":GradeFourNextLesson,
+    "line-graph":GradeFourNextLesson, "grade-four-review":GradeFourReviewLesson,
     strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");

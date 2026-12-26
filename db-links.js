@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "line-graph": "折れ線グラフと 表",
+    "grade-four-review": "4年の まとめ",
     "change-patterns": "変わり方調べ",
     "large-numbers": "大きな数",
     "decimal-add-sub": "小数のたし算・ひき算",
@@ -720,6 +722,18 @@ const SansuDbLinks = (() => {
     ["large-numbers/12","まとまりで 大きな 数を かける・わる","tb-n4-oku-cho"],
     ["large-numbers/13","数字カードで 大きい 数や 小さい 数を 作る","tb-n4-oku-cho"],
     ["large-numbers/14","別の 大きな 数を 自分で 読み書きする","tb-n4-oku-cho"],
+    ["line-graph/1","表に 合わせて 1つの 点を 打つ","tb-d4-line-create"],
+    ["line-graph/2","点を 打って、となりの 点を 線で 結ぶ","tb-d4-line-create"],
+    ["line-graph/3","よう日と 点の 高さを 読む","tb-d4-line-read"],
+    ["line-graph/4","ふえた・へったと、数の 差を 調べる","tb-d4-line-read","tb-d4-line"],
+    ["line-graph/5","数の 変化が 大きい 区間を くらべる","tb-d4-line"],
+    ["line-graph/6","1目盛りを たしかめてから 点を 読む","tb-d4-line-read"],
+    ["line-graph/7","切れ目の ある 目盛りを 読む","tb-d4-line-read"],
+    ["line-graph/8","目盛りを かえて、同じ 記ろくを 見くらべる","tb-d4-line-read","tb-d4-line"],
+    ["line-graph/9","2本の 折れ線を 見分けて くらべる","tb-d4-multiseries"],
+    ["line-graph/10","2つの 条件から 表の ますを 選ぶ","tb-d4-two-criteria"],
+    ["line-graph/11","表の 行と 列の 合計を 求める","tb-d4-two-criteria"],
+    ["line-graph/12","折れ線で 表す 記ろくを 自分で 選ぶ","tb-r4-linegraph-relation"],
   ];
 
   const catalog = [...steps, reviewEntry];
