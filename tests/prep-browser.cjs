@@ -30,6 +30,8 @@ module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, 
         await touch("#prep-digit-1-1");
         await click("#prep-check");
         assert.match(await text("#prep-result"),/右はし/);
+        assert.ok(await evalIn("!document.querySelector('.prep-support')"));
+        await touch("#prep-hint");
         await touch("#prep-more");
         await touch("#prep-more");
         assert.equal(await evalIn("document.querySelectorAll('.prep-guide').length"),1);
@@ -59,6 +61,8 @@ module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, 
         await fill("#prep-number",q.answer);
         await enter();
         assert.match(await text("#prep-result"),/ぜんたい/);
+        assert.ok(await evalIn("!document.querySelector('.prep-support')"));
+        await touch("#prep-hint");
         await touch("#prep-more");
         assert.ok(await evalIn("document.querySelector('.prep-count')"));
         await send("Page.reload");

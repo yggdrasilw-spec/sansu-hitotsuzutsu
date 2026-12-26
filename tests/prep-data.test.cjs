@@ -30,3 +30,20 @@ test("place, whole sum, exchange and carried-ten errors each have actionable fee
   assert.equal(issue(q,"write",{digits:["6",""]}),"empty");
   assert.equal(issue(q,"write",{digits:["6","0"]}),null);
 });
+
+test("short preparation and independent sets use fresh place-value calculations", () => {
+  const {stages,followups,problem} = require("../prep-data.js");
+  const original = stages.flatMap(s=>s.rows);
+  const practice = followups.practice.rows;
+  const solo = followups.solo.rows;
+  const keys = [...original,...practice,...solo].map(row=>[...row].sort((a,b)=>a-b).join("+"));
+  assert.equal(new Set(keys).size,keys.length);
+  assert.deepEqual(followups.solo.phases,["pick","write"]);
+  for (const bank of [practice,solo]) {
+    assert.deepEqual(bank.map(row=>problem(row).carry),[1,0]);
+    for (const row of bank) {
+      const q = problem(row);
+      assert.equal((q.tens+q.carry)*10+q.left,row[0]+row[1]);
+    }
+  }
+});

@@ -1,7 +1,7 @@
 "use strict";
 
 const PrepLesson = (() => {
-  const { title, stages, problem, issue } = PrepData;
+  const { title, stages, followups, problem, issue } = PrepData;
   const key = "sansu-hitotsuzutsu-prep-v1";
   const storage = load();
   const prompts = {
@@ -27,9 +27,9 @@ const PrepLesson = (() => {
     pick:["2つの 数を 一つずつ 見よう。","右はしは 一の ばらの 数を あらわすよ。","左の 数の 一のくらいに 線を つけたよ。右の 数でも 見つけよう。"],
     count:["えらんだ 数字を 見よう。","2つの 数字の ぶんだけ ばらを 出したよ。あわせて 数えよう。","左の 数の ばらを 先に 数えたよ。そこから 右の ばらを 数えよう。"],
     trade:["一の ばらを 数えよう。","10こで たば1本に なるよ。10こに とどかなければ ばらの ままだよ。","はじめの ばらに 印を つけたよ。そこから 数えてみよう。"],
-    write:["十の たばと 一の ばらを 分けて 見よう。","たばを 十の わくに、ばらを 一の わくに 書くよ。何もなければ 0だよ。","十の 数字の 見本を 出したよ。ばらの 数は 自分で 入れよう。"],
+    write:["十の たばと 一の ばらを 分けて 見よう。","たばを 十の わくに、ばらを 一の わくに 書くよ。何もなければ 0だよ。","十の わくと 一の わくを くらべよう。数字は 自分で 入れよう。"],
   };
-  let view, stage, item, say, demo;
+  let view, stage, item, say, demo, mode;
 
   function load() {
     try {
@@ -41,7 +41,9 @@ const PrepLesson = (() => {
 
   function save() {
     storage.resume = stage;
-    storage.stages[stage] = item;
+    if (mode) (storage.followups ||= {})[mode] = item;
+    else storage.stages[stage] = item;
+    storage.mode = mode;
     try { localStorage.setItem(key, JSON.stringify(storage)); } catch {}
   }
 
@@ -50,7 +52,7 @@ const PrepLesson = (() => {
       open:false, error:null, checks:[], done:false };
   }
 
-  const lesson = () => stages[stage];
+  const lesson = () => mode ? followups[mode] : stages[stage];
   const phase = () => lesson().phases[item.step];
   const current = () => {
     const row = lesson().rows[item.outcomes.length];
@@ -58,7 +60,7 @@ const PrepLesson = (() => {
   };
   function spoken() {
     const q = current();
-    return q ? q.parts.join(" たす ")+"。"+(item.done ? "できたね。" : prompts[phase()]) : "4もん おわったね。";
+    return q ? q.parts.join(" たす ")+"。"+(item.done ? "できたね。" : prompts[phase()]) : lesson().rows.length+"もん おわったね。";
   }
 
   function button(action, label, attrs = "") {
@@ -90,7 +92,7 @@ const PrepLesson = (() => {
       '<div class="prep-ones"><strong>一のくらい</strong><div class="prep-tiles" aria-label="ばら '+(finished?q.left:q.loose)+
       'こ">'+Array.from({length:q.loose}, (_,i) => {
         const picked = item.tiles.includes(i);
-        if (finished && picked) return "";
+        if (finished && (picked || (mode === "solo" && q.carry && i < 10))) return "";
         if (!interactive) return tile(1);
         const guide = level >= 3 && i === 0 ? " prep-guide" : "";
         return button("tile-"+i, tile(1), 'data-tile="'+i+'" class="option'+guide+'" aria-label="ばら '+(i+1)+
@@ -117,9 +119,11 @@ const PrepLesson = (() => {
       '<p class="prep-selection" aria-live="polite">えらんだ ばら '+item.tiles.length+'こ</p><div class="prep-actions">'+
       button("exchange","十のくらいへ",'class="primary"')+button("keep","そのまま",'class="quiet-button"')+
       button("clear","えらび直す",'class="quiet-button"')+'</div>';
-    return diagram(q,"after",level)+'<p class="prep-partial">'+q.parts.join(" ＋ ")+' ＝ </p>'+
-      '<div class="prep-answer"><label>十のくらい'+field("tens",item.digits[0],"答えの 十のくらい",1,
-        level>=3 ? q.tens+q.carry : "")+'</label><label>一のくらい'+field("ones",item.digits[1],"答えの 一のくらい",1)+
+    const aid = mode !== "solo" || level ? diagram(q,"after",level) : "";
+    const mark = index => level>=3 && index === (item.error === "left" ? 1 : 0) ? ' class="prep-guide"' : "";
+    return aid+'<p class="prep-partial">'+q.parts.join(" ＋ ")+' ＝ </p>'+
+      '<div class="prep-answer"><label'+mark(0)+'>十のくらい'+field("tens",item.digits[0],"答えの 十のくらい",1)+
+      '</label><label'+mark(1)+'>一のくらい'+field("ones",item.digits[1],"答えの 一のくらい",1)+
       '</label></div><button type="submit" class="primary" id="prep-check">たしかめる</button>';
   }
 
@@ -138,7 +142,7 @@ const PrepLesson = (() => {
 
   function support(step) {
     const level = item.open ? item.level : 0;
-    return level ? '<div id="prep-support" class="prep-support">'+
+    return level ? '<div id="prep-support" class="prep-support" tabindex="-1">'+
       (level === 4 ? example() : '<p>'+hints[step][level-1]+'</p>'+button("more","つぎの ヒント",'class="quiet-button"'))+'</div>' : "";
   }
 
@@ -147,13 +151,16 @@ const PrepLesson = (() => {
     const level = item.open ? item.level : 0;
     const step = phase();
     const independent = item.outcomes.filter(result => result.every(check => check === 0)).length;
-    view.querySelector("#prep-progress").textContent = q ? (item.outcomes.length+1)+" / 4" : "4もん おわり";
+    const total = lesson().rows.length;
+    view.querySelector("#prep-progress").textContent = q ? (item.outcomes.length+1)+" / "+total : total+"もん おわり";
     let body = "";
     if (!q) {
-      body = '<p id="prep-prompt" tabindex="-1">じぶんで '+independent+'もん／てだすけあり '+(4-independent)+'もん</p>'+
-        (stage+1<stages.length ? '<a class="primary" href="#prep/'+(stage+2)+'">つぎの れんしゅう</a>' :
-          '<a class="back-link" href="#column/4">ひっ算で くらいを そろえる</a>')+
-        ' '+button("again","もう一度",'class="quiet-button"');
+      const next = stage+1<stages.length ? '<a class="primary" href="#prep/'+(stage+2)+'">つぎの れんしゅう</a>' :
+        '<a class="back-link" href="#column/4">ひっ算で くらいを そろえる</a>';
+      const options = stage === 2 ? Object.entries(followups).filter(([name])=>name!==mode).map(([name,round])=>
+        button("mode-"+name,round.title,'class="quiet-button"')).join("") : "";
+      body = '<p id="prep-prompt" tabindex="-1">じぶんで '+independent+'もん／てだすけあり '+(total-independent)+'もん</p>'+
+        '<div class="prep-actions">'+options+next+button("again","もう一度",'class="quiet-button"')+'</div>';
     } else {
       body = '<form id="prep-form"><p id="prep-prompt" tabindex="-1" class="prompt">'+
         (item.done ? "できたね。" : prompts[step])+'</p>'+expression(q,!item.done && step==="pick",level)+
@@ -165,19 +172,23 @@ const PrepLesson = (() => {
           button("hint",item.open ? "ヒントを とじる" : "ヒント",'class="quiet-button" aria-expanded="'+item.open+'"')+
           support(step))+'</form>';
     }
-    view.querySelector("#prep-body").innerHTML = body;
+    view.querySelector("#prep-body").innerHTML = (mode ? '<p>'+lesson().title+'</p>'+
+      button("mode-main","もとの れんしゅうへ",'class="quiet-button"') : "")+body;
     const status = view.querySelector("#prep-status");
     const announcement = feedback[item.error] || (item.done ? "できたね。" : "");
     if (status.textContent !== announcement) status.textContent = announcement;
-    if (focusId) (document.getElementById(focusId) || document.getElementById("prep-prompt"))?.focus({preventScroll:true});
+    if (focusId) {
+      const target = document.getElementById(focusId) || document.getElementById("prep-prompt");
+      target?.focus({preventScroll:true});
+      if (focusId === "prep-support") target?.scrollIntoView({block:"nearest"});
+    }
   }
 
   function check(action) {
     const error = issue(current(),phase(),item,action);
     if (error) {
       item.error = error;
-      item.level = Math.min(4,item.level+1);
-      item.open = true;
+      item.level = Math.max(1,item.level);
       return "prep-result";
     }
     if (phase() === "trade" && action === "keep") item.tiles = [];
@@ -211,7 +222,10 @@ const PrepLesson = (() => {
       item.tiles = [];
     } else if (action === "hint") {
       item.open = !item.open;
-      if (item.open) item.level = Math.max(item.level,1);
+      if (item.open) {
+        item.level = Math.max(item.level,1);
+        focusId = "prep-support";
+      }
     } else if (action === "more") {
       item.level = Math.min(item.level+1,4);
       if (item.level===4) focusId = "prep-demo-next";
@@ -219,6 +233,12 @@ const PrepLesson = (() => {
       demo += action==="demo-next" ? 1 : -1;
       if (demo===2) focusId = "prep-demo-back";
       if (demo===0) focusId = "prep-demo-next";
+    } else if (stage === 2 && action.startsWith("mode-")) {
+      const next = action.slice(5);
+      mode = Object.hasOwn(followups,next) ? next : "";
+      item = (mode ? storage.followups?.[mode] : storage.stages[stage]) || fresh();
+      demo = 0;
+      focusId = "prep-prompt";
     } else if (action === "next" || action === "again") {
       item = fresh(action==="next" ? [...item.outcomes,item.checks] : []);
       focusId = "prep-prompt";
@@ -232,7 +252,8 @@ const PrepLesson = (() => {
     view = root;
     say = speak;
     stage = Math.min(stages.length-1,Math.max(0,requested ?? storage.resume));
-    item = storage.stages[stage] || fresh();
+    mode = stage === 2 && Object.hasOwn(followups,storage.mode) ? storage.mode : "";
+    item = (mode ? storage.followups?.[mode] : storage.stages[stage]) || fresh();
     demo = 0;
     root.innerHTML = '<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+title+'</h1></div>'+
       '<section class="lesson-panel prep-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+

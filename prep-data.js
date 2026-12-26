@@ -8,6 +8,11 @@ const PrepData = (() => {
     { title:"たばと ばらから 答えへ", phases:["pick","count","trade","write"], rows:[[42,35],[8,24],[65,13],[39,41]] },
   ];
 
+  const followups = {
+    practice:{title:"ブロックで べつの 2もん",phases:["pick","count","trade","write"],rows:[[47,25],[34,25]]},
+    solo:{title:"図なしで べつの 2もん",phases:["pick","write"],rows:[[53,28],[6,41]]},
+  };
+
   function problem([a,b]) {
     const parts = [a,b].map(String);
     const ones = [a%10,b%10];
@@ -40,7 +45,7 @@ const PrepData = (() => {
     }
   }
 
-  return { title, stages, problem, issue };
+  return { title, stages, followups, problem, issue };
 })();
 
 if (typeof module !== "undefined") module.exports = PrepData;
