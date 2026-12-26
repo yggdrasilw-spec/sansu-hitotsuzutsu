@@ -121,3 +121,21 @@
 .g5-ng-meter { height: calc(var(--tower-height) * .62rem); display: flex; align-items: end; margin: .36rem auto; width: min(100%,2.8rem); border: 1px solid #7592ad; background: #f0f5fc; }
 .g5-ng-meter span { width: 100%; background: repeating-linear-gradient(to top,#6f9fb6 0 1px,#bedaeb 1px .62rem); }
 .g5-ng-records .g5-ng-observed { border-inline-start: 3px solid #37618a; background: #edf5ff; }
+
+.g5-gp-graph { width: 100%; max-width: 38rem; margin: 0 auto; text-align: center; }
+.g5-gp-legend { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem 1rem; padding: 0; margin: .4rem 0; }
+.g5-gp-legend li { margin: 0; }
+.g5-gp-band, .g5-gp-pie, .g5-gp-sticks { display: block; height: auto; margin: .35rem auto; width: 100%; }
+.g5-gp-band { max-width: 24rem; }
+.g5-gp-pie { max-width: 17rem; }
+.g5-gp-band path, .g5-gp-pie path:not([fill]) { stroke: #475569; fill: none; }
+.g5-gp-band path[fill], .g5-gp-pie path[fill] { stroke: #263750; }
+.g5-gp-band text, .g5-gp-pie text { font: 600 11px system-ui, sans-serif; }
+.g5-gp-sticks line { stroke-width: 4; stroke-linecap: round; }
+.g5-gp-table { margin: .5rem auto; border-collapse: collapse; }
+.g5-gp-table th, .g5-gp-table td { padding: .35rem .65rem; border: 1px solid #9aaaba; }
+[data-geometry^="at-"] { min-width: 3.6rem; }
+.g5-gp-example { margin: .45rem auto; padding: .4rem; border: 1px solid #9aaaba; border-radius: .4rem; max-width: 24rem; }
+.g5-gp-example p { margin: .2rem 0; }
+.g5-gp-example .g5-gp-pie { max-width: 8rem; }
+.g5-gp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

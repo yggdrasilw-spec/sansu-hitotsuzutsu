@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "part-graphs": "帯グラフと円グラフ",
+    "match-patterns": "変わり方調べ（マッチ棒と図形）",
     "number-groups": "偶数と奇数／倍数と約数",
     "average": "平均",
     "line-graph": "折れ線グラフと 表",
@@ -752,6 +754,21 @@ const SansuDbLinks = (() => {
     ["average/6","回数が ちがう 記録を 平均で くらべる","s5-average"],
     ["average/7","平均から 合計に もどす","s5-average"],
     ["average/8","別の 記録で 平均を たしかめる","s5-average"],
+    ["part-graphs/1","グラフの全体","tb-d5-pie-band"],
+    ["part-graphs/2","帯に区切りを入れる","tb-d5-pie-band-create"],
+    ["part-graphs/3","帯グラフを読む","tb-d5-pie-band-read"],
+    ["part-graphs/4","円に区切りを入れる","tb-d5-pie-band-create"],
+    ["part-graphs/5","円グラフを読む","tb-d5-pie-band-read"],
+    ["part-graphs/6","2本の帯を比べる","tb-d5-pie-band-read"],
+    ["part-graphs/7","目的に合うグラフ","tb-d5-pie-band"],
+    ["part-graphs/8","新しいグラフを読む","tb-d5-pie-band-read"],
+    ["match-patterns/1","辺を使い合ってつなぐ","tb-r5-proportional-assumption"],
+    ["match-patterns/2","1こ増えると何本増える","tb-r5-proportional-assumption"],
+    ["match-patterns/3","表からきまりを見つける","tb-r5-proportional-assumption"],
+    ["match-patterns/4","つなぐ・離す","tb-r5-proportional-assumption"],
+    ["match-patterns/5","形が2倍なら本数も2倍？","tb-r5-proportional-assumption"],
+    ["match-patterns/6","本数から形の数を考える","tb-r5-proportional-assumption"],
+    ["match-patterns/7","新しいつなぎ方の問題","tb-r5-proportional-assumption"],
   ];
 
   const catalog = [...steps, reviewEntry];
