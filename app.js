@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#box(?:\/|$)/.test(location.hash)) {
+    speak(BoxLesson.spoken());
+    return;
+  }
   if (state.sound && /^#rectangle(?:\/|$)/.test(location.hash)) {
     speak(RectangleLesson.spoken());
     return;
@@ -148,6 +152,8 @@ function home() {
     '</h3><p>2年生。同じ まとまりを くみあわせて、一つの 段から れんしゅうしよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="rectangle" href="#rectangle"><span class="unit-icon" aria-hidden="true">&#9645; &#9633;</span><h3>'+RectangleData.title+
     '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="box" href="#box"><span class="unit-icon" aria-hidden="true">▧</span><h3>'+BoxData.title+
+    '</h3><p>2年生。はこを まわして、面や 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
     Object.entries(PlaceData.courses).map(([id, { title, icon }]) =>
       '<a class="unit-card place-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+title+
@@ -192,6 +198,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const box = /^#box(?:\/(\d+))?$/.exec(location.hash);
+  if (box) {
+    state.unit = null;
+    const stage = BoxLesson.route(app, box[1] ? Number(box[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("box", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const rectangle = /^#rectangle(?:\/(\d+))?$/.exec(location.hash);
   if (rectangle) {
     state.unit = null;
