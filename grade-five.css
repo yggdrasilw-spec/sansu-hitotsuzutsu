@@ -28,3 +28,23 @@
 .g5-angle-mark { fill: none; stroke: #8c4b08; stroke-width: 2; }
 .g5-lesson button { min-inline-size: 2.75rem; }
 .g5-lesson :is(h2,h3,p) { line-height: 1.42; }
+
+.g5-geometry { display: block; width: min(100%, 27rem); margin-block: .45rem; color: #193b5d; }
+.g5-geometry :is(polygon, circle, line, path) { stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.g5-geometry polygon { fill: #dfeeff; }
+.g5-geometry circle { fill: #f5faff; }
+.g5-geometry text { fill: currentColor; font: 12px system-ui, sans-serif; dominant-baseline: middle; text-anchor: middle; }
+.g5-geometry .geo-guide { stroke: #536f86; stroke-dasharray: 5 4; fill: none; }
+.g5-geometry .geo-moving { fill: #edbf7e57; stroke: #8a4a12; }
+.g5-geometry .geo-picked { fill: #b8d9f281; stroke: #285885; }
+.g5-geometry .geo-highlight { stroke: #994b11; stroke-width: 3.5; }
+.g5-geometry .geo-empty { fill: none; }
+.g5-geometry .geo-move-point { fill: #863c0a; stroke: #fff; }
+.g5-geometry .geo-axis-1 { stroke: #17605d; stroke-dasharray: 4 2; }
+.g5-geometry .geo-axis-2 { stroke: #8a4a12; stroke-dasharray: 2 2; }
+.g5-geometry .geo-tick { stroke: #3e657c; }
+.g5-orbit-buttons { display: grid; gap: .28rem; grid-template-columns: repeat(6,minmax(0,1fr)); max-width: 24rem; }
+.g5-orbit-buttons button { min-inline-size: 0; padding-inline: .08rem; }
+@media (max-width: 380px) {
+  .g5-orbit-buttons { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}

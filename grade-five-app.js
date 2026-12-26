@@ -148,8 +148,11 @@ const GradeFiveLesson = (() => {
       button("choice-"+i,mark,' data-mark="'+mark+'" aria-label="Aと '+mark+'を 結ぶ" aria-pressed="'+state.marks.includes(mark)+'"')).join("")+
       '</div><div class="written-tools">'+button("clear","線を すべて 消す",state.marks.length?"":" disabled")+
       button("check","たしかめる","","primary")+"</div>";
-    if (target.choices) return '<div class="written-tools">'+target.choices.map((label,i)=>
-      button("check-choice-"+i,label,' data-choice="'+i+'"')).join("")+"</div>";
+    const extra = GradeFiveGeometry.controls(target,state.geometry || {},button);
+    if (target.control && extra) return extra;
+    const needFold = target.kind==="fold" && !state.geometry?.triedFold;
+    if (target.choices) return extra+ '<div class="written-tools">'+target.choices.map((label,i)=>
+      button("check-choice-"+i,label,' data-choice="'+i+'"'+(needFold?" disabled":""))).join("")+"</div>";
     return answerForm(target);
   }
 
@@ -172,6 +175,12 @@ const GradeFiveLesson = (() => {
       button("restart","この ステップを もう一度")+'</div>';
   }
 
+  function drawModel(model) {
+    if (model.kind === "strips") return strips(model);
+    if (["triangle","parallelogram","quad","polygon"].includes(model.kind)) return polygon(model);
+    return GradeFiveGeometry.draw(model,state.geometry || {},state.visible?state.help:0);
+  }
+
   function content(item) {
     const t = task(item);
     const active = !state.passed && !state.offer;
@@ -180,7 +189,7 @@ const GradeFiveLesson = (() => {
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
       '<h3 id="g5-prompt" tabindex="-1">'+(state.offer?"ここで 練習してから、別の 問題へ。":t.prompt)+'</h3>'+
-      (showModel?(item.model.kind==="strips"?strips(item.model):polygon(item.model)):"")+
+      (showModel?drawModel(item.model):"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
       (active?controls(t):"")+
       '<p id="g5-status" role="status" tabindex="-1"'+(state.passed?' data-kind="success"':"")+'>'+
@@ -254,7 +263,7 @@ const GradeFiveLesson = (() => {
     const guessed=state.value ? parseNumber(state.value,item.unit) : null;
     const directional = issue==="factor" && guessed === item.model?.base / item.model?.compared ?
       "わる 順を たしかめよう。どちらを 1倍と していますか。" : "";
-    state.error=directional || messages[issue] || "答えを たしかめよう。";
+    state.error=directional || messages[issue] || GradeFiveGeometry.warnings[issue] || "答えを たしかめよう。";
     if (!solo() && issue !== "format") {
       state.help=Math.min(4,state.help+1);
       state.visible=true;
@@ -269,7 +278,7 @@ const GradeFiveLesson = (() => {
   function click(event) {
     const pressed=event.target.closest("button");
     if (!pressed) return;
-    const {choice,mark,key}=pressed.dataset;
+    const {choice,mark,key,geometry}=pressed.dataset;
     const item=state.done?null:current();
     if (choice!==undefined) {
       const t=task(item);
@@ -281,7 +290,10 @@ const GradeFiveLesson = (() => {
       insert(panel,state,key??"",save);
       return;
     }
-    if (mark!==undefined) {
+    if (geometry!==undefined) {
+      state.geometry=GradeFiveGeometry.act(state.geometry || {},geometry,item.model);
+      state.error="";
+    } else if (mark!==undefined) {
       state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];
       state.error="";
     } else {
@@ -296,8 +308,10 @@ const GradeFiveLesson = (() => {
         case "g5-less": state.scale--; state.error=""; break;
         case "g5-clear": state.marks=[]; state.error=""; break;
         case "g5-check":
-          if (item.control==="scale" ? state.scale===item.answer :
-            item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark))) succeed();
+          const correct = item.control==="scale" ? state.scale===item.answer :
+            item.control==="split" ? item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark)) :
+            GradeFiveGeometry.check(item,state.geometry || {});
+          if (correct) succeed();
           else fail(item.control);
           return;
         default: return;

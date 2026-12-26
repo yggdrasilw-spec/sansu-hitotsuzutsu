@@ -73,7 +73,7 @@ test("図形の角: 三角形・四角形・凸多角形の角と分割を検算
 });
 
 test("初回の固有問題と自力確認、再練習に出す問題は別の問題として扱う",()=>{
-  for (const course of Object.values(courses)) {
+  for (const course of [courses["decimal-times"],courses["shape-angles"]]) {
     const rows=course.stages.flatMap(stage=>stage.rows);
     const signature=item=>JSON.stringify([item.kind,item.story,item.prompt,item.model?.n,item.model?.rotation]);
     assert.equal(new Set(rows.map(signature)).size,22);

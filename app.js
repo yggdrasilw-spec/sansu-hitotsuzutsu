@@ -98,7 +98,7 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
-  const gradeFive = /^#(decimal-times|shape-angles)(?:\/(\d+))?$/.exec(location.hash);
+  const gradeFive = /^#(decimal-times|shape-angles|congruence|circle-perimeter)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeFive) {
     state.unit = null;
     const [,unit,step] = gradeFive;

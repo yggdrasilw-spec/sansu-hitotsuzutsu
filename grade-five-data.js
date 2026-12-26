@@ -1,6 +1,7 @@
 "use strict";
 
 const GradeFiveData = (() => {
+  const geometry = typeof module !== "undefined" ? require("./grade-five-geometry-data.js") : GradeFiveGeometryData;
   const multiplyTopic = "tb-f5-dec-mul-meaning";
   const divideTopic = "tb-f5-dec-div-meaning";
   const referenceTopic = "tb-m-reference-unit";
@@ -10,6 +11,7 @@ const GradeFiveData = (() => {
   const regularTopic = "tb-g5-regular-polygon";
 
   const hintSets = {
+    ...geometry.prompts,
     base: ["「何の 何倍」と 言っているかを 見よう。", "同じ 長さでも、どちらを 1とするかで 倍の 向きが 変わるよ。",
       "「赤の 何倍」なら、赤を 1とする。色が 替わっても 文の 読み方は 同じ。",
       "見本。青が 8 cm、緑が 4 cm。青は 緑の 何倍？ 緑が もと。緑を 1とすると 青は 2倍。"],
@@ -149,10 +151,12 @@ const GradeFiveData = (() => {
         ["tri",19,true],["quad",20,true],["sum",21,true,7],["regular",22,true,9],
       ],angles,true),
     ]},
+    ...geometry.courses,
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
   function variant(course, stage, index, recovery) {
+    if (stage.create) return geometry.variant(stage,index,recovery);
     const spec = stage.specs[index];
     let seed = recovery === "practice" ? 23+index : 27+index;
     if (spec[0]==="shape" && seed%3===1) seed++;
