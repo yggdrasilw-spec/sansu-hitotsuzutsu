@@ -100,12 +100,12 @@ const GradeFourNextLesson = (() => {
     if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc","g4bridge-grid","g4bridge-symbols","g4bridge-check"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
-      const sample=stage.build(8);
+      const sample=stage.example?.(seed(),3) ?? stage.build(8);
       const example=sample.steps.find(s=>s.kind===step.kind) || sample.steps[0];
       body+='<p>べつの 例の 一手</p><p>'+example.prompt+" "+example.why+'</p>';
     }
     if(state.hint===4) {
-      const sample=stage.build(9);
+      const sample=stage.example?.(seed(),4) ?? stage.build(9);
       body+='<p>べつの 問題の 見本</p>'+model(sample.model,{view:initial(sample.model)??0,completed:sample.steps})+
         '<ol>'+sample.steps.map(s=>'<li>'+s.why+'</li>').join("")+'</ol>';
     }
@@ -222,7 +222,10 @@ const GradeFourNextLesson = (() => {
     const issue=response(step,state.answer);
     if(!issue) {advance();return;}
     state.note=issue;
-    if(!["blank","format","fraction-format"].includes(issue)) state.wrong=true;
+    if(!["blank","format","fraction-format"].includes(issue)) {
+      state.wrong=true;
+      if(stage.example) state.firstMiss ??= {kind:step.kind,prompt:step.prompt,input:step.options?.[state.answer] ?? state.answer};
+    }
     save();
     render(step.options?"g4next-check":step.range?"g4next-range":"g4next-value");
   }
@@ -230,6 +233,7 @@ const GradeFourNextLesson = (() => {
   function next() {
     if(state.mode==="guide") {fresh("work",[],state.keys);return;}
     const attempt={kind:state.used || state.wrong ? "supported" : "independent",level:state.used,wrong:state.wrong};
+    if (state.firstMiss) attempt.firstMiss=state.firstMiss;
     if(state.mode==="work" && attempt.kind==="supported") {
       fresh("retry",state.results,state.keys,attempt);
       return;

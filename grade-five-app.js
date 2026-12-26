@@ -25,9 +25,14 @@ const GradeFiveLesson = (() => {
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
   });
   const stage = () => course.stages[index];
-  const current = () => state.recovery ?
-    variant(course,stage(),state.results.length,state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) :
-    stage().rows[state.results.length];
+  function current() {
+    const row=state.results.length;
+    const original=stage().rows[row];
+    if (state.recovery==="practice" && original?.kind==="volume-unit" && !state.volumePractice) {
+      return GradeFiveSolidData.variant(stage(),row,state.recovery,true);
+    }
+    return state.recovery ? variant(course,stage(),row,state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) : original;
+  }
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
   const routeFor = (at) => "#"+unit+"/"+(at+1);
 
@@ -235,6 +240,7 @@ const GradeFiveLesson = (() => {
     const t = task(item);
     const active = !state.passed && !state.offer;
     const showModel = item.model;
+    const first=state.recovery==="practice" && state.volumePractice?.firstAttempt;
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
@@ -247,7 +253,9 @@ const GradeFiveLesson = (() => {
       (state.passed?"できました。":state.error)+'</p>'+
       (state.offer?'<p id="g5-practice-note">ここで 練習してから、別の 問題へ。</p>'+
         button("practice","支援つきの 練習へ",' aria-describedby="g5-practice-note"',"primary"):state.passed?
-        button("next",state.recovery==="practice"?"別の 問題へ":"次へ","","primary"):help(item));
+        button("next",state.recovery==="practice"?"別の 問題へ":"次へ","","primary"):help(item))+
+      (first ? '<details><summary>最初の 問題と 答えを 見る</summary><p>'+escapeText(first.story)+
+        ' '+escapeText(first.prompt)+'</p><p>あなたの 答え　'+escapeText(first.input)+'</p></details>' : "");
   }
 
   function render(focus) {
@@ -282,7 +290,7 @@ const GradeFiveLesson = (() => {
     }
     state.passed=true;
     save();
-    render("g5-next");
+    render(state.recovery==="practice" && state.volumePractice?"g5-prompt":"g5-next");
     say("できました。");
   }
 
@@ -293,7 +301,9 @@ const GradeFiveLesson = (() => {
       return;
     }
     if (state.recovery==="retry") {
-      results.push({outcome:"supported",practice:true,retry:state.firstMiss?"retried":"independent"});
+      const result={outcome:"supported",practice:true,retry:state.firstMiss?"retried":"independent"};
+      if (state.volumePractice?.firstAttempt) result.firstAttempt=state.volumePractice.firstAttempt;
+      results.push(result);
     } else if (current().guided) {
       results.push({outcome:"supported",intro:true});
     } else if (state.usedHelp || state.firstMiss) {
@@ -314,7 +324,14 @@ const GradeFiveLesson = (() => {
   }
 
   function resetFor(recovery) {
+    const volume=current().kind==="volume-unit";
+    const prior=state.volumePractice;
     state={...fresh(state.results,state.keys),recovery,ratioRetryNotation:true};
+    if (volume && recovery==="practice") {
+      Object.assign(state,{volumePractice:prior || {},visible:true,help:2,usedHelp:true});
+    } else if (prior) {
+      state.volumePractice=prior;
+    }
     save();
     render("g5-prompt");
     say(spoken());
@@ -327,6 +344,9 @@ const GradeFiveLesson = (() => {
       split:"三角形だけに 分かれるか、Aからの 線を たしかめよう。",
       count:"線の 本数と、できた 三角形の 数を 分けて 考えよう。"};
     const item=current();
+    if (item.kind==="volume-unit" && !state.recovery && issue!=="format") {
+      state.volumePractice ??= {firstAttempt:{story:item.story,prompt:task(item).prompt,input:attempt || state.value,issue}};
+    }
     const guessed=state.value ? parseNumber(state.value,item.unit) : null;
     const directional = issue==="factor" && guessed === item.model?.base / item.model?.compared ?
       "わる 順を たしかめよう。どちらを 1倍と していますか。" : "";
@@ -351,7 +371,8 @@ const GradeFiveLesson = (() => {
       state.attempt=attempt || (state.value ? "入力した 答え　"+state.value.trim() : "");
     }
     save();
-    render(state.offer?"g5-practice":panel.querySelector("#g5-value")?"g5-value":"g5-status");
+    render(state.offer ? item.kind==="volume-unit"?"g5-status":"g5-practice" :
+      panel.querySelector("#g5-value")?"g5-value":"g5-status");
     say(state.error);
   }
 

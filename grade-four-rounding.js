@@ -120,6 +120,11 @@ const GradeFourRounding = (() => {
   }
 
   const stage=(heading,topics,build,solo=false)=>({title:heading,topics,build,solo});
+  function mixed(n) {
+    if (n%3===0) return placeTask(n+10,"upper");
+    return n%3===1 ? interval(n+10,true) : buy(n+10);
+  }
+
   const stages=[
     stage("数直線の 真ん中と 近い 数を 見つける",[round],numberLine),
     stage("切りすてて きりの よい 数に する",[purpose],n=>placeTask(n,"floor")),
@@ -134,8 +139,8 @@ const GradeFourRounding = (() => {
     stage("丸めてから 積を 見積もる",[estimate],n=>arithmetic(n,"*")),
     stage("丸めてから 差を 見積もる",[round],n=>arithmetic(n,"-")),
     stage("丸めてから 何組かの 見当を つける",[round],n=>arithmetic(n,"/")),
-    stage("自分で がい数を 使い分ける",[round,bounds,purpose],
-      n=>n%3===0 ? placeTask(n+10,"upper") : n%3===1 ? interval(n+10,true) : buy(n+10),true),
+    {...stage("自分で がい数を 使い分ける",[round,bounds,purpose],mixed,true),
+      example:(seed,level)=>mixed(seed%3+(level===3?9:12))},
   ];
   return {title,stages,rounding,between,digit,place};
 })();

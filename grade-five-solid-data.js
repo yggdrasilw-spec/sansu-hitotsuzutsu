@@ -145,9 +145,10 @@ const GradeFiveSolidData = (() => {
         [["base-faces",22],["prism-kind",23],["side-count",24],["attach-net",25],["fold-net",26],["cylinder-width",27]],true),
     ]},
   };
-  function variant(stage,index,recovery) {
+  function variant(stage,index,recovery,legacyVolumePractice=false) {
     const [kind,seed]=stage.pairs[index];
-    return stage.create(kind,seed+(recovery==="practice"?19:38),recovery==="retry");
+    const practiceShift=kind==="volume-unit" && !legacyVolumePractice ? 20 : 19;
+    return stage.create(kind,seed+(recovery==="practice"?practiceShift:38),recovery==="retry");
   }
   return {courses,hints,variant,prismName};
 })();

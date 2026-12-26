@@ -69,8 +69,11 @@ const GradeFiveSolid = (() => {
       '<p class="g5-solid-caption">両方の 底面は 同じ 広さ。図は 同じ 縮尺。</p>';
     if (m.kind==="units") {
       if (help<2) return "";
+      const meaning=m.inverse
+        ? "1 m³に 入る 1 cm³の 立方体の 個数で 分けると、何 m³か 分かります。"
+        : "1 m³の 中に 入る 1 cm³の 立方体を、列・段の 順に 数えます。";
       return outline({width:100,rows:100,height:100},true)+
-        '<p class="g5-solid-caption">1 m³の たて、横、高さは どれも100 cm。<br>100列 × 100こ × 100段で 比べよう。</p>';
+        '<p class="g5-solid-caption">1辺 1 mは 100 cm。<br>1列に 100こ、1段に 100列、全部で 100段。<br>'+meaning+'</p>';
     }
     if (m.kind==="capacity") {
       return outline(m,true)+'<p class="g5-solid-caption">数字は 箱の 中の 長さ（内のり）。</p>';
