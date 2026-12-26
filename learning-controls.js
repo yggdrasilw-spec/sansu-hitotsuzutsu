@@ -8,7 +8,7 @@ const SansuLearningControls = (() => {
     "make-ten":EarlyTensLesson, "take-ten":EarlyTensLesson, "early-tens":EarlyTensLesson, three:ThreeLesson,
     capacity:CapacityLesson, carry:CarryLesson, "ten-bridge":BorrowLesson, borrow:BorrowLesson, remain:RemainLesson,
     length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
-    box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson,
+    box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson, "time-calc":TimeCalcLesson,
     strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");
@@ -112,7 +112,8 @@ const SansuLearningControls = (() => {
     const next = [...host.querySelectorAll("button.primary")].some(button =>
       !button.disabled && buttonAction(button).includes("next"));
     const prompt = clean(lessonFor[route]?.spoken(route === "review-one" ? selection : undefined)) || heading;
-    return { heading, prompt, complete, next, hint:hintText() };
+    const timeAnswer = (route === "time" || route === "time-calc") && !!host.querySelector(".ruler-form #time-check");
+    return { heading, prompt, complete, next, timeAnswer, hint:hintText() };
   }
 
   function settleInteraction() {
@@ -136,7 +137,7 @@ const SansuLearningControls = (() => {
     }
     if (preferences.effects) {
       const cue = after.complete && !current.before.complete ? "finish" :
-        current.check ? ((!current.before.next && after.next) || changedQuestion ? "correct" : "retry") :
+        current.check ? ((!current.before.next && after.next) || (!current.before.timeAnswer && after.timeAnswer) || changedQuestion ? "correct" : "retry") :
         "touch";
       void effects.play(cue);
     }

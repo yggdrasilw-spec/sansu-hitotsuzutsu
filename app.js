@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const timeCalc = /^#time-calc(?:\/(\d+))?$/.exec(location.hash);
+  if (timeCalc) {
+    state.unit = null;
+    const stage = TimeCalcLesson.route(app, timeCalc[1] ? Number(timeCalc[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("time-calc",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const measureLength = /^#measure-length(?:\/(\d+))?$/.exec(location.hash);
   if (measureLength) {
     state.unit = null;

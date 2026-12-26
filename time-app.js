@@ -1,8 +1,14 @@
 "use strict";
 
-const TimeLesson = (() => {
-  const {title,stages,hour,prompt,expected,units,clockTime,operationIssue,numberIssue,solution} = TimeData;
-  const key = "sansu-hitotsuzutsu-time-v1";
+function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
+  const {title,stages,hour,prompt,expected,units,clockTime,operationIssue,numberIssue,solution} = data;
+  const key = "sansu-hitotsuzutsu-"+routeId+"-v1";
+  const gradeThree = routeId === "time-calc";
+  const periodAnswer = data.periodAnswer || (q => q.period);
+  const canGroup = data.canGroup || (q => q.kind === "bundle");
+  const step = data.step || (() => 5);
+  const small = data.small || (() => "分");
+  const groupUnit = data.groupUnit || (() => "60分を 1時間に する");
   const notes = {
     choose:"どちらか 一つ えらぼう。", pointSpan:"ある ひとところ？ それとも、あいだの 長さかな？",
     blank:"□に 数を 入れよう。", number:"すうじで 入れよう。", unit:"□の となりの たんいを 見よう。",
@@ -12,6 +18,7 @@ const TimeLesson = (() => {
     interval:"二つの 時こくの あいだを 数えよう。", hour:"長い はりが 12を 通ると、時も かわるよ。",
     minute:"長い はりが 12から 何分の ところか 見よう。", period:"お昼の 12時から 午後に なるよ。",
     retry:"もういちど たしかめよう。",
+    ...extraNotes,
   };
   const help = {
     classify:["点か、あいだの 長さか 見よう。","時こくは 一つの 点。時間は 二つの 点の あいだ。","二つの ボタンの 説明を くらべよう。","学校に ついた 9時は 点。そこまで 歩いた 20分は あいだの 長さ。"],
@@ -20,6 +27,7 @@ const TimeLesson = (() => {
     earlier:["「まえ」と はじめの 時こくを 見よう。","まえに なると、時間の 線では 左へ もどるよ。","点線の ボタンで 5分ずつ もどろう。","6時10分の 15分まえ。10分もどって 6時、あと 5分もどって 5時55分。"],
     bundle:["何分 たどるか 見よう。","長い はりの 1まわりが 60分。これが 1時間だよ。","60分を 一つに まとめよう。","70分なら、60分の まとまりが 一つで、10分が のこるよ。"],
     noon:["お昼の 12時の まえか あとか 見よう。","お昼の 12時を さかいに、午前と 午後が かわるよ。","まえなら 左、あとなら 右へ。お昼の 12時の 点を 通ろう。","午前11時55分の 15分あと。5分で お昼の 12時、さらに 10分で 午後12時10分。"],
+    ...extraHelp,
   };
   let panel, stage, index, state, say;
   const row = () => stage?.rows[state.results.length];
@@ -40,7 +48,7 @@ const TimeLesson = (() => {
       hint:0,level:0,issue:"",wrong:false,values:["",""],field:0,selection:"",period:""};
   }
   // The outside arc follows the same five-minute moves as the line.
-  function face(minutes,label,start = minutes) {
+  function face(minutes,label,start = minutes,seconds = false) {
     const delta = minutes-start;
     const count = Math.abs(delta);
     const arcPoint = offset => {
@@ -51,9 +59,13 @@ const TimeLesson = (() => {
     const rest = delta%60;
     const partial = rest ? '<path class="time-arc" d="M '+arcPoint(0)+' A 113 113 0 '+
       (Math.abs(rest) > 30 ? 1 : 0)+' '+(rest > 0 ? 1 : 0)+' '+arcPoint(rest)+'"/>' : "";
-    const svg = clock(hour(minutes),minutes%60).replace("</svg>",whole+partial+"</svg>");
-    return '<div class="time-face" role="img" aria-label="'+label+'。'+
-      clockDescription(hour(minutes),minutes%60)+'">'+svg+'</div>';
+    const secondHand = seconds ? '<line class="time-second-hand" x1="120" y1="130" x2="120" y2="31" transform="rotate('+
+      (minutes%60)*6+' 120 120)"/><circle cx="120" cy="120" r="4" fill="currentColor"/>'+
+      '<g class="time-second-labels"><text x="120" y="31">0</text><text x="214" y="125">15</text>'+
+      '<text x="120" y="218">30</text><text x="26" y="125">45</text></g>' : "";
+    const svg = clock(hour(minutes),minutes%60,{faceOnly:seconds}).replace("</svg>",whole+partial+secondHand+"</svg>");
+    const description = seconds ? "秒の はりは "+minutes%60+"秒の 目盛り。" : clockDescription(hour(minutes),minutes%60);
+    return '<div class="time-face'+(seconds ? ' time-second-face' : '')+'" role="img" aria-label="'+label+'。'+description+'">'+svg+'</div>';
   }
   function comparison(q) {
     if (stage.solo) return "";
@@ -61,45 +73,70 @@ const TimeLesson = (() => {
     return '<div class="time-span" role="img" aria-label="二つの 点の あいだを しめす 太い 線"><i></i><b></b><i></i></div>';
   }
   function limits(q) {
-    return q.kind === "bundle" ? [0,90] : [-55,55];
+    return data.limits ? data.limits(q) : q.kind === "bundle" ? [0,90] : [-55,55];
   }
-  function sliderText(position) {
-    return position ? Math.abs(position)+"分 "+(position > 0 ? "すすんだ" : "もどった") : "はじめの 点";
+  function sliderText(q,position) {
+    return position ? Math.abs(position)+small(q)+" "+(position > 0 ? "すすんだ" : "もどった") : "はじめの 点";
   }
   function diagram(q) {
     const [min,max] = limits(q);
     const percent = n => (n-min)/(max-min)*100+"%";
     const p = state.position;
-    const ticks = Array.from({length:(max-min)/5+1},(_,i) => {
-      const n = min+5*i;
-      const boundary = (q.start+n)%60 === 0 && state.hint >= 2;
+    const tickValues = Array.from({length:(max-min)/5+1},(_,i) => min+5*i);
+    if (gradeThree) {
+      for (let n = Math.ceil((q.start+min)/60)*60-q.start; n <= max; n+=60) {
+        if (!tickValues.includes(n)) tickValues.push(n);
+      }
+      if (q.kind === "elapsed" && !tickValues.includes(q.offset)) tickValues.push(q.offset);
+    }
+    const showParts = gradeThree && (state.hint >= 2 || state.phase === "answer");
+    const ticks = tickValues.map(n => {
+      const boundary = (q.start+n)%60 === 0 && (state.hint >= 2 || showParts || (gradeThree && q.kind !== "elapsed"));
       const end = q.kind === "elapsed" && n === q.offset;
       return '<i class="time-mark'+(end || n === 0 ? " endpoint" : boundary ? " boundary" : "")+
-        '" style="--at:'+percent(n)+'">'+(n === 0 ? "<b>はじめ</b>" : end ? "<b>おわり</b>" :
-          boundary && q.start+n === 720 && q.period ? "<b>お昼</b>" : "")+'</i>';
+        '" style="--at:'+percent(n)+'">'+(n === 0 ? (gradeThree && q.kind === "earlier" ? "<b>もと</b>" : "<b>はじめ</b>") : end ? "<b>おわり</b>" :
+          boundary && q.start+n === 720 && q.period ? (gradeThree ? "<b>正午</b>" : "<b>お昼</b>") :
+          gradeThree && boundary ? "<b>"+(canGroup(q) ? n+small(q) : hour(q.start+n)+"時")+"</b>" : "")+'</i>';
     }).join("");
-    return (q.kind === "bundle" && state.grouped ? '<div class="time-exchange"><strong>1時間</strong>'+ (p > 60 ? '<span>'+(p-60)+'分</span>' : '')+'</div>' :
-      face(q.start+p,"動かした とけい",q.start))+
+    const groups = canGroup(q) && state.grouped ?
+      Array.from({length:Math.floor(p/60)},() => "<strong>1"+(q.seconds ? "分" : "時間")+"</strong>").join("") : "";
+    const remainder = p%60 ? "<span>"+p%60+small(q)+"</span>" : "";
+    const clockModel = groups ?
+      '<div class="time-exchange">'+groups+remainder+'</div>' : face(q.start+p,"動かした とけい",q.start,q.seconds);
+    const boundaries = [];
+    if (showParts && !canGroup(q)) {
+      const distance = Math.abs(p);
+      const first = p > 0 ? 60-q.start%60 : q.start%60 || 60;
+      for (let n = first; n < distance; n+=60) boundaries.push(n);
+      if (boundaries.length) boundaries.push(distance);
+    }
+    const jumps = boundaries.map((n,i) => n-(boundaries[i-1] || 0)).map(n => n+"分").join(" ＋ ");
+    const landmarks = gradeThree && !canGroup(q) ?
+      '<p class="time-landmarks">'+(q.kind === "earlier" ? "もとの 時こく " : "はじめ ")+clockTime(q.start,q.period)+
+      (q.kind === "elapsed" ? ' <span>おわり '+clockTime(q.start+q.offset,q.period)+'</span>' : '')+'</p>' : "";
+    return landmarks+clockModel+
       '<div class="time-line" aria-hidden="true">'+
       '<span class="time-fill" style="left:'+percent(Math.min(0,p))+';width:'+Math.abs(p)/(max-min)*100+'%"></span>'+
       ticks+'<span class="time-pin" style="left:'+percent(p)+'"></span></div>'+
-      '<p class="time-readout">'+sliderText(p)+'</p>';
+      '<p class="time-readout">'+sliderText(q,p)+(jumps ? ' <span>('+jumps+')</span>' : '')+'</p>';
   }
   function model(q) {
     const [min,max] = limits(q);
     return '<div class="time-model"><div id="time-diagram">'+diagram(q)+'</div>'+
       (state.phase === "trace" ?
         '<label class="time-slider"><span>線を 指で なぞろう</span><input id="time-position" type="range" min="'+min+'" max="'+max+
-        '" step="5" value="'+state.position+'" aria-label="時間の 線。矢印キーで 5分ずつ 動かす" aria-valuetext="'+sliderText(state.position)+'"></label>'+
-        '<div class="time-actions">'+(min < 0 ? button("less","← 5分 もどる") : "")+button("more","5分 すすむ →")+
-        (q.kind === "bundle" ? button("group","60分を 1時間に する",{pressed:state.grouped}) : "")+
+        '" step="'+step(q)+'" value="'+state.position+'" aria-label="時間の 線。矢印キーで '+step(q)+small(q)+'ずつ 動かす" aria-valuetext="'+sliderText(q,state.position)+'"></label>'+
+        '<div class="time-actions">'+(min < 0 ? button("less","← "+step(q)+small(q)+" もどる") : "")+button("more",step(q)+small(q)+" すすむ →")+
+        (gradeThree && step(q) === 1 ? (min < 0 ? button("less-jump","← 10"+small(q)+" もどる") : "")+
+          button("more-jump","10"+small(q)+" すすむ →") : "")+
+        (canGroup(q) ? button("group",groupUnit(q),{pressed:state.grouped}) : "")+
         button("undo","ひとつ もどす")+'</div>' : '')+'</div>';
   }
   function form(q) {
     const classifying = q.kind === "classify";
     const fields = classifying ? '<div class="time-actions" role="group" aria-label="時こくか 時間か">'+
       button("point","時こく",{pressed:state.selection === "point"})+button("span","時間",{pressed:state.selection === "span"})+'</div>' :
-      (q.period ? '<div class="time-actions" role="group" aria-label="午前か 午後か">'+
+      (periodAnswer(q) ? '<div class="time-actions" role="group" aria-label="午前か 午後か">'+
         button("am","午前",{pressed:state.period === "午前"})+button("pm","午後",{pressed:state.period === "午後"})+'</div>' : "")+
       '<div class="ruler-fields">'+units(q).map((unit,i) =>
         '<label><span class="visually-hidden">'+unit+'の 数</span><input id="time-value-'+i+
@@ -114,18 +151,21 @@ const TimeLesson = (() => {
     if (!state.hint) return "";
     if (state.hint === 1 && state.issue) return notes[state.issue];
     if (state.hint === 3 && state.phase === "answer" && q.kind !== "classify") {
-      return q.period ? "お昼の 12時の まえか あとかを えらび、時と 分を 入れよう。" :
+      return gradeThree && canGroup(q) ? "□の となりの たんいを 見て、60の まとまりと のこりを 使おう。" :
+        periodAnswer(q) ? "お昼の 12時の まえか あとかを えらび、時と 分を 入れよう。" :
         q.kind === "elapsed" ? "線で たどった あいだの 長さを 分で 入れよう。" :
           "□の となりを 見て、時と 分を 分けて 入れよう。";
     }
-    return help[q.period ? "noon" : q.kind][state.hint-1];
+    return help[data.helpKind ? data.helpKind(q) : q.period ? "noon" : q.kind][state.hint-1];
   }
   function guide(q) {
     panel.querySelectorAll("[data-guide]").forEach(el => el.removeAttribute("data-guide"));
     if (state.hint !== 3) return;
     if (state.phase === "trace") {
-      const action = q.offset === state.position ? (q.kind === "bundle" && !state.grouped ? "group" : "check") :
-        q.offset < state.position ? "less" : "more";
+      const delta = q.offset-state.position;
+      const jump = gradeThree && step(q) === 1 && Math.abs(delta) >= 10 ? "-jump" : "";
+      const action = q.offset === state.position ? (canGroup(q) && !state.grouped ? "group" : "check") :
+        (delta < 0 ? "less" : "more")+jump;
       panel.querySelector("#time-"+action)?.setAttribute("data-guide","");
     } else if (q.kind !== "classify") panel.querySelector("#time-value-0")?.setAttribute("data-guide","");
   }
@@ -151,7 +191,7 @@ const TimeLesson = (() => {
           (state.hint ? '<div class="carry-help" id="time-help" tabindex="-1"><p>'+helpText(q)+'</p>'+
             (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "");
     }
-    panel.innerHTML = '<a class="back-link" href="#time">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    panel.innerHTML = '<a class="back-link" href="#'+routeId+'">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
     panel.querySelectorAll(".ruler-fields input").forEach((input,i) => {
       input.value = state.values[i];
       input.closest("label").toggleAttribute("data-target",state.keys && i === state.field);
@@ -180,7 +220,7 @@ const TimeLesson = (() => {
     const q = row();
     const slider = panel.querySelector("#time-position");
     slider.value = state.position;
-    slider.setAttribute("aria-valuetext",sliderText(state.position));
+    slider.setAttribute("aria-valuetext",sliderText(q,state.position));
     panel.querySelector("#time-diagram").innerHTML = diagram(q);
     panel.querySelector("#time-status").textContent = "";
     panel.querySelector("#time-group")?.setAttribute("aria-pressed",String(state.grouped));
@@ -239,10 +279,13 @@ const TimeLesson = (() => {
     switch (action) {
       case "check": judge(); return;
       case "less":
-      case "more": {
+      case "more":
+      case "less-jump":
+      case "more-jump": {
         const slider = panel.querySelector("#time-position");
-        if (action === "less") slider.stepDown();
-        else slider.stepUp();
+        const count = action.endsWith("-jump") ? 10 : 1;
+        if (action.startsWith("less")) slider.stepDown(count);
+        else slider.stepUp(count);
         if (Number(slider.value) === state.position) return;
         recordChange();
         moveTo(Number(slider.value));
@@ -250,7 +293,7 @@ const TimeLesson = (() => {
       }
       case "group":
         if (state.grouped) return;
-        if (state.position < 60) { report("needSixty"); return; }
+        if (state.position < 60) { report(gradeThree ? "needGroup" : "needSixty"); return; }
         recordChange();
         state.grouped = true;
         state.issue = "";
@@ -295,15 +338,16 @@ const TimeLesson = (() => {
   function route(app,requested,speak,shouldFocus) {
     say = speak;
     stage = null;
-    app.innerHTML = '<section class="lesson-panel carry-lesson ruler-lesson time-lesson" aria-label="'+title+'"></section>';
+    app.innerHTML = '<section class="lesson-panel carry-lesson ruler-lesson time-lesson '+routeId+'-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
     const saved = load();
     if (requested === undefined) {
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
-        '<ul class="group-menu">'+stages.map((s,i) => '<li><a href="#time/'+(i+1)+'">'+s.title+'</a> <small>'+
+        '<ul class="group-menu">'+stages.map((s,i) => '<li><a href="#'+routeId+'/'+(i+1)+'">'+s.title+'</a> <small>'+
           (saved[i]?.results.length || 0)+' / '+s.rows.length+'もん</small></li>').join("")+'</ul>'+
+        (gradeThree ? '<details><summary>おさらい</summary><p><a href="#time">2年生の 時こくと 時間</a></p></details>' :
         '<details><summary>おさらい</summary><p><a href="#half">なんじ なんじはん</a></p>'+
-        '<p><a href="#minutes">なんじ なんぷん</a></p><p><a href="#review/5">同じ 時の 中の あいだ</a></p></details>';
+        '<p><a href="#minutes">なんじ なんぷん</a></p><p><a href="#review/5">同じ 時の 中の あいだ</a></p></details>');
       if (shouldFocus) panel.querySelector("#stage-title").focus({preventScroll:true});
       return null;
     }
@@ -343,4 +387,55 @@ const TimeLesson = (() => {
     return index;
   }
   return {route,spoken};
-})();
+}
+
+const TimeLesson = createTimeLesson(TimeData,"time");
+const TimeCalcLesson = createTimeLesson(TimeCalcData,"time-calc",{
+  "boundary": "分だけを 引くと、時を またぐ ところが ぬけるよ。ちょうどの 時で 分けよう。",
+  "exchange": "60の まとまりと、のこりを 合わせて 考えよう。",
+  "decimal": "100で まとめる たんいと ちがうよ。時計の 一まわりを たしかめよう。",
+  "needGroup": "まだ 60の まとまりが ないよ。針を 一まわり 動かそう。"
+},{
+  "elapsed": [
+    "二つの 時こくの 点を 見よう。",
+    "はじめの 点を 0分として、その先を 数えるよ。",
+    "はじめから おわりへ、線を たどろう。",
+    "5時16分から 5時34分までは、34分と16分の 差で 18分。"
+  ],
+  "later": [
+    "「あと」と はじめの 時こくを 見よう。",
+    "あとの 時こくへは、時間の 線を 右へ すすむよ。",
+    "問題の 分だけ、右へ 動かそう。",
+    "1時37分の 31分あと。23分で 2時、さらに 8分で 2時8分。"
+  ],
+  "earlier": [
+    "「前」の もとに なる 時こくを 見よう。",
+    "前の 時こくへは、時間の 線を 左へ もどるよ。",
+    "問題の 分だけ、左へ 動かそう。",
+    "6時12分の 19分前。12分で 6時、さらに 7分で 5時53分。"
+  ],
+  "across": [
+    "二つの 点と、その あいだを 見よう。",
+    "ちょうどの 時で 区切り、区間の 長さを 合わせよう。",
+    "はじめの 点から、おわりの 点へ 動かそう。",
+    "1時48分から 2時9分。2時までの 12分と、その先の 9分で 21分。"
+  ],
+  "noonElapsed": [
+    "午前と 午後の 二つの 点を 見よう。",
+    "午前11時の 次は、午後の はじめの 12時だよ。そこが 区切り。",
+    "お昼の 12時を 通って、おわりの 点まで 動かそう。",
+    "午前11時54分から 午後12時13分。6分と 13分で 19分。"
+  ],
+  "hours": [
+    "時間と 分の どちらで 答えるか 見よう。",
+    "分の 針が 一まわりで 60分。これが 1時間。",
+    "60分ずつを 1時間に まとめよう。",
+    "3時間8分は、60分を 三つと 8分で 188分。"
+  ],
+  "seconds": [
+    "分と 秒の どちらで 答えるか 見よう。",
+    "秒の 針が 一まわりで 60秒。これが 1分。",
+    "60秒ずつを 1分に まとめよう。",
+    "82秒は、60秒が 一つと 22秒だから、1分22秒。"
+  ]
+});

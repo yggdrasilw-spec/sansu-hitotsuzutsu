@@ -142,3 +142,50 @@
   stroke-width: 6;
   stroke-linecap: round;
 }
+
+.time-calc-lesson .time-landmarks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .15rem .8rem;
+  margin: .25rem 0 .45rem;
+  font-weight: 700;
+}
+.time-calc-lesson .time-face {
+  width: min(100%, 9.5rem);
+}
+.time-calc-lesson .time-line {
+  margin: 1.2rem 1.45rem 0;
+}
+.time-calc-lesson .time-mark.boundary b {
+  top: auto;
+  bottom: 1.25rem;
+}
+.time-calc-lesson .time-exchange {
+  min-height: 9.5rem;
+  flex-wrap: wrap;
+}
+.time-calc-lesson .time-exchange > * {
+  padding-inline: .45rem;
+}
+.time-second-hand {
+  stroke: #915419;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.time-second-face svg text {
+  display: none;
+}
+.time-second-face .time-second-labels text {
+  display: inline;
+  fill: #263b40;
+  font-size: 16px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.time-calc-lesson .time-slider {
+  margin-inline: 1rem;
+}
+.time-calc-lesson .time-actions .quiet-button {
+  padding-inline: .55rem;
+}
