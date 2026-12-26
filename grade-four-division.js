@@ -1,0 +1,162 @@
+"use strict";
+
+const GradeFourDivision = (() => {
+  const column="s4-div-column";
+  const same="s4-div-invariance";
+  const properties="tb-o4-div-properties";
+  const divide="tb-o4-four-properties";
+  const phases={
+    position:"商の さいしょの 数は、どの 位に 書く？",
+    quotient:"商を たてる。□に いくつ 置く？",
+    multiply:"かける。わる数と、いまの 商の 数を かけると？",
+    subtract:"ひく。上の 数から 積を ひくと？",
+    drop:"おろす。つぎの すうじを おろすと、いくつ？",
+    quotientFinal:"商は いくつ？",
+    remainder:"あまりは いくつ？",
+  };
+  const places=["一の 位","十の 位","百の 位","千の 位","一万の 位"];
+  const step=(kind,answer,clue,why,extra={})=>({kind,answer,clue,why,prompt:phases[kind],...extra});
+
+  function calculate(n,d) {
+    const digits=[...String(n)].map(Number);
+    const rounds=[];
+    let carry=0;
+    for (const [index,digit] of digits.entries()) {
+      const partial=carry*10+digit;
+      carry=partial;
+      if (!rounds.length && partial<d && index<digits.length-1) continue;
+      const q=Math.floor(partial/d);
+      const product=q*d;
+      const remainder=partial-product;
+      rounds.push({index,partial,q,product,remainder});
+      carry=remainder;
+    }
+    return {digits,rounds,quotient:Math.floor(n/d),remainder:n%d};
+  }
+
+  function workTask(n,d,kind,story) {
+    const math=calculate(n,d);
+    const {digits,rounds}=math;
+    const model={kind:"work",n,d,math,story:story?.text};
+    const first=rounds[0];
+    const steps=[];
+    if (kind==="position") {
+      const place=digits.length-first.index-1;
+      steps.push(step("position",place,
+        "左から 数を 見よう。わる数が はじめて 入る ところを さがそう。",
+        "左から 見て "+first.partial+"なら "+d+"で われます。その 右はしが "+places[place]+"です。",
+        {options:places.slice(0,digits.length),round:0}));
+      return {model,steps};
+    }
+    if (kind==="verify") {
+      steps.push(step("quotientFinal",math.quotient,"わる数の 何倍に なるか 考えよう。",
+        "商は "+math.quotient+"。わる数とかけると "+d*math.quotient+"です。"));
+      steps.push(step("check",n,"商と わる数を かけた 後、あまりは どうする？",
+        d+"×"+math.quotient+"＋"+math.remainder+"＝"+n+"。",
+        {prompt:d+"×"+math.quotient+"＋"+math.remainder+" は いくつ？"}));
+      return {model,steps};
+    }
+    rounds.forEach(({partial,q,product,remainder},i)=>{
+      const current={round:i};
+      if (i) steps.push(step("drop",partial,"前の あまりの 右に、つぎの すうじを つなげよう。",
+        "あまりの 右へ つぎの すうじを おろすと "+partial+"。",current));
+      steps.push(step("quotient",q,"いまの 数の 中に、わる数が 何回 入るかを 考えよう。",
+        partial+"の 中に "+d+"が "+q+"回 入ります。",{...current,partial,divisor:d}));
+      steps.push(step("multiply",product,"わる数と、いま 置いた 商の 数を 使おう。",
+        d+"×"+q+"＝"+product+"。",current));
+      steps.push(step("subtract",remainder,"いま わけた 分だけ、もとの 数から ひこう。",
+        partial+"−"+product+"＝"+remainder+"。",current));
+    });
+    if (story) {
+      steps.push(step("storyMeaning",story.type,"問いの 最後に 何を 聞いているかを 読み直そう。",
+        ["はいる 箱の 数を 聞いているので、商を 使います。",
+          "残る 個数を 聞いているので、あまりを 使います。",
+          "のこりも 入れる ために、もう 一つ 箱が いります。"][story.type],
+        {prompt:"何を 答えに 使いますか？",options:["商","あまり","商に 1を たす"]}));
+      steps.push(step("storyAnswer",[math.quotient,math.remainder,math.quotient+1][story.type],
+        "今 えらんだ 数や 計算を 使って 答えよう。","商は "+math.quotient+"、あまりは "+math.remainder+"。",
+        {prompt:story.type===1 ? "あまる のは 何こ？" : "箱は 何こ？"}));
+    }
+    return {model,steps};
+  }
+
+  function mental(n) {
+    const d=2+n%4;
+    const chunks=3+Math.floor(n/2);
+    const q=2+n%5;
+    const base=d*chunks*100;
+    const rest=d*q;
+    return {
+      model:{kind:"chunks",n:base+rest,d,base,rest,multiplier:100},
+      steps:[
+        step("chunks",chunks,"百の まとまりが 何こかを 見て、同じ 数ずつ わける。",
+          (base/100)+"こを "+d+"に 分けると "+chunks+"こ。",
+          {prompt:"1人分は、百の まとまりが いくつ？"}),
+        step("remainder",q,"百の まとまりと 別に、残りの ばらを わけよう。",
+          rest+"÷"+d+"＝"+q+"。", {prompt:"百を のぞいた 1人分は、いくつ？"}),
+        step("quotientFinal",chunks*100+q,"百の まとまりと ばらを 合わせよう。",
+          (chunks*100)+"＋"+q+"＝"+(chunks*100+q)+"。"),
+      ],
+    };
+  }
+
+  function invariant(n) {
+    const d=3+n%5;
+    const reduced=7+n;
+    const q=Math.floor(reduced/d);
+    const r=reduced%d;
+    const factor=n%2 ? 100 : 10;
+    return {model:{kind:"invariant",n:reduced*factor,d:d*factor,factor,reduced,divisor:d},
+      steps:[
+        step("quotientFinal",q,"両方を 同じ 数で わって、商を もとめよう。",reduced+"÷"+d+"の 商は "+q+"。"),
+        step("remainder",r*factor,"小さく した あまりを、はじめの 大きさに もどそう。",
+          "小さく した ときの あまりは "+r+"。"+factor+"倍で "+r*factor+"。",
+          {prompt:"もとの 式での あまりは いくつ？"}),
+      ]};
+  }
+
+  function trialQuotient(n) {
+    const d=27+n;
+    const right=2+n%5;
+    const partial=d*right+1+n%6;
+    const trial=right+(n%2 ? -1 : 1);
+    return {model:{kind:"trial",n:partial,d,trial},
+      steps:[
+        step("trial",n%2 ? 1 : 0,
+          "かけた 数が もとの 数を こえた？ それとも、まだ 一組 入る？",
+          d+"×"+trial+"＝"+d*trial+"。"+(n%2 ? "まだ 一組 つくれます。" : "もとの 数より 大きく なります。"),
+          {prompt:"ためしの 商 "+trial+"を どう なおす？",options:["1 小さくする","1 大きくする"]}),
+        step("quotientFinal",right,"ためしの 数を 1 かえて、もう一度 たしかめよう。",
+          d+"×"+right+"＝"+d*right+"。あまりは "+(partial-d*right)+"。"),
+      ]};
+  }
+
+  const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
+  const stages=[
+    stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
+    stage("たてる・かける・ひくを 一けたずつ",[column],n=>workTask((3+n%5)*(2+n%7),3+n%5,"work")),
+    stage("あまりの 右へ 次の 数を おろす",[column],n=>workTask((3+n%5)*(24+n)+n%3,3+n%5,"work")),
+    stage("商の さいしょの 位を 見つける",[column],n=>workTask(206+n*70,3+n%7,"position")),
+    stage("商の 途中や 最後に 0を 書く",[column],n=>{
+      const q=n%2 ? 120+n*10 : 203+n;
+      return workTask((3+n%5)*q+n%3,3+n%5,"work");
+    }),
+    stage("商と あまりを 逆の 計算で たしかめる",[column],n=>workTask(192+n*13,4+n%4,"verify")),
+    stage("二けたの 数で わる",[column],n=>workTask((21+n)*(2+n%5)+n%4,21+n,"work")),
+    stage("ためしの 商を 大きく・小さく なおす",[column],trialQuotient),
+    stage("二けたで わって 二けたの 商を 書く",[column],n=>workTask((24+n)*(12+n)+n%7,24+n,"work")),
+    stage("三けたの 数で わる",[column],n=>workTask((103+n*6)*(2+n%5)+n%8,103+n*6,"work")),
+    stage("同じ 数で わって、あまりを もどす",[same,properties],invariant),
+    stage("文章から、商や あまりの 使い方を 決める",[column],n=>{
+      const d=11+n;
+      const total=d*(3+n%3)+1+n%6;
+      const type=n%3;
+      const story=["いっぱいの 箱は 何こ？","箱に 入らずに 残る 玉は 何こ？","玉を ぜんぶ 入れる には 箱は 何こ いる？"][type];
+      return workTask(total,d,"work",{type,text:"玉が "+total+"こ。箱一つに "+d+"こ 入ります。"+story});
+    }),
+    stage("別の わり算を 自分で たしかめる",[column,same],n=>n%3===1 ?
+      invariant(n+13) : workTask((19+n)*(31+n)+3+n%4,19+n,"work"),true),
+  ];
+  return {title:"わり算の筆算",stages,calculate};
+})();
+if (typeof module === "object") module.exports = GradeFourDivision;

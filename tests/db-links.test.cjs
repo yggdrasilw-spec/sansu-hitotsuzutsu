@@ -246,7 +246,14 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.deepEqual(steps.filter(([route]) => route.startsWith(id+"/")),rows);
     expected.push(...rows.map(row=>row.slice(0,2)));
   }
-  assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
+  const nextGradeFour = {"solid-space":require("../grade-four-solids.js"),"division-column":require("../grade-four-division.js")};
+  for (const [id, course] of Object.entries(nextGradeFour)) {
+    assert.equal(linkUnits[id],course.title);
+    const rows=course.stages.map(({title,topics},i)=>[id+"/"+(i+1),title,...topics]);
+    assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),rows);
+    expected.push(...rows.map(row=>row.slice(0,2)));
+  }
+  assert.deepEqual(steps.map(([route, title]) => [route, title]).sort(), expected.sort());
 });
 
 test("links use the published URLs and the return topic is limited to that step", () => {

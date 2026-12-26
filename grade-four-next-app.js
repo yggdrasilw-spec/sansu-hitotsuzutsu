@@ -1,0 +1,255 @@
+"use strict";
+
+const GradeFourNextLesson = (() => {
+  const courses={"solid-space":GradeFourSolids,"division-column":GradeFourDivision};
+  const {render:model,initial}=GradeFourNextModel;
+  const phases=["quotient","multiply","subtract","drop"];
+  let host,id,course,stage,index,state,narrate;
+  const key=()=> "sansu-hitotsuzutsu-"+id+"-v1";
+  function read() {
+    try { return JSON.parse(localStorage.getItem(key())) || {}; } catch { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(key(),JSON.stringify({...read(),resume:index,[index]:state})); } catch {}
+  }
+  const make=(mode,results=[],keys=false,before=null)=>({
+    mode,results,keys,before,move:0,answer:null,hint:0,used:0,wrong:false,note:"",
+    folded:0,view:0,share:0,applied:false
+  });
+  const seed=()=> state.mode==="guide" ? 0 : state.mode==="retry" ? state.results.length+4 : state.results.length+1;
+  const active=()=> state.mode==="end" ? null : stage.build(seed());
+  const button=(action,label,attrs="",kind="quiet-button")=>
+    '<button type="button" id="g4next-'+action+'" class="'+kind+'" '+attrs+'>'+label+'</button>';
+  const shown=h=>h?"true":"false";
+  const current=()=>active()?.steps[state.move];
+  const spoken=()=>stage ? current()?.prompt || (active() ? "この 問題が できたね。" : "れんしゅう おしまい。") : course?.title;
+
+  function fresh(mode,results=[],keys=false,before=null) {
+    state=make(mode,results,keys,before);
+    if(mode!=="end") state.view=initial(active().model);
+  }
+  function response(step,value) {
+    if (value==null || String(value).trim()==="") return "blank";
+    if (step.options) return step.answer===value ? "" : "wrong";
+    const normalized=String(value).normalize("NFKC").trim();
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(normalized)) return "format";
+    const actual=Number(normalized.replaceAll(",",""));
+    if (actual===step.answer) return "";
+    if (step.kind==="quotient" && actual<=9) return actual*step.divisor>step.partial ? "high" : "low";
+    return "wrong";
+  }
+
+  function promptHint(step) {
+    if(state.note==="high") return "商が 大きすぎるよ。わる数を かけると、いまの 数を こえるね。";
+    if(state.note==="low") return "商が 小さすぎるよ。残った 分に、もう 一組 入るよ。";
+    return step.clue;
+  }
+
+  function hintBox(q,step) {
+    if (!state.hint) return "";
+    let body='<p>'+promptHint(step)+'</p>';
+    if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
+      q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
+    if(state.hint===3) {
+      const sample=stage.build(8);
+      const example=sample.steps.find(s=>s.kind===step.kind) || sample.steps[0];
+      body+='<p>べつの 例の 一手</p><p>'+example.prompt+" "+example.why+'</p>';
+    }
+    if(state.hint===4) {
+      const sample=stage.build(9);
+      body+='<p>べつの 問題の 見本</p>'+model(sample.model,{view:initial(sample.model)??0,completed:sample.steps})+
+        '<ol>'+sample.steps.map(s=>'<li>'+s.why+'</li>').join("")+'</ol>';
+    }
+    return '<div class="carry-help" id="g4next-help" tabindex="-1">'+body+
+      (state.hint<4 ? button("more",state.hint===3 ? "べつの 見本" : "つぎの ヒント") : "")+'</div>';
+  }
+
+  function navigator(q,done,view) {
+    if(q.model.kind==="chunks" && current()?.kind==="chunks" && (state.mode==="guide" || state.hint>=2)) {
+      const full=state.share>=q.model.base/100/q.model.d;
+      return '<div class="g4next-tools">'+button("share","一人に 一束ずつ 配る",'aria-disabled="'+shown(full)+'"')+
+        button("undo-share","一人 一束ずつ もどす",'aria-disabled="'+shown(!state.share)+'"')+'</div>';
+    }
+    if(q.model.kind!=="box" && !(q.model.kind==="net" && (state.hint>=2 || state.folded || done))) return "";
+    return '<div class="g4next-tools">'+(q.model.kind==="net" ?
+      button("fold",["帯の 4枚を 折る","残りの 2枚を 折る","紙に もどす"][state.folded]) : "")+
+      (q.model.kind==="box" || state.folded ? button("rotate","箱を 回す") : "")+
+      (view ? button("restore","最初の 向き") : "")+"</div>";
+  }
+
+  function keypad() {
+    return state.keys ? '<div class="g4next-keys" role="group" aria-label="数字ボタン">'+
+      [1,2,3,4,5,6,7,8,9,0].map(i=>button("key-"+i,i)).join("")+button("erase","けす")+"</div>" : "";
+  }
+
+  function form(step) {
+    if (state.mode==="guide") {
+      const value=step.options ? step.options[step.answer] : step.answer;
+      return '<p class="g4next-guide">見本の 手を、指か キーで なぞろう。</p>'+
+        button("trace","見本を なぞる　"+value,'aria-label="見本を なぞる '+value+'"',"primary");
+    }
+    return '<form class="g4next-form">'+(step.options ?
+      '<div class="g4next-choices" role="group" aria-label="答えの 選択肢">'+step.options.map((name,i)=>
+        button("option-"+i,name,'aria-pressed="'+shown(state.answer===i)+'"')).join("")+"</div>" :
+      '<label class="g4next-input">答え <input id="g4next-value" type="text" inputmode="numeric" autocomplete="off" maxlength="13"></label>'+
+      keypad()+button("keys",state.keys?"数字ボタンを とじる":"数字ボタン",'aria-expanded="'+shown(state.keys)+'"'))+
+      '<button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
+  }
+
+  function summary() {
+    const solved=state.results.filter(x=>x.first.kind==="independent").length;
+    const supported=state.results.filter(x=>x.first.kind==="supported").length;
+    const retry=state.results.filter(x=>x.retry?.kind==="independent").length;
+    return '<h3 id="g4next-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
+      '<p>はじめに 自分で できた '+solved+'問 ／ 3問</p>'+
+      '<p>支援を 使って できた '+supported+'問。べつの 問題で 自分で できた '+retry+'問。</p>'+
+      button("restart","はじめから")+
+      (course.stages[index+1] ? '<a class="back-link" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>' : "");
+  }
+
+  function render(focus="") {
+    const q=active();
+    const step=current();
+    const demo=state.mode==="guide";
+    const done=q && !step;
+    let body=summary();
+    if(q) {
+      const completed=q.steps.slice(0,state.move);
+      const selected=state.view??initial(q.model)??0;
+      const nextIsRetry=state.mode==="work" && (state.wrong || state.used);
+      const phase=step && phases.includes(step.kind) && !stage.solo ?
+        '<ol class="g4next-phases" aria-label="筆算の 手順">'+["たてる","かける","ひく","おろす"].map((label,i)=>
+          '<li '+(phases[i]===step.kind?'aria-current="step"':"")+'>'+label+'</li>').join("")+"</ol>" : "";
+      const progress=demo ? "見本" : (state.results.length+1)+" / 3問"+(state.mode==="retry"?"　べつの 問題":"");
+      body='<p class="carry-progress">'+progress+'</p>'+
+        '<h3 id="g4next-prompt" tabindex="-1">'+(step?.prompt || (demo ? "見本を なぞれたね。" : "できたね。"))+'</h3>'+
+        phase+model(q.model,{view:selected,support:demo || state.hint>=2,folded:state.folded,current:step,completed,share:state.share,guess:state.answer,solved:done})+
+        navigator(q,done,selected!==initial(q.model))+
+        (done ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>'+
+          button("next",demo ? "自分で やってみる" : nextIsRetry ? "べつの 問題で たしかめる" :
+            state.results.length===2 ? "きろくを 見る" : "次の 問題","","primary") :
+          (state.applied ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>' : "")+
+          form(step)+
+          (state.note && (!state.hint || ["blank","format"].includes(state.note)) ? '<p role="status" class="carry-status">'+({blank:"答えを 入れてから、たしかめよう。",format:"答えを 数字で 入れよう。"}[state.note] || promptHint(step))+'</p>' : "")+
+          (!demo && (!stage.solo || state.wrong) ?
+            button("hint",state.hint ? "ヒントを とじる" : "ん？ ヒント",'aria-expanded="'+shown(state.hint)+'"')+hintBox(q,step) : ""));
+    }
+    host.innerHTML='<a class="back-link" href="'+SansuContents.hashFor(id)+'">もくじへ</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    const value=host.querySelector("#g4next-value");
+    if(value) value.value=state.answer??"";
+    if (focus) (host.querySelector("#"+focus) || host.querySelector("#g4next-prompt")).focus({preventScroll:focus!=="g4next-help"});
+  }
+
+  function advance() {
+    state.move++;
+    state.answer=null;
+    state.hint=0;
+    state.note="";
+    state.applied=true;
+    if(!current() && active()?.model.kind==="net") state.folded=2;
+    save();
+    render(!current() ? "g4next-next" : state.mode==="guide" ? "g4next-trace" : "g4next-prompt");
+    narrate(current() ? spoken() : "できたね。");
+  }
+
+  function check() {
+    const step=current();
+    if(!step || state.mode==="guide") return;
+    const issue=response(step,state.answer);
+    if(!issue) {advance();return;}
+    state.note=issue;
+    if(!["blank","format"].includes(issue)) state.wrong=true;
+    save();
+    render(step.options?"g4next-check":"g4next-value");
+  }
+
+  function next() {
+    if(state.mode==="guide") {fresh("work",[],state.keys);return;}
+    const attempt={kind:state.used || state.wrong ? "supported" : "independent",level:state.used,wrong:state.wrong};
+    if(state.mode==="work" && attempt.kind==="supported") {
+      fresh("retry",state.results,state.keys,attempt);
+      return;
+    }
+    const row=state.mode==="retry" ? {first:state.before,retry:attempt} : {first:attempt};
+    const list=[...state.results,row];
+    fresh(list.length===3?"end":"work",list,state.keys);
+  }
+
+  function click(event) {
+    const target=event.target.closest("button[type=button][id^=g4next-]");
+    if(!target || target.getAttribute("aria-disabled")==="true") return;
+    const action=target.id.slice(7);
+    let focus=target.id;
+    if(action.startsWith("key-") || action==="erase") {
+      const field=host.querySelector("#g4next-value");
+      const pos=field.selectionEnd;
+      const from=action==="erase" && field.selectionStart===pos ? Math.max(0,pos-1) : field.selectionStart;
+      if(action==="erase" || field.value.length-(pos-from)<field.maxLength) field.setRangeText(action==="erase"?"":action.slice(-1),from,pos,"end");
+      state.answer=field.value;
+      state.note="";
+      save();
+      return;
+    }
+    if(action.startsWith("option-")) {
+      state.answer=Number(action.slice(-1));
+      state.note="";
+    } else {
+      switch(action) {
+        case "trace": advance();return;
+        case "next": next();focus="g4next-prompt";break;
+        case "restart": fresh(stage.solo?"work":"guide",[],state.keys);focus="g4next-prompt";break;
+        case "rotate": state.view=(state.view+1)%8;break;
+        case "restore": state.view=initial(active().model)??0;focus="g4next-rotate";break;
+        case "fold": state.folded=(state.folded+1)%3;break;
+        case "share": state.share++;break;
+        case "undo-share": state.share--;break;
+        case "keys": state.keys=!state.keys;break;
+        case "hint": state.hint=state.hint?0:1;focus=state.hint?"g4next-help":target.id;break;
+        case "more": state.hint++;focus="g4next-help";break;
+        default:return;
+      }
+    }
+    state.used=Math.max(state.used,state.hint);
+    save();
+    render(focus);
+    if (focus==="g4next-prompt") narrate(spoken());
+  }
+
+  function route(app,unit,requested,speech,focus) {
+    id=unit;
+    course=courses[unit];
+    stage=null;
+    narrate=speech;
+    app.innerHTML='<section class="lesson-panel g4next-lesson" aria-label="'+course.title+'"></section>';
+    host=app.firstElementChild;
+    const saved=read();
+    if(requested===undefined) {
+      host.innerHTML='<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+course.title+'</h2>'+
+        '<ul class="group-menu">'+course.stages.map(({title},i)=>'<li><a href="#'+id+'/'+(i+1)+'">'+title+'</a> <small>'+
+          (saved[i]?.results.length || 0)+" / 3問</small></li>").join("")+"</ul>"+
+        '<details><summary>おさらい</summary><p><a href="#'+(id==="solid-space"?"box":"division")+'">'+
+          (id==="solid-space"?"はこの形":"わり算")+"</a></p></details>";
+    } else {
+      index=Math.max(0,Math.min(course.stages.length-1,requested));
+      stage=course.stages[index];
+      if(saved[index]) state=saved[index];
+      else fresh(stage.solo?"work":"guide");
+      render();
+      host.addEventListener("click",click);
+      const edit=event=>{
+        if(event.target.id!=="g4next-value" || event.isComposing)return;
+        state.answer=event.target.value;
+        state.note="";
+        save();
+      };
+      host.addEventListener("input",edit);
+      host.addEventListener("compositionend",edit);
+      host.addEventListener("submit",event=>{event.preventDefault();check();});
+    }
+    if(focus) host.querySelector("#stage-title").focus({preventScroll:true});
+    return stage ? index : null;
+  }
+
+  return {route,spoken};
+})();

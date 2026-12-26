@@ -1,0 +1,178 @@
+"use strict";
+
+const GradeFourNextModel = (() => {
+  const {names,faces,corners,dims,letters,axis}=GradeFourSolids;
+  const point=([x,y])=>x+","+y;
+  const poly=(points,cls)=>'<polygon class="'+cls+'" points="'+points.map(point).join(" ")+'"/>';
+  const line=(a,b,cls)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" class="'+cls+'"/>';
+  const text=([x,y],label)=>'<text x="'+x+'" y="'+y+'">'+label+'</text>';
+  const circle=([x,y],cls)=>'<circle cx="'+x+'" cy="'+y+'" r="4" class="'+cls+'"/>';
+  const avg=points=>points[0].map((_,axis)=>points.reduce((s,p)=>s+p[axis],0)/points.length);
+  const canvas=(body,description)=>'<svg class="g4next-art" viewBox="0 0 320 220" role="img" aria-label="'+description+'">'+body+'</svg>';
+  const turn=(point,view)=>{
+    let [x,y,z]=point;
+    if (view>=4) { y=1-y; z=1-z; }
+    for(let i=0;i<view%4;i++) [x,y]=[1-y,x];
+    return [x,y,z];
+  };
+  const visible=view=>faces.flatMap((indices,i)=>{
+    const p=avg(indices.map(j=>turn(corners[j],view)));
+    return p[0]===1 || p[1]===0 || p[2]===1 ? [i] : [];
+  });
+  const initial=model=>model.kind==="box" && model.face!=null ?
+    Array.from({length:8},(_,i)=>i).find(view=>visible(view).includes(model.face)) : 0;
+
+  function relationEndpoints(model) {
+    const fixed=axis[model.face];
+    const value=corners[faces[model.face][0]][fixed];
+    const start=[0,0,0],end=[0,0,0];
+    if(fixed!==model.run) start[fixed]=end[fixed]=model.onFace ? value : 1-value;
+    end[model.run]=1;
+    return [start,end];
+  }
+
+  function box(model,view,support,labels=names) {
+    const lengths=model.sizes ?? (model.cube ? [3,3,3] : dims(model.n));
+    const axes=view%2 ? [lengths[1],lengths[0],lengths[2]] : lengths;
+    const scale=Math.min(130/axes[0],70/axes[1],98/axes[2]);
+    const project=([x,y,z])=>[70+scale*(axes[0]*x+axes[1]*y*0.63),
+      184-scale*(axes[2]*z+axes[1]*y*0.38)];
+    const points=corners.map(p=>project(turn(p,view)));
+    const seen=visible(view);
+    const body=faces.map((f,i)=>seen.includes(i) ? poly(f.map(k=>points[k]),"g4next-face f"+i+(i===model.face ? " reference" : "")) : "").join("");
+    let extra="";
+    if(model.focus==="relation") extra+=line(...relationEndpoints(model).map(p=>project(turn(p,view))),"g4next-relation");
+    if (support && model.focus==="corner") extra+=Array.from(new Set(seen.flatMap(i=>faces[i]))).map(i=>circle(points[i],"g4next-corner")).join("");
+    if (support && model.focus==="edge") {
+      const edges=new Map();
+      for(const i of seen) for(const [j,a] of faces[i].entries()) {
+        const b=faces[i][(j+1)%4];
+        edges.set([a,b].sort().join(),[a,b]);
+      }
+      extra+=Array.from(edges.values(),([a,b])=>line(points[a],points[b],"g4next-trace")).join("");
+    }
+    for(const i of seen) if(labels[i]) extra+=text(avg(faces[i].map(k=>points[k])),labels[i]);
+    return canvas(body+extra,model.cube ? "立方体の 図" : "箱の 見取り図")+
+      '<p class="visually-hidden">見える 面は '+seen.map(i=>labels[i] || names[i]).join("、")+"。</p>"+
+      (model.sizes ? '<p data-read-question>横 '+lengths[0]+" cm　奥 "+lengths[1]+" cm　高さ "+lengths[2]+" cm</p>" : "");
+  }
+
+  function net(model,view,folded,solved) {
+    const raw=model.cells;
+    const w=36;
+    const max=Math.max(...raw.map(([x])=>x));
+    const left=160-(max+1)*w/2;
+    const at=([x,y])=>[left+x*w,19+y*w];
+    const positions=raw.map(at);
+    const flat=canvas(positions.map(([x,y],i)=>
+      '<rect class="g4next-net f'+i+(i===model.first?" reference":"")+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'"/>'+
+      text([x+w/2,y+w/2+5],letters[i])).join(""),"6枚の 正方形の 展開図。"+raw.map(([x,y],i)=>letters[i]+"は 左から "+(x+1)+"、上から "+(y+1)).join("。"),145);
+    if(!folded) return flat;
+    const labels=names.map((_,j)=>model.folded.flatMap((n,i)=>n===j && (folded===2 || i<4) ? [letters[i]]:[]).join("・"));
+    const overlap=labels.filter(label=>label.includes("・"));
+    return flat+box({...model,cube:true,face:model.folded[model.first]},view,false,labels)+
+      (folded===1 ? "<p>帯の 4枚が 箱を かこみます。残りの 2枚を 折ってみよう。</p>" :
+        solved && overlap.length ? '<p>同じ 面に 来る 印は '+overlap.join(" と ")+"。</p>" : "");
+  }
+
+  function coordinates(model,support) {
+    const at=([x,y,z])=>[45+x*25+y*11,180-y*9-z*17];
+    const [x,y,z]=model.amounts;
+    const origin=at([0,0,0]);
+    let lines=line(origin,at([6,0,0]),"g4next-axis")+line(origin,at([0,6,0]),"g4next-axis")+line(origin,at([0,0,7]),"g4next-axis");
+    for(let i=1;i<=7;i++) {
+      const [a,b]=at([0,0,i]);
+      lines+=line([a-4,b],[a+4,b],"g4next-axis");
+      if (i<=6) {
+        const [c,d]=at([i,0,0]);
+        const [e,f]=at([0,i,0]);
+        lines+=line([c,d-4],[c,d+4],"g4next-axis")+line([e-4,f-2],[e+4,f+2],"g4next-axis");
+      }
+    }
+    const points=[[0,0,0],[x,0,0],[x,y,0],[x,y,z]];
+    const segment=points.slice(1).map((p,i)=>line(at(points[i]),at(p),
+      support && i===model.index ? "g4next-trace" : "g4next-relation")).join("");
+    // The vertical projection follows the count on the fixed height axis.
+    const guides=support ? line(at([x,y,z]),at([0,0,z]),"g4next-relation") : "";
+    return canvas(lines+segment+guides+circle(at(points[3]),"g4next-corner")+
+      text([193,199],"横")+text([119,115],"奥")+text([45,49],"高さ")+text([32,198],"0"),"横・たて・高さの 目盛りと 目標の 点");
+  }
+
+  function work(model,current,completed) {
+    const {n,d,math,story}=model;
+    const length=math.digits.length;
+    const grid=(value,index,style="",padding=false)=>{
+      const chars=value==null ? ["□"] : [...String(value)];
+      const start=index+1-chars.length;
+      return '<div class="g4next-paper-row '+style+'" style="--digits:'+length+'">'+
+        math.digits.map((_,i)=>'<span>'+((padding && i===index ? "↓" : "")+(chars[i-start]??""))+'</span>').join("")+"</div>";
+    };
+    const has=(kind,round)=>completed.some(step=>step.kind===kind && step.round===round);
+    const rows=math.rounds;
+    const quotients=rows.reduce((acc,r,i)=>{
+      if (has("quotient",i)) acc[r.index]=r.q;
+      else if (current?.kind==="quotient" && current.round===i) acc[r.index]="□";
+      return acc;
+    },{});
+    const showHistory=completed.length || current?.round!==undefined;
+    return '<div class="g4next-paper"><p data-read-question>'+n+" ÷ "+d+"</p>"+
+      (story ? '<p id="g4next-story">'+story+"</p>" : "")+
+      '<div class="g4next-notebook" aria-label="筆算の 記録"><span class="g4next-divisor" aria-hidden="true">'+d+'</span>'+
+      '<div><div class="g4next-paper-row g4next-quotient" style="--digits:'+length+'">'+
+      math.digits.map((_,i)=>"<span>"+(quotients[i]??"")+"</span>").join("")+"</div>"+
+      grid(n,length-1,"dividend")+
+      (showHistory ? rows.map((r,i)=>{
+        if(i>0 && i>(current?.round ?? rows.length-1)) return "";
+        const lines=[];
+        if(i>0 && (has("drop",i) || current?.kind==="drop" && current.round===i))
+          lines.push(grid(has("drop",i)?r.partial:null,r.index,"partial",current?.kind==="drop"&&current.round===i));
+        if(has("multiply",i) || current?.kind==="multiply"&&current.round===i)
+          lines.push(grid(has("multiply",i)?r.product:null,r.index,"product"));
+        if(has("subtract",i) || current?.kind==="subtract"&&current.round===i)
+          lines.push(grid(has("subtract",i)?r.remainder:null,r.index,"remainder"));
+        return lines.join("");
+      }).join("") : "")+"</div></div></div>";
+  }
+
+  function chunks(model,completed,share) {
+    const total=model.base/100;
+    const placed=completed.some(step=>step.kind==="chunks") ? total/model.d : share;
+    const small=completed.some(step=>step.kind==="remainder") ? model.rest/model.d : 0;
+    const tiles=(count,cls)=>Array.from({length:count},()=>'<i class="'+cls+'" aria-hidden="true"></i>').join("");
+    const left=total-placed*model.d;
+    return '<p data-read-question>'+model.n+" ÷ "+model.d+"</p>"+
+      '<div class="g4next-pieces"><span aria-label="まだ 配っていない 百の まとまり '+left+'こ">まだ 配っていない 百 '+tiles(left,"hundred")+'</span>'+
+      '<span aria-label="まだ 配っていない ばら '+(model.rest-small*model.d)+'こ">ばら '+tiles(model.rest-small*model.d,"loose")+'</span></div>'+
+      '<div class="g4next-recipients">'+Array.from({length:model.d},(_,i)=>
+        '<span aria-label="'+(i+1)+'人目、百が '+placed+'こ、ばらが '+small+'こ">'+(i+1)+'人目<br>'+
+        tiles(placed,"hundred")+tiles(small,"loose")+'</span>').join("")+'</div>';
+  }
+
+  function visual(model,current,support,guess) {
+    const d=model.d;
+    if(model.kind==="invariant") return '<p data-read-question>'+model.n+" ÷ "+d+"</p>"+
+      (support ? '<div class="g4next-pieces"><span>両方を '+model.factor+'で わる ↓</span><span data-read-question>'+model.reduced+" ÷ "+model.divisor+"</span></div>" : "");
+    const round=model.math?.rounds[current?.round] || null;
+    const partial=round?.partial || model.n;
+    const expectedGuess=Number(String(guess??"").normalize("NFKC").trim());
+    const example=model.trial ?? (current?.kind==="quotient" && expectedGuess>=1 && expectedGuess<=9 ? expectedGuess : 1);
+    const equation=model.kind==="trial" ? '<p data-read-question>'+model.n+" ÷ "+d+"</p>" : "";
+    if(model.kind==="trial" && !support) return equation;
+    const fill=Math.min(96,Math.round(example*d/Math.max(partial,example*d)*96));
+    const limit=Math.min(96,Math.round(partial/Math.max(partial,example*d)*96));
+    return equation+'<figure class="g4next-bar"><figcaption>上の 数 '+partial+"と くらべる</figcaption>"+
+      '<div class="g4next-track" style="--fill:'+fill+'%;--limit:'+limit+'%"><span></span><i></i></div>'+
+      '<p data-read-question>ためしに '+example+"回分 → "+d+"×"+example+"。点線を こえると 多すぎます。</p></figure>";
+  }
+
+  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false}={}) {
+    if(model.kind==="box") return box(model,view,support);
+    if(model.kind==="net") return net(model,view,folded,solved);
+    if(model.kind==="position") return coordinates(model,support);
+    if(model.kind==="chunks") return chunks(model,completed,share);
+    if(model.kind==="work") return work(model,current,completed)+(support ? visual(model,current,true,guess) : "");
+    return visual(model,current,support,guess);
+  }
+
+  return {render,initial,visible,relationEndpoints};
+})();

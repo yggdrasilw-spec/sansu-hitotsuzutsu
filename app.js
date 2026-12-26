@@ -125,6 +125,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const gradeFourNext = /^#(solid-space|division-column)(?:\/(\d+))?$/.exec(location.hash);
+  if (gradeFourNext) {
+    state.unit = null;
+    const [, unit, step] = gradeFourNext;
+    const stage = GradeFourNextLesson.route(app, unit, step ? Number(step)-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn(unit,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const positioning = /^#(column|written|written-multiply)\/layout(?:\/(\d+))?$/.exec(location.hash);
   if (positioning) {
     state.unit = null;

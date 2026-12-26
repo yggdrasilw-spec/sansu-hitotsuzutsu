@@ -1,0 +1,174 @@
+"use strict";
+
+const GradeFourSolids = (() => {
+  const box="tb-g4-cube-cuboid";
+  const planes="tb-g4-lines-planes";
+  const nets="tb-g4-net-view";
+  const position="tb-g4-position-coordinate";
+  const names=["前","後ろ","右","左","上","下"];
+  const letters=["A","B","C","D","E","F"];
+  const opposite=[1,0,3,2,5,4];
+  const axis=[1,1,0,0,2,2];
+  const corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+  const faces=[[0,1,5,4],[3,2,6,7],[1,2,6,5],[0,3,7,4],[4,5,6,7],[0,1,2,3]];
+  const netsA=[
+    [[0,1],[1,1],[2,1],[3,1],[1,0],[2,2]],
+    [[0,1],[1,1],[2,1],[3,1],[0,0],[1,2]],
+    [[0,1],[1,1],[2,1],[3,1],[3,0],[0,2]],
+    [[0,1],[1,1],[2,1],[3,1],[1,0],[1,2]],
+    [[0,1],[1,1],[2,1],[3,1],[0,0],[3,2]],
+  ];
+  const netsB=[
+    [[0,1],[1,1],[2,1],[3,1],[0,0],[3,0]],
+    [[0,1],[1,1],[2,1],[3,1],[1,0],[3,0]],
+    [[0,1],[1,1],[2,1],[3,1],[0,0],[2,0]],
+    [[0,1],[1,1],[2,1],[3,1],[0,2],[3,2]],
+    [[0,1],[1,1],[2,1],[3,1],[0,2],[2,2]],
+  ];
+  const neg=v=>v.map(n=>-n);
+  const equals=(a,b)=>a.every((v,i)=>v===b[i]);
+  const normal=[[0,-1,0],[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
+  function fold(cells) {
+    const rotations=[
+      ([u,v,n])=>[neg(n),v,u],([u,v,n])=>[n,v,neg(u)],
+      ([u,v,n])=>[u,neg(n),v],([u,v,n])=>[u,n,neg(v)],
+    ];
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    const orientation=[[[1,0,0],[0,-1,0],[0,0,1]]];
+    const queue=[0];
+    for (let j=0;j<queue.length;j++) {
+      const i=queue[j];
+      const [x,y]=cells[i];
+      for (const [direction,[dx,dy]] of dirs.entries()) {
+        const k=cells.findIndex(([cx,cy])=>cx===x+dx&&cy===y+dy);
+        if(k<0) continue;
+        const next=rotations[direction](orientation[i]);
+        if (orientation[k]) {
+          if(!next.every((v,t)=>equals(v,orientation[k][t]))) return null;
+        } else {
+          orientation[k]=next;
+          queue.push(k);
+        }
+      }
+    }
+    if(queue.length!==6) return null;
+    return orientation.map(([, ,n])=>normal.findIndex(v=>equals(v,n)));
+  }
+
+  const choice=(prompt,options,answer,clue,why)=>({prompt,options,answer,clue,why});
+  const edit=(prompt,answer,clue,why)=>({prompt,answer,clue,why});
+  const task=(model,steps)=>({model,steps});
+  const pick=(indices,value)=>indices.map(i=>value[i]);
+  const dims=n=>[2+n%4,2+Math.floor(n/4),3+n%5];
+
+  function classifyTask(n) {
+    const cube=n%2===0;
+    const side=3+Math.floor(n/2);
+    const sizes=cube ? [side,side,side] : [side,side+2,Math.max(2,side-1)];
+    return task({kind:"box",n,focus:"shape",sizes},[
+      choice("この 箱は、12本の 辺が すべて 同じ 長さですか？",["同じ","ちがう"],Number(!cube),
+        "横・奥・高さの 3つの 長さを くらべよう。",
+        cube ? "3つの 長さが 同じなので、どの 辺も 同じ 長さです。" : "3つの 長さを くらべると、ちがう 長さが あります。"),
+      choice("この 箱の 形を えらぼう。",["立方体","立方体では ない 直方体"],Number(!cube),
+        "すべての 面が 正方形なら、立方体です。",
+        cube ? "6つの 面が すべて 正方形なので、立方体です。" : "長方形の 面が あるので、この 箱は 立方体では ない 直方体です。"),
+    ]);
+  }
+
+  function facesTask(n) {
+    const start=n%6;
+    const shown=(start+2)%6;
+    return task({kind:"box",n,face:start,focus:"face"},[
+      choice("太い ふちで かこんだ 部分の 名前は？",["面","辺","頂点"],0,
+        "指を 中に おける 平らな ところを 見よう。","平らな ところを 面と いいます。"),
+      choice("「"+names[shown]+"」の 面を えらんで、箱を 回そう。",names,shown,
+        "箱を 回すと、初めは 見えなかった 面も 見えるよ。","はじめに 見えない 面も、箱の 面です。"),
+    ]);
+  }
+
+  function countTask(n) {
+    const targets=["面","辺","頂点"];
+    const counts=[6,12,8];
+    const i=n%3;
+    return task({kind:"box",n,focus:["face","edge","corner"][i]},[
+      edit("この 箱の "+targets[i]+"は ぜんぶで いくつ？",counts[i],
+        "見えていない ところも 箱を 回して たしかめよう。",
+        ["面は、向かい合う 2枚ずつが 3組。2×3＝6。",
+          "同じ 方向の 辺は 4本ずつ。方向は 3つ。4×3＝12。",
+          "上に 4つ、下に 4つ。4＋4＝8。"][i]),
+    ]);
+  }
+
+  function oppositeTask(n) {
+    const face=n%6;
+    return task({kind:"box",n,face,focus:"face"},[
+      choice(names[face]+"の 面と 向かい合う 面は？",names,opposite[face],
+        "となりの 面とは 辺を 分け合うよ。向かいの 面は どこ？",
+        names[face]+"と "+names[opposite[face]]+"は、向かい合っていて 平行です。"),
+    ]);
+  }
+
+  function edgesTask(n) {
+    const face=n%6;
+    const run=[0,1,2][Math.floor(n/2)%3];
+    const relation=["面と 平行","面に 垂直","面の 上を 通る"];
+    // The given edge runs along one axis. If on the face, the face contains it.
+    const expected=axis[face]===run ? 1 : n%2 ? 2 : 0;
+    return task({kind:"box",n,face,focus:"relation",run,onFace:expected===2},[
+      choice("点線の 辺と、太い ふちの 面の 関係は？",relation,expected,
+        "辺の 向きが 面に まっすぐ 入るか、面に そって 進むかを 見よう。",
+        ["点線の 辺は、面に そって 進み、面とは 交わりません。",
+          "点線の 辺の 向きは、面に まっすぐ 入る 向きです。",
+          "点線の 辺の 両はしは、太い ふちの 面の 上に あります。"][expected]),
+    ]);
+  }
+
+  function netTask(n,kind) {
+    const good=kind!=="fold" || n%2===0;
+    const raw=(good ? netsA : netsB)[Math.floor(n/2)%5];
+    const cells=raw.map(([x,y])=>n%2 ? [3-x,y] : [x,y]);
+    const folded=fold(cells);
+    const first=n%6;
+    if(kind==="fold") return task({kind:"net",n,cells,folded,first},[
+      choice("6枚を 折ると、重ならずに 立方体に なりますか？",["なる","面が 重なる"],Number(!good),
+        "中央の 帯を 横の 4面に すると、ふたと 底は どこに 来る？",
+        good ? "残りの 2枚が、ふたと 底に 一枚ずつ 来ます。" :
+          "同じ 向きに 2枚 来るので、面が 重なります。"),
+    ]);
+    const target=folded.indexOf(opposite[folded[first]]);
+    return task({kind:"net",n,cells,folded,first},[
+      choice("折ると、"+letters[first]+"の 面と 向かい合う 面は？",letters,target,
+        "紙で はなれているか より、折った 後の 面の 向きを 見よう。",
+        "折ると、"+letters[first]+"と "+letters[target]+"は 反対の 向きに なります。"),
+    ]);
+  }
+
+  function positionTask(n) {
+    const [x,y,z]=dims(n);
+    const index=(n+1)%3;
+    const amounts=[x,y,z];
+    const labels=["横（右）","たて（奥）","高さ（上）"];
+    return task({kind:"position",n,amounts,index},[
+      edit("原点から 印まで、"+labels[index]+"に いくつ 進む？",amounts[index],
+        "原点から 矢印の 方向に、点に つながる ところまで 目盛りを 数えよう。",
+        "横に "+x+"、たてに "+y+"、高さに "+z+" 進むと 印の 点に 着きます。"),
+    ]);
+  }
+
+  const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
+  const stages=[
+    stage("箱を 回して 面を さがす",[box],facesTask),
+    stage("直方体と 立方体の 長さを くらべる",[box],classifyTask),
+    stage("見えない ところも 面・辺・頂点を 数える",[box],countTask),
+    stage("向かい合う 面を 見つける",[planes],oppositeTask),
+    stage("辺と 面の 垂直・平行を たしかめる",[planes],edgesTask),
+    stage("6枚を 折って 立方体に なるか しらべる",[nets],n=>netTask(n,"fold")),
+    stage("展開図と 箱で 同じ 面を たどる",[nets,planes],n=>netTask(n,"opposite")),
+    stage("横・たて・高さで 点の 位置を 表す",[position],positionTask),
+    stage("自分で 箱と 展開図を たしかめる",[box,nets,position],
+      n=>n%3===0 ? countTask(n+11) : n%3===1 ? netTask(n+11,"fold") : positionTask(n+11),true),
+  ];
+
+  return {title:"直方体や立方体",stages,fold,faces,corners,names,dims,letters,axis,opposite};
+})();
+if (typeof module === "object") module.exports = GradeFourSolids;

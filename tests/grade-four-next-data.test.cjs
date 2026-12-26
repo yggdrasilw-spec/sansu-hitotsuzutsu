@@ -1,0 +1,95 @@
+"use strict";
+
+const assert=require("node:assert/strict");
+const {test}=require("node:test");
+const solids=require("../grade-four-solids.js");
+const division=require("../grade-four-division.js");
+
+const normalize=cells=>{
+  const x=Math.min(...cells.map(p=>p[0]));
+  const y=Math.min(...cells.map(p=>p[1]));
+  return cells.map(([a,b])=>[a-x,b-y].join(",")).sort().join(";");
+};
+const transforms=(cells)=>[false,true].flatMap(flip=>[0,1,2,3].map(turn=>
+  cells.map(([x,y])=>{
+    if(flip) x=-x;
+    for(let i=0;i<turn;i++) [x,y]=[-y,x];
+    return [x,y];
+  })));
+const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+test("the folding model distinguishes the eleven cube nets from the other free hexominoes",()=>{
+  let shapes=[[[0,0]]];
+  for(let size=2;size<=6;size++) {
+    const unique=new Map();
+    for(const shape of shapes) for(const [x,y] of shape) for(const [dx,dy] of directions) {
+      const cell=[x+dx,y+dy];
+      if(shape.some(([a,b])=>a===cell[0] && b===cell[1])) continue;
+      const enlarged=[...shape,cell];
+      const key=transforms(enlarged).map(normalize).sort()[0];
+      unique.set(key,enlarged);
+    }
+    shapes=[...unique.values()];
+  }
+  assert.equal(shapes.length,35);
+  assert.equal(shapes.filter(shape=>new Set(solids.fold(shape)||[]).size===6).length,11);
+  assert.equal(solids.fold([[0,0],[1,0],[8,0],[9,0],[8,1],[9,1]]),null);
+});
+
+test("authored solid diagram answers match orientation, hidden parts and position",()=>{
+  for(const stage of solids.stages) for(let n=0;n<=9;n++) {
+    const {model,steps}=stage.build(n);
+    if(model.kind==="net") {
+      if(steps[0].options.length===2) assert.equal(steps[0].answer,Number(new Set(solids.fold(model.cells)).size!==6));
+      else assert.equal(model.folded[steps[0].answer],solids.opposite[model.folded[model.first]]);
+    }
+    if(model.kind==="position") assert.equal(steps[0].answer,model.amounts[model.index]);
+    if(model.focus==="relation") {
+      assert.equal(steps[0].answer,solids.axis[model.face]===model.run ? 1 : model.onFace ? 2 : 0);
+    }
+    if(model.focus==="shape") assert.equal(steps[1].answer,Number(new Set(model.sizes).size!==1));
+  }
+});
+
+test("long division conserves the partition with legal digits and normalizes zero positions",()=>{
+  for(let n=0;n<=1400;n++) for(let d=2;d<=130;d++) {
+    const data=division.calculate(n,d);
+    let beforeIndex=-1, remainder=0;
+    for(const row of data.rounds) {
+      const input=Number(data.digits.slice(beforeIndex+1,row.index+1).join(""));
+      assert.equal(row.partial,remainder*10+input);
+      assert.equal(row.q*d,row.product);
+      assert.equal(row.product+row.remainder,row.partial);
+      assert.ok(row.q>=0 && row.q<=9 && row.remainder>=0 && row.remainder<d);
+      beforeIndex=row.index;
+      remainder=row.remainder;
+    }
+    assert.equal(data.rounds.map(row=>row.q).join(""),String(Math.trunc(n/d)));
+    assert.equal(data.remainder,n%d);
+  }
+  assert.deepEqual(division.calculate(1648,8).rounds.map(r=>r.q),[2,0,6]);
+  assert.deepEqual(division.calculate(1152,12).rounds.map(r=>r.q),[9,6]);
+  assert.deepEqual(division.calculate(840,7).rounds.map(r=>r.q),[1,2,0]);
+});
+
+test("lesson banks separate the modeled operation, original work and transfer by problem operands",()=>{
+  for(const stage of division.stages) {
+    const seen=new Set();
+    for(let seed=0;seed<=9;seed++) {
+      const {model,steps}=stage.build(seed);
+      const signature=model.n+"/"+model.d;
+      assert.ok(!seen.has(signature),stage.title+" "+signature);
+      seen.add(signature);
+      assert.ok(steps.length);
+      for(const step of steps) {
+        const row=model.math?.rounds[step.round ?? 0];
+        if(step.kind==="quotient") assert.equal(step.answer,row.q);
+        if(step.kind==="multiply") assert.equal(step.answer,row.product);
+        if(step.kind==="subtract") assert.equal(step.answer,row.remainder);
+        if(step.kind==="drop") assert.equal(step.answer,row.partial);
+        if(step.kind==="quotientFinal") assert.equal(step.answer,Math.floor(model.n/model.d));
+        if(step.kind==="remainder") assert.equal(step.answer,
+          model.kind==="chunks" ? model.rest/model.d : model.n%model.d);
+      }
+    }
+  }
+});

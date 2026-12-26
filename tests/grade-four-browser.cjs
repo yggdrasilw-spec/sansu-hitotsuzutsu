@@ -62,7 +62,7 @@ async function main() {
     };
     const screenshot=async name=>{if(pictures) await page.screenshot({path:path.join(pictures,name+".png"),fullPage:true});};
     await page.goto(appHome+"#grade/4");
-    assert.equal(await page.locator("details[data-unit]").count(),2);
+    assert.equal(await page.locator('details[data-unit="parallel-shapes"], details[data-unit="area-measure"]').count(),2);
     let solved=0;
     for(const [route,title] of routes) {
       await page.goto(appHome+"#"+route);

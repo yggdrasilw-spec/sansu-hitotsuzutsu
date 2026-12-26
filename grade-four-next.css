@@ -1,0 +1,147 @@
+.g4next-lesson {
+  max-width: 740px;
+  margin-inline: auto;
+}
+.g4next-lesson h3 {
+  font-size: clamp(1.05rem, 4vw, 1.5rem);
+  line-height: 1.45;
+}
+.g4next-art {
+  width: min(100%, 480px);
+  height: auto;
+  display: block;
+  margin: .55rem auto;
+  border: 1px solid #bfd1e5;
+  border-radius: .75rem;
+  background: #f8fbff;
+}
+.g4next-art text {
+  fill: #163352;
+  font: 650 13px system-ui, sans-serif;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #f8fbff;
+  stroke-width: 1.8px;
+}
+.g4next-face, .g4next-net {
+  fill: #d1e4fc;
+  stroke: #20518a;
+  stroke-width: 2px;
+}
+.g4next-art .f1, .g4next-art .f4 { fill: #b4d6fd; }
+.g4next-art .f2, .g4next-art .f5 { fill: #e8f1fc; }
+.g4next-art .reference { stroke: #37226a; stroke-width: 4px; }
+.g4next-axis { stroke: #2c4b66; stroke-width: 2px; }
+.g4next-corner { fill: #290e50; stroke: #fff; stroke-width: 1px; }
+.g4next-relation { stroke: #42277a; stroke-width: 3px; stroke-dasharray: 6 4; }
+.g4next-trace { stroke: #14654e; stroke-width: 4px; }
+.g4next-tools, .g4next-choices, .g4next-keys, .g4next-pieces, .g4next-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.g4next-tools, .g4next-choices, .g4next-keys, .g4next-form { margin-block: .55rem; }
+.g4next-form > button { margin: .25rem .25rem .25rem 0; }
+.g4next-lesson button { min-height: 44px; min-width: 44px; }
+.g4next-lesson button[aria-pressed="true"] {
+  background: #e5effc;
+  box-shadow: inset 0 0 0 2px #245596;
+}
+.g4next-lesson button:focus-visible, .g4next-lesson input:focus-visible {
+  outline: 3px solid #7433a1;
+  outline-offset: 2px;
+}
+.g4next-input { display: flex; gap: .5rem; align-items: center; }
+.g4next-input input {
+  min-width: 0;
+  width: 12ch;
+  min-height: 44px;
+  padding-inline: .35rem;
+  font-size: 1.1rem;
+}
+.g4next-phases { list-style: none; padding: 0; }
+.g4next-phases li, .g4next-pieces span {
+  border: 1px solid #a5b9d2;
+  border-radius: .45rem;
+  padding: .28rem .5rem;
+}
+.g4next-phases li[aria-current="step"] {
+  border: 2px solid #245596;
+  padding: calc(.28rem - 1px) calc(.5rem - 1px);
+  font-weight: 700;
+  background: #eaf2fe;
+}
+.g4next-paper { display: grid; justify-items: start; }
+.g4next-paper > p { margin: .3rem 0; font-weight: 650; }
+.g4next-notebook {
+  display: grid;
+  grid-template-columns: minmax(2rem, auto) 1fr;
+  margin: .4rem 0 .65rem;
+  background: #f8fbff;
+}
+.g4next-divisor {
+  padding: calc(1.7rem + 2px) .3rem 0 .2rem;
+  text-align: end;
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+.g4next-paper-row {
+  display: grid;
+  grid-template-columns: repeat(var(--digits), minmax(1.8rem, 2.2rem));
+  text-align: center;
+  font-size: 1.12rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.g4next-paper-row span { min-height: 1.7rem; border-left: 1px solid #ced9e7; }
+.g4next-paper-row span:last-child { border-right: 1px solid #ced9e7; }
+.g4next-paper-row.dividend { border-top: 2px solid #304a64; border-left: 2px solid #304a64; }
+.g4next-paper-row.product { border-bottom: 2px solid #6d839e; }
+.g4next-paper-row.partial { padding-top: .25rem; }
+.g4next-bar { margin: .5rem 0; }
+.g4next-track {
+  position: relative;
+  height: 18px;
+  max-width: 19rem;
+  background: #dce9f8;
+  border: 1px solid #42618a;
+}
+.g4next-track span, .g4next-track i {
+  position: absolute;
+  inset-block: 0;
+}
+.g4next-track span { inset-inline: 0 auto; width: var(--fill); background: #256849; }
+.g4next-track i { inset-inline-start: var(--limit); border-left: 2px dashed #173755; }
+.g4next-lesson .carry-help { margin-block: .6rem; }
+.g4next-guide { font-weight: 600; }
+.g4next-success { color: #21513c; font-weight: 650; }
+
+.g4next-recipients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: .45rem;
+  margin-block: .6rem;
+}
+.g4next-recipients > span {
+  min-height: 3.5rem;
+  padding: .35rem;
+  border: 1px solid #9eb5d0;
+  border-radius: .35rem;
+}
+.g4next-pieces span, .g4next-recipients span { overflow-wrap: anywhere; }
+.g4next-lesson .hundred, .g4next-lesson .loose {
+  display: inline-block;
+  width: .7rem;
+  height: .7rem;
+  margin: .12rem;
+  border: 1px solid #1e527f;
+  background: #c6dffd;
+  vertical-align: middle;
+}
+.g4next-lesson .loose {
+  width: .48rem;
+  height: .48rem;
+  border-radius: 50%;
+  background: #fff0bf;
+}
+.g4next-lesson button[aria-disabled="true"] { opacity: .6; }
