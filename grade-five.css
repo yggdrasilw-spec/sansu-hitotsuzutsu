@@ -27,3 +27,4 @@
 }
 .g5-angle-mark { fill: none; stroke: #8c4b08; stroke-width: 2; }
 .g5-lesson button { min-inline-size: 2.75rem; }
+.g5-lesson :is(h2,h3,p) { line-height: 1.42; }

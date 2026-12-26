@@ -283,6 +283,7 @@ const GradeFiveLesson = (() => {
     }
     if (mark!==undefined) {
       state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];
+      state.error="";
     } else {
       switch (pressed.id) {
         case "g5-restart": state=fresh([],state.keys); break;
@@ -291,9 +292,9 @@ const GradeFiveLesson = (() => {
         case "g5-keys": state.keys=!state.keys; break;
         case "g5-hint": state.visible=!state.visible; state.help ||= 1; state.usedHelp=true; break;
         case "g5-more-hint": state.help++; break;
-        case "g5-more-scale": state.scale++; break;
-        case "g5-less": state.scale--; break;
-        case "g5-clear": state.marks=[]; break;
+        case "g5-more-scale": state.scale++; state.error=""; break;
+        case "g5-less": state.scale--; state.error=""; break;
+        case "g5-clear": state.marks=[]; state.error=""; break;
         case "g5-check":
           if (item.control==="scale" ? state.scale===item.answer :
             item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark))) succeed();
