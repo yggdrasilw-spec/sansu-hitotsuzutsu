@@ -1,0 +1,29 @@
+.g5-lesson [aria-pressed="true"] {
+  background: #e6f1ff;
+  outline: 2px solid #28578d;
+  outline-offset: -3px;
+}
+.g5-strips, .g5-polygon { width: min(100%, 25rem); margin-block: .5rem 1rem; }
+.g5-strips p { margin: .45rem 0 .15rem; font-variant-numeric: tabular-nums; }
+.g5-strip-track { height: 1.35rem; background: #f0f5fa; }
+.g5-strip-track span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(135deg, #9ac9ef 0 7px, #cce6fa 7px 14px);
+  border-inline-end: 2px solid #1d4f79;
+}
+.g5-strip-track span[style="width:0%"] { visibility: hidden; }
+.g5-ticks { display: flex; justify-content: space-between; gap: .2rem; font-size: .8rem; }
+.g5-polygon { display: block; max-height: 13rem; }
+.g5-polygon polygon { fill: #edf6ff; stroke: #2a5275; stroke-width: 2; }
+.g5-polygon circle, .g5-polygon text { fill: #153452; font: 11px system-ui, sans-serif; }
+.g5-cut { stroke: #8c4b08; stroke-width: 2.4; stroke-dasharray: 5 3; }
+.g5-lesson #g5-status { min-height: 1.5em; margin-block: .5rem; color: #633917; }
+.g5-lesson #g5-status[data-kind="success"] { color: #215b38; }
+.g5-help-controls, .g5-lesson .written-keys { margin-block: .4rem; }
+.g5-lesson button:focus-visible { outline: 3px solid #164d83; outline-offset: 1px; }
+.g5-strip-track .g5-unit-ticks {
+  background: repeating-linear-gradient(to right, #b5d8ef 0 calc(10% - 1px), #426584 calc(10% - 1px) 10%);
+}
+.g5-angle-mark { fill: none; stroke: #8c4b08; stroke-width: 2; }
+.g5-lesson button { min-inline-size: 2.75rem; }

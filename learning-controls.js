@@ -2,6 +2,7 @@
 
 const SansuLearningControls = (() => {
   const lessonFor = {
+    "decimal-times":GradeFiveLesson, "shape-angles":GradeFiveLesson,
     column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
     prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
     group:GroupLesson, ordinal:OrdinalLesson, combine:CombineLesson, sort:SortLesson,

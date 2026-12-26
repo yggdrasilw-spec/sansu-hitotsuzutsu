@@ -215,6 +215,13 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...strategy.stages.map(({title},i) => ["strategy/"+(i+1),title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("strategy/")).map(row => row.slice(2)),
     strategy.stages.map(({topics}) => topics));
+  const {courses} = require("../grade-five-data.js");
+  for (const [id,course] of Object.entries(courses)) {
+    assert.equal(linkUnits[id], course.title);
+    const rows = course.stages.map(({title,topics},i) => [id+"/"+(i+1),title,...topics]);
+    assert.deepEqual(steps.filter(([route]) => route.startsWith(id+"/")), rows);
+    expected.push(...rows.map(row=>row.slice(0,2)));
+  }
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

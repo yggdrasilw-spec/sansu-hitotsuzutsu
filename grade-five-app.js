@@ -1,0 +1,355 @@
+"use strict";
+
+const GradeFiveLesson = (() => {
+  const {courses,hintSets,parseNumber,variant} = GradeFiveData;
+  const storage = () => "sansu-hitotsuzutsu-"+unit+"-v1";
+  const {button,insert} = WrittenInput.create("g5-");
+  const vertices = "ABCDEFGHIJKL";
+  const degrees = value => value*Math.PI/180;
+  const add = ([x,y],[dx,dy]) => [x+dx,y+dy];
+  const vector = (angle, distance) => [Math.cos(degrees(angle))*distance,Math.sin(degrees(angle))*distance];
+  const pointText = (point) => point.map(value=>value.toFixed(2)).join(",");
+  let panel, course, index, state, say, unit;
+
+  function read() {
+    try { return JSON.parse(localStorage.getItem(storage())) || {}; } catch { return {}; }
+  }
+
+  function save() {
+    try { localStorage.setItem(storage(),JSON.stringify({...read(),[index]:state})); } catch {}
+  }
+
+  const fresh = (results = [], keys = false) => ({
+    results,keys,value:"",phase:0,help:0,visible:false,error:"",marks:[],scale:0,
+    usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
+  });
+  const stage = () => course.stages[index];
+  const current = () => state.recovery ? variant(course,stage(),state.results.length,state.recovery) : stage().rows[state.results.length];
+  const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
+  const routeFor = (at) => "#"+unit+"/"+(at+1);
+
+  function task(item) {
+    if (item.equation && state.phase === 0) return {
+      prompt:"どの 式で 求められる？", choices:item.equation.choices, answer:item.equation.answer, issue:"equation",
+    };
+    if (item.count && !state.phase) return {
+      prompt:"1つの 頂点から 分けると、三角形は いくつ？", answer:item.count, unit:"つ", issue:"count",
+    };
+    return {...item, issue:item.control || item.kind};
+  }
+
+  function spoken() {
+    if (!stage() || !state) return course?.title;
+    if (state.done) return "ステップ おしまい。";
+    if (state.passed) return "できました。";
+    const item = current();
+    return [item.story,task(item).prompt].filter(Boolean).join(" ");
+  }
+
+  function strips(model) {
+    const showScale = !model.unknown && current().control === "scale";
+    const max = Math.max(model.base, model.compared, showScale ? model.base*1.2 : 0);
+    const base = {label:model.colors[0], width:model.base/max*100, value:model.base, isBase:true};
+    const compared = {label:showScale?"動かす 帯":model.colors[1], width:(showScale?model.base*state.scale/10:model.compared)/max*100,
+      value:showScale ? Number((model.base*state.scale/10).toFixed(2)) : model.compared, isBase:false};
+    const lines = model.baseFirst ? [base,compared] : [compared,base];
+    return '<div class="g5-strips" aria-label="同じ 縮尺の 2本の 帯">'+lines.map(line=>{
+      const unknown = line.isBase ? model.unknown==="original" : model.unknown==="product";
+      const role = current().kind !== "base" && line.isBase && !unknown && model.unknown!=="factor";
+      const markers = showScale && line.isBase ? '<div class="g5-ticks" style="width:'+line.width+'%">'+
+        '<span>0</span><span>0.5倍</span><span>1倍</span></div>' : "";
+      return '<div><p>'+line.label+'　'+(unknown?"□ cm":line.value+" cm")+(role?"（1倍）":"")+'</p>'+
+        (unknown ? "" : '<div class="g5-strip-track" aria-hidden="true"><span'+(showScale&&line.isBase?' class="g5-unit-ticks"':'')+' style="width:'+line.width+'%"></span></div>')+
+        markers+'</div>';
+    }).join("")+'</div>';
+  }
+
+  function diagonal(points,start,end) {
+    return '<line class="g5-cut" x1="'+points[start][0]+'" y1="'+points[start][1]+'" x2="'+points[end][0]+'" y2="'+points[end][1]+'"/>';
+  }
+
+  function trianglePoint(origin, a, b, length) {
+    return add(origin,vector(-a, length*Math.sin(degrees(b))/Math.sin(degrees(a+b))));
+  }
+
+  function fit(points) {
+    const axes = [0,1].map(axis => points.map(point=>point[axis]));
+    const [left,top] = axes.map(list=>Math.min(...list));
+    const [width,height] = axes.map(list=>Math.max(...list)-Math.min(...list));
+    const scale = Math.min(190/width,112/height);
+    return points.map(([x,y])=>[120+scale*(x-left-width/2),83+scale*(y-top-height/2)]);
+  }
+
+  function geometry(model) {
+    const first = [0,0], second = [120,0];
+    if (model.kind === "triangle") {
+      const points = [first,second,trianglePoint(first,model.a,model.b,120)];
+      return {points:fit(model.flip?points.map(([x,y])=>[-x,y]):points), marks:model.equal?["","","□"]:[model.a+"°",model.b+"°","□"]};
+    }
+    if (model.kind === "parallelogram") {
+      const offset = vector(-model.angle,model.rhombus?120:83);
+      return {points:fit([first,second,add(second,offset),offset]),marks:[model.angle+"°",model.opposite?"":"□",model.opposite?"□":"",""]};
+    }
+    if (model.kind === "quad") {
+      // Build above and below AC from triangles whose angles add to the given corners.
+      const splitA = model.a / 2, splitC = 180-model.b-splitA;
+      const upper = trianglePoint(first,splitA,splitC,120);
+      const lower = trianglePoint(first,model.a-splitA,model.c-splitC,120);
+      return {points:fit([first,upper,second,[lower[0],-lower[1]]]),marks:[model.a+"°",model.b+"°",model.c+"°","□"]};
+    }
+    const points = Array.from({length:model.n},(_,i)=>vector(-100+model.rotation*15+360*i/model.n,100))
+      .map(([x,y])=>[x,model.regular?y:y*.78]);
+    return {points:fit(points),marks:points.map((_,i)=>vertices[i])};
+  }
+
+  function polygon(model) {
+    const {points,marks}=geometry(model);
+    const label = model.kind === "polygon" ? model.n+"角形。頂点 "+marks.join("、")+"。" :
+      "角の 図。"+marks.filter(Boolean).map(mark=>mark==="□"?"求める 角":mark).join("、")+"。";
+    const middle = points.reduce(([x,y],[a,b])=>[x+a/points.length,y+b/points.length],[0,0]);
+    const arcs = model.kind === "polygon" ? "" : points.map(([x,y],i)=>{
+      if (!marks[i]) return "";
+      const adjacent = [points.at(i-1),points[(i+1)%points.length]];
+      const ends = adjacent.map(([px,py])=>{
+        const step=15/Math.hypot(px-x,py-y);
+        return [x+(px-x)*step,y+(py-y)*step];
+      });
+      return '<path class="g5-angle-mark" d="M'+pointText(ends[0])+' Q'+x+','+y+' '+pointText(ends[1])+'"/>';
+    }).join("");
+    const cuts = current().control === "split" ? state.marks.map(mark=>vertices.indexOf(mark)) :
+      state.visible && state.help >= 2 && model.kind === "quad" ? [2] :
+      state.visible && state.help >= 2 && model.kind === "polygon" ? Array.from({length:points.length-3},(_,i)=>i+2) : [];
+    const labels = points.map(([x,y],i)=>{
+      const [dx,dy]=[x-middle[0],y-middle[1]];
+      const dist=Math.hypot(dx,dy);
+      return marks[i] ? '<circle cx="'+x+'" cy="'+y+'" r="3"/><text x="'+(x+dx/dist*15)+'" y="'+(y+dy/dist*15)+
+        '" text-anchor="middle" dominant-baseline="central">'+marks[i]+'</text>' : "";
+    });
+    return '<svg class="g5-polygon" viewBox="-8 0 256 166" role="img" aria-label="'+label+'">'+
+      '<polygon points="'+points.map(pointText).join(" ")+'"/>'+cuts.map(i=>diagonal(points,0,i)).join("")+arcs+labels.join("")+'</svg>';
+  }
+
+  function answerForm(target) {
+    const pad = state.keys ? '<div class="written-keys">'+[1,2,3,4,5,6,7,8,9,0,"."].map((key,i)=>
+      button("key-"+i,key,' data-key="'+key+'"'+(key==="."?' aria-label="小数点"':""))).join("")+button("erase","けす")+"</div>" : "";
+    return '<form id="g5-form" novalidate><label for="g5-value">答え（'+target.unit+'）</label>'+
+      '<div class="written-entry"><input type="text" inputmode="decimal" autocomplete="off" id="g5-value" maxlength="20" value="'+
+      state.value.replace(/[&<>"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]))+'"'+
+      (state.error?' aria-invalid="true" aria-describedby="g5-status"':"")+'><button class="primary" type="submit">たしかめる</button></div>'+
+      button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
+  }
+
+  function controls(target) {
+    if (target.control === "scale") return '<div class="written-tools">'+
+      button("less","0.1倍 ちぢめる",state.scale===0?" disabled":"")+
+      button("more-scale","0.1倍 のばす",state.scale===12?" disabled":"")+
+      button("check","たしかめる","","primary")+'</div><output>いま '+state.scale/10+'倍</output>';
+    if (target.control === "split") return '<div class="written-tools">'+target.choices.map((mark,i)=>
+      button("choice-"+i,mark,' data-mark="'+mark+'" aria-label="Aと '+mark+'を 結ぶ" aria-pressed="'+state.marks.includes(mark)+'"')).join("")+
+      '</div><div class="written-tools">'+button("clear","線を すべて 消す",state.marks.length?"":" disabled")+
+      button("check","たしかめる","","primary")+"</div>";
+    if (target.choices) return '<div class="written-tools">'+target.choices.map((label,i)=>
+      button("check-choice-"+i,label,' data-choice="'+i+'"')).join("")+"</div>";
+    return answerForm(target);
+  }
+
+  function help(item) {
+    if (solo() || state.passed) return "";
+    const hints = hintSets[item.kind];
+    return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":"ヒントを見る",
+      ' aria-expanded="'+state.visible+'"')+'</div>'+
+      (state.visible?'<div class="written-help" id="g5-help"><p>'+hints[state.help-1]+'</p>'+
+      (state.help<4?button("more-hint","次の ヒント"):"")+"</div>":"");
+  }
+
+  function summary() {
+    const independent=state.results.filter(result=>result.outcome==="independent").length;
+    const transfer=state.results.filter(result=>result.retry==="independent").length;
+    return '<h3 id="g5-prompt" tabindex="-1">ステップ おしまい</h3>'+
+      '<p>最初の 問題で 自力で できた '+independent+'問。支援・再挑戦の あった '+(state.results.length-independent)+'問。</p>'+
+      '<p>別の 問題で 自力で できた '+transfer+'問。</p>'+
+      '<div class="written-tools">'+(course.stages[index+1]?'<a class="primary" href="'+routeFor(index+1)+'">次の ステップ</a>':"")+
+      button("restart","この ステップを もう一度")+'</div>';
+  }
+
+  function content(item) {
+    const t = task(item);
+    const active = !state.passed && !state.offer;
+    const showModel = item.model;
+    return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
+      (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
+      (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
+      '<h3 id="g5-prompt" tabindex="-1">'+(state.offer?"ここで 練習してから、別の 問題へ。":t.prompt)+'</h3>'+
+      (showModel?(item.model.kind==="strips"?strips(item.model):polygon(item.model)):"")+
+      (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
+      (active?controls(t):"")+
+      '<p id="g5-status" role="status" tabindex="-1"'+(state.passed?' data-kind="success"':"")+'>'+
+      (state.passed?"できました。":state.error)+'</p>'+
+      (state.offer?button("practice","支援つきの 練習へ","","primary"):state.passed?
+        button("next",state.recovery==="practice"?"別の 問題へ":"次へ","","primary"):help(item));
+  }
+
+  function render(focus) {
+    panel.innerHTML='<a class="back-link" href="#home">もくじへ</a>　<a class="back-link" href="#'+unit+'">単元の ステップ</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
+      (state.done?summary():content(current()));
+    if (focus) (panel.querySelector("#"+focus)||panel.querySelector("#g5-prompt")).focus();
+  }
+
+  function succeed() {
+    const item = current();
+    if (!state.phase && (item.equation || item.count)) {
+      state.phase=1;
+      Object.assign(state,{value:"",error:"",help:0,visible:false});
+      save();
+      render("g5-prompt");
+      say(spoken());
+      return;
+    }
+    state.passed=true;
+    save();
+    render("g5-next");
+    say("できました。");
+  }
+
+  function record() {
+    const results=state.results;
+    if (state.recovery==="practice") {
+      resetFor("retry");
+      return;
+    }
+    if (state.recovery==="retry") {
+      results.push({outcome:"supported",practice:true,retry:state.firstMiss?"retried":"independent"});
+    } else if (state.usedHelp || state.firstMiss) {
+      state.offer=true;
+      state.passed=false;
+      state.error="";
+      save();
+      render("g5-practice");
+      return;
+    } else {
+      results.push({outcome:"independent"});
+    }
+    const all=results.length===stage().rows.length;
+    state={...fresh(results,state.keys),done:all};
+    save();
+    render("g5-prompt");
+    say(spoken());
+  }
+
+  function resetFor(recovery) {
+    state={...fresh(state.results,state.keys),recovery};
+    save();
+    render("g5-prompt");
+    say(spoken());
+  }
+
+  function fail(issue) {
+    state.firstMiss=true;
+    const messages = {format:"数字で 書こう。全角の 数字も 使えます。",
+      equation:"何を 求めるかを 読み直そう。",scale:"いまの 倍と、問題の 倍を 見くらべよう。",
+      split:"三角形だけに 分かれるか、Aからの 線を たしかめよう。",
+      count:"線の 本数と、できた 三角形の 数を 分けて 考えよう。"};
+    const item=current();
+    const guessed=state.value ? parseNumber(state.value,item.unit) : null;
+    const directional = issue==="factor" && guessed === item.model?.base / item.model?.compared ?
+      "わる 順を たしかめよう。どちらを 1倍と していますか。" : "";
+    state.error=directional || messages[issue] || "答えを たしかめよう。";
+    if (!solo() && issue !== "format") {
+      state.help=Math.min(4,state.help+1);
+      state.visible=true;
+      state.usedHelp=true;
+    }
+    if (stage().solo && !state.recovery && issue !== "format") state.offer=true;
+    save();
+    render(state.offer?"g5-practice":panel.querySelector("#g5-value")?"g5-value":"g5-status");
+    say(state.error);
+  }
+
+  function click(event) {
+    const pressed=event.target.closest("button");
+    if (!pressed) return;
+    const {choice,mark,key}=pressed.dataset;
+    const item=state.done?null:current();
+    if (choice!==undefined) {
+      const t=task(item);
+      if (t.choices[Number(choice)]===t.answer) succeed();
+      else fail(t.issue);
+      return;
+    }
+    if (key!==undefined || pressed.id==="g5-erase") {
+      insert(panel,state,key??"",save);
+      return;
+    }
+    if (mark!==undefined) {
+      state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];
+    } else {
+      switch (pressed.id) {
+        case "g5-restart": state=fresh([],state.keys); break;
+        case "g5-next": record(); return;
+        case "g5-practice": resetFor("practice"); return;
+        case "g5-keys": state.keys=!state.keys; break;
+        case "g5-hint": state.visible=!state.visible; state.help ||= 1; state.usedHelp=true; break;
+        case "g5-more-hint": state.help++; break;
+        case "g5-more-scale": state.scale++; break;
+        case "g5-less": state.scale--; break;
+        case "g5-clear": state.marks=[]; break;
+        case "g5-check":
+          if (item.control==="scale" ? state.scale===item.answer :
+            item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark))) succeed();
+          else fail(item.control);
+          return;
+        default: return;
+      }
+    }
+    save();
+    const focus = {
+      "g5-more-hint":state.help===4?"g5-hint":pressed.id,
+      "g5-more-scale":state.scale===12?"g5-less":pressed.id,
+      "g5-less":state.scale===0?"g5-more-scale":pressed.id,
+      "g5-clear":"g5-choice-0",
+      "g5-restart":"g5-prompt",
+    }[pressed.id] || pressed.id;
+    render(focus);
+  }
+
+  function route(host,id,requested,speak,shouldFocus) {
+    unit=id;
+    course=courses[id];
+    index=requested;
+    say=speak;
+    host.innerHTML='<section class="lesson-panel written-lesson g5-lesson" aria-label="'+course.title+'"></section>';
+    panel=host.firstElementChild;
+    const saved=read();
+    if (!stage()) {
+      panel.innerHTML='<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+course.title+'</h2>'+
+        '<ul class="group-menu">'+course.stages.map((step,i)=>'<li><a href="'+routeFor(i)+'">'+step.title+'</a> <small>'+
+          (saved[i]?.results?.length||0)+' / '+step.rows.length+' 問</small></li>').join("")+"</ul>";
+      if (shouldFocus) panel.querySelector("#stage-title").focus();
+      return null;
+    }
+    state=saved[index] || fresh();
+    panel.addEventListener("click",click);
+    const edit = event => {
+      if (event.target.id !== "g5-value" || event.isComposing) return;
+      state.value=event.target.value;
+      event.target.removeAttribute("aria-invalid");
+      save();
+    };
+    panel.addEventListener("input",edit);
+    panel.addEventListener("compositionend",edit);
+    panel.addEventListener("submit",event=>{
+      event.preventDefault();
+      const t=task(current());
+      const value=parseNumber(panel.querySelector("#g5-value").value,t.unit);
+      if (value===null) fail("format");
+      else if (value!==t.answer) fail(t.issue);
+      else succeed();
+    });
+    render(shouldFocus?"stage-title":"");
+    if (shouldFocus) say(spoken());
+    return index;
+  }
+
+  return {route,spoken};
+})();

@@ -98,6 +98,15 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const gradeFive = /^#(decimal-times|shape-angles)(?:\/(\d+))?$/.exec(location.hash);
+  if (gradeFive) {
+    state.unit = null;
+    const [,unit,step] = gradeFive;
+    const stage = GradeFiveLesson.route(app,unit,step ? Number(step)-1 : undefined,speak,shouldFocus);
+    if (stage !== null) addDbReturn(unit,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const positioning = /^#(column|written|written-multiply)\/layout(?:\/(\d+))?$/.exec(location.hash);
   if (positioning) {
     state.unit = null;
