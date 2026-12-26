@@ -5,6 +5,7 @@ const RulerLesson = (() => {
   const storage = "sansu-hitotsuzutsu-ruler-v1";
   const trial = "https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=";
   const notes = {
+    endpoint:"右はしの すうじは ばしょ。長さは 左はしから 右はしまでの あいだ。",
     zero:"ものさしの ふちと 0は べつ。青い 線の 左はしに 0を そろえよう。",
     slope:"ものさしの かたむきを かえて、青い 線に そわせよう。",
     short:"青い 線が まだ みじかいよ。右へ のばそう。",
@@ -25,7 +26,25 @@ const RulerLesson = (() => {
     angle:"青い 線と おなじ 向きに ものさしを まわそう。",
     draw:"0から、かきたい 長さの めもりまで 線を のばそう。",
   };
-  const practiceFor = q => ({
+  const offsetPractice = {
+    cm:{
+      title:"とちゅうの めもりから はかる れんしゅう",
+      rows:[
+        {kind:"trace",unit:"cm",start:10,length:10},
+        {kind:"trace",unit:"cm",start:10,length:40},
+        {kind:"read",unit:"cm",start:30,length:20},
+      ],
+    },
+    mm:{
+      title:"とちゅうの めもりから はかる れんしゅう",
+      rows:[
+        {kind:"trace",unit:"mm",start:10,length:4},
+        {kind:"trace",unit:"mm",start:5,length:11},
+        {kind:"read",unit:"mm",start:9,length:7},
+      ],
+    },
+  };
+  const practiceFor = q => q.start ? offsetPractice[q.unit] : ({
     title:"0を そろえて はかる れんしゅう",
     rows:[
       {kind:"align", offset:-1, length:12, unit:"mm"},
@@ -55,13 +74,15 @@ const RulerLesson = (() => {
   function prompt(q) {
     if (state.phase === "done") return "できたね。";
     if (state.phase === "answer") return "青い 線は、"+units(q).map(u => "□"+u).join(" ")+" です。";
+    if (q.start) return q.unit === "cm" ? "左はしから、大きい めもりの あいだを たどろう。" :
+      "左はしから、小さい めもりの あいだを たどろう。";
     return q.kind === "draw" ? label(q)+"の 線を ひこう。" : pointers[q.kind];
   }
   const spoken = () => stage && row() ? prompt(row()) : title;
   const settings = q => {
     if (q.kind === "align") return {min:-4,max:4,step:1,name:"ものさしの 場所",buttons:["左へ うごかす","右へ うごかす"]};
     if (q.kind === "angle") return {min:-24,max:24,step:12,name:"ものさしの 向き",buttons:["上に まわす","下に まわす"]};
-    return {min:0,max:extent(q),step:1,name:q.kind === "draw" ? "線の 右はし" : "たどった 場所",
+    return {min:0,max:extent(q)-(q.start || 0),step:q.start && q.unit === "cm" ? 10 : 1,name:q.kind === "draw" ? "線の 右はし" : "たどった 場所",
       buttons:["もどす",q.kind === "draw" ? "線を のばす" : "すすむ"]};
   };
   const line = (x1,y1,x2,y2,cls) => '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" class="'+cls+'"/>';
@@ -69,7 +90,8 @@ const RulerLesson = (() => {
     const angle = q.angle || 0;
     const rulerAngle = q.kind === "angle" ? position : 0;
     const offset = q.kind === "align" ? position : 0;
-    const end = q.kind === "draw" ? position : q.length;
+    const start = q.start || 0;
+    const end = start+(q.kind === "draw" ? position : q.length);
     const zoom = extent(q) === 20 ? 14 : 5.6;
     const x = n => 48+n*zoom;
     const y = angle ? 132 : 40;
@@ -81,18 +103,22 @@ const RulerLesson = (() => {
     }).join("");
     const mark = (n,cls) => '<circle cx="'+x(n)+'" cy="0" r="4" class="'+cls+'"/>';
     const traced = q.kind === "trace" && position > 0;
+    const step = q.start && q.unit === "cm" ? 10 : 1;
+    const blocks = traced ? Array.from({length:position/step},(_,i) => {
+      const whole = step === 10 || (!q.start && i < Math.floor(position/10)*10);
+      return '<rect x="'+x(start+i*step)+'" y="0" width="'+zoom*step+
+        '" height="'+(whole ? 23 : 13)+'" class="'+(whole ? "ruler-cm" : "ruler-mm")+'"/>';
+    }).join("") : "";
     return '<svg class="ruler-picture" viewBox="0 0 382 '+(angle ? 284 : 90)+'" role="img" aria-label="'+labelText+'">'+
       '<g transform="translate('+offset*zoom+' '+y+') rotate('+rulerAngle+' 48 0)">'+
       '<rect x="'+x(0)+'" y="0" width="294" height="41" rx="3" transform="translate(-7)" class="ruler-body"/>'+
-      (traced ? Array.from({length:position},(_,i) => '<rect x="'+x(i)+'" y="0" width="'+zoom+
-        '" height="'+(i < Math.floor(position/10)*10 ? 23 : 13)+'" class="'+
-        (i < Math.floor(position/10)*10 ? "ruler-cm" : "ruler-mm")+'"/>').join("") : "")+
+      blocks+
       ticks+'<text x="11" y="34">cm</text>'+
-      (hint >= 2 ? mk(0,-7,0,23,"ruler-guide-line") : "")+'</g>'+
+      (hint >= 2 ? mk(start,-7,start,23,"ruler-guide-line") : "")+'</g>'+
       '<g transform="translate(0 '+y+') rotate('+angle+' 48 0)">'+
-      mk(0,-5,end,-5,"ruler-object")+mark(0,"ruler-origin")+
+      mk(start,-5,end,-5,"ruler-object")+mark(start,"ruler-origin")+
       (end ? mark(end,"ruler-end") : "")+
-      (hint >= 2 && q.kind !== "draw" ? mk(q.length,-16,q.length,11,"ruler-guide-line") : "")+
+      (hint >= 2 && q.kind !== "draw" ? mk(end,-16,end,11,"ruler-guide-line") : "")+
       '</g></svg>';
   }
   function board(q) {
@@ -109,7 +135,12 @@ const RulerLesson = (() => {
   function hints(q) {
     if (!state.hint) return "";
     const answer = state.phase === "answer";
-    const text = [
+    const offsetHelp = [
+      notes[state.issue] || "青い 線の 左はしが はじまり。0から では ないよ。",
+      "青い 線の はしを、下の めもりと くらべよう。",
+      "左はしから 右はしまで、めもりの あいだを 数えよう。",
+    ];
+    const text = q.start ? offsetHelp[state.hint-1] : [
       notes[state.issue] || (answer ? "大きい めもりと 小さい めもりを 見よう。" : pointers[q.kind]),
       "大きい めもり 1つぶんの あいだは 1cm。小さい あいだ 10こぶんで 1cm。",
       answer ? "はじめに cmの まとまり。その先は mmの あいだを みよう。" :
@@ -120,7 +151,7 @@ const RulerLesson = (() => {
     const example = {kind:"trace",unit:"mm",length:14};
     return '<div id="ruler-help" class="carry-help" tabindex="-1"><p>'+text+'</p>'+
       (state.hint === 4 ? picture(example,14,2,"べつの れい。1cm 4mmの 線") : "")+
-      (state.hint < 4 ? button("hint-more","つぎの ヒント") : "")+'</div>';
+      (state.hint < (q.start ? 3 : 4) ? button("hint-more","つぎの ヒント") : "")+'</div>';
   }
   function form(q) {
     return '<form class="ruler-form"><div class="ruler-fields">'+units(q).map((unit,i) =>
@@ -298,6 +329,11 @@ const RulerLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = stages[index];
     state = saved[index] || fresh(stage.rows[0]);
+    // A completed three-question record already points at the newly appended questions.
+    const current = row();
+    if (current?.start && state.phase === "board") {
+      state = {...fresh(current,state.results,state.keys),attempts:state.attempts || []};
+    }
     if (stage.solo && state.practice) {
       const {practice: savedPractice, ...savedOriginal} = state;
       original = savedOriginal;

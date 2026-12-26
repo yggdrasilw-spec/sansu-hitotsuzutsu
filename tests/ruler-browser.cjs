@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const {stages} = require("../ruler-data.js");
-const answers = [[2,4,3],[7,12,9],[[1,6],[2,8],[3,3]],[[2,4],[1,5],[3,8]],[null,null,null],[11,[2,7],null]];
+const answers = [[2,4,3],[7,12,9],[[1,6],[2,8],[3,3]],[[2,4],[1,5],[3,8]],[null,null,null],[11,[2,7],null,3,10]];
 module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touch,text,send,shot}) => {
   const key = async selector => { await focus(selector); await enter(); };
   const check = () => key("#ruler-check");
@@ -86,6 +86,6 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     }
     assert.match(await text("#ruler-prompt"),/おしまい/);
   }
-  assert.equal(judgments,30);
-  console.log("Ruler: 18 questions, 30 checks, H0–H4, 320/390/1024px, touch, keys and resume");
+  assert.equal(judgments,32);
+  console.log("Ruler: 20 questions, 32 checks, H0–H4, 320/390/1024px, touch, keys and resume");
 };

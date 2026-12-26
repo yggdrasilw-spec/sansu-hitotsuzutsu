@@ -27,6 +27,8 @@ const RulerData = (() => {
       {kind:"read",unit:"mm",length:11},
       {kind:"read",unit:"both",length:27},
       {kind:"draw",unit:"both",length:34},
+      {kind:"read",unit:"cm",start:20,length:30},
+      {kind:"read",unit:"mm",start:7,length:10},
     ]},
   ];
   const units = q => q.unit === "both" ? ["cm","mm"] : [q.unit];
@@ -51,6 +53,8 @@ const RulerData = (() => {
     if (invalid) return invalid.issue;
     const given = entries.map(entry => entry.value);
     if (given.every((n,i) => n === expected(q)[i])) return "";
+    const factor = q.unit === "cm" ? 10 : 1;
+    if (q.start && given[0]*factor === q.start+q.length) return "endpoint";
     if (given.length === 2 && given[1] >= 10) return "group";
     if (given.length === 2 && given[0] !== expected(q)[0]) return "cm";
     if (given.at(-1) === expected(q).at(-1)+1) return "ticks";

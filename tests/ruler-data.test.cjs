@@ -6,17 +6,17 @@ const {stages,expected,extent,boardIssue,numberIssue} = require("../ruler-data.j
 
 test("six ruler stages cover five operations and use fresh independent questions", () => {
   assert.equal(stages.length,6);
-  assert.deepEqual(stages.map(s=>s.rows.length),[3,3,3,3,3,3]);
+  assert.deepEqual(stages.map(s=>s.rows.length),[3,3,3,3,3,5]);
   assert.deepEqual(stages.map(s=>s.rows.map(q=>q.kind)),[
     ["align","align","align"],["trace","trace","trace"],["trace","trace","trace"],
-    ["angle","angle","angle"],["draw","draw","draw"],["read","read","draw"],
+    ["angle","angle","angle"],["draw","draw","draw"],["read","read","draw","read","read"],
   ]);
   const practice = stages.slice(0,-1).flatMap(s=>s.rows.map(q=>q.length));
   for (const q of stages.at(-1).rows) {
     assert.ok(stages.at(-1).solo);
-    assert.ok(!practice.includes(q.length));
+    if (!q.start) assert.ok(!practice.includes(q.length));
   }
-  for (const q of stages.flatMap(s=>s.rows)) assert.ok(q.length > 0 && q.length <= extent(q));
+  for (const q of stages.flatMap(s=>s.rows)) assert.ok(q.length > 0 && q.length+(q.start || 0) <= extent(q));
 });
 
 test("ruler checks separate the zero mark, angle, and endpoint", () => {
@@ -42,4 +42,14 @@ test("ruler input keeps large and small intervals separate", () => {
   assert.equal(numberIssue(q,["3","8"]),"cm");
   assert.equal(numberIssue(q,["2","9"]),"ticks");
   assert.equal(numberIssue(q,["2","7"]),"mm");
+});
+
+test("marks at non-zero starts represent differences in whole and small intervals", () => {
+  const [cm,mm] = stages.at(-1).rows.slice(-2);
+  assert.deepEqual(expected(cm),[3]);
+  assert.deepEqual(expected(mm),[10]);
+  assert.equal(numberIssue(cm,["５ cm"]),"endpoint");
+  assert.equal(numberIssue(mm,["17"]),"endpoint");
+  assert.equal(numberIssue(cm,["3"]),"");
+  assert.equal(numberIssue(mm,["10"]),"");
 });
