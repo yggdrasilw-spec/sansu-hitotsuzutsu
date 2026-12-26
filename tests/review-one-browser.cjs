@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { skills } = require("../review-one.js");
+const { skills, mixedSets } = require("../review-one.js");
 const { bridge, parts } = require("../borrow-data.js");
 
 module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot }) => {
@@ -26,6 +26,49 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   assert.ok(await noOverflow());
   await shot("review-one-menu-320");
 
+  await touch(".review-mix-start");
+  await wait('location.hash === "#review-one/mix" && !!document.querySelector("#review-mix-choice-0")');
+  assert.ok(await evalIn('document.querySelector("#review-mix-check").disabled'));
+  assert.ok(await noOverflow());
+  assert.equal(await evalIn('document.querySelectorAll(".review-mix-options button").length'),3);
+  assert.ok(await evalIn('[...document.querySelectorAll(".review-mix-options button")].every(e=>e.offsetWidth>=44&&e.offsetHeight>=44)'));
+  await touch("#review-mix-choice-0");
+  await touch("#review-mix-check");
+  assert.match(await text("#review-mix-status"), /もういちど/);
+  await touch("#review-mix-hint");
+  assert.ok(await evalIn('!!document.querySelector(".review-mix-count.is-guided")'));
+  assert.equal(await evalIn("document.activeElement.id"),"review-mix-help");
+  await touch('.review-one a[href*="review=mix"]');
+  await wait('location.hash === "#group/1" && !document.querySelector("#review-one-return").hidden');
+  await keyboardLink(returnLink);
+  await wait('location.hash === "#review-one/mix" && !!document.querySelector("#review-mix-help")');
+  assert.equal(await evalIn('document.querySelector("#review-mix-choice-0").ariaPressed'),"true");
+  await send("Page.reload");
+  await wait('!!document.querySelector("#review-mix-help")');
+  await touch("#review-mix-hint");
+  assert.ok(await evalIn('!document.querySelector(".review-mix-count.is-guided")'));
+  for (const [set,items] of mixedSets.entries()) {
+    for (const item of items) {
+      assert.ok(await noOverflow());
+      await keyboardLink("#review-mix-choice-"+item.options.indexOf(item.answer));
+      await keyboardLink("#review-mix-check");
+      assert.match(await text("#review-mix-status"),/できた/);
+      await keyboardLink("#review-mix-next");
+    }
+    assert.match(await text(".review-one"), new RegExp("ひとりで できた："+(set ? 3 : 2)+" / 3"));
+    if (set === 0) {
+      await send("Page.reload");
+      await wait('!!document.querySelector("#review-mix-another")');
+      assert.match(await text(".review-one"), /ひとりで できた：2 \/ 3/);
+    }
+    if(set+1 < mixedSets.length){
+      await touch("#review-mix-another");
+      assert.ok(await evalIn('!document.querySelector("#review-mix-help")'));
+      if(set===0) assert.match(await text(".review-mix-formula"),/ ＋ /);
+    }
+  }
+  assert.ok(await evalIn('!document.querySelector("#review-mix-another")&&!!document.querySelector("#review-mix-restart")'));
+
   for (const [id, area, name, check, ...practice] of skills) {
     await hash("#review-one/"+id, ".review-one-link");
     assert.equal(await text("#stage-title"), name, area);
@@ -42,7 +85,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   await touch(".review-one-link");
   await wait('location.hash === "#ten-bridge/2" && !!document.querySelector("#borrow-value")');
   assert.ok(await evalIn('!document.querySelector("#review-one-return").hidden'));
-  assert.ok(await evalIn('!document.querySelector("#borrow-hint, .carry-board")'));
+  assert.ok(await evalIn('!document.querySelector("#borrow-help, .carry-board")'));
   const q = parts(bridge.stages[1].rows[0]);
   await submit(10);
   assert.match(await text("#borrow-status"), /もういちど/);
@@ -53,7 +96,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
 
   await dimensions(390, 844, true);
   await touch(".review-one-practice a");
-  await wait('location.hash === "#ten-bridge/1" && !!document.querySelector("#borrow-hint")');
+  await wait('location.hash === "#ten-bridge/1" && !!document.querySelector("#borrow-try-take")');
+  await touch("#borrow-try-take");
+  await touch("#borrow-try-carry");
+  await touch("#borrow-begin");
   await touch("#borrow-hint");
   for (let i = 0; i < 3; i++) await keyboardLink("#borrow-more");
   assert.match(await text("#borrow-help"), /14 − 9/);
@@ -64,10 +110,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   await wait('location.hash === "'+card+'" && !!document.querySelector(".review-one-link")');
   await keyboardLink(".review-one-link");
   await wait('location.hash === "#ten-bridge/2" && !!document.querySelector("#borrow-value")');
-  assert.ok(await evalIn('!document.querySelector("#borrow-hint, .carry-board")'));
+  assert.ok(await evalIn('!document.querySelector("#borrow-help, .carry-board")'));
   await submit(String.fromCharCode(0xff10 + q.rest));
   assert.match(await text(".borrow-equation-line"), new RegExp("＝ "+q.rest+"$"));
   assert.ok(await noOverflow());
   await shot("review-one-recheck-1024");
-  console.log("Grade 1 review: 22 checked skill cards, touch/keyboard, separate support and independent recheck");
+  console.log("Grade 1 review: 22 skill cards, 9 new mixed items, touch/keyboard, support return and independent recheck");
 };

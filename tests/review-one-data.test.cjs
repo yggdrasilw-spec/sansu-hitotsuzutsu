@@ -31,3 +31,22 @@ test("grade one review links each skill to supported existing exercises", () => 
     assert.equal(new URL(dbUrl(entry, topic)).searchParams.get("topic"), topic);
   }
 });
+
+test("mixed review rotates three skill types and uses distinct presentations", () => {
+  const { mixedSets } = require("../review-one.js");
+  const seen = new Set();
+  for (const items of mixedSets) {
+    assert.deepEqual(items.map(q => q.kind).sort(), ["count","join","length"]);
+    for (const q of items) {
+      const key = [q.kind,q.a,q.b].join("/");
+      assert.ok(!seen.has(key));
+      seen.add(key);
+      const computed = q.kind==="length" ? q.a===q.b?"same":q.a>q.b?"top":"bottom" : q.a+q.b;
+      assert.equal(q.answer, computed);
+      assert.equal(new Set(q.options).size, 3);
+      assert.ok(q.options.includes(computed));
+    }
+  }
+  const joins = mixedSets.flat().filter(q => q.kind==="join");
+  assert.deepEqual(new Set(joins.map(q=>q.layout)),new Set(["story","formula"]));
+});
