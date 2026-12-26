@@ -1,0 +1,17 @@
+.sb-board { display:flex; justify-content:center; gap:.35rem; margin:.6rem auto; max-width:33rem; }
+.sb-rod { display:grid; grid-template-rows:62px 5px 208px 1.85rem; min-width:60px; width:clamp(60px,18vw,76px); border-radius:.65rem; background:#efe5d5; }
+.sb-current { outline:2px solid #215878; outline-offset:1px; }
+.sb-top, .sb-ones { display:grid; gap:3px; padding:4px 0; background:linear-gradient(90deg,transparent 47%,#564b40 47%,#564b40 53%,transparent 53%); }
+.sb-top { padding-top:10px; align-content:center; }
+.sb-ones { grid-template-rows:repeat(4,44px); align-content:start; padding-block:5px 8px; }
+.sb-beam { background:#493627; }
+.sb .sb-bead { justify-self:center; width:44px; height:44px; padding:0; border:2px solid #745139; border-radius:50% 50% 45% 45%; background:#fff7e8; font:inherit; font-weight:700; color:#473222; touch-action:manipulation; }
+.sb .sb-bead[aria-pressed=true] { background:#704723; border-color:#432711; color:#fff; transform:translateY(-2px); }
+.sb-top .sb-bead[aria-pressed=true] { transform:translateY(4px); }
+.sb .sb-bead:focus-visible { outline:3px solid #14628b; outline-offset:1px; z-index:1; }
+.sb-place { text-align:center; font-size:.9rem; line-height:1.25; font-weight:700; overflow-wrap:anywhere; padding:.28rem 0; }
+.sb-instruction,.sb-scale { text-align:center; margin:.25rem 0; }
+.sb-scale { color:#483e32; font-size:.83rem; }
+.sb #sb-help { min-height:1.8em; }
+.sb-ones [aria-pressed=true] + [aria-pressed=false] { transform:translateY(7px); }
+.sb-unit-bar .back-link { white-space:nowrap; flex-shrink:0; }

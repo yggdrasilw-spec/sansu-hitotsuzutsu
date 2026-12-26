@@ -253,6 +253,16 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.deepEqual(steps.filter(([route]) => route.startsWith(id+"/")),rows);
     expected.push(...rows.map(row=>row.slice(0,2)));
   }
+  const split = require("../split-division-data.js");
+  assert.equal(linkUnits["split-division"], split.title);
+  const newRows = split.stages.map((s,i) => ["split-division/"+(i+1),s.title,...s.topics]);
+  const {units: soroban} = require("../soroban-data.js");
+  for (const [id,course] of Object.entries(soroban)) {
+    assert.equal(linkUnits[id],course.title);
+    newRows.push(...course.steps.map((s,i) => [id+"/"+(i+1),s.name,course.topic]));
+  }
+  assert.deepEqual(steps.slice(-newRows.length),newRows);
+  expected.push(...newRows.map(row=>row.slice(0,2)));
   const nextGradeFour = {"solid-space":require("../grade-four-solids.js"),"division-column":require("../grade-four-division.js"),
     "angle-size":require("../grade-four-angle.js"),rounding:require("../grade-four-rounding.js"),
     multiples:require("../grade-four-multiples.js"),"calculation-rules":require("../grade-four-calculation.js")};

@@ -1,0 +1,10 @@
+.sd-supply,.sd-groups,.sd-inputs { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:.65rem 0; }
+.sd button[aria-pressed=true] { outline:2px solid #315979; background:#e0f0fa; color:#18394e; }
+.sd-groups button { display:grid; gap:.18rem; min-width:92px; text-align:center; font-size:.88rem; }
+.sd-inputs label { display:grid; align-items:center; gap:.25rem; font-size:.9rem; text-align:center; }
+.sd-inputs input { font:inherit; text-align:center; width:100%; min-width:68px; min-height:44px; border:1px solid #526579; border-radius:.55rem; }
+.sd-instruction,.sd-link { text-align:center; }
+.sd #sd-help { min-height:1.8em; }
+.sd-marks { min-height:.5rem; display:flex; flex-wrap:wrap; gap:3px; justify-content:center; max-width:76px; }
+.sd-marks i { background:#36638d; display:block; border-radius:2px; width:5px; height:5px; }
+.sd-marks.sd-tens i { height:14px; width:4px; }

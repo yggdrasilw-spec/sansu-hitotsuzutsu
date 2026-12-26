@@ -152,6 +152,22 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const soroban = /^#(soroban-g[34])(?:\/(\d+))?$/.exec(location.hash);
+  if (soroban) {
+    state.unit = null;
+    const stage = SorobanLesson.route(app, soroban[1], soroban[2] ? Number(soroban[2])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn(soroban[1],stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const splitDivision = /^#split-division(?:\/(\d+))?$/.exec(location.hash);
+  if (splitDivision) {
+    state.unit = null;
+    const stage = SplitDivisionLesson.route(app, splitDivision[1] ? Number(splitDivision[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("split-division",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const relation = /^#(division-remainder|unknown-equation)(?:\/(\d+))?$/.exec(location.hash);
   if (relation) {
     state.unit = null;
