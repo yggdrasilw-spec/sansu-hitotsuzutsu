@@ -38,3 +38,5 @@
 }
 .carry-beside { display: flex; gap: 4px; flex-wrap: wrap; min-height: 26px; }
 .carry-beside .carry-cell { border: 0; width: 22px; height: 24px; background: transparent; }
+
+.carry-preview .carry-cell:not(.carry-second) .unit-glyph { filter: grayscale(1); }

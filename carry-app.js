@@ -40,6 +40,7 @@ const CarryLesson = (() => {
   const phase = () => current().phases[state.levels.length];
   const solo = () => index === stages.length - 1;
   const boardShown = () => index < 2;
+  const warmup = () => state.warmup !== undefined;
   const choice = () => index === 0 && phase() === "gap";
   const showGuide = () => state.open && state.level === 3;
   const guide = value => value ? " data-guide" : "";
@@ -60,8 +61,14 @@ const CarryLesson = (() => {
     try { localStorage.setItem(storage, JSON.stringify({ ...load(), [index]: state })); } catch {}
   }
 
+  function warmupPrompt() {
+    return state.warmup === 0 ? "てんせんの ブロックを おして、あきに いれよう。" :
+      "10の わくが うまったね。となりに ブロックが のこったよ。";
+  }
+
   function spoken() {
     if (index === undefined) return title;
+    if (warmup()) return warmupPrompt();
     if (!row()) return "この れんしゅうは おわったよ。";
     const { a, b } = parts(row());
     return a+" たす "+b+"。"+(prompts[phase()] || "できたね。");
@@ -75,6 +82,19 @@ const CarryLesson = (() => {
     }).join("");
     return '<div role="img" aria-label="10の わく。'+filled+'こ。あき '+(10-filled)+'こ" class="carry-grid carry-frame"'+
       (ring ? ' data-ring' : '')+'>'+cells+'</div>';
+  }
+
+  function renderWarmup(focus) {
+    const tried = state.warmup === 1;
+    panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+current().title+'</h2>'+
+      '<h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+warmupPrompt()+'</h3><p>おためし</p>'+
+      '<div class="carry-board carry-preview"><div>'+frame(9,tried ? 10 : 9,tried)+'</div>'+
+      '<div class="carry-grid carry-second">'+
+        (tried ? "" : button("try", tile, ' aria-label="ブロックを ひとつ いれる" data-guide', "carry-piece"))+
+        '<span class="carry-cell" role="img" aria-label="のこりの ブロック">'+tile+'</span></div></div>'+
+      (tried ? button("begin", "れんしゅうへ", "", "primary") : "");
+    if (focus) panel.querySelector("#"+focus)?.focus();
   }
 
   function board(q, kind) {
@@ -113,14 +133,21 @@ const CarryLesson = (() => {
 
   function help(q, kind) {
     if (!state.open) return "";
-    const model = '<p>べつの れい。9 ＋ 4。</p><p>9の あきに 1こ。4を 1こ と 3こに わける。</p>'+
-      '<div class="carry-model">'+frame(9, 10, true)+'</div><p>10と のこりの 3こで、13。</p>';
+    const sample = [[9,4],[8,7],[6,5]].map(parts).find(ex => ex.total !== q.total && (q[kind] === undefined || ex[kind] !== q[kind]));
+    const model = '<p>べつの れい。'+sample.a+' ＋ '+sample.b+'。</p><p>'+sample.a+'の あきに '+sample.gap+
+      'こ。'+sample.b+'を '+sample.gap+'こ と '+sample.rest+'こに わける。</p>'+
+      '<div class="carry-model">'+frame(sample.a,10,true)+'</div><p>10と のこりの '+sample.rest+'こで、'+sample.total+'。</p>';
     let clue = hints[kind][state.level-1];
-    if (state.level === 1 && state.issue && state.issue !== "blank") clue = feedback[state.issue];
+    if (state.level === 1 && state.issue && !["blank","solo"].includes(state.issue)) clue = feedback[state.issue];
     if (state.level === 3 && kind === "gap" && !boardShown()) clue = q.a+"から 1つずつ ふやして、10まで なんかいか かぞえよう。";
     if (state.level === 3 && kind === "rest") clue = q.b+"から、10に いれた "+q.gap+"を とってみよう。";
+    const filled = state.level === 3 && kind !== "gap";
+    const dots = n => '<div class="carry-grid carry-second" role="img" aria-label="ばらの ブロック">'+
+      Array.from({length:n},()=>'<span class="carry-cell">'+tile+'</span>').join("")+'</div>';
+    const aid = boardShown() ? "" : '<div class="carry-board">'+frame(q.a,filled ? 10 : q.a,filled)+
+      dots(filled ? q.rest : q.b)+'</div>';
     return '<div id="carry-help" class="carry-help" tabindex="-1">'+
-      (state.level === 4 ? model : '<p>'+clue+'</p>')+
+      (state.level === 4 ? model : '<p>'+clue+'</p>'+aid)+
       (state.level < 4 ? button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>';
   }
 
@@ -149,6 +176,7 @@ const CarryLesson = (() => {
   }
 
   function render(focus) {
+    if (warmup()) return renderWarmup(focus);
     const active = row();
     const kind = phase();
     let work = "";
@@ -167,7 +195,7 @@ const CarryLesson = (() => {
         (boardShown() ? board(q, kind) : '')+
         (kind === "select" ? '<p id="carry-selection" aria-live="polite">'+state.selected.length+'こ えらんだ</p>' : '')+
         action+'<p id="carry-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
-        (kind && !solo() ? button("hint", state.open ? "ヒントを とじる" : "ヒント", ' aria-expanded="'+state.open+'"')+
+        (kind ? button("hint", state.open ? "ヒントを とじる" : "ヒント", ' aria-expanded="'+state.open+'"')+
           help(q, kind) : '');
     }
     panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a>'+
@@ -232,6 +260,8 @@ const CarryLesson = (() => {
       state.issue = "";
     } else {
       switch (action) {
+        case "try": state.warmup = 1; focus = "carry-begin"; say(spoken()); break;
+        case "begin": delete state.warmup; focus = "carry-prompt"; say(spoken()); break;
         case "keypad": state.keypad = !state.keypad; break;
         case "undo":
           if (phase() === "select") state.selected = [];
@@ -318,6 +348,7 @@ const CarryLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
+    if (!prior[index] && index === 0) state.warmup = 0;
     panel.addEventListener("click", click);
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) panel.addEventListener(type, pointer);
     panel.addEventListener("input", input);

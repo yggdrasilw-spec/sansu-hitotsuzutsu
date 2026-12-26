@@ -32,6 +32,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   let checks = 0;
   for (const [i, stage] of stages.entries()) {
     await hash("#carry/"+(i+1), ".carry-lesson #carry-prompt");
+    if (i === 0) {
+      assert.ok(await has($("try")));
+      assert.equal(await has($("check")), false);
+      await touch($("try"));
+      assert.equal(await has(".carry-frame[data-ring]"), true);
+      await send("Page.reload");
+      await wait('!!document.querySelector("#carry-begin")');
+      await focus($("begin")); await enter();
+      assert.equal(await has($("try")), false);
+    }
     assert.equal(await text("#stage-title"), stage.title);
     for (const [j, [a,b]] of stage.rows.entries()) {
       const gap = 10-a;
@@ -105,8 +115,13 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         } else {
           if (i === 3) {
             assert.equal(await has(".carry-board"), false);
-            assert.equal(await has($("hint")), false);
+            assert.equal(await has(".carry-help"), false);
             if (j === 0) {
+              await touch($("hint"));
+              assert.equal(await has(".carry-help .carry-board"), true);
+              await touch($("hint"));
+              assert.equal(await has(".carry-board"), false);
+
               await type("１０");
               await enter();
               assert.match(await text($("status")), /もういちど/);
