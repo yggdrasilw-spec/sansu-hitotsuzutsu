@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#kuku(?:\/|$)/.test(location.hash)) {
+    speak(KukuLesson.spoken());
+    return;
+  }
   if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#(?:borrow|ten-bridge)(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten|take-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
@@ -136,6 +140,8 @@ function home() {
     '</h3><p>1年生。まわして みて、かたちの なかまを あつめよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="sugoroku" href="#sugoroku"><span class="unit-icon" aria-hidden="true">● →</span><h3>'+SugorokuData.title+
     '</h3><p>1年生。こまを すすめて、たしざんの しきに しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="kuku" href="#kuku"><span class="unit-icon" aria-hidden="true">×</span><h3>'+KukuData.title+
+    '</h3><p>2年生。同じ まとまりを くみあわせて、一つの 段から れんしゅうしよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
     Object.entries(PlaceData.courses).map(([id, { title, icon }]) =>
       '<a class="unit-card place-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+title+
@@ -180,6 +186,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const kuku = /^#kuku(?:\/(\d+))?$/.exec(location.hash);
+  if (kuku) {
+    state.unit = null;
+    const stage = KukuLesson.route(app, kuku[1] ? Number(kuku[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("kuku", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const column = /^#column(?:\/(\d+))?$/.exec(location.hash);
   if (column) {
     state.unit = null;

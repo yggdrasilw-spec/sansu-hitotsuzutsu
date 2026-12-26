@@ -1,0 +1,17 @@
+.kuku-board { display: grid; grid-template-columns: repeat(auto-fit, 66px); gap: .4rem; margin: .6rem 0; }
+.kuku-tray { position: relative; display: grid; place-items: center; min-width: 0; min-height: 58px;
+  padding: 3px; border: 2px solid #798fa8; border-radius: 12px; color: #19385d; background: #fff; }
+button.kuku-tray { cursor: pointer; }
+.kuku-tray[aria-pressed="true"], .kuku-tray[data-marked] { border-color: #1b6653; background: #e9f7ef; }
+.kuku-tray[aria-pressed="true"]::after, .kuku-tray[data-marked]::after {
+  position: absolute; top: 0; right: 3px; content: "✓"; font-size: .75rem; }
+.kuku-tray[data-empty] { border-style: dashed; }
+.kuku-dots { display: grid; grid-template-columns: repeat(3, 8px); gap: 3px; justify-content: center; }
+.kuku-dots i { width: 8px; height: 8px; border-radius: 50%; background: #235d8b; }
+.kuku-supply { display: inline-grid; place-items: center; min-width: 40px; vertical-align: middle; }
+.kuku-lesson .carry-actions { margin-top: .55rem; }
+.kuku-strip { display: flex; flex-wrap: wrap; gap: .4rem; margin: .55rem 0; }
+.kuku-strip > * { min-width: 58px; min-height: 48px; padding: .2rem .4rem; text-align: center; }
+.kuku-strip [data-marked], .kuku-strip [aria-pressed="true"] { border: 2px solid #1b6653; border-radius: 8px; background: #e9f7ef; }
+.kuku-expression { font-weight: 750; font-size: clamp(1.25rem, 5vw, 1.75rem); }
+.kuku-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
