@@ -82,7 +82,7 @@ const BoxLesson = (() => {
       const active = marks.includes(id);
       const named = faceNames ? label(id) : "";
       return marker(id,named ? "面 "+named : pointLabel[part]+" "+(i+1),center(id),
-        named || (active ? "✓" : part === "edge" ? "━" : "●"),active,id === guide);
+        named || (active ? "✓" : "●"),active,id === guide);
     }).join("") : "";
     return '<div class="box-board" role="'+(targets ? "group" : "img")+'" aria-label="はこの 模型">'+
       '<svg viewBox="0 0 320 220" aria-hidden="true">'+drawing+'</svg>'+buttons+'</div>';
