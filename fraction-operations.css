@@ -1,0 +1,95 @@
+.fo-lesson {
+  --fo-grid: #60748a;
+  --fo-fill: #dcebf8;
+  --fo-line: #275982;
+}
+.fo-lesson h3 { margin: 0.85rem 0 0.55rem; }
+.fo-story, .fo-equation, .fo-note { margin: 0.45rem 0; }
+.fo-equation { font-size: 1.35rem; font-weight: 750; }
+.fo-figure { margin: 0.65rem 0; max-width: 34rem; }
+.fo-figure figcaption { font-size: 0.92rem; margin: 0.34rem 0; }
+.fo-tools, .fo-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.fo-tools output { min-width: 7.1em; font-variant-numeric: tabular-nums; }
+.fo-options button[aria-pressed="true"] {
+  border-color: var(--fo-line);
+  box-shadow: inset 0 0 0 2px var(--fo-line);
+  background: var(--fo-fill);
+}
+.fo-grid, .fo-tape {
+  display: grid;
+  border: 1px solid var(--fo-grid);
+  border-bottom: 0;
+  border-right: 0;
+}
+.fo-grid {
+  width: min(100%, 18rem);
+  grid-template-columns: repeat(var(--columns), minmax(0,1fr));
+}
+.fo-grid span {
+  border: solid var(--fo-grid);
+  border-width: 0 1px 1px 0;
+  aspect-ratio: 1.2;
+}
+.fo-across {
+  background: repeating-linear-gradient(135deg,var(--fo-fill) 0 5px,var(--fo-line) 5px 6px);
+}
+.fo-down {
+  background: radial-gradient(circle,var(--fo-line) 0 1.5px,transparent 2px) 0 0 / 8px 8px;
+}
+.fo-across.fo-down {
+  background: radial-gradient(circle,#183c55 0 1.5px,transparent 2px) 0 0 / 8px 8px,
+    repeating-linear-gradient(135deg,var(--fo-fill) 0 4px,#49799f 4px 5px);
+}
+.fo-overlay, .fo-track { position: relative; }
+.fo-overlay .fo-tape + .fo-tape {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.fo-track { border: 1px dashed var(--fo-grid); }
+.fo-tape { width: calc(100% * var(--width)); grid-template-columns: repeat(var(--parts), minmax(0,1fr)); }
+.fo-tape span {
+  height: 2rem;
+  border: solid var(--fo-grid);
+  border-width: 0 1px 1px 0;
+}
+.fo-filled {
+  background: repeating-linear-gradient(135deg,var(--fo-fill) 0 6px,#5482a8 6px 7px);
+}
+.fo-alt {
+  background: repeating-linear-gradient(45deg,#e4efe6 0 6px,#537158 6px 7px);
+}
+.fo-tape .fo-end { border-right: 3px solid #304253; }
+.fo-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+}
+.fo-input input {
+  min-height: 48px;
+  width: min(100%, 13rem);
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--fo-grid);
+  border-radius: 0.65rem;
+  font: inherit;
+  font-size: 1.2rem;
+}
+.fo-format { margin: 0.35rem 0; font-size: 0.92rem; }
+.fo-keyboard summary { min-height: 44px; cursor: pointer; padding-block: 0.5rem; }
+.fo-keys { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 27rem; }
+.fo-keys button { min-width: 44px; padding-inline: 0.45rem; }
+#fo-help { min-height: 1.5em; color: #304c70; }
+#fo-hint-text {
+  padding: 0.9rem;
+  margin-top: 0.8rem;
+  border-left: 4px solid var(--fo-line);
+  background: #f0f5fb;
+}
+#fo-hint-text button { margin: 0.15rem; }
+.fo-lesson button:disabled { opacity: 0.6; cursor: default; }

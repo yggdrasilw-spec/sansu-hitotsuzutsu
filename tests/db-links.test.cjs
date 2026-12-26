@@ -236,6 +236,13 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.deepEqual(steps.filter(([route]) => route.startsWith(id + "/")), rows);
     expected.push(...rows.map(row => row.slice(0, 2)));
   }
+  const fractionOps = require("../fraction-operations-data.js");
+  for (const [id,course] of Object.entries(fractionOps.units)) {
+    assert.equal(linkUnits[id], course.title);
+    const rows = course.stages.map(({title,topics},i) => [id+"/"+(i+1),title,...topics]);
+    assert.deepEqual(steps.filter(([route]) => route.startsWith(id+"/")),rows);
+    expected.push(...rows.map(row=>row.slice(0,2)));
+  }
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 
