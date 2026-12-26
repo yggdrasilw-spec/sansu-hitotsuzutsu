@@ -73,6 +73,33 @@ const RelationData = (() => {
     },
   };
 
+  function recoveryQuestion(stage,original,offset,practiceStep) {
+    let next;
+    if (isRemainder(original)) {
+      const d = 2+(original.d-2+offset)%8;
+      const q = original.q===0 ? 0 : 1+(original.q-1+offset)%8;
+      const r = original.r===0 ? 0 : 1+(original.r-1+offset)%(d-1);
+      const n = d*q+r;
+      next = ["all","full"].includes(original.kind) ? scene(n,d,original.kind,"工作カード") :
+        remainder(n,d,original.kind,"色チップ");
+    } else {
+      const [a,b] = original.values;
+      const change = value => original.op==="+" ? value+offset : 2+(value-2+offset)%8;
+      next = expression(original.op,change(a),change(b),original.blank,original.op==="+"?"色紙":"丸いタイル");
+    }
+    let route = steps(stage,original);
+    if (practiceStep) {
+      if (isRemainder(original) && ["quotient","remainder"].includes(practiceStep)) {
+        route = [original.share?"share":"group",practiceStep];
+      } else if (practiceStep==="context") {
+        route = ["quotient","remainder","context"];
+      } else {
+        route = [practiceStep];
+      }
+    }
+    return {...next,steps:route};
+  }
+
   const isRemainder = p => p.d !== undefined;
   const steps = (stage,p) => p.steps || stage.steps;
   const blankSymbol = (p,i) => i===p.blank ? "□" : p.values[i];
@@ -110,8 +137,8 @@ const RelationData = (() => {
     return Number(match[1]);
   }
   function checkEquation(p,text) {
-    const compact = text.normalize("NFKC").replace(/\s/g,"").replace(/[*x]/gi,"×");
-    const parts = /^(\d+|□)([+×])(\d+|□)=(\d+|□)$/.exec(compact);
+    const compact = text.normalize("NFKC").replace(/\s/g,"").replace(/[*x]/gi,"×").replace(/−/g,"-").replace(/\//g,"÷");
+    const parts = /^(\d+|□)([+×÷-])(\d+|□)=(\d+|□)$/.exec(compact);
     if (!parts || (compact.match(/□/g)||[]).length!==1) return "format";
     const actual = [parts[1],parts[3],parts[4]].map(value=>value==="□"?value:Number(value));
     const expected = p.values.map((_,i)=>blankSymbol(p,i));
@@ -119,6 +146,6 @@ const RelationData = (() => {
       (actual[0]===expected[0] && actual[1]===expected[1] || actual[0]===expected[1] && actual[1]===expected[0]);
     return parts[2]===p.op && correct ? "" : "relation";
   }
-  return {courses,isRemainder,steps,equation,target,options,number,checkEquation};
+  return {recoveryQuestion,courses,isRemainder,steps,equation,target,options,number,checkEquation};
 })();
 if (typeof module !== "undefined") module.exports = RelationData;

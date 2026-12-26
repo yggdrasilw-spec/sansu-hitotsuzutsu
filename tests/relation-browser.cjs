@@ -5,6 +5,7 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {courses,steps,target,options,equation} = require("../relation-data.js");
+const screenshots = process.env.QA_SHOTS || path.resolve(__dirname,"../..");
 
 async function run() {
   const base = pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,"../index.html"))).href;
@@ -58,7 +59,7 @@ async function run() {
     await act(at("move"));
     await page.waitForFunction(()=>qa.tones.length>0);
     await act(at("undo"));
-    if (mobile) await page.screenshot({path:path.resolve(__dirname,"../../remainder-320.png")});
+    if (mobile) await page.screenshot({path:path.join(screenshots,"remainder-320.png")});
     await go("grade/3");
     const resume = page.getByRole("link",{name:"つづきから"});
     assert.equal(await resume.getAttribute("href"),"#division-remainder/1");
@@ -90,7 +91,7 @@ async function run() {
                 await act(at("check"));
                 assert.match(await at("status").textContent(),/□を 一つ/);
                 await act(at("keys"));
-                if (mobile) await page.screenshot({path:path.resolve(__dirname,"../../unknown-320.png")});
+                if (mobile) await page.screenshot({path:path.join(screenshots,"unknown-320.png")});
                 await at("value").fill("");
                 for (const symbol of answer.replaceAll(" ","")) {
                   const keypadSymbol = symbol==="+"?"＋":symbol;

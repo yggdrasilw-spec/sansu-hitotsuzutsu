@@ -77,6 +77,39 @@ const FractionOperationsData = (() => {
   };
   for (const unit of Object.values(units)) unit.stages.at(-1).solo = true;
 
+  function recoveryRow(row,offset) {
+    const next = [...row];
+    if (row[4]) {
+      const denominator = row[1];
+      const whole = Math.floor(row[0]/denominator);
+      const numerator = 1+(row[0]%denominator-1+offset)%(denominator-1);
+      next[0] = whole*denominator+numerator;
+      next[4] = whole+"と"+numerator+"/"+denominator;
+      // A mixed number with a small denominator can cycle back sooner.
+      next[3] += offset;
+    } else if (row[5]) {
+      const tenths = 11+(Math.round(Number(row[5])*10)-11+offset)%9;
+      next[2] = tenths;
+      next[3] = 10;
+      next[5] = String(tenths/10);
+    } else if (row[0]===0) {
+      next[2] += offset;
+    } else {
+      next[1] += offset;
+    }
+    return next;
+  }
+
+  function practicePhases(q,issue) {
+    if (q.story) return ["operation","answer"];
+    const conversion = q.convertText ? ["convert"] : [];
+    if (q.divides) {
+      const role = issue==="multiplyInstead" ? ["role"] : [];
+      return [...conversion,...role,"reciprocal","answer"];
+    }
+    return [...conversion,"numerator","denominator","answer"];
+  }
+
   function gcd(a,b) {
     while (b) [a,b] = [b,a%b];
     return a;
@@ -183,6 +216,6 @@ const FractionOperationsData = (() => {
     operation:"求めたい量を表す計算はどちら？",
   };
 
-  return {units, gcd, fraction, reduced, parse, problem, choices, check, prompts, targets};
+  return {recoveryRow,practicePhases,units, gcd, fraction, reduced, parse, problem, choices, check, prompts, targets};
 })();
 if (typeof module === "object" && module.exports) module.exports = FractionOperationsData;

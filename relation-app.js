@@ -2,11 +2,18 @@
 "use strict";
 
 const RelationLesson = (() => {
-  const {courses,isRemainder,steps,equation,target,options,number,checkEquation} = RelationData;
+  const {courses,recoveryQuestion,isRemainder,steps,equation,target,options,number,checkEquation} = RelationData;
   const {button,form,insert} = WrittenInput.create("rl-");
   let panel, unit, course, stage, index, state, say;
 
-  const current = () => stage?.rows[state.results.length];
+  const mode = () => state?.recovery?.mode;
+  const solo = () => stage.solo && mode()!=="practice";
+  const current = () => {
+    const original = stage?.rows[state.results.length];
+    if (!original || !state.recovery?.round) return original;
+    return recoveryQuestion(stage,original,SansuPractice.variation(state.recovery),
+      mode()==="practice" ? state.recovery.issue : "");
+  };
   const phase = () => current() && steps(stage,current())[state.part];
   const storage = () => "sansu-hitotsuzutsu-"+unit+"-v1";
   const fresh = (results=[],keys=false) => ({
@@ -58,20 +65,22 @@ const RelationLesson = (() => {
 
   function grouping(p,step) {
     const isJudge = p.kind==="judge";
-    if (p.kind!=="group" && !p.share && !isJudge) return "";
     const movable = (step==="group" || step==="share") && !state.done;
-    if (isJudge || movable || !stage.solo && state.move>0) {
+    const showPractice = mode()==="practice" && (checked("group") || checked("share"));
+    if (p.kind!=="group" && !p.share && !isJudge && !movable && !showPractice) return "";
+    if (isJudge || movable || showPractice || !solo() && state.move>0) {
       const groups = isJudge ? (step==="judge"?p.shownGroups:p.q) : state.move;
       const left = p.n-groups*p.d;
       const slotCount = p.share ? p.d : groups;
       const perSlot = p.share ? groups : p.d;
-      const slots = Array.from({length:slotCount},(_,i) => '<li>'+(i+1)+(p.share?"人目":"組目")+" "+perSlot+"こ"+dots(perSlot)+'</li>').join("");
-      const action = p.share ? "一人に 1こずつ 配る" : p.d+"こで 一組 作る";
+      const unit = ["all","full"].includes(p.kind) ? "まい" : "こ";
+      const slots = Array.from({length:slotCount},(_,i) => '<li>'+(i+1)+(p.share?"人目":"組目")+" "+perSlot+unit+dots(perSlot)+'</li>').join("");
+      const action = p.share ? "一人に 1こずつ 配る" : p.d+unit+"で 一組 作る";
       const fixed = isJudge && step!=="judge" && p.shownGroups!==p.q;
       return '<div class="rl-board" aria-label="分けた 図">'+
         (fixed?'<p>外の 玉から、もう一組 できました。</p>':"")+
         (slots?'<ul class="rl-slots">'+slots+'</ul>':"")+
-        '<p data-read-question>まだ 入れていない 数　'+left+'こ</p>'+dots(left)+
+        '<p data-read-question>まだ 入れていない 数　'+left+unit+'</p>'+dots(left)+
         (movable?'<div class="written-tools">'+button("move",action,left<p.d?" disabled":"","primary")+
           button("undo","一手 もどす",groups?"":" disabled")+
           button("board-check",p.share?"配り終えた":"組が できた",' data-action="check"')+'</div>':"")+'</div>';
@@ -98,7 +107,7 @@ const RelationLesson = (() => {
   }
 
   function relationDiagram(p,step) {
-    if (stage.solo) return "";
+    if (solo()) return "";
     const chosen = checked("role");
     const items = p.roles.map((role,i)=>{
       const value = i===p.blank ? (chosen || step==="write" ? "□" : "？") : p.values[i]+p.units[i];
@@ -115,9 +124,9 @@ const RelationLesson = (() => {
   }
 
   function hints(p,step) {
-    if (!state.open || state.done || stage.solo) return "";
+    if (!state.open || state.done || solo()) return "";
     const first = {
-      group:"まだ 入れていない 玉の 数と、一組分の 数を 見くらべよう。",
+      group:"まだ 入れていない 数と、一組分の 数を 見くらべよう。",
       share:"まだ 配っていない 玉で、全員に 1こずつ 配れるかな。",
       judge:"できた 組ではなく、わくの 外に ある 玉を 見よう。",
       quotient:p.share?"一人が もらう 数に 目を 向けよう。":"一組の 大きさと、組が いくつ あるかを 分けて 見よう。",
@@ -162,7 +171,7 @@ const RelationLesson = (() => {
       relationDiagram(p,step)+equationLine(p,step);
     const choices = options(p,step);
     const hasBoard = step==="group" || step==="share";
-    const input = state.done || hasBoard ? "" : choices ?
+    const input = state.done || hasBoard || mode()==="offer" ? "" : choices ?
       '<div class="written-tools rl-choices">'+choices.map(([value,label],i)=>
         button("choice-"+i,label,' data-action="check" data-choice="'+value+'"')).join("")+'</div>' :
       form({...state,wrong:state.error},{expression:step==="write",symbols:["＋","×","＝","□"],
@@ -172,21 +181,26 @@ const RelationLesson = (() => {
     return '<p class="rl-story">'+p.story+'</p>'+goal+board+input;
   }
   function finishSummary() {
-    const independent = state.results.filter(result=>result.checks.every(check=>!check.support && check.firstTry)).length;
-    const assisted = state.results.filter(result=>result.checks.some(check=>check.support)).length;
+    const independent = state.results.filter(result=>!result.firstIssue && result.checks.every(check=>!check.support && check.firstTry)).length;
+    const assisted = state.results.filter(result=>!result.firstIssue && result.checks.some(check=>check.support)).length;
+    const retried = state.results.length-independent-assisted-state.results.filter(result=>result.firstIssue).length;
     return '<p>はじめの 一回で 自分で できた 問題　'+independent+' / '+stage.rows.length+'問</p>'+
-      '<p>ヒントを 使った 問題　'+assisted+'問</p>'+
-      '<p>ヒントなしで やり直して できた 問題　'+(stage.rows.length-independent-assisted)+'問</p>';
+      (assisted ? '<p>ヒントを 使った 問題　'+assisted+'問</p>' : "")+
+      (retried ? '<p>ヒントなしで やり直して できた 問題　'+retried+'問</p>' : "")+SansuPractice.summary(state.results);
   }
 
   function render(focus) {
     const p = current();
+    const recovery = mode();
     panel.innerHTML = '<a class="back-link" href="#grade/3/'+unit+'">もくじへ</a> <a class="back-link" href="#'+unit+'">単元の 入口</a>'+
-      '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
-      (p?'<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>':"")+
+      '<h2 id="stage-title" tabindex="-1">'+(recovery==="practice"?"ヒントつきの れんしゅう":stage.title)+'</h2>'+
+      (p?'<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問'+
+        (recovery==="retry" ? "　あたらしい 問題を 自分で" : "")+'</p>':"")+
       '<h3 id="rl-prompt" tabindex="-1">'+heading()+'</h3>'+
-      (p?task(p,phase())+'<p class="result-slot" id="rl-status" role="status">'+state.error+'</p>'+
-        '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):stage.solo?"":button("hint","ヒント",
+      (p?task(p,phase())+(recovery==="offer"?SansuPractice.showAttempt(state.recovery.attempt):"")+
+        '<p class="result-slot" id="rl-status" role="status">'+state.error+'</p>'+
+        '<div class="written-tools">'+(recovery==="offer"?button("practice","れんしゅうする","","primary"):
+          state.done?button("next",recovery==="practice"?"あたらしい 問題へ":"つぎへ","","primary"):solo()?"":button("hint","ヒント",
           ' aria-expanded="'+state.open+'"'+(state.open?' aria-controls="rl-help"':"")))+'</div>'+hints(p,phase()):
         finishSummary()+'<div class="written-tools">'+(course.stages[index+1]?
           '<a class="primary" href="#'+unit+'/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度")+'</div>');
@@ -196,11 +210,40 @@ const RelationLesson = (() => {
   }
 
   function update(focus) { save(); render(focus); }
-  function fail(focus,message,format=false) {
-    state.error = message || (stage.solo ? "問題と 答えを たしかめよう。" : "もう一度、考えて みよう。");
+  const practiceFocus = {
+    quotient:"できた 組の 数と、一組分の 数を 見分けよう。",
+    remainder:"組に 入らず、のこった 数を 見よう。",
+    used:"一組分と 組の 数で、組に 入った 数を たしかめよう。",
+    whole:"組に 入った 数と、のこった 数を 合わせよう。",
+    context:"いっぱいの ふくろだけか、あまりも 入れるかを 見よう。",
+    role:"何を もとめる 問題か、さいごの 文を 見よう。",
+    write:"聞かれた 量に □を 置いて、わかっている 数との 関係を 見よう。",
+    answer:"□は どの 量か、式に もどって 見よう。",
+  };
+  function fail(focus,message,format=false,attempt=state.value) {
+    const step = phase();
+    const offer = solo() && !format;
+    const shareCue = current().share ? {
+      quotient:"一人が もらう 数と、配る 人の 数を 分けて 見よう。",
+      remainder:"全員に 同じ 数ずつ 配った あとに、のこる 数を 見よう。",
+    }[step] : "";
+    if (offer) {
+      SansuPractice.miss(state,step);
+      state.recovery.attempt=attempt;
+    }
+    state.error = message || (offer ? shareCue || practiceFocus[step] :
+      "もう一度、考えて みよう。");
     if (!format) state.missed = true;
-    update(focus);
+    update(offer?"rl-practice":focus);
     say(state.error);
+  }
+
+  function advanceRecovery() {
+    const recovery = SansuPractice.advance(state.recovery);
+    state = {...fresh(state.results,state.keys),recovery};
+    if (recovery.mode==="practice") Object.assign(state,{open:true,level:1});
+    update("rl-prompt");
+    say(spoken());
   }
   function accept() {
     state.checks.push({step:phase(),support:state.level,firstTry:!state.missed});
@@ -217,9 +260,11 @@ const RelationLesson = (() => {
     const id = b.id.slice(3);
     const p = current(), step = phase();
     if (b.dataset.key!==undefined || id==="erase") return insert(panel,state,b.dataset.key??"",save);
-    if (b.dataset.choice!==undefined) return b.dataset.choice===target(p,step) ? accept() : fail(b.id);
+    if (b.dataset.choice!==undefined) return b.dataset.choice===target(p,step) ? accept() :
+      fail(b.id,undefined,false,b.textContent.trim());
+    if (id==="practice" || id==="next" && mode()==="practice") return advanceRecovery();
     if (id==="next" || id==="restart") {
-      state = fresh(id==="next"?[...state.results,{checks:state.checks}]:[],state.keys);
+      state = fresh(id==="next"?[...state.results,{checks:state.checks,...SansuPractice.outcome(state.recovery)}]:[],state.keys);
       update("rl-prompt");
       say(spoken());
     } else if (id==="board-check") {
@@ -268,7 +313,7 @@ const RelationLesson = (() => {
     panel.addEventListener("compositionend",edit);
     panel.addEventListener("submit",event=>{
       event.preventDefault();
-      if (event.target.id!=="rl-form" || state.done) return;
+      if (event.target.id!=="rl-form" || state.done || mode()==="offer") return;
       const p = current(), step = phase();
       if (step==="write") {
         const issue = checkEquation(p,state.value);

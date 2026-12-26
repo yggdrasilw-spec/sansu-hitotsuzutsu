@@ -1,7 +1,7 @@
 "use strict";
 
 const FractionOperationsLesson = (() => {
-  const {units, fraction, reduced, problem, prompts, choices, check} = FractionOperationsData;
+  const {recoveryRow,practicePhases,units, fraction, reduced, problem, prompts, choices, check} = FractionOperationsData;
   const diagrams = new Set(["columns","rows","unit","groups","share"]);
   const feedback = {
     empty:"まず一つ選ぼう。",
@@ -65,8 +65,14 @@ const FractionOperationsLesson = (() => {
   const unit = () => units[unitId];
   const storageKey = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
   const stage = () => unit()?.stages[index];
-  const question = () => problem(unit(),stage().rows[state.results.length]);
-  const phase = () => stage().phases[state.entries.length];
+  const mode = () => state?.recovery?.mode;
+  const solo = () => stage().solo && mode()!=="practice";
+  const question = () => {
+    const original = stage().rows[state.results.length];
+    return problem(unit(),state.recovery?.round ? recoveryRow(original,SansuPractice.variation(state.recovery)) : original);
+  };
+  const activePhases = () => mode()==="practice" ? practicePhases(question(),state.recovery.issue) : stage().phases;
+  const phase = () => activePhases()[state.entries.length];
   const complete = () => state.results.length === stage().rows.length;
   const fresh = () => ({results:[],entries:[],draft:"",choice:"",count:null,level:0,showHint:false,error:"",misses:[],used:[]});
   function read() {
@@ -94,7 +100,7 @@ const FractionOperationsLesson = (() => {
   }
   function countFor(key,q) {
     if (key === phase()) return state.count ?? (key === "unit" ? Math.max(q.b,q.d) : key === "share" ? 1 : 0);
-    return valueFrom(stage().phases,key) ?? (key === "share" ? 1 : 0);
+    return valueFrom(activePhases(),key) ?? (key === "share" ? 1 : 0);
   }
   function counter(label,count,max,group=0,min=0) {
     const disabled = yes => yes ? "disabled" : "";
@@ -150,9 +156,10 @@ const FractionOperationsLesson = (() => {
       (key==="groups" ? counter("置いた目盛り",placed,max,q.group) : "");
   }
   function questionBody(q,key) {
-    const hasBoard = stage().phases.some(step=>diagrams.has(step));
+    const phases = activePhases();
+    const hasBoard = phases.some(step=>diagrams.has(step));
     const model = hasBoard ? (q.divides ? divideBoard(q,key) : areaBoard(q,key)) : "";
-    const position = valueFrom(stage().phases,"cancel");
+    const position = valueFrom(phases,"cancel");
     let note = "";
     if (position) {
       const outer = position === "outer";
@@ -160,17 +167,17 @@ const FractionOperationsLesson = (() => {
       note = "上下を "+by+" で割ると "+fraction([outer?q.a/by:q.a,outer?q.b:q.b/by])+" × "+
         fraction([outer?q.c:q.c/by,outer?q.d/by:q.d])+" になります。";
     }
-    const rawDen = valueFrom(stage().phases,"denominator");
-    if (rawDen) note = "分子の積 "+valueFrom(stage().phases,"numerator")+"、分母の積 "+rawDen+"。";
-    const flip = valueFrom(stage().phases,"reciprocal");
-    if (flip) note = q.textA+" ÷ "+q.textB+" = "+q.textA+" × "+fraction([q.d,q.c]);
-    const converted = valueFrom(stage().phases,"convert");
-    if (converted) note = q.convertText+" = "+reduced(q.convert);
+    const rawDen = valueFrom(phases,"denominator");
+    if (rawDen) note = "分子の積 "+valueFrom(phases,"numerator")+"、分母の積 "+rawDen+"。";
+    const converted = valueFrom(phases,"convert");
+    if (converted) note = q.convertText+" = "+reduced(q.convert)+(note ? "。"+note : "");
+    const flip = valueFrom(phases,"reciprocal");
+    if (flip) note += (note ? "。" : "")+q.textA+" ÷ "+q.textB+" = "+reduced([q.a,q.b])+" × "+fraction([q.d,q.c]);
     if (key==="convert") note = "直す数は "+q.convertText+"。";
     if (key==="inverse") note = "商 "+reduced(q.product)+" × 割る数 "+q.textB;
-    const options = choices(q,key);
-    const isText = !options && !diagrams.has(key);
-    const equation = !q.story || valueFrom(stage().phases,"operation");
+    const options = mode()!=="offer" && choices(q,key);
+    const isText = mode()!=="offer" && !options && !diagrams.has(key);
+    const equation = !q.story || valueFrom(phases,"operation");
     return (q.story ? '<p id="fo-story" class="fo-story">'+q.story+'</p>' : "")+
       (equation ? '<p class="fo-equation" data-read-question>'+q.expression+'</p>' : "")+
       (note ? '<p data-read-question class="fo-note">'+note+'</p>' : "")+
@@ -185,7 +192,7 @@ const FractionOperationsLesson = (() => {
   }
 
   function showSupport(q,key) {
-    if (stage().solo || !state.showHint) return "";
+    if (solo() || !state.showHint) return "";
     const examples = support[key === "reciprocal" || key === "inverse" ? "role" : key] || models[q.divides ? "divide" : "multiply"];
     const issue = state.error || state.misses.findLast(miss=>miss.phase===key)?.issue;
     const first = issue && !["empty","format","fractionForm"].includes(issue) ? feedback[issue] :
@@ -197,11 +204,12 @@ const FractionOperationsLesson = (() => {
   }
   function summary() {
     const independent = state.results.filter(result=>result.outcome === "independent").length;
-    const assisted = state.results.filter(result=>result.outcome === "assisted").length;
+    const assisted = state.results.filter(result=>result.outcome==="assisted" && !result.practice).length;
+    const retried = state.results.filter(result=>result.outcome==="retried").length;
     return '<h3 id="fo-prompt" tabindex="-1">この練習はおわり</h3><p>初回に自分でできた問題 '+independent+'問</p>'+
       (assisted ? '<p>支援を使ってできた問題 '+assisted+'問</p>' : "")+
-      (state.results.length>independent+assisted ? '<p>解き直してできた問題 '+(state.results.length-independent-assisted)+'問</p>' : "")+
-      '<div class="action-row">'+(unit().stages[index+1] ? '<a class="back-link" href="#'+unitId+'/'+(index+2)+'">次の段階へ</a>' : "")+
+      (retried ? '<p>解き直してできた問題 '+retried+'問</p>' : "")+
+      SansuPractice.summary(state.results)+'<div class="action-row">'+(unit().stages[index+1] ? '<a class="back-link" href="#'+unitId+'/'+(index+2)+'">次の段階へ</a>' : "")+
       button("restart","もう一度取り組む")+'</div>';
   }
   function render(focus) {
@@ -212,20 +220,25 @@ const FractionOperationsLesson = (() => {
     const accepted = key === undefined;
     const error = state.error;
     const oldKeyboard = panel.querySelector(".fo-keyboard")?.open;
-    const invalidText = current.solo && !["format","fractionForm","empty"].includes(error);
-    panel.innerHTML = '<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+current.title+'</h2>'+
+    const recovery = mode();
+    const title = recovery==="practice" ? "ヒントつきの 練習" : current.title;
+    panel.innerHTML = '<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
       '<span class="progress">'+(finished ? current.rows.length : state.results.length+1)+' / '+current.rows.length+' 問</span></div>'+
+      (recovery==="retry" ? '<p>新しい 問題を 自分で</p>' : "")+
       '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
       (finished ? summary() : accepted ?
         '<h3 id="fo-prompt" tabindex="-1">できました</h3><p role="status">'+(q.story ? "答えは " : q.expression+" = ")+
-        reduced(q.product)+(q.answerUnit ? " "+q.answerUnit : "")+'。</p>'+button("next","次へ","primary") :
+        reduced(q.product)+(q.answerUnit ? " "+q.answerUnit : "")+'。</p>'+
+        button("next",recovery==="practice"?"新しい 問題へ":"次へ","primary") :
         '<form id="fo-form" novalidate>'+questionBody(q,key)+
-        '<p id="fo-help" role="status">'+(error ? (invalidText ? "答えをもう一度確かめよう。" : feedback[error]) :
+        (recovery==="offer"?SansuPractice.showAttempt(state.recovery.attempt):"")+
+        '<p id="fo-help" role="status">'+(error ? (recovery==="offer"?recoveryCue(q,error):feedback[error]) :
         (state.entries.length ? "ここまで合っています。" : ""))+'</p>'+
-        '<div class="action-row"><button class="primary" type="submit" id="fo-check">たしかめる</button>'+
-        (current.solo ? '<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>' : button("hint","ヒント"))+
-        button("undo","今の入力を消す","quiet-button",state.draft || state.choice || state.count!==null ? "" : "disabled")+'</div>'+
-        showSupport(q,key)+'</form>');
+        '<div class="action-row">'+(recovery==="offer"?button("practice","練習する","primary"):
+          '<button class="primary" type="submit" id="fo-check">たしかめる</button>'+
+          (solo() ? '<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>' : button("hint","ヒント"))+
+          button("undo","今の入力を消す","quiet-button",state.draft || state.choice || state.count!==null ? "" : "disabled"))+
+        '</div>'+showSupport(q,key)+'</form>');
     const input = panel.querySelector("#fo-value");
     if (input) {
       input.value = state.draft;
@@ -233,27 +246,38 @@ const FractionOperationsLesson = (() => {
       panel.querySelector(".fo-keyboard").open = Boolean(oldKeyboard);
     }
     const target = focus && panel.querySelector("#"+focus);
-    if (target && !target.disabled) target.focus({preventScroll:true});
+    if (target && !target.disabled) target.focus({preventScroll:focus!=="fo-prompt" && focus!=="fo-practice"});
     else if (focus) panel.querySelector("#fo-check")?.focus({preventScroll:true});
   }
+  function recoveryCue(q,issue) {
+    if (q.story) return "何を 求めるかを 読み直して、使う 式を 練習しよう。";
+    if (q.convertText) return "帯分数や 小数を 分数に 直してから、計算する 練習を しよう。";
+    if (issue==="multiplyInstead" || issue==="divideInstead") return feedback[issue];
+    return q.divides ? "割る 数の 逆数と、かけ算に 直した 式を 練習しよう。" :
+      "分子どうし、分母どうしの かけ算を 分けて 練習しよう。";
+  }
+
   function submit() {
     const q = question();
     const key = phase();
-    if (!key) return;
+    if (!key || mode()==="offer") return;
     const value = diagrams.has(key) ? countFor(key,q) : choices(q,key) ? state.choice : state.draft;
     const issue = check(q,key,value);
     if (issue) {
       state.error = issue;
       if (!["empty","format","fractionForm"].includes(issue)) {
         state.misses.push({phase:key,issue});
-        if (!stage().solo && !state.showHint) {
+        if (solo()) {
+          SansuPractice.miss(state,issue);
+          state.recovery.attempt=choices(q,key)?.find(([id])=>id===state.choice)?.[1] || state.draft;
+        } else if (!state.showHint) {
           state.level = Math.max(1,state.level);
           state.showHint = true;
           state.used.push({phase:key,level:state.level});
         }
       }
       save();
-      render(panel.querySelector("#fo-value") ? "fo-value" : "fo-check");
+      render(mode()==="offer" ? "fo-practice" : panel.querySelector("#fo-value") ? "fo-value" : "fo-check");
       return;
     }
     state.entries.push(value);
@@ -266,10 +290,23 @@ const FractionOperationsLesson = (() => {
     const control = event.target.closest("[data-fo]");
     if (!control) return;
     const action = control.dataset.fo;
+    if (action==="practice" || action==="next" && mode()==="practice") {
+      const recovery = SansuPractice.advance(state.recovery);
+      state = {...fresh(),results:state.results,previousResults:state.previousResults,recovery};
+      if (action==="practice") {
+        state.showHint=true;
+        state.level=1;
+        state.used.push({phase:phase(),level:1});
+      }
+      save();
+      render("fo-prompt");
+      return;
+    }
     if (action === "next") {
-      const {results,used,misses,previousResults} = state;
-      const outcome = used.length ? "assisted" : misses.length ? "retried" : "independent";
-      state = {...fresh(),previousResults,results:[...results,{outcome,used,misses,transfer:stage().solo}]};
+      const {results,used,misses,previousResults,recovery} = state;
+      const outcome = recovery || used.length ? "assisted" : misses.length ? "retried" : "independent";
+      state = {...fresh(),previousResults,results:[...results,{outcome,used,misses,transfer:stage().solo,
+        ...SansuPractice.outcome(recovery)}]};
     } else if (action==="restart") {
       state = {...fresh(),previousResults:state.results};
     } else if (action==="hint" || action==="more" || action==="close") {
