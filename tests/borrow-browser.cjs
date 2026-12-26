@@ -35,6 +35,17 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   let checks = 0;
   for (const [i, stage] of stages.entries()) {
     await hash("#borrow/"+(i+1), id("prompt"));
+    if (i === 0) {
+      assert.equal(await count(id("try-open")), 1);
+      assert.equal(await count(id("value")), 0);
+      await tap("try-open");
+      assert.equal(await count(id("try-remove")), 1);
+      await send("Page.reload");
+      await wait('!!document.querySelector("#borrow-try-remove")');
+      await press("try-remove");
+      assert.equal(await count("[data-cut]"), 1);
+      await tap("begin");
+    }
     assert.equal(await text("#stage-title"), stage.title);
     assert.ok(await has(".lesson-db a"));
     for (const [j,[a,b]] of stage.rows.entries()) {
@@ -106,7 +117,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           if (first) await shot("03-join");
         } else {
           if (i === 3) {
-            assert.equal(await count(".carry-board, .borrow-equation-line, #borrow-hint, .carry-choices"), 0);
+            assert.equal(await count(".carry-board, .borrow-equation-line, .carry-choices"), 0);
+            if (j === 0) {
+              await tap("hint");
+              assert.equal(await count(".carry-help .carry-board"), 1);
+              await press("more");
+              await press("more");
+              assert.equal(await count(".carry-help [data-cut]"), b);
+              await press("hint");
+              assert.equal(await count(".carry-board"), 0);
+            }
             if (j === 0) {
               await typeNumber(ones);
               await enter();
@@ -147,7 +167,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   }
   const saved = await records();
   assert.deepEqual(saved[0].results[0], [1,4,1,1,1]);
-  assert.deepEqual(saved[3].results, [[1],[0],[0]]);
+  assert.deepEqual(saved[3].results, [[3],[0],[0]]);
   assert.equal(checks, 42);
   await press("restart");
   assert.deepEqual((await records())[3].results, []);
