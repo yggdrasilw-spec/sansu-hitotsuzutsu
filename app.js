@@ -172,6 +172,16 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const observation = /^#(day-span|case-repair)(?:\/(\d+))?$/.exec(location.hash);
+  if (observation) {
+    state.unit = null;
+    const [, key, page] = observation;
+    const lesson = key === 'day-span' ? DaySpanLesson : CaseRepairLesson;
+    const stage = lesson.route(app,page ? Number(page)-1 : undefined,speak,shouldFocus);
+    addDbReturn(key,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const gradeFiveTreatment = /^#(g5-wari|g5-tile)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeFiveTreatment) {
     state.unit = null;

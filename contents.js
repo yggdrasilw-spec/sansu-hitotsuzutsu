@@ -3,11 +3,11 @@
 const SansuContents = (() => {
   const grades = [
     [["かずと けいさん","group ordinal combine remain early-tens make-ten take-ten carry ten-bridge borrow queue three sugoroku numbers"],["かたち・ながさ・かさ","solid shape length capacity"],["とけい","half minutes"],["たしかめ","sort review-one"]],
-    [["数と 計算","place prep column place4 diagram strategy kuku fraction"],["図形","rectangle box"],["時こく・長さ・かさ","time ruler long-length water"],["データと まとめ","graph review"]],
+    [["数と 計算","place prep column place4 diagram strategy kuku fraction"],["図形","rectangle box"],["時こく・長さ・かさ","time ruler long-length water day-span"],["データと まとめ","graph review"]],
     [["図形","triangle circle"],["はかり方","weight measure-length time-calc"],["数と 計算","multiply written written-multiply division division-remainder unknown-equation large-division large-number times-comparison split-division soroban-g3 decimal-meaning decimal-add-sub fraction-three"],["データ","bar-table"],["たしかめ","review-three"]],
     [["図形","parallel-shapes solid-space"],["はかり方","area-measure angle-size"],["数と 計算","division-column rounding multiples calculation-rules soroban-g4 large-numbers comma-place"],["変わり方","change-patterns"],["データと まとめ","line-graph grade-four-review"]],
     [["数と 計算","decimal-times number-representations number-groups"],["図形","shape-angles congruence circle-perimeter polygon-area box-volume prisms-cylinders g5-tile"],["測定","unit-speed"],["変化と 関係","percentage-ratio match-patterns simple-proportion g5-wari"],["データ","average part-graphs"],["たしかめ","grade-five-checkup"]],
-    [["数と 計算","fraction-multiply fraction-divide"],["図形","circle-area shape-symmetry prism-volume scale-drawings"],["変化と関係","ratio proportional-change"],["データと場合の数","counting-cases data-investigation"]],
+    [["数と 計算","fraction-multiply fraction-divide"],["図形","circle-area shape-symmetry prism-volume scale-drawings"],["変化と関係","ratio proportional-change"],["データと場合の数","counting-cases data-investigation"],["データの 活用","case-repair"]],
   ];
   const registry = SansuDbLinks;
   const gradeByUnit = new Map(grades.flatMap((groups, index) =>

@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "day-span": "1日と 24時間",
+    "case-repair": "場合の数の 記録を 直す",
     "g5-wari": "割合を 割・分・厘で表す",
     "g5-tile": "合同な図形で 敷き詰める",
     "comma-place": "大きな数を 3けたごとに 区切る",
@@ -825,6 +827,11 @@ const SansuDbLinks = (() => {
     ["g5-wari/2","別の割合を 割・分・厘と％で表す","tb-r5-percent-expression"],
     ["g5-tile/1","回して となりへ つなげる","tb-g5-congruence"],
     ["g5-tile/2","別の図形で すき間をうめる","tb-g5-congruence"],
+    ["day-span/1","朝と夜を つないで 1日を作る","s2-time"],
+    ["day-span/2","時と分を 進めて 日が変わる所を 見る","s2-time"],
+    ["day-span/3","別の場面で 日・時・分を たしかめる","s2-time"],
+    ["case-repair/1","記録の 重なりや ぬけを 一つずつ直す","tb-d6-cases-systematic"],
+    ["case-repair/2","別の記録を 自分で 直す","tb-d6-cases-systematic"],
   ];
 
   const catalog = [...steps, reviewEntry];

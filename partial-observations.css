@@ -1,0 +1,27 @@
+.day-unit .back-link,.repair-unit .back-link { flex-shrink:0; }
+.day-model { width:min(100%,27rem); margin:.6rem auto; }
+.day-band-label { text-align:left; font-weight:600; margin-top:.45rem; }
+.day-band-label strong { margin-left:.4rem; color:#254c81; }
+.day-band { position:relative; height:1.65rem; border:1px solid #526d89; border-radius:.3rem; background:#f1f6fa; overflow:hidden; }
+.day-band::after { content:""; position:absolute; top:0; bottom:0; left:50%; border-left:1px solid #31516e; }
+.day-band-fill { position:absolute; top:0; bottom:0; background:#7eafdf; }
+.day-ticks { display:flex; justify-content:space-between; gap:.2rem; font-size:.82rem; }
+.day-position { font-variant-numeric:tabular-nums; margin:.55rem 0; }
+.day-fields,.day-moves,.repair-inputs { display:flex; flex-wrap:wrap; justify-content:center; gap:.45rem; }
+.day-fields { margin:.75rem auto; }
+.day-fields label,.repair-inputs label { display:grid; justify-items:center; gap:.25rem; }
+.day input,.day select,.case-repair select { min-height:44px; border:1px solid #547186; border-radius:.5rem; font:inherit; padding:.2rem .5rem; }
+.day input { width:3.5rem; text-align:center; }
+.day-arrival select { width:6rem; }
+.day button,.case-repair button { min-height:44px; }
+.day button:disabled,.case-repair button:disabled { opacity:.5; }
+#day-note,#case-repair-note { min-height:2rem; }
+#day-guide,#case-repair-guide { margin:.5rem auto; max-width:27rem; padding:.5rem; background:#eaf3fc; border-radius:.4rem; }
+.repair-rule,.repair-add { border:0; padding:.3rem 0; margin:.5rem auto; }
+.repair-rule legend,.repair-add legend { margin:auto; font-weight:650; }
+.repair-list { list-style:none; padding:0; margin:.65rem auto; text-align:left; width:min(100%,23rem); }
+.repair-list li { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.25rem .4rem; border-bottom:1px solid #c0ccda; }
+.repair-list li span { font-weight:600; }
+.repair-list li button { min-width:4rem; }
+.repair-inputs { align-items:flex-end; }
+.repair-inputs select { max-width:9rem; }

@@ -269,6 +269,11 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.equal(linkUnits[id],unit.title);
     newRows.push(...unit.stages.map((stage,i)=>[id+"/"+(i+1),stage.title,unit.topic]));
   }
+  for(const id of ["day-span","case-repair"]){
+    const unit=require("../"+id+"-data.js");
+    assert.equal(linkUnits[id],unit.title);
+    newRows.push(...unit.stages.map((stage,i)=>[id+"/"+(i+1),stage.title,unit.topic]));
+  }
   assert.deepEqual(steps.slice(-newRows.length),newRows);
   expected.push(...newRows.map(row=>row.slice(0,2)));
   const nextGradeFour = {"solid-space":require("../grade-four-solids.js"),"division-column":require("../grade-four-division.js"),
