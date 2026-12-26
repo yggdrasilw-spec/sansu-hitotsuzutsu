@@ -1,0 +1,144 @@
+.time-lesson {
+  --time-ink: #1e5967;
+  --time-border: #819693;
+}
+.time-model {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.time-face {
+  width: min(100%, 11rem);
+  margin-inline: auto;
+}
+.time-face svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.time-line {
+  position: relative;
+  height: 2.25rem;
+  margin: .6rem 1rem 0;
+}
+.time-line::before,
+.time-fill {
+  position: absolute;
+  top: .75rem;
+  height: .25rem;
+  border-radius: .25rem;
+}
+.time-line::before {
+  content: "";
+  inset-inline: 0;
+  background: var(--time-border);
+}
+.time-fill {
+  height: .5rem;
+  top: .625rem;
+  background: #2a818d;
+}
+.time-mark,
+.time-pin {
+  position: absolute;
+  left: var(--at);
+  width: .125rem;
+  top: .6rem;
+  height: .55rem;
+  background: var(--time-ink);
+}
+.time-mark.endpoint,
+.time-mark.boundary {
+  top: .25rem;
+  height: 1.25rem;
+  width: .1875rem;
+}
+.time-mark.boundary {
+  background: #915419;
+}
+.time-mark b {
+  position: absolute;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: .72rem;
+}
+.time-pin {
+  background: #fff;
+  border: 3px solid var(--time-ink);
+  border-radius: 50%;
+  height: .85rem;
+  width: .85rem;
+  top: .44rem;
+  transform: translateX(-50%);
+}
+.time-readout {
+  font-weight: 700;
+  min-height: 1.5em;
+  margin: .25rem 0;
+}
+.time-slider {
+  display: grid;
+  align-items: center;
+  margin: .25rem .45rem;
+  color: var(--time-ink);
+  font-weight: 700;
+}
+.time-slider input {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  accent-color: var(--time-ink);
+  touch-action: none;
+}
+.time-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+  margin: .3rem 0 .6rem;
+}
+.time-actions button,
+.time-lesson .quiet-button {
+  min-height: 46px;
+}
+.time-actions [aria-disabled="true"] {
+  opacity: .6;
+}
+.time-actions [aria-pressed="true"] {
+  border-color: var(--time-ink);
+  box-shadow: inset 0 0 0 2px var(--time-ink);
+}
+.time-span,
+.time-exchange {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 3rem;
+  gap: .2rem;
+  margin: .3rem 0;
+}
+.time-span i {
+  background: var(--time-ink);
+  height: .7rem;
+  width: .7rem;
+  border-radius: 50%;
+}
+.time-span b {
+  width: 6rem;
+  height: .35rem;
+  background: var(--time-ink);
+}
+.time-exchange strong,
+.time-exchange span {
+  border-radius: .4rem;
+  border: 2px solid var(--time-ink);
+  padding: .4rem .8rem;
+}
+
+.time-arc {
+  fill: none;
+  stroke: #2a818d;
+  stroke-width: 6;
+  stroke-linecap: round;
+}

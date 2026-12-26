@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#time(?:\/|$)/.test(location.hash)) {
+    speak(TimeLesson.spoken());
+    return;
+  }
   if (state.sound && /^#long-length(?:\/|$)/.test(location.hash)) {
     speak(LongLengthLesson.spoken());
     return;
@@ -166,6 +170,8 @@ function home() {
     '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="box" href="#box"><span class="unit-icon" aria-hidden="true">▧</span><h3>'+BoxData.title+
     '</h3><p>2年生。はこを まわして、面や 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="time" href="#time"><span class="unit-icon" aria-hidden="true">◷</span><h3>'+TimeData.title+
+    '</h3><p>2年生。とけいを うごかして、時こくと 時間を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="long-length" href="#long-length"><span class="unit-icon" aria-hidden="true">m</span><h3>'+LongLengthData.title+
     '</h3><p>2年生。長い 帯を はかり、1mと 100cmを 入れかえよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="ruler" href="#ruler"><span class="unit-icon" aria-hidden="true">cm</span><h3>'+RulerData.title+
@@ -216,6 +222,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const time = /^#time(?:\/(\d+))?$/.exec(location.hash);
+  if (time) {
+    state.unit = null;
+    const stage = TimeLesson.route(app, time[1] ? Number(time[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("time",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const longLength = /^#long-length(?:\/(\d+))?$/.exec(location.hash);
   if (longLength) {
     state.unit = null;
