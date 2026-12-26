@@ -25,8 +25,18 @@ const RulerLesson = (() => {
     angle:"青い 線と おなじ 向きに ものさしを まわそう。",
     draw:"0から、かきたい 長さの めもりまで 線を のばそう。",
   };
-  let panel, stage, index, state, say;
+  const practiceFor = q => ({
+    title:"0を そろえて はかる れんしゅう",
+    rows:[
+      {kind:"align", offset:-1, length:12, unit:"mm"},
+      q.kind === "draw" ? {kind:"draw", length:23, unit:"both"} : {kind:"trace", length:17, unit:"both"},
+      q.kind === "draw" ? {kind:"draw", length:31, unit:"both"} : {kind:"read", length:24, unit:"both"},
+    ],
+  });
+  let panel, stage, index, state, say, original;
   const row = () => stage?.rows[state.results.length];
+  const newProblem = () => original && state.results.length === 2;
+  const independent = () => stage.solo || newProblem();
   const button = (id,text,attrs="",cls="quiet-button") =>
     '<button type="button" id="ruler-'+id+'" class="'+cls+'"'+attrs+'>'+text+'</button>';
   const guide = on => on ? " data-guide" : "";
@@ -34,11 +44,13 @@ const RulerLesson = (() => {
     try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
   };
   function save() {
-    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:state})); } catch {}
+    const saved = original ? {...original, practice:state} : state;
+    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:saved})); } catch {}
   }
   const fresh = (q,results=[],keys=false) => ({
     results, keys, target:0, values:[], position:q?.offset || 0, hint:0, level:0, levels:[], issue:"",
     phase:q?.kind === "read" ? "answer" : "board",
+    first:[], attempts:[],
   });
   function prompt(q) {
     if (state.phase === "done") return "できたね。";
@@ -132,21 +144,29 @@ const RulerLesson = (() => {
       const results = state.results.flat();
       body = '<h3 id="ruler-prompt" tabindex="-1">れんしゅう おしまい</h3><p>じぶんで できた ところ '+
         results.filter(level=>level === 0).length+' / '+results.length+'</p>'+button("restart","はじめから");
+      if (original) body = '<h3 id="ruler-prompt" tabindex="-1">べつの もんだい おしまい</h3><p>'+
+        (state.results.at(-1).every(level => level === 0) ? "はじめの こたえで できたよ。" : "たしかめなおして できたよ。")+'</p>';
     } else {
       const done = state.phase === "done";
       const controls = done ? '<p class="ruler-result">'+label(q)+'</p>'+
-        button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary") :
+        button("next",original && state.results.length === 1 ? "べつの もんだいを じぶんで" :
+          state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary") :
         state.phase === "answer" ? form(q) : button("check","たしかめる","","primary");
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
+        (newProblem() ? '<p>じぶんで たしかめる もんだい</p>' : "")+
         '<h3 id="ruler-prompt" class="carry-prompt" tabindex="-1">'+prompt(q)+'</h3>'+board(q)+controls+
         '<p id="ruler-status" class="carry-status" role="status">'+(notes[state.issue] || "")+'</p>'+
-        (!done && !stage.solo ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+hints(q) : "");
+        (!done && !independent() ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+hints(q) : "");
     }
-    panel.innerHTML = '<a class="back-link" href="#ruler">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    const tools = original ? button("return","もとの もんだいに もどる") :
+      stage.solo && q && state.phase !== "done" ? button("practice","べつの もんだいで れんしゅう",' hidden') : "";
+    panel.innerHTML = '<a class="back-link" href="#ruler">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+tools;
     panel.querySelectorAll(".ruler-fields input").forEach((input,i) => { input.value = state.values[i] || "";
       input.closest("label").toggleAttribute("data-target",state.keys && i === state.target);
     });
     if (q) applyGuide(q);
+    const offer = panel.querySelector("#ruler-practice");
+    if (offer && state.first?.some(attempt => !attempt.correct)) offer.hidden = false;
     if (focus) {
       const target = panel.querySelector("#"+focus) || panel.querySelector("#ruler-prompt");
       target.focus({preventScroll:true});
@@ -155,8 +175,12 @@ const RulerLesson = (() => {
   }
   function report(issue) {
     const invalid = issue === "blank" || issue === "number";
-    state.issue = stage.solo && !invalid ? "retry" : issue;
-    if (!invalid) state.level = Math.max(1,state.level);
+    state.issue = independent() && !invalid ? "retry" : issue;
+    if (!invalid) {
+      state.level = Math.max(1,state.level);
+      const offer = panel.querySelector("#ruler-practice");
+      if (offer) offer.hidden = false;
+    }
     panel.querySelector("#ruler-status").textContent = notes[state.issue];
     if (state.hint === 1) panel.querySelector("#ruler-help p").textContent = notes[state.issue];
     save();
@@ -167,6 +191,12 @@ const RulerLesson = (() => {
     const onBoard = state.phase === "board";
     let issue = onBoard ? boardIssue(q,state.position) : numberIssue(q,state.values);
     if (q.kind === "trace" && onBoard && issue) issue = issue === "short" ? "traceShort" : "traceLong";
+    if (stage.solo && issue !== "blank" && issue !== "number") {
+      state.first ??= [];
+      state.first[state.levels.length] ??= {
+        phase:state.phase, position:state.position, values:[...state.values], correct:!issue,
+      };
+    }
     if (issue) { report(issue); return; }
     const done = !onBoard || q.kind === "draw";
     state.levels.push(state.level);
@@ -218,10 +248,24 @@ const RulerLesson = (() => {
         if (state.hint) focus = "ruler-help";
         break;
       case "hint-more": state.hint++; focus = "ruler-help"; break;
+      case "practice":
+        original = state;
+        stage = practiceFor(stages[index].rows[original.results.length]);
+        state = fresh(stage.rows[0],[],original.keys);
+        focus = "ruler-prompt";
+        break;
+      case "return":
+        stage = stages[index];
+        state = original;
+        original = null;
+        focus = "ruler-prompt";
+        break;
       case "restart": state = fresh(stage.rows[0],[],state.keys); focus = "ruler-prompt"; break;
       case "next": {
         const results = [...state.results,state.levels];
+        const attempts = stage.solo ? [...(state.attempts || []),state.first || []] : [];
         state = fresh(stage.rows[results.length],results,state.keys);
+        state.attempts = attempts;
         focus = "ruler-prompt";
         break;
       }
@@ -230,12 +274,13 @@ const RulerLesson = (() => {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (action === "next" || action === "restart") say(spoken());
+    if (["next","restart","practice","return"].includes(action)) say(spoken());
   }
   function route(app, requested, speak, shouldFocus) {
     say = speak;
     const saved = load();
     stage = null;
+    original = null;
     app.innerHTML = '<section class="lesson-panel carry-lesson ruler-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
     if (requested === undefined) {
@@ -253,6 +298,12 @@ const RulerLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = stages[index];
     state = saved[index] || fresh(stage.rows[0]);
+    if (stage.solo && state.practice) {
+      const {practice: savedPractice, ...savedOriginal} = state;
+      original = savedOriginal;
+      stage = practiceFor(stages[index].rows[original.results.length]);
+      state = savedPractice;
+    }
     panel.addEventListener("click",click);
     const onInput = event => { if (event.target.matches("input") && !event.isComposing) edit(event.target); };
     panel.addEventListener("input",onInput);
