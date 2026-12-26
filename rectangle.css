@@ -1,0 +1,27 @@
+.rect-board { position: relative; width: min(100%, 320px); aspect-ratio: 280 / 208; margin: .35rem auto; }
+.rect-board svg { display: block; width: 100%; height: 100%; }
+.rect-board line, .rect-example line { stroke: #324655; stroke-width: 3; stroke-linecap: round; }
+.rect-board .rect-reference { stroke-width: 5; }
+.rect-board .rect-dashed { stroke-dasharray: 7 4; }
+.rect-board .rect-marked { stroke: #156350; stroke-width: 5; }
+.rect-board text { font-size: 14px; font-weight: 700; dominant-baseline: central; text-anchor: middle; }
+.rect-tool { fill: none; stroke: #a34412; stroke-width: 6; stroke-linejoin: round; opacity: .8; }
+.rect-tool-dash { fill: none; stroke: #fff7e7; stroke-width: 2; stroke-dasharray: 5 4; }
+.rect-start { fill: #223740; stroke: white; stroke-width: 1.4; }
+.rect-marker { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%,-50%); width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; touch-action: manipulation; display: grid; place-items: center; font: inherit; font-weight: 700; color: #193e40; }
+.rect-marker::before { content: ""; grid-area: 1/1; border-radius: 50%; width: 24px; height: 24px; background: #fff; border: 1px solid #5b777b; }
+.rect-marker { isolation: isolate; }
+.rect-marker::before { position: absolute; z-index: -1; }
+.rect-marker[aria-pressed="true"]::before, .rect-options [aria-pressed="true"] { background: #def3e9; border-color: #156350; }
+.rect-marker[data-guide] { border-style: dashed; border-color: #156350; }
+.rect-marker:focus-visible, .rect-lesson summary:focus-visible { outline: 3px solid #226b93; outline-offset: 2px; }
+.rect-actions, .rect-options { display: flex; flex-wrap: wrap; gap: .45rem; margin: .35rem 0; }
+.rect-actions button, .rect-options button, .rect-lesson button { min-height: 44px; }
+.rect-options button { flex: 1 1 8rem; }
+.rect-binary button { flex-basis: 6rem; }
+.rect-bars { display: grid; gap: .25rem; max-width: 21rem; margin: .5rem 0; }
+.rect-bars div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; min-height: 28px; }
+.rect-bars i { width: calc(var(--length) * 11%); height: 14px; border: 2px solid #336768; border-radius: 2px; background: #def3e9; }
+.rect-bars div:first-child i { background: #d6e5ec; border-color: #324655; }
+.rect-example { width: 120px; height: 90px; display: block; }
+.rect-lesson summary { min-height: 44px; padding: .5rem 0; cursor: pointer; }

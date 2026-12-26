@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#rectangle(?:\/|$)/.test(location.hash)) {
+    speak(RectangleLesson.spoken());
+    return;
+  }
   if (state.sound && /^#kuku(?:\/|$)/.test(location.hash)) {
     speak(KukuLesson.spoken());
     return;
@@ -142,6 +146,8 @@ function home() {
     '</h3><p>1年生。こまを すすめて、たしざんの しきに しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="kuku" href="#kuku"><span class="unit-icon" aria-hidden="true">×</span><h3>'+KukuData.title+
     '</h3><p>2年生。同じ まとまりを くみあわせて、一つの 段から れんしゅうしよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="rectangle" href="#rectangle"><span class="unit-icon" aria-hidden="true">&#9645; &#9633;</span><h3>'+RectangleData.title+
+    '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
     Object.entries(PlaceData.courses).map(([id, { title, icon }]) =>
       '<a class="unit-card place-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+title+
@@ -186,6 +192,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const rectangle = /^#rectangle(?:\/(\d+))?$/.exec(location.hash);
+  if (rectangle) {
+    state.unit = null;
+    const stage = RectangleLesson.route(app, rectangle[1] ? Number(rectangle[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("rectangle", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const kuku = /^#kuku(?:\/(\d+))?$/.exec(location.hash);
   if (kuku) {
     state.unit = null;

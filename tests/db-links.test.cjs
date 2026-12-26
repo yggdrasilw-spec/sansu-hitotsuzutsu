@@ -4,6 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { test } = require("node:test");
 const { units: linkUnits, steps: catalog, exerciseSteps: steps, appUrl, dbUrl } = require("../db-links.js");
+const rectangle = require("../rectangle-data.js");
 const kuku = require("../kuku-data.js");
 const column = require("../column-data.js");
 const place = require("../place-data.js");
@@ -129,6 +130,9 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...kuku.stages.map(({title}, i) => ["kuku/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("kuku/")).map(row => row.slice(2)),
     kuku.stages.map(({topics}) => topics));
+  assert.equal(linkUnits.rectangle, rectangle.title);
+  expected.push(...rectangle.stages.map(({title}, i) => ["rectangle/" + (i + 1), title]));
+  assert.ok(steps.filter(([id]) => id.startsWith("rectangle/")).every(row => row.length === 3 && row[2] === rectangle.topic));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 
