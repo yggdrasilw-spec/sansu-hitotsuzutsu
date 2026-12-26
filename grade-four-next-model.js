@@ -177,6 +177,7 @@ const GradeFourNextModel = (() => {
       return GradeFourPairModel.render(model,context);
     if(model.kind.startsWith("large-") || model.kind==="change-shape")
       return GradeFourTrackModel.render(model,context);
+    if(model.kind.startsWith("g4op-")) return GradeFourDecimalOperationModel.render(model,context);
     if(model.kind.startsWith("g4dec-")) return GradeFourDecimalModel.render(model,context);
     if(model.kind.startsWith("g4-")) return GradeFourGraphModel.render(model,context);
     return GradeFourMeasureModel.render(model,context);

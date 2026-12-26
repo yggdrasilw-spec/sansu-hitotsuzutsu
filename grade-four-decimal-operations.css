@@ -1,0 +1,24 @@
+.g4op-note { margin-block: .55rem; }
+.g4op-groups { display: grid; gap: .35rem; padding: 0; list-style: none; margin: .55rem 0; }
+.g4op-groups li { display: grid; grid-template-columns: 3.6rem minmax(0,1fr); align-items: center; gap: .35rem; }
+.g4op-groups b { font-size: .88rem; }
+.g4op-pieces, .g4op-story-band { display: flex; gap: .15rem; padding: .18rem; background: #f1f6fb; border: 1px solid #aebfd2; border-radius: .3rem; }
+.g4op-pieces span { width: .95rem; height: 1.35rem; background: #f1f6fb; border: 1px solid #b0c3d7; }
+.g4op-pieces .filled { background: #68b2dc; border-color: #436a99; box-shadow: inset 0 -.2rem #215c8b; }
+.g4op-story-band span { flex: 1; min-height: 1.55rem; background: #b6d9ee; border: 1px solid #527399; }
+.g4op-bounds { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; font-weight: 700; background: #edf4fa; padding: .55rem; }
+.g4op-paper { width: fit-content; max-width: 100%; border: 1px solid #a1b4cb; margin: .5rem auto; background: #fff; }
+.g4op-row { display: grid; grid-template-columns: 3.45rem repeat(var(--op-cols),minmax(1.3rem,2.05rem)); }
+.g4op-row > span { min-height: 2rem; min-width: 0; display: grid; place-content: center; position: relative; border-inline-start: 1px solid #b2c2d4; text-align: center; font-variant-numeric: tabular-nums; }
+.g4op-row > .g4op-row-label { border-inline-start: 0; padding: .1rem; font-size: .7rem; background: #edf4fa; }
+.g4op-row .op-decimal { border-inline-start: 3px solid #254e77; }
+.g4op-row .op-decimal::before { content: ""; position: absolute; inset-inline-start: -.39rem; inset-block-end: .2rem; width: .46rem; height: .46rem; background: #254e77; border-radius: 50%; }
+.g4op-row .active-op { background: #daeceb; box-shadow: inset 0 0 0 2px #3b746c; }
+.g4op-row.operand, .g4op-row.part { border-block-end: 1px solid #92a8c2; }
+.g4op-row.answer { background: #eef5fa; border-block-start: 2px solid #254e77; }
+.g4op-row.carry { color: #344f71; font-size: .75rem; }
+.g4op-hint-groups { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .5rem; }
+.g4op-hint-groups span { display: flex; flex-wrap: wrap; gap: .12rem; max-width: 6.4rem; border: 1px solid #527399; border-radius: .24rem; padding: .18rem; align-content: start; }
+.g4op-hint-groups i { width: .39rem; height: .39rem; border-radius: 50%; background: #326c99; }
+.g4op-rem-band span:first-child { flex: 4; }
+.g4op-rem-band span + span { background: #eec88b; border-color: #78541c; }

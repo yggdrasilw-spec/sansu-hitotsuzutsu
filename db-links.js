@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "decimal-multiply": "小数のかけ算",
+    "decimal-divide": "小数のわり算",
     "decimal-place": "小数のしくみ（小数の表し方）",
     "grade-four-decimal-add-sub": "小数のたし算・ひき算",
     "day-span": "1日と 24時間",
@@ -855,6 +857,26 @@ const SansuDbLinks = (() => {
     ["grade-four-decimal-add-sub/8","百分の一と 千分の一までの 数を 計算する","tb-f4-dec-addsub"],
     ["grade-four-decimal-add-sub/9","整数に なる 組を 作って、3つ たす","tb-f4-dec-addsub"],
     ["grade-four-decimal-add-sub/10","場面に 合う 計算を 自分で 選ぶ","tb-f4-dec-addsub"],
+    ["decimal-multiply/1","0.1を 単位に して、同じ 組を 集める","s4-dec-mul"],
+    ["decimal-multiply/2","0.01を 単位に して、全部の 大きさを 求める","s4-dec-mul"],
+    ["decimal-multiply/3","整数を 手がかりに、積の 大きさを 見当づける","s4-dec-mul"],
+    ["decimal-multiply/4","一けたを かけて、位ごとに くり上げる","s4-dec-mul"],
+    ["decimal-multiply/5","1より 小さい 積に、小数点と 0を 置く","s4-dec-mul"],
+    ["decimal-multiply/6","積の 右はしに ある 0を たしかめる","s4-dec-mul"],
+    ["decimal-multiply/7","二けたを かけて、途中の 積の 位置を 決める","s4-dec-mul"],
+    ["decimal-multiply/8","0.01の まとまりに、十の 位の 数を かける","s4-dec-mul"],
+    ["decimal-multiply/9","長さの 場面から、かけ算の 式を 作る","s4-dec-mul"],
+    ["decimal-multiply/10","別の 場面で、自分で かけ算を 使う","s4-dec-mul"],
+    ["decimal-divide/1","0.1の まとまりを、一人ずつ 同じ 数に 分ける","s4-dec-div"],
+    ["decimal-divide/2","かけ算を 手がかりに、商の 大きさを 見当づける","s4-dec-div"],
+    ["decimal-divide/3","商の 小数点を そろえて、筆算で わる","s4-dec-div"],
+    ["decimal-divide/4","1より 小さい 商を 0から 書く","s4-dec-div"],
+    ["decimal-divide/5","わられる 数に 0を つけ、わり進む","s4-dec-div"],
+    ["decimal-divide/6","商を 十分の一まで 求め、余りを 書く","s4-dec-div"],
+    ["decimal-divide/7","商を 一つ 下の 位まで 求めて、四捨五入する","s4-dec-div"],
+    ["decimal-divide/8","二けたの 整数で わる","s4-dec-div"],
+    ["decimal-divide/9","かさの 場面から、わり算の 式を 作る","s4-dec-div"],
+    ["decimal-divide/10","別の 場面で、自分で わり算を 使う","s4-dec-div"],
   ];
 
   const catalog = [...steps, reviewEntry];
