@@ -1,0 +1,17 @@
+.remain-lesson #stage-title, .remain-lesson .carry-prompt { line-height: 1.25; }
+.remain-lesson .remain-story { font-size: 1.25rem; line-height: 1.55; margin: .55rem 0; }
+.remain-lesson .remain-board { margin: .65rem 0; }
+.remain-lesson .carry-piece[data-gone], .remain-lesson .carry-cell[data-gone] {
+  background: #f3f4f6; border-style: dashed; color: #526477; font-size: 1.35rem;
+}
+.remain-lesson .carry-piece[aria-pressed="true"]::after { content: none; }
+.remain-lesson .remain-take [aria-pressed="true"] { background: #fff1dc; border-color: #825315; }
+.remain-lesson .remain-take [aria-pressed="true"]::after {
+  content: "／"; display: block; inset: auto; font-size: 1.65rem; color: #713d10; font-weight: 750;
+}
+.remain-lesson .remain-ring { outline: 2px solid #1b6653; border-radius: 50%; outline-offset: 2px; }
+.remain-lesson [data-guide] { outline: 3px dashed #1b6653; outline-offset: -3px; }
+.remain-lesson .remain-expression { width: min(100%, 14rem); }
+.remain-lesson .remain-entry { display: flex; align-items: center; gap: .45rem; }
+.remain-lesson .carry-keys { grid-template-columns: repeat(4, minmax(48px, 1fr)); }
+.remain-lesson .carry-status:empty { margin: 0; min-height: 0; }
