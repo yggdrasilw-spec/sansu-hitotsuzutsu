@@ -1,0 +1,85 @@
+.sx-pair { max-width: 38rem; }
+.sx-pair svg { display: block; width: 100%; }
+.sx-pair-labels { display: grid; grid-template-columns: 1fr 1fr; font-weight: 650; }
+.sx-pair text, .sx-hint-example text { fill: #22384d; font: 9px system-ui,sans-serif; text-anchor: middle; }
+.sx-source { fill: #dcecf7; stroke: #275677; }
+.sx-target { fill: #e4efe2; stroke: #436a4b; }
+.sx-tip { fill: #2d465a; }
+.sx-marker, .sx-origin { fill: #fff; stroke: #215577; stroke-width: 1.5; }
+.sx-dest { fill: #fff; stroke: #385f41; stroke-width: 0.75; }
+.sx-alignment { fill: none; stroke: #806646; stroke-width: 1; stroke-dasharray: 4 3; }
+.sx-edge { fill: none; stroke: #895224; stroke-width: 2.4; }
+.sx-angle {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.8fr) 1.2fr;
+  gap: 0.5rem;
+  align-items: center;
+  border: 1px solid #c3d1de;
+  border-radius: 0.7rem;
+  padding: 0.45rem;
+}
+.sx-angle p { text-align: start; margin: 0; }
+.sx-first-ray { fill: none; stroke: #315d80; stroke-width: 2.6; }
+.sx-second-ray { fill: none; stroke: #427151; stroke-width: 2.6; stroke-dasharray: 4 3; }
+.sx-text-diagram { text-align: start; margin: 0.5rem 0 0; }
+.sx-text-diagram summary { cursor: pointer; padding: 0.45rem 0; min-height: 44px; }
+.sx-hint-example { max-width: 18rem; }
+.sx-hint-example svg { display: block; width: min(100%, 15rem); margin-inline: auto; }
+.sx-slots {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 0.45rem 0.75rem;
+}
+.sx-slots span {
+  display: grid;
+  place-items: center;
+  min-width: 4rem;
+  min-height: 2.65rem;
+  padding-inline: 0.4rem;
+  border: 1px dashed #66849d;
+  border-radius: 0.55rem;
+  background: #eff5fa;
+  font-weight: 700;
+}
+.sx-slots b { color: #3d5b74; }
+.sx-record-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.65rem;
+}
+.sx-records {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0.35rem 0;
+  list-style: none;
+}
+.sx-records li {
+  background: #eef4f9;
+  border: 1px solid #c1d2e1;
+  border-radius: 0.4rem;
+  padding: 0.28rem 0.55rem;
+  white-space: nowrap;
+}
+.sx-tree { text-align: start; }
+.sx-branches { display: grid; gap: 0.38rem; padding: 0; margin: 0.45rem 0; list-style: none; }
+.sx-branches > li, .sx-sample-tree {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  border-left: 3px solid #869eb1;
+  padding: 0.22rem 0.42rem;
+}
+.sx-branches > li strong { padding-block: 0.35rem; }
+.sx-branches .sx-records { margin: 0; }
+.sx-branches > li > span { padding-block: 0.35rem; color: #415b70; }
+.sx-sample-tree { max-width: 14rem; margin-inline: auto; text-align: start; }
+[data-sx-guide="true"] {
+  border: 2px solid #31658a;
+  background: #e8f1f8;
+}

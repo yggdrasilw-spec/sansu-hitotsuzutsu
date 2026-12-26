@@ -3,15 +3,41 @@
 const GradeSixGeometryLesson = (() => {
   const geometry = GradeSixGeometryData;
   const measurement = GradeSixVolumeRatioData;
-  const visuals = GradeSixVolumeRatioVisuals;
-  const units = {...geometry.units,...measurement.units};
-  const prompts = {...geometry.prompts,...measurement.prompts};
+  const scaleCases = GradeSixScaleCasesData;
+  const extensions = [
+    {data:measurement,visuals:GradeSixVolumeRatioVisuals},
+    {data:scaleCases,visuals:GradeSixScaleCasesVisuals},
+  ];
+  const extension = question=>extensions.find(({visuals})=>visuals.supports(question));
+  const units = {...geometry.units,...measurement.units,...scaleCases.units};
+  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts};
   const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
-  const numeric = new Set([...geometry.numeric,...measurement.numeric]);
-  const board = new Set([...geometry.board,...measurement.board]);
+  const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric]);
+  const board = new Set([...geometry.board,...measurement.board,...scaleCases.board]);
   const {mirror,targets} = geometry;
   const clues = {
     empty:"まず一つ選ぼう。",
+    align:"元の点と先の点を結び、形の中で同じ位置にあるか見てみよう。",
+    matchVertex:"角の両側にある辺をたどると、同じ位置にある点を見つけられます。",
+    matchEdge:"辺の両端が、それぞれどの点に対応するか見てみよう。",
+    sideFactor:"先の辺の長さを、対応する元の辺の長さで割ろう。",
+    matchLength:"元の辺の長さに倍率をかけよう。",
+    overlay:"重ねて、頂点と一方の辺を同じ向きにそろえよう。",
+    angleRule:"頂点と一方の辺をそろえて、もう一方の辺の向きを比べよう。",
+    scaleShape:"対応する辺が同じ倍率で大きくなったり小さくなったりしているか、角も変わらないか確かめよう。",
+    areaFactor:"たても横も、辺の倍率と同じ変わり方をします。",
+    lengthOnly:"その答えは辺の長さの倍率です。たてと横の倍率をかけよう。",
+    reverseScale:"どちらを元にして比べているか、図と問題文の順に確かめよう。",
+    mapLength:"図の長さに縮尺の後の数をかけ、指定された単位に直そう。",
+    mapReverse:"実際の長さを cm にそろえ、縮尺の後の数で割ろう。",
+    caseIncomplete:"札を必要な枚数置き、問題の条件に合っているか見よう。",
+    caseInvalid:"最初の札や、選べない組の条件を確かめよう。",
+    caseDuplicate:"すでに記録した場合です。組を数えるときは順を逆にしても同じです。",
+    caseDemo:"指定された札を、指定された順に置こう。",
+    caseMissing:"記録にまだない場合がないか、初めの札を順に変えて調べよう。",
+    caseCount:"同じ場合を二度数えず、条件に合う場合を数えよう。",
+    caseAudit:"順を入れ替えた同じ組と、記録にない場合を別々に探そう。",
+    orderRule:"左・右や前・後に役割があるか、選ぶだけかを考えよう。",
     layers:"厚さ 1 cm の層を一つずつ数えて、高さと照らし合わせよう。",
     perLayer:"一層のたてと横を使って、立方体の数を求めよう。",
     volume:"底面一つの面積と、二つの底面の間の高さをかけよう。",
@@ -197,6 +223,8 @@ const GradeSixGeometryLesson = (() => {
     const a=q(), active=phase()==="point", i=pointIndex();
     const targets=state.done.filter(entry=>entry.key==="point").map(entry=>entry.value.split(",").map(Number));
     const displayPoints=targets.length ? shapeSvg(targets,"geo-placed") : "";
+    const marks=a.mode==="scale-plot" ? shapeSvg([a.origin],"sx-origin")+
+      '<rect class="sx-dest" x="'+(at(a.dest[0])-1.5)+'" y="'+(at(bounds-a.dest[1])-1.5)+'" width="3" height="3"/>' : "";
     const point=a.points[i];
     const flipped=value("fold") && (phase()==="fold" || phase()==="axis");
     const turns=phase()==="turn" ? value("turn") : 0;
@@ -207,17 +235,19 @@ const GradeSixGeometryLesson = (() => {
     const cells=active ? Array.from({length:81},(_,i)=>pointButton(i%9,8-Math.floor(i/9))).join("") : "";
     return '<figure class="geo-figure"><div class="geo-grid" '+(active?'role="group" aria-label="対応点を置く方眼。矢印キーで移動、Enterキーで選択"':"")+'>'+
       '<svg aria-hidden="true" viewBox="-4 -4 86 86"><g class="geo-grid-lines">'+steps+'</g><g class="geo-numbers">'+graduations+'</g>'+
-      lineSvg(a.line)+shapeSvg(a.points,"geo-original")+displayPoints+shadow+
+      lineSvg(a.line)+shapeSvg(a.points,"geo-original")+marks+displayPoints+shadow+
       (phase()==="traceAxis" ? shapeSvg([[a.line.k,value("traceAxis")*2]],"geo-target") : "")+
       (active ? shapeSvg([point],"geo-target") : "")+'</svg>'+cells+'</div>'+
       '<figcaption>'+ (a.line?.kind==="center"?"二重丸は回転の中心。":a.line?"破線は折り返しの軸。":"")+
-      (active?" 太い丸が元の点。横・縦は左下の0から数える。":"")+'</figcaption></figure>';
+      (a.mode==="scale-plot"?"四角い印の位置が先の基準点。": "")+(active?" 太い丸が元の点。横・縦は左下の0から数える。":"")+'</figcaption></figure>';
   }
 
-  const context = () => ({solo:stage().solo,done:state.done,pick:state.pick,value});
+  const context = () => ({solo:stage().solo,done:state.done,pick:state.pick,value,grid,pointIndex:pointIndex(),
+    caseDraft:state.caseDraft||[],caseRows:state.caseRows||[]});
   function information() {
     const a=q();
-    if (visuals.supports(a)) return visuals.information(a,phase(),context());
+    const adapter=extension(a);
+    if (adapter) return adapter.visuals.information(a,phase(),context());
     if (unitId==="circle-area") {
       const size=a.diameter ? "直径 "+a.diameter+" cm" : "半径 "+a.r+" cm";
       const note=a.inner ? "外の半径 "+a.r+" cm、内の半径 "+a.inner+" cm。" :
@@ -264,8 +294,8 @@ const GradeSixGeometryLesson = (() => {
     if (!state.hint || stage().solo) return "";
     const a=q(), k=phase();
     const kind=unitId==="circle-area" ? (a.mode==="scale"?"scale":a.inner?"ring":"circle") :
-      visuals.supports(a)?"":a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
-    const more=visuals.supports(a) ? visuals.support(a,k) : null;
+      extension(a)?"":a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
+    const more=extension(a)?.visuals.support(a,k);
     const first=clues[state.error] || clues[k] || more?.examples[0];
     return '<aside id="g6-hint-text"><strong>'+["","見るところ","考え方","別の問題の一手","別の問題の解き方"][state.level]+
       '</strong><p>'+(state.level===1?first:more?more.examples[state.level-1]:guides[kind][state.level-2])+'</p>'+
@@ -274,7 +304,10 @@ const GradeSixGeometryLesson = (() => {
   }
 
   function controls() {
-    const a=q(), k=phase(), options=choiceLabels[k];
+    const a=q(), k=phase(), adapter=extension(a);
+    const extra=adapter?.visuals.controls?.(a,k,context(),button);
+    if (extra) return extra;
+    const options=adapter?.data.options?.(a,k)||choiceLabels[k];
     if (options) return '<div class="geo-options">'+options.map(([id,label])=>
       button("pick-"+id,label,'aria-pressed="'+(state.pick===id)+'"')).join("")+'</div>';
     if (k==="point") {
@@ -291,8 +324,8 @@ const GradeSixGeometryLesson = (() => {
         ' <output aria-live="polite">'+count+' / 4</output>';
     }
     if (numeric.has(k)) {
-      const ratioText=["ratioWrite","scaledRatio","simpleRatio","ratioValue"].includes(k);
-      const format=k==="ratioValue" ? "分数は 2/7、小数は 0.25 のように書けます。" :
+      const ratioText=["ratioWrite","scaledRatio","simpleRatio","ratioValue","sideFactor","areaFactor"].includes(k);
+      const format=["ratioValue","sideFactor","areaFactor"].includes(k) ? "分数は 2/7、小数は 0.25 のように書けます。" :
         "二つの数を 2:7 のように、コロンでつなぎます。";
       return '<label class="fo-input">答え <input id="g6-value" type="text" inputmode="'+(ratioText?"text":"decimal")+
         '" maxlength="24" autocomplete="off" '+(ratioText?'aria-describedby="g6-entry-help"':"")+'></label>'+
@@ -313,7 +346,8 @@ const GradeSixGeometryLesson = (() => {
 
   function body() {
     const a=q(), k=phase();
-    const picture=visuals.supports(a) ? visuals.picture(a,k,context()) : unitId==="shape-symmetry" ? grid() :
+    const adapter=extension(a);
+    const picture=adapter ? adapter.visuals.picture(a,k,context()) : unitId==="shape-symmetry" ? grid() :
       (["slice","move","base","height"].includes(k) || k==="area" && a.phases.includes("base")) ? sectorBoard() : a.mode==="scale"?"":circleDrawing();
     const error=state.error;
     const message=error ? stage().solo && !["format","empty","ratioFormat","formValue","dimensions"].includes(error) ? "位置や求める量をもう一度確かめよう。" : clues[error] :
@@ -322,16 +356,17 @@ const GradeSixGeometryLesson = (() => {
       '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+controls()+
       '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+
       '<button id="g6-check" class="primary" type="submit" '+
-      ((["fill","traceAxis"].includes(k) && value(k)<4 || ["layers","bundles"].includes(k) && value(k)<measurement.targets[k](a))?"disabled":"")+'>たしかめる</button>'+
+      ((["fill","traceAxis"].includes(k) && value(k)<4 || ["layers","bundles"].includes(k) && value(k)<measurement.targets[k](a) || k==="caseDemo" && (state.caseDraft||[]).length<scaleCases.slots(a))?"disabled":"")+'>たしかめる</button>'+
       (stage().solo?'<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>':button("hint","ヒント"))+
-      button("undo","今の操作を取り消す",state.pick||state.draft||state.amount!==null?"":"disabled")+
+      button("undo","今の操作を取り消す",state.pick||state.draft||state.amount!==null||state.caseDraft?.length?"":"disabled")+
       '</div>'+model()+'</form>';
   }
   function solved() {
     const a=q();
     const last=state.done.at(-1);
-    if (visuals.supports(a)) {
-      const explanation=visuals.solved(a,last.key);
+    const adapter=extension(a);
+    if (adapter) {
+      const explanation=adapter.visuals.solved(a,last.key);
       return explanation?'<p role="status">'+explanation+'</p>':"";
     }
     if (last.key==="area") {
@@ -359,7 +394,7 @@ const GradeSixGeometryLesson = (() => {
       (done()?stage().rows.length:state.results.length+1)+' / '+stage().rows.length+' 問</span></div>'+
       '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
       (done()?completed():phase()?body():'<h3 id="g6-prompt" tabindex="-1">できました</h3>'+solved()+
-        (unitId==="shape-symmetry" && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
+        ((unitId==="shape-symmetry" || q().mode==="scale-plot") && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
         (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
         button("next","次へ","","primary"));
     const picker=host.querySelector(".geo-coordinate-picker");
@@ -377,8 +412,9 @@ const GradeSixGeometryLesson = (() => {
   function attempt() {
     const k=phase();
     if (!k) return;
-    const answer=board.has(k)?value(k,k==="slice"?4:0):numeric.has(k)?state.draft:state.pick;
-    const issue=visuals.supports(q())?measurement.check(q(),k,answer):geometry.check(q(),k,answer,pointIndex());
+    const answer=k==="caseDemo"?(state.caseDraft||[]):k==="caseList"?(state.caseRows||[]):
+      board.has(k)?value(k,k==="slice"?4:0):numeric.has(k)?state.draft:state.pick;
+    const issue=(extension(q())?.data||geometry).check(q(),k,answer,pointIndex());
     if (issue) {
       state.error=issue;
       if (!["format","empty","ratioFormat","formValue","dimensions"].includes(issue)) {
@@ -389,7 +425,7 @@ const GradeSixGeometryLesson = (() => {
       return;
     }
     state.done.push({key:k,value:answer});
-    Object.assign(state,{draft:"",pick:"",amount:null,error:"",level:0,hint:false});
+    Object.assign(state,{draft:"",pick:"",amount:null,error:"",level:0,hint:false,caseDraft:[],caseRows:[]});
     save();
     render(phase()?"g6-prompt":"g6-next");
   }
@@ -420,7 +456,29 @@ const GradeSixGeometryLesson = (() => {
         state.uses.push({phase:phase(),level:state.level});
       }
     } else if (action==="undo") {
-      Object.assign(state,{draft:"",pick:"",amount:null,error:""});
+      Object.assign(state,{draft:"",pick:"",amount:null,error:"",caseDraft:[]});
+    } else if (action.startsWith("case-card-")) {
+      const row=state.caseDraft||[];
+      const current=q();
+      if (row.length>=scaleCases.slots(current)) return;
+      const options=scaleCases.cardsAt(current,row.length);
+      const chosen=options[Number(action.slice("case-card-".length))];
+      if (chosen===undefined || current.type!=="product"&&row.includes(chosen)) return;
+      state.caseDraft=[...row,chosen];
+      state.error="";
+    } else if (action==="case-add") {
+      const row=state.caseDraft||[], rows=state.caseRows||[];
+      const current=q();
+      state.error=!scaleCases.validCase(current,row)?"caseInvalid":
+        rows.some(previous=>scaleCases.caseKey(current,previous)===scaleCases.caseKey(current,row))?"caseDuplicate":"";
+      if (state.error) state.misses.push({phase:phase(),issue:state.error});
+      else {
+        state.caseRows=[...rows,row];
+        state.caseDraft=[];
+      }
+    } else if (action==="case-pop") {
+      state.caseRows=(state.caseRows||[]).slice(0,-1);
+      state.error="";
     } else if (action==="coordinates") {
       state.pick=host.querySelector("#g6-coordinate-横").value+","+host.querySelector("#g6-coordinate-縦").value;
       state.cursor=state.pick;
@@ -432,13 +490,18 @@ const GradeSixGeometryLesson = (() => {
       const k=phase();
       const step=action==="plus"?1:-1;
       const old=value(k,k==="slice"?4:0);
-      state.amount=k==="fold"?1-old:k==="turn"?(old+1)%4:old+step*(k==="slice"?4:1);
+      state.amount=["fold","align","overlay"].includes(k)?1-old:k==="turn"?(old+1)%4:old+step*(k==="slice"?4:1);
       state.error="";
     }
     save();
+    const afterCard=action.startsWith("case-card-") ?
+      (state.caseDraft.length===scaleCases.slots(q()) ? (phase()==="caseList"?"g6-case-add":"g6-check") :
+        "g6-case-card-"+scaleCases.cardsAt(q(),state.caseDraft.length)
+          .findIndex(card=>q().type==="product"||!state.caseDraft.includes(card))) : "";
     render(action==="next"||action==="restart"?"g6-prompt":action==="more"&&state.level===4?"g6-close":
       action==="hint"?(state.level===4?"g6-close":"g6-more"):action==="close"?"g6-hint":
-      action==="undo" && numeric.has(phase())?"g6-value":trigger.id);
+      action==="undo" && numeric.has(phase())?"g6-value":
+      afterCard?afterCard:action==="case-add"&&!state.error?"g6-case-card-0":trigger.id);
   }
 
   function arrow(event) {

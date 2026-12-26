@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "scale-drawings": "拡大図と縮図",
+    "counting-cases": "並べ方と組み合わせ方",
     "simple-proportion": "比例",
     "part-graphs": "帯グラフと円グラフ",
     "match-patterns": "変わり方調べ（マッチ棒と図形）",
@@ -777,6 +779,22 @@ const SansuDbLinks = (() => {
     ["simple-proportion/5","全部からまとまりの数を求める","tb-r5-simple-prop"],
     ["simple-proportion/6","同じ増え方でも比例するか","tb-r5-simple-prop","tb-r5-proportional-assumption"],
     ["simple-proportion/7","新しい場面で比例をたしかめる","tb-r5-simple-prop","tb-r5-proportional-assumption"],
+    ["scale-drawings/1","元の点と、形が広がった先の点を結ぶ","tb-g6-scale-correspondence"],
+    ["scale-drawings/2","二つの端から対応する辺を見つける","tb-g6-scale-correspondence","tb-g6-scale-shape"],
+    ["scale-drawings/3","対応する辺の長さから倍率を求める","tb-g6-scale-correspondence","tb-g6-scale-shape"],
+    ["scale-drawings/4","対応する角を重ねて確かめる","tb-g6-scale-shape"],
+    ["scale-drawings/5","基準点から同じ倍率で対応点を置く","tb-g6-scale-shape","tb-g6-scale-correspondence"],
+    ["scale-drawings/6","辺の倍率と面積の倍率を比べる","tb-g6-scale-shape"],
+    ["scale-drawings/7","縮尺で図の長さと実際の長さを行き来する","s6-scale","tb-r6-scale"],
+    ["scale-drawings/8","別の図形で自分で確かめる","tb-g6-scale-correspondence","tb-g6-scale-shape","s6-scale","tb-r6-scale"],
+    ["counting-cases/1","場所が二つある並びを一つ作る","tb-d6-cases","tb-d6-cases-systematic"],
+    ["counting-cases/2","先頭ごとに分けて並びを記録する","tb-d6-cases-systematic","tb-d6-cases"],
+    ["counting-cases/3","二つのグループから一つずつ選ぶ","tb-d6-cases","tb-d6-cases-systematic"],
+    ["counting-cases/4","順を入れ替えても同じ組を見つける","tb-d6-cases","tb-d6-cases-systematic"],
+    ["counting-cases/5","記録の重なりと、抜けた場合を調べる","tb-d6-cases-systematic"],
+    ["counting-cases/6","条件に合う並びや組を選ぶ","tb-d6-cases","tb-d6-cases-systematic"],
+    ["counting-cases/7","場合を分けて全体の数を考える","tb-d6-cases"],
+    ["counting-cases/8","別の場面で自分で確かめる","tb-d6-cases","tb-d6-cases-systematic"],
   ];
 
   const catalog = [...steps, reviewEntry];
