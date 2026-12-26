@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const division = /^#division(?:\/(\d+))?$/.exec(location.hash);
+  if (division) {
+    state.unit = null;
+    const stage = DivisionLesson.route(app, division[1] ? Number(division[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("division",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const writtenMultiply = /^#written-multiply(?:\/(\d+))?$/.exec(location.hash);
   if (writtenMultiply) {
     state.unit = null;

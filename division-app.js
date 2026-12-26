@@ -1,0 +1,287 @@
+"use strict";
+
+const DivisionLesson = (() => {
+  const {title,roles,stages,total,phases,checkEquation,checkNumber} = DivisionData;
+  const storage = "sansu-hitotsuzutsu-division-v1";
+  const {button,form,insert} = WrittenInput.create("dv-");
+  const messages = {
+    missing: "まだ 配っていない 玉が あるよ。",
+    unequal: "人数は そのまま。どの 人も 同じ数に なるように、もどして 配り直そう。",
+    size: "一組に する 数と、えらんだ 玉の 数を くらべよう。",
+    ungrouped: "まだ 組に 入っていない 玉が あるよ。",
+    role: "問題の さいごの 一文を 読んで、何を 聞かれたか 見よう。",
+    formatNumber: "数を 書こう。全角でも 書けるよ。",
+    formatEquation: "「数 ÷ 数 ＝ 数」の 形で 書こう。÷の かわりに / も 使えるよ。",
+    total: "÷の 左は、はじめに あった 全部の 数だよ。",
+    divisor: "÷の 右は、問題に 出てくる 人数か 一組分の 数だよ。",
+    quotient: "一人分の 数か、できた 組の 数かを たしかめよう。",
+    inverse: "かけると、はじめの 全部の 数に もどるよ。",
+  };
+  let panel,stage,index,state,say;
+  const row = () => stage?.rows[state.results.length];
+  const phase = () => row() && phases(stage,row())[state.part];
+  const emptyBoard = () => ({placements:[],groups:[],selected:[]});
+  const fresh = (results=[],keys=false) => ({
+    results,keys,part:0,value:"",level:0,support:0,open:false,error:"",retried:false,done:false,
+    ...emptyBoard(),
+  });
+  function read() {
+    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(storage,JSON.stringify({...read(),[index]:state})); } catch {}
+  }
+  function prompt() {
+    if (!row()) return "れんしゅう おしまい";
+    if (state.done) return "できたね。";
+    const p = row();
+    switch (phase()) {
+      case "board": return p.mode==="share" ? "配る 先を えらんで、玉を 1こずつ 配ろう。" :
+        "玉を えらぶか、なぞって つなぎ、一組ずつ かこもう。";
+      case "role": return "何を もとめますか。";
+      case "equation": return "わり算の 式と 答えを 書こう。";
+      case "inverse": return "□に 入る 数を 書こう。";
+      default: return p.mode ? "答えを 数で 書こう。" : "わり算の 答えを 書こう。";
+    }
+  }
+  const expression = (p,answer) => total(p)+" ÷ "+p.d+(answer===undefined?"":" ＝ "+answer);
+  function spoken() {
+    const p = row();
+    if (!p) return stage ? prompt() : title;
+    const relation = phase()==="inverse" ? p.d+" かける "+p.q+" は しかく" :
+      !p.story ? total(p)+" わる "+p.d : "";
+    return [p.story,relation,prompt()].filter(Boolean).join(" ");
+  }
+  function dot() { return '<span class="dv-dot" aria-hidden="true"></span>'; }
+  function dots(count) { return dot().repeat(count); }
+  function board(p,active) {
+    const share = p.mode==="share";
+    const used = share ? state.placements.length : state.groups.flat().length;
+    const available = Array.from({length:total(p)},(_,i)=>i).filter(i =>
+      share ? i>=used : !state.groups.some(group=>group.includes(i)));
+    const boats = share ? Array.from({length:p.d},(_,i)=>{
+      const count = state.placements.filter(slot=>slot===i).length;
+      const label = (i+1)+"人目　"+count+"こ";
+      return active ? button("person-"+i,label+dots(count),' data-person="'+i+'"'+(available.length?"":" disabled"),
+        "quiet-button dv-box") : '<div class="dv-box">'+label+dots(count)+'</div>';
+    }) : state.groups.map((group,i)=>'<div class="dv-box">'+(i+1)+'組目　'+group.length+'こ'+dots(group.length)+'</div>');
+    const pool = active && !share ? available.map(i=>button("piece-"+i,dot(),
+      ' data-piece="'+i+'" aria-label="のこりの 玉 '+(i+1)+'" aria-pressed="'+state.selected.includes(i)+'"',
+      "quiet-button dv-piece")).join("") : dots(available.length);
+    const action = !active ? "" : '<div class="written-tools">'+
+      (share?"":button("circle","えらんだ 玉を かこむ"," data-circle","quiet-button"))+
+      button("undo","一手 もどす",used||state.selected.length?"":" disabled")+
+      button("board-check","図を たしかめる","","primary")+'</div>';
+    return '<div class="dv-board" role="group" aria-label="玉の 図"><div class="dv-pool"><p>まだ '+available.length+'こ'+
+      (!share&&active?' <span id="dv-selected">（えらんだ 玉 '+state.selected.length+'こ）</span>':"")+
+      '</p><div class="dv-pieces">'+pool+'</div></div>'+
+      (boats.length?'<div class="dv-boxes">'+boats.join("")+'</div>':"")+action+'</div>';
+  }
+  function hint(p) {
+    if (!state.open || stage.solo || state.done) return "";
+    const isShare = p.mode==="share";
+    let text;
+    if (state.level===1) {
+      text = messages[state.error] || (p.mode ?
+        "問題の 文で、はじめから わかっている 二つの 数を 見つけよう。" :
+        "わる 数を 何倍 すると、はじめの 数に なるかな。");
+    } else if (state.level===2) {
+      text = !p.mode ? "同じ数を くり返し 足す かわりに、九九で 全部の 数を 作ってみよう。" :
+        isShare ? "配る 先の 人数は そのまま。一人に 1こずつ 順に 配り、一人分を 数えよう。" :
+          "一組の 大きさは そのまま。同じ 大きさに かこんでから、組の 数を 数えよう。";
+    } else if (state.level===3) {
+      text = p.mode ?
+        "「全部 ÷ "+(isShare?"人数 ＝ 一人分":"一組分 ＝ 組の数")+"」の 順に 書くよ。" :
+        "わる 数 × わり算の 答え ＝ はじめの 数。□の 場所を 見よう。";
+    } else {
+      text = isShare ? "見本。27この 玉を 3人に 同じ数ずつ 配ると、一人に 9こ。27 ÷ 3 ＝ 9。" :
+        "見本。27この 玉を 3こずつ かこむと 9組。27 ÷ 3 ＝ 9。3 × 9 ＝ 27で たしかめられる。";
+    }
+    return '<div class="written-help" id="dv-help" tabindex="-1"><p>'+text+'</p>'+
+      (state.level<4?button("more","つぎの ヒント"):"")+'</div>';
+  }
+  function task(p) {
+    const kind = phase();
+    const story = p.story ? '<p class="dv-story">'+p.story+'</p>' : "";
+    const comparison = p.contrast ? '<p class="written-equation">'+expression(p,p.q)+'</p>' : "";
+    const model = !stage.solo && stage.phases.includes("board") ? board(p,kind==="board"&&!state.done) : "";
+    const notation = !p.story ? '<p class="written-equation">'+
+      (kind==="inverse"?p.d+' × '+p.q+' ＝ '+(state.done?total(p):"□"):expression(p,state.done?p.q:undefined))+'</p>' : "";
+    const guidance = !stage.solo && !state.done && kind==="equation" && stage.phases.includes("board") ?
+      '<p class="dv-guide">全部の 数 ÷ '+(p.mode==="share"?"人数":"一組分")+' ＝ □</p>' : "";
+    const choices = Object.entries(roles).map(([id,label])=>button("role-"+id,label,' data-role="'+id+'"')).join("");
+    const input = state.done || kind==="board" ? "" : kind==="role" ?
+      '<div class="written-tools">'+choices+'</div>' : form({...state,wrong:state.error},{
+        label:kind==="inverse"?"□に 入る 数":kind==="equation"?"式と 答え":"答え"+(p.unit?"（"+p.unit+"）":""),
+        expression:kind==="equation",
+      });
+    const revealed = state.done && p.mode ? '<p class="dv-answer">'+
+      (kind==="equation"?expression(p,p.q)+'。':"")+roles[p.mode]+(p.contrast?"。":"は "+p.q+p.unit+"。")+
+      (!p.contrast?"":p.mode==="share"?" 一組分を 2つ目の 数に する 場面なら、答えは 組の 数。":
+        " 人数を 2つ目の 数に する 場面なら、答えは 一人分の 数。")+'</p>' : "";
+    return story+comparison+notation+model+guidance+input+revealed;
+  }
+  function render(focus) {
+    const p = row();
+    const completion = state.results.filter(result=>!result.retried).length;
+    panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a> <a class="back-link" href="#division">単元の 入口</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
+      (p?'<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>':"")+
+      '<h3 id="dv-prompt" tabindex="-1">'+prompt()+'</h3>'+
+      (p?task(p)+'<p class="result-slot" id="dv-status" role="status">'+
+        (state.error?response(state.error):state.done?"できたね。":"")+'</p>'+
+        '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):stage.solo?"":
+          button("hint","ヒント",' aria-expanded="'+state.open+'" aria-controls="dv-help"'))+
+        '</div>'+hint(p):
+        (stage.solo?'<p>最初の 一回で できた 問題は '+completion+' / '+state.results.length+' 問。</p>':"")+
+        (stages[index+1]?'<a class="primary" href="#division/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度"));
+    const input = panel.querySelector("#dv-value");
+    if (input) input.setSelectionRange(input.value.length,input.value.length);
+    if (focus) (panel.querySelector("#"+focus)||panel.querySelector("#dv-prompt")).focus({preventScroll:true});
+  }
+  function response(code) {
+    return stage.solo && !code.startsWith("format") ? "もう一度、問題と 答えを たしかめよう。" : messages[code];
+  }
+  function fail(code,focus) {
+    Object.assign(state,{error:code,retried:true});
+    save();
+    render(focus);
+    say(response(code));
+  }
+  function accept() {
+    const done = state.part===phases(stage,row()).length-1;
+    if (!done) state.part++;
+    Object.assign(state,{done,value:"",error:"",level:0,open:false});
+    save();
+    render(done?"dv-next":"dv-prompt");
+    say(spoken());
+  }
+  function update(focus) {
+    state.error = "";
+    save();
+    render(focus);
+  }
+  function boardAction(id,b) {
+    const p = row(), share = p.mode==="share";
+    if (id==="board-check") {
+      if (!share) return state.groups.flat().length===total(p)?accept():fail("ungrouped",b.id);
+      if (state.placements.length!==total(p)) return fail("missing",b.id);
+      const same = Array.from({length:p.d},(_,i)=>state.placements.filter(slot=>slot===i).length).every(n=>n===p.q);
+      return same?accept():fail("unequal",b.id);
+    }
+    let focus = b.id;
+    if (id==="undo") {
+      if (share) state.placements.pop();
+      else if (state.selected.length) state.selected.pop();
+      else state.groups.pop();
+    } else if (id==="circle") {
+      if (state.selected.length!==p.d) return fail("size",b.id);
+      state.groups.push(state.selected);
+      state.selected = [];
+      if (state.groups.flat().length===total(p)) focus = "dv-board-check";
+    } else if (b.dataset.person!==undefined) {
+      state.placements.push(Number(b.dataset.person));
+      if (state.placements.length===total(p)) focus = "dv-board-check";
+    } else if (b.dataset.piece!==undefined) {
+      const piece = Number(b.dataset.piece);
+      state.selected = state.selected.includes(piece) ? state.selected.filter(n=>n!==piece) : [...state.selected,piece];
+    } else return;
+    if (focus==="dv-undo"&&!state.selected.length&&!state.groups.length&&!state.placements.length) {
+      focus = share?"dv-person-0":"dv-piece-0";
+    }
+    update(focus);
+  }
+  function click(event) {
+    const b = event.target.closest("button[id^=dv-]");
+    if (!b || b.type==="submit") return;
+    const id = b.id.slice(3);
+    if (b.dataset.key!==undefined || id==="erase") return insert(panel,state,b.dataset.key??"",save);
+    if (b.dataset.role) return b.dataset.role===row().mode?accept():fail("role",b.id);
+    if (id==="next" || id==="restart") {
+      const results = id==="next" ? [...state.results,{support:state.support,retried:state.retried}] : [];
+      state = fresh(results,state.keys);
+      update("dv-prompt");
+      say(spoken());
+    } else if (id==="keys") {
+      state.keys = !state.keys;
+      save();
+      render(b.id);
+    } else if (id==="hint" || id==="more") {
+      state.open = id==="more" || !state.open;
+      state.level = id==="more" ? Math.min(4,state.level+1) : Math.max(1,state.level);
+      state.support = Math.max(state.support,state.level);
+      save();
+      render(state.open?"dv-help":"dv-hint");
+    } else if (phase()==="board"&&!state.done) boardAction(id,b);
+  }
+
+  function bindSweep() {
+    let gesture;
+    panel.addEventListener("pointerdown",event=>{
+      const piece = event.target.closest("[data-piece]");
+      if (!piece || !event.isPrimary || event.button!==0) return;
+      gesture = {id:event.pointerId,first:piece,visited:new Set([piece]),moved:false};
+      piece.setPointerCapture(event.pointerId);
+    });
+    panel.addEventListener("pointermove",event=>{
+      if (gesture?.id!==event.pointerId) return;
+      const piece = document.elementFromPoint(event.clientX,event.clientY)?.closest("[data-piece]");
+      if (!piece || (piece===gesture.first && !gesture.moved)) return;
+      gesture.moved = true;
+      gesture.visited.add(piece);
+      for (const node of gesture.visited) node.setAttribute("aria-pressed","true");
+      const pieces = new Set(state.selected);
+      for (const node of gesture.visited) pieces.add(Number(node.dataset.piece));
+      panel.querySelector("#dv-selected").textContent = "（えらんだ 玉 "+pieces.size+"こ）";
+    });
+    function finish(event,commit) {
+      if (gesture?.id!==event.pointerId) return;
+      const {moved,visited} = gesture;
+      gesture = undefined;
+      if (!moved) return;
+      if (commit) state.selected = [...new Set([...state.selected,...Array.from(visited,node=>Number(node.dataset.piece))])];
+      update(commit?"dv-circle":"dv-prompt");
+    }
+    panel.addEventListener("pointerup",event=>finish(event,true));
+    panel.addEventListener("pointercancel",event=>finish(event,false));
+  }
+
+  function route(app,requested,speak,shouldFocus) {
+    say = speak;
+    const saved = read();
+    app.innerHTML = '<section class="lesson-panel written-lesson dv-lesson" aria-label="'+title+'"></section>';
+    panel = app.firstElementChild;
+    stage = stages[requested];
+    if (!stage) {
+      panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
+        '<ul class="group-menu">'+stages.map((step,i)=>'<li><a href="#division/'+(i+1)+'">'+step.title+'</a> <small>'+
+          (saved[i]?.results?.length||0)+' / '+step.rows.length+' 問</small></li>').join("")+'</ul>'+
+        '<p><a href="#multiply">かけ算を おさらい</a></p>';
+      if (shouldFocus) panel.querySelector("#stage-title").focus();
+      return null;
+    }
+    index = requested;
+    state = saved[index] || fresh();
+    panel.addEventListener("click",click);
+    const edit = event=>{
+      if (event.target.id!=="dv-value" || event.isComposing) return;
+      state.value = event.target.value;
+      event.target.removeAttribute("aria-invalid");
+      save();
+    };
+    panel.addEventListener("input",edit);
+    panel.addEventListener("compositionend",edit);
+    panel.addEventListener("submit",event=>{
+      event.preventDefault();
+      if (event.target.id!=="dv-form" || state.done) return;
+      const code = phase()==="equation" ? checkEquation(row(),state.value) : checkNumber(row(),phase(),state.value);
+      if (code) fail(code,"dv-value");
+      else accept();
+    });
+    bindSweep();
+    render(shouldFocus?"stage-title":"");
+    if (shouldFocus) say(spoken());
+    return index;
+  }
+  return {route,spoken};
+})();

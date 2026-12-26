@@ -1,0 +1,14 @@
+.dv-story { line-height: 1.65; }
+.dv-board { margin: .65rem 0; }
+.dv-pool, .dv-box { border: 1px solid #7793a5; border-radius: .65rem; background: #f3f8fc; padding: .45rem; }
+.dv-pool p { margin: 0 0 .3rem; }
+.dv-pieces { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; min-height: 1.5rem; }
+.dv-lesson .dv-piece { display: grid; place-items: center; width: 2.75rem; padding: 0; touch-action: none; }
+.dv-piece[aria-pressed="true"] { border: 2px solid #875611; background: #fff1cd; }
+.dv-piece:focus-visible { outline: 3px solid #0057ab; outline-offset: 1px; }
+.dv-dot { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; background: #8ac5e5; border: 1px solid #365d78; margin: .12rem; vertical-align: middle; }
+.dv-boxes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,7rem),1fr)); gap: .35rem; margin: .4rem 0; }
+.dv-box { border-width: 2px; }
+.dv-lesson .dv-box:disabled { opacity: 1; color: #263f54; }
+.dv-lesson #dv-form[data-expression] input { width: min(14rem,100%); }
+.dv-answer, .dv-guide { font-weight: 700; }

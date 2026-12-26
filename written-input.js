@@ -11,12 +11,13 @@ const WrittenInput = (() => {
         '<svg id="'+prefix+'pad" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 14 V58"/>'+
         '<circle cx="32" cy="14" r="4"/><polyline id="'+prefix+'stroke"/></svg></div>';
     }
-    function form(state,{label,traceable}) {
+    function form(state,{label,traceable,expression=false}) {
+      const symbols=expression?["÷","＝"].map((symbol,i)=>button("symbol-"+i,symbol,' data-key="'+symbol+'"')).join(""):"";
       const pad=state.keys?'<div class="written-keys">'+Array.from({length:10},(_,i)=>button("key-"+i,i,
-        ' data-key="'+i+'"')).join("")+button("erase","けす")+'</div>':"";
-      return '<form id="'+prefix+'form" novalidate><label for="'+prefix+'value">'+label+'</label>'+
-        '<div class="written-entry"><input id="'+prefix+'value" type="text" inputmode="numeric" autocomplete="off"'+
-        ' maxlength="14" value="'+esc(state.value)+'"'+(state.wrong?' aria-invalid="true"':'')+'>'+
+        ' data-key="'+i+'"')).join("")+symbols+button("erase","けす")+'</div>':"";
+      return '<form id="'+prefix+'form"'+(expression?' data-expression':"")+' novalidate><label for="'+prefix+'value">'+label+'</label>'+
+        '<div class="written-entry"><input id="'+prefix+'value" type="text" inputmode="'+(expression?"text":"numeric")+'" autocomplete="off"'+
+        ' maxlength="'+(expression?28:14)+'" value="'+esc(state.value)+'"'+(state.wrong?' aria-invalid="true"':'')+'>'+
         '<button class="primary" type="submit" id="'+prefix+'check">たしかめる</button></div>'+
         '<div class="written-tools">'+button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+
         (traceable?button("trace","なぞって 書く",' aria-expanded="'+state.trace+'"'):"")+'</div>'+
