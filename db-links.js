@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "number-groups": "偶数と奇数／倍数と約数",
+    "average": "平均",
     "line-graph": "折れ線グラフと 表",
     "grade-four-review": "4年の まとめ",
     "change-patterns": "変わり方調べ",
@@ -734,6 +736,22 @@ const SansuDbLinks = (() => {
     ["line-graph/10","2つの 条件から 表の ますを 選ぶ","tb-d4-two-criteria"],
     ["line-graph/11","表の 行と 列の 合計を 求める","tb-d4-two-criteria"],
     ["line-graph/12","折れ線で 表す 記ろくを 自分で 選ぶ","tb-r4-linegraph-relation"],
+    ["number-groups/1","玉を 2こずつ 組にする","s5-parity"],
+    ["number-groups/2","同じ 組を 何組か 作る","s5-multiple"],
+    ["number-groups/3","余らず 分けられる 組を さがす","s5-divisor"],
+    ["number-groups/4","倍数と 約数の 向きを 見分ける","s5-multiple","s5-divisor"],
+    ["number-groups/5","二つの 条件に 印を つけて くらべる","s5-multiple","s5-divisor","s5-gcd","s5-lcm"],
+    ["number-groups/6","同じ 個数で 余らず 分け切る","s5-gcd","s5-divisor"],
+    ["number-groups/7","次に 二つが 同時に なる 日","s5-lcm","s5-multiple"],
+    ["number-groups/8","別の 数で きまりを たしかめる","s5-parity","s5-divisor","s5-multiple","s5-gcd","s5-lcm"],
+    ["average/1","多い ところから 移して ならす","s5-average"],
+    ["average/2","ならす 前の 合計を 集める","s5-average"],
+    ["average/3","合計を 記録の 個数で わる","s5-average"],
+    ["average/4","0の 記録と 未測定を 分ける","s5-average"],
+    ["average/5","平均が 小数に なるとき","s5-average"],
+    ["average/6","回数が ちがう 記録を 平均で くらべる","s5-average"],
+    ["average/7","平均から 合計に もどす","s5-average"],
+    ["average/8","別の 記録で 平均を たしかめる","s5-average"],
   ];
 
   const catalog = [...steps, reviewEntry];

@@ -141,9 +141,10 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
+  const manipulator = item => GradeFiveNumberGroup.isTask(item) ? GradeFiveNumberGroup :
+    GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
     GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
-  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item);
+  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -211,6 +212,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},state.visible?state.help:0);
@@ -242,7 +244,12 @@ const GradeFiveLesson = (() => {
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a>　<a class="back-link" href="#'+unit+'">単元の ステップ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.done?summary():content(current()));
-    if (focus) (panel.querySelector("#"+focus)||panel.querySelector("#g5-prompt")).focus();
+    if (focus) {
+      const target=panel.querySelector("#"+focus);
+      const nextCup=focus.startsWith("g5-ng-cup-") && target?.disabled ?
+        panel.querySelector('[data-geometry^="cup-"]:not(:disabled), #g5-check:not(:disabled)') : null;
+      (nextCup || target || panel.querySelector("#g5-prompt")).focus();
+    }
   }
 
   function succeed() {
@@ -390,6 +397,10 @@ const GradeFiveLesson = (() => {
       "g5-solid-layer-back":state.geometry?.layers===1?"g5-solid-layer-add":pressed.id,
       "g5-solid-unfold":"g5-solid-fold",
       "g5-solid-fold":"g5-solid-shape-0",
+      "g5-ng-pair-add":state.geometry?.pairs===Math.floor((item?.model?.total||0)/2)?"g5-ng-pair-kind-0":pressed.id,
+      "g5-ng-group-add":state.geometry?.groups===item?.answer?"g5-check":pressed.id,
+      "g5-ng-pair-back":state.geometry?.pairs===0?"g5-ng-pair-add":pressed.id,
+      "g5-ng-group-back":state.geometry?.groups===0?"g5-ng-group-add":pressed.id,
       "g5-more-hint":state.help===4?"g5-hint":pressed.id,
       "g5-add-angle":state.anglePieces===3?"g5-reset-angles":pressed.id,
       "g5-reset-angles":"g5-add-angle",

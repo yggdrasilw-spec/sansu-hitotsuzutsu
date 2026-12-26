@@ -101,3 +101,23 @@
 .g5-solid-pair figcaption { font-size: .9em; }
 .g5-net-tools { display: flex; flex-wrap: wrap; gap: .3rem; margin: .25rem 0; }
 .g5-solid-svg .solid-leader { stroke: #31577e; stroke-width: 1.1; }
+
+.g5-ng-strip { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0 .65rem; }
+.g5-ng-chips { display: inline-flex; flex-wrap: wrap; gap: .28rem; max-width: 100%; vertical-align: middle; }
+.g5-ng-chips i { display: block; width: .82rem; height: .82rem; border: 1px solid #284f77; border-radius: 50%; background: #9bc1ea; }
+.g5-ng-box { border: 1px solid #6988a9; border-radius: .42rem; padding: .33rem; background: #f1f7ff; }
+.g5-ng-tiles,.g5-ng-records { list-style: none; padding: 0; }
+.g5-ng-common section { border-top: 1px solid #aebed0; min-height: 2.5rem; }
+.g5-ng-common p { margin-block: .35rem; }
+.g5-ng-tiles { display: flex; flex-wrap: wrap; gap: .32rem; margin: .4rem 0 .6rem; }
+.g5-ng-tiles li { border: 1px solid #7d97b3; border-radius: .32rem; padding: .2rem .4rem; }
+.g5-ng-records { display: grid; gap: .28rem; margin: .45rem 0 .7rem; }
+.g5-ng-records li { display: flex; justify-content: space-between; gap: .5rem; padding: .26rem .55rem; border-bottom: 1px dotted #8aa0b5; }
+.g5-ng-records .g5-ng-missing { color: #506274; border-bottom: 1px dashed currentColor; }
+.g5-ng-compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.g5-ng-cups { display: flex; gap: clamp(.35rem,4vw,1rem); margin: .9rem 0 .6rem; }
+.g5-ng-cup { flex: 1; max-width: 5rem; text-align: center; border: 1px solid #9baec3; border-radius: .42rem; padding: .35rem; }
+.g5-ng-cup.g5-ng-chosen { border: 2px solid #21517d; background: #e7f3ff; }
+.g5-ng-meter { height: calc(var(--tower-height) * .62rem); display: flex; align-items: end; margin: .36rem auto; width: min(100%,2.8rem); border: 1px solid #7592ad; background: #f0f5fc; }
+.g5-ng-meter span { width: 100%; background: repeating-linear-gradient(to top,#6f9fb6 0 1px,#bedaeb 1px .62rem); }
+.g5-ng-records .g5-ng-observed { border-inline-start: 3px solid #37618a; background: #edf5ff; }

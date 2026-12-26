@@ -6,6 +6,7 @@ const SansuLearningControls = (() => {
     "unit-speed":GradeFiveLesson, "polygon-area":GradeFiveLesson,
     "percentage-ratio":GradeFiveLesson, "number-representations":GradeFiveLesson,
     "box-volume":GradeFiveLesson, "prisms-cylinders":GradeFiveLesson,
+    "number-groups":GradeFiveLesson, average:GradeFiveLesson,
     column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
     prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
     "prism-volume":GradeSixGeometryLesson, ratio:GradeSixGeometryLesson,

@@ -5,6 +5,7 @@ const GradeFiveData = (() => {
   const measure = typeof module !== "undefined" ? require("./grade-five-measure-data.js") : GradeFiveMeasureData;
   const ratioData = typeof module !== "undefined" ? require("./grade-five-ratio-data.js") : GradeFiveRatioData;
   const solids = typeof module !== "undefined" ? require("./grade-five-solid-data.js") : GradeFiveSolidData;
+  const numberGroups = typeof module !== "undefined" ? require("./grade-five-number-group-data.js") : GradeFiveNumberGroupData;
   const multiplyTopic = "tb-f5-dec-mul-meaning";
   const divideTopic = "tb-f5-dec-div-meaning";
   const referenceTopic = "tb-m-reference-unit";
@@ -18,6 +19,7 @@ const GradeFiveData = (() => {
     ...measure.hints,
     ...ratioData.texts,
     ...solids.hints,
+    ...numberGroups.hints,
     base: ["「何の 何倍」と 言っているかを 見よう。", "同じ 長さでも、どちらを 1とするかで 倍の 向きが 変わるよ。",
       "「赤の 何倍」なら、赤を 1とする。色が 替わっても 文の 読み方は 同じ。",
       "見本。青が 8 cm、緑が 4 cm。青は 緑の 何倍？ 緑が もと。緑を 1とすると 青は 2倍。"],
@@ -161,6 +163,7 @@ const GradeFiveData = (() => {
     ...measure.courses,
     ...ratioData.courses,
     ...solids.courses,
+    ...numberGroups.courses,
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
@@ -168,6 +171,7 @@ const GradeFiveData = (() => {
     if (course === courses["unit-speed"] || course === courses["polygon-area"]) return measure.variant(stage,index,recovery);
     if (course === courses["percentage-ratio"] || course === courses["number-representations"]) return ratioData.variant(stage,index,recovery);
     if (course === courses["box-volume"] || course === courses["prisms-cylinders"]) return solids.variant(stage,index,recovery);
+    if (course === courses["number-groups"] || course === courses.average) return numberGroups.variant(stage,index,recovery);
     if (stage.create) return geometry.variant(stage,index,recovery);
     const spec = stage.specs[index];
     let seed = recovery === "practice" ? 23+index : 27+index;
@@ -182,7 +186,7 @@ const GradeFiveData = (() => {
   function parseNumber(value, unit) {
     const normalized = value.normalize("NFKC").trim();
     const solidUnits = {"cm³":/(?:cm\^?3|立方センチメートル)$/i,
-      "m³":/(?:m\^?3|立方メートル)$/i, "mL":/(?:mL|ミリリットル)$/i, "こ":/[こ個]$/, "枚":/枚$/, "本":/本$/};
+      "m³":/(?:m\^?3|立方メートル)$/i, "mL":/(?:mL|ミリリットル)$/i, "こ":/[こ個]$/, "枚":/枚$/, "本":/本$/, "日":/日$/};
     const number = (solidUnits[unit] ? normalized.replace(solidUnits[unit],"") :
       unit === "%" ? normalized.replace(/\s*%$/,"") :
       ["小数","整数"].includes(unit) ? normalized : measure.units[unit] ? normalized.replace(measure.units[unit],"") : unit === "cm" ? normalized.replace(/\s*cm$/i,"") :
