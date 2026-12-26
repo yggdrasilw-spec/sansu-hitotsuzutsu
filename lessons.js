@@ -1,58 +1,10 @@
 "use strict";
 
-const minuteText = (m) => m + (m > 0 && [0,1,3,4,6,8].includes(m%10) ? "ぷん" : "ふん");
-const timeText = (h, m) => m ? h + "じ " + minuteText(m) : h + "じ";
-const halfText = (h, m) => h + (m ? "じはん" : "じ");
-const digital = (h, m) => h + ":" + String(m).padStart(2, "0");
 const nextHour = (h) => h % 12 + 1;
-const priorHour = (h) => (h + 10) % 12 + 1;
-const timeValues = (h, m, h2, m2) => [[h,m],[h2,m],[h,m2]];
 
 function answer(prompt, correct, choices, visual, hints, explanation = "") {
   const options = [...new Set([correct, ...choices])].map((value) => ({ value, label: String(value) }));
   return { prompt, correct, options, visual, hints, explanation };
-}
-
-function readClock(h, m, format, minutes) {
-  const values = format === digital
-    ? [[h,m],[priorHour(h),m],[h,(m + 5) % 60]]
-    : timeValues(h, m, nextHour(h), m === 0 ? 30 : minutes ? (m % 5 === 0 ? (m + 5) % 60 : m + 1) : 0);
-  if (format === halfText && m === 0 && !minutes) values[2] = [priorHour(h),0];
-  const hTip = m===0 ? "みじかい はりが さす すうじを みよう。" : "みじかい はりが とおりすぎた すうじを みよう。";
-  const mTip = m % 5 === 0
-    ? "ながい はりまで、5ふんずつ かぞえよう。"
-    : "まえの おおきな めもりから、1ふんずつ かぞえよう。";
-  const hints = format === digital
-    ? ["「:」の ひだりが じ、みぎが ふんだよ。", mTip]
-    : [hTip, minutes ? mTip : "ながい はりが 12なら ちょうど、6なら はん。"];
-  return answer(format === digital ? "おなじ じこくを えらぼう。" : "とけいを よもう。", format(h,m),
-    values.map(([hour,minute]) => format(hour,minute)), { type:"clock", h, m, showMinuteScale: minutes }, hints,
-    h + "じ。" + (m ? " ながい はりは " + minuteText(m) + "。" : " ながい はりは 12。"));
-}
-
-function placeHand(h, m, half) {
-  const choices = half ? [0,30] : Array.from({length:12}, (_,i)=> i*5);
-  return { prompt: (half ? halfText(h,m) : timeText(h,m)) + "。ながい はりを おこう。",
-    correct:m, options:choices.map((value)=>({value,label:minuteText(value)})),
-    visual:{type:"hand", h, m, choices}, hints:[
-      half ? "ちょうどなら 12。 はんなら 6を みよう。" : "じこくの「ふん」を みよう。",
-      "12の ところが 0。おおきな めもりは 5ふんずつ。"
-    ], explanation:"ながい はりを " + (m ? minuteText(m) : "12") + "の ところに おけたね。" };
-}
-
-function chooseClock(h, m) {
-  return { prompt: halfText(h,m) + "の とけいは どれ？", correct:0,
-    options:[{value:0,h,m},{value:1,h,m,hourOffset:0},{value:2,h:nextHour(h),m}],
-    visual:{type:"none", hour:h}, hints:["ながい はりは どれも 6。みじかい はりを くらべよう。",
-      h + "と " + nextHour(h) + "の あいだに ある はりを さがそう。"],
-    explanation:"みじかい はりが " + h + "と " + nextHour(h) + "の あいだに あるね。" };
-}
-
-function minuteRing(n) {
-  const m = n * 5;
-  return answer(n + "の めもりは なんぷん？", m, [m - 5, m + 5],
-    {type:"clock", h:12, m, faceOnly:true, showMinuteScale:true},
-    ["めだつ めもりを みよう。", "12から みぎまわりに、5、10、15…と かぞえよう。"], minuteText(m) + "の めもりだね。");
 }
 
 function counts(total, mode) {
@@ -138,13 +90,6 @@ function arithmetic(a,b,subtract,bundled = false) {
 }
 
 const units = {
-  minutes: { title:"なんじ なんぷん", description:"5ふんずつ、1ぷんずつ。", icon:"minutes", stages:[
-    ["ふんの めもり", i=>minuteRing([2,5,8][i])],
-    ["おおきな めもり", i=>readClock([2,7,11][i],[10,35,50][i],timeText,true)],
-    ["ちいさな めもり", i=>readClock([4,12,11][i],[13,7,58][i],timeText,true)],
-    ["おなじ じこく", i=>readClock([9,12,5][i],[6,3,40][i],digital,true)],
-    ["ながい はりを おこう", i=>placeHand([2,8,6][i],[10,45,35][i],false)]
-  ]},
   numbers: { title:"おおきい かず", description:"10の まとまりから、100の さきへ。", icon:"number", stages:[
     ["10こずつ まとめよう", i=>counts([17,24,35][i],"group")],
     ["10と 1は いくつ？", i=>counts([34,60,47][i],["tens","compose","ones"][i])],
@@ -169,17 +114,7 @@ const units = {
 // The added question keeps the same task, with different numbers or clock hands.
 function legacyVariant(q, variant) {
   const v = q.visual;
-  const hour = h => (h+variant-1)%12+1;
-  const minute = m => (m+5*variant)%60;
-  if (q.options[0].h) return chooseClock(hour(v.hour),30);
   switch (v.type) {
-    case "clock":
-      if (v.faceOnly) return minuteRing((v.m/5+variant-1)%11+1);
-      if (v.showMinuteScale) {
-        return readClock(hour(v.h),minute(v.m),q.correct.includes(":")?digital:timeText,true);
-      }
-      return readClock(hour(v.h),v.m,halfText,false);
-    case "hand": return placeHand(hour(v.h),v.choices.length===2 ? (v.m+30*variant)%60 : minute(v.m),v.choices.length===2);
     case "bundles":
       if (v.hundreds) return fromHundred((v.total-100+3*variant)%28+1);
       if (v.countMode==="tens") return counts(v.total+10*variant,v.countMode);

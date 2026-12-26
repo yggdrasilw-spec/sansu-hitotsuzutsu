@@ -36,7 +36,7 @@ const SansuContents = (() => {
   const selectedGrade = () => Number.isInteger(visited.grade) && grades[visited.grade - 1] ? visited.grade : 1;
   const gradeOf = id => gradeByUnit.get(id);
   const hashFor = id => "#grade/" + gradeOf(id) + "/" + id;
-  const legacySimple = new Set(["minutes", "numbers"]);
+  const legacySimple = new Set(["numbers"]);
   const gradeHash = grade => "#grade/" + grade;
   const stagesFor = id => stagesByUnit.get(id) || [];
   const hasStage = (id, index) => Number.isInteger(index) && Boolean(stagesFor(id)[index]);
@@ -75,7 +75,7 @@ const SansuContents = (() => {
       const entry = id === "column" ? records[window.ColumnArithmetic.stages[index].id] : records[index];
       if (entry && typeof entry === "object") touched.add(index);
     });
-    const last = id === "column" ? record.latest : record.resume ?? (id === "half" ? read("sansu-hitotsuzutsu-v1").half : undefined);
+    const last = id === "column" ? record.latest : record.resume ?? (["half","minutes"].includes(id) ? read("sansu-hitotsuzutsu-v1")[id] : undefined);
     const resume = hasStage(id, last) ? last : [...touched].at(-1);
     return { resume, touched };
   }

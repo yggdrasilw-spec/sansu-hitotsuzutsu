@@ -26,14 +26,14 @@ function hand(angle, length, color, width, opacity = 1) {
 }
 
 function clock(h,m,config={}) {
-  const { faceOnly=false, shortOnly=false, selected=null, showMinuteScale=false, clue=0, hourOffset=m/60, simple=false, placed=null, focusHand=null } = config;
+  const { faceOnly=false, shortOnly=false, selected=null, showMinuteScale=false, clue=0, hourOffset=m/60, simple=false, placed=null, focusHand=null, fineTicks=false, markedMinute=null } = config;
   const fragments = ['<svg class="clock-art" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="111" fill="#fff" stroke="#91afd6" stroke-width="3"/>'];
   for (let i=0;i<60;i++) {
     if (simple && i%5) continue;
     const main=i%5===0;
     const inner=point(i*6,main?94:100), outer=point(i*6,106);
-    const focus=(faceOnly && i===m) || (clue>=2 && showMinuteScale && main);
-    fragments.push('<line x1="'+inner.x+'" y1="'+inner.y+'" x2="'+outer.x+'" y2="'+outer.y+'" stroke="'+(focus?"#bf690f":main?"#4a6d9b":"#a9bcd4")+'" stroke-width="'+(focus?5:main?3:1.4)+'" stroke-linecap="round"/>');
+    const focus=(faceOnly && i===m) || i===markedMinute || (clue>=2 && showMinuteScale && main);
+    fragments.push('<line x1="'+inner.x+'" y1="'+inner.y+'" x2="'+outer.x+'" y2="'+outer.y+'" stroke="'+(focus?"#bf690f":main?"#4a6d9b":fineTicks?"#6683a8":"#a9bcd4")+'" stroke-width="'+(focus?5:main?3:fineTicks?2:1.4)+'" stroke-linecap="round"/>');
   }
   for (let i=1;i<=12;i++) {
     const {x,y}=point(i*30,79);
@@ -44,7 +44,7 @@ function clock(h,m,config={}) {
     const short = shortAngle === null ? "" : hand(shortAngle,simple?43:54,"#2155a9",clue===1 || focusHand==="short"?12:9,focusHand==="long"?0.65:1);
     const long = shortOnly ? (selected === null ? "" : hand(selected*6,89,"#a95314",5)) :
       longAngle === null ? "" : hand(longAngle,simple?67:89,"#a95314",clue>=2 || focusHand==="long"?8:5,focusHand==="short"?0.65:1);
-    fragments.push(simple ? long+short : short+long);
+    fragments.push(simple || fineTicks ? long+short : short+long);
     fragments.push('<circle cx="120" cy="120" r="5" fill="#17385e"/>');
   }
   fragments.push("</svg>");
@@ -431,7 +431,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const match = /^#(minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
+  const minutes = /^#minutes(?:\/(\d+))?$/.exec(location.hash);
+  if (minutes) {
+    state.unit = null;
+    const stage = MinuteClockLesson.route(app, minutes[1] ? Number(minutes[1])-1 : undefined, speak, shouldFocus);
+    addDbReturn("minutes",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const match = /^#(numbers)(?:\/(\d+))?$/.exec(location.hash);
   if (!match) {
     state.unit = null;
     SansuContents.render(app, SansuContents.selectedGrade(), null, shouldFocus);

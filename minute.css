@@ -1,0 +1,16 @@
+.mc-question .clock-widget { width: min(228px, 100%); margin: 0 auto; }
+.mc-question .mc-instruction { margin: 3px auto 8px; }
+.mc-movers { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; max-width: 20rem; margin: 8px auto; }
+.mc-movers button { min-width: 0; padding-inline: 6px; }
+.mc-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px auto; }
+.mc-question button { min-height: 44px; }
+.mc-question button[aria-disabled="true"] { opacity: .58; cursor: default; }
+.mc-question .hc-fields:has(label:only-child) { grid-template-columns: 1fr; }
+.mc-question #mc-form .result-slot { min-height: 0; }
+.mc-question #mc-form .result-slot:empty { margin: 0; padding: 0; }
+.mc-anchor { fill: #fff; stroke: #2455a4; stroke-width: 2.5; }
+.mc-trail { fill: #2455a4; }
+.mc-cursor { fill: #2455a4; stroke: #fff; stroke-width: 1.8; }
+.mc-example { max-width: 32rem; margin: 14px auto 0; padding: 12px 8px; border-top: 2px solid #a8bed9; }
+.mc-example h4, .mc-example p { margin: 0 auto 8px; }
+.mc-example button { margin: 4px; }
