@@ -144,8 +144,16 @@ const GradeSixVolumeRatioVisuals = (() => {
       return '<figure class="geo-figure vr-ratio"><div class="vr-share">'+blocks(q.a,"vr-left",left)+blocks(q.b,"vr-right",right)+
         '</div><figcaption>全体 '+q.total+'。'+left+'は縦の線のます、'+right+'は斜めの線のます。</figcaption></figure>';
     }
-    return '<figure class="geo-figure vr-ratio">'+strip('<div class="vr-bundle">'+blocks(Number(q.a),"vr-left",left)+blocks(Number(q.b),"vr-right",right)+
-      '</div>',left+' '+q.a+'、'+right+' '+q.b)+'<figcaption>上が'+left+'、下が'+right+'。</figcaption></figure>';
+    const rows=[
+      {label:left,count:q.a,style:"vr-left"},
+      {label:right,count:q.b,style:"vr-right"},
+    ];
+    if (q.reverse) rows.reverse();
+    const [first,last]=rows;
+    const diagram=rows.map(({label,count,style})=>blocks(Number(count),style,label)).join("");
+    return '<figure class="geo-figure vr-ratio">'+strip('<div class="vr-bundle">'+diagram+
+      '</div>',first.label+' '+first.count+'、'+last.label+' '+last.count)+
+      '<figcaption>上が'+first.label+'、下が'+last.label+'。</figcaption></figure>';
   }
 
   const guide={

@@ -70,7 +70,7 @@ const GradeFourRounding = (() => {
     const model={kind:"round-range",result,start,u:unit,low,high,target:judge ? target : null};
     const question=describe(unit)+"四捨五入すると "+result+"に なる 数の はんいです。";
     if(judge) return {model,steps:[
-      choose("endpoint",target+"は、四捨五入すると "+result+"に なる？",["なる","ならない"],Number(target<low||target>=high),
+      choose("endpoint",target+"を 四捨五入して "+describe(unit)+"の がい数に すると、"+result+"に なる？",["なる","ならない"],Number(target<low||target>=high),
         "下の はしは「以上」、上の はしは「未満」の きまりを 使おう。",
         "この はんいは "+low+"以上、"+high+"未満です。"),
     ]};
@@ -78,7 +78,7 @@ const GradeFourRounding = (() => {
       num("lower",question+" 下の はしの 数は？",low,
         result+"と、その 一つ 下の きりの よい 数の 真ん中を さがそう。",
         "下の はしは "+low+"。ちょうど この 数も 入ります。"),
-      num("upper","上の はしの 数は？ この 数は はんいに 入りません。",high,
+      num("upper",question+" 上の はしの 数は？ この 数は はんいに 入りません。",high,
         result+"と、その 一つ 上の きりの よい 数の 真ん中を さがそう。",
         "上の はしは "+high+"。この 数は 次の がい数へ 進みます。"),
     ]};

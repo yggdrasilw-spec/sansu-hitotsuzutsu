@@ -164,21 +164,27 @@ const GradeFourMeasureModel = (() => {
       if(big && (!range || i%10===0)) out+=text([x(mark),y+28],mark);
     }
     if(range){
-      const left=completed.find(s=>s.kind==="lower")?.answer;
-      const right=completed.find(s=>s.kind==="upper")?.answer;
+      const compareWithRange=support && current?.kind==="endpoint";
+      const left=compareWithRange ? m.low : completed.find(s=>s.kind==="lower")?.answer;
+      const right=compareWithRange ? m.high : completed.find(s=>s.kind==="upper")?.answer;
       if(left!=null)out+=circle([x(left),y],"closed",6)+text([x(left),y+28],left);
       if(right!=null)out+=circle([x(right),y],"open",6)+text([x(right),y+28],right);
       if(left!=null && right!=null)out+=line([x(left)+6,y],[x(right)-6,y],"span");
       if(m.target!=null){
         out+=line([x(m.target),y-21],[x(m.target),y-6],"pointer")+text([x(m.target),y-26],m.target,"target-label");
       }
-      if(support && !solved) out+=text([160,24],"中央と 両はしを 見よう");
+      if(support && !solved && !compareWithRange) out+=text([160,24],"中央と 両はしを 見よう");
     }else{
       const value=current?.kind==="locate" ? Number.isInteger(guess)?m.start+guess:null : m.value;
       if(value!=null)out+=circle([x(value),y],"point-mark",6);
       if(support)out+=text([160,31],"真ん中");
     }
-    return svg(out,range?"数直線と はんいを しらべる 点":"数直線と 点",112);
+    const description=range
+      ? support && current?.kind==="endpoint"
+        ? m.low+"以上、"+m.high+"未満。調べる数は "+m.target+"。"
+        : "数直線と はんいを しらべる 点"
+      : "数直線と 点";
+    return svg(out,description,112);
   }
 
   function digits(m,ctx){

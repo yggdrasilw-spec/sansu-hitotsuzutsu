@@ -21,8 +21,8 @@ const GradeFiveSolid = (() => {
     return ([x,y,z])=>[frac(145+(x-y*.76-centerX)*scale),frac(82+(x*.43+y*.52-z*1.03-centerY)*scale)];
   }
   function fillUnits(m,s) {
-    if (m.kind==="unit-cubes") return [s.units||0,1,1];
-    if (m.kind==="layer-grid") return [m.width,s.rows||0,1];
+    if (m.kind==="unit-cubes") return s.units ? [s.units,1,1] : [0,0,0];
+    if (m.kind==="layer-grid") return s.rows ? [m.width,s.rows,1] : [0,0,0];
     if (m.kind==="stack") return [m.width,m.rows,s.layers||1];
     return [m.width,m.rows,m.height];
   }
@@ -42,7 +42,9 @@ const GradeFiveSolid = (() => {
     }).join("");
     const floor=polygon([[0,0,0],[m.width,0,0],[m.width,m.rows,0],[0,m.rows,0]],"solid-outline");
     const support=highlight>=2 ?
-      '<p class="g5-solid-caption">横に '+m.width+'こ、奥に '+m.rows+'列が 1段。</p>':"";
+      '<p class="g5-solid-caption">'+(m.kind==="unit-cubes"
+        ? "立方体 1この 体積は 1 cm³。"
+        : "横に "+m.width+"こ、奥に "+m.rows+"列が 1段。")+'</p>':"";
     return svg("単位立方体の 図。横 "+width+"こ、奥 "+rows+"列、高さ "+height+"段。",
       floor+plated)+support;
   }
@@ -168,15 +170,19 @@ const GradeFiveSolid = (() => {
     const tool=(key,content,attrs="")=>button("solid-"+key,content,' data-geometry="'+key+'"'+attrs);
     const check=attrs=>button("check","たしかめる",attrs||"","primary");
     const m=item.model;
+    const progress=text=>'<p id="g5-solid-progress" tabindex="-1">'+text+'</p>';
     switch(item.control) {
       case "unit-cubes":
-        return '<div class="written-tools">'+tool("unit-add","1こ 置く",(s.units||0)===item.answer?" disabled":"")+
+        return progress("置いた 立方体 "+(s.units||0)+"こ（"+(s.units||0)+" cm³）")+
+          '<div class="written-tools">'+tool("unit-add","1こ 置く",(s.units||0)===item.answer?" disabled":"")+
           tool("unit-back","1こ もどす",s.units?"":" disabled")+check(s.units===item.answer?"":" disabled")+"</div>";
       case "layer-grid":
-        return '<div class="written-tools">'+tool("row-add","1列 ならべる",(s.rows||0)===m.rows?" disabled":"")+
+        return progress("置いた 列 "+(s.rows||0)+"列")+
+          '<div class="written-tools">'+tool("row-add","1列 ならべる",(s.rows||0)===m.rows?" disabled":"")+
           tool("row-back","1列 もどす",s.rows?"":" disabled")+check(s.rows===m.rows?"":" disabled")+"</div>";
       case "stack":
-        return '<p>いまは '+(s.layers||1)+'段</p><div class="written-tools">'+
+        return progress("重ねた 段 "+(s.layers||1)+"段（高さ "+(s.layers||1)+" cm）")+
+          '<div class="written-tools">'+
           tool("layer-add","1段 重ねる",(s.layers||1)===m.height?" disabled":"")+
           tool("layer-back","1段 もどす",(s.layers||1)===1?" disabled":"")+check(s.layers===m.height?"":" disabled")+"</div>";
       case "base-faces":
