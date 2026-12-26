@@ -125,6 +125,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const relation = /^#(division-remainder|unknown-equation)(?:\/(\d+))?$/.exec(location.hash);
+  if (relation) {
+    state.unit = null;
+    const [,unit,part] = relation;
+    const stage = RelationLesson.route(app,unit,part ? Number(part)-1 : undefined,speak,shouldFocus);
+    if (stage !== null) addDbReturn(unit,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const division = /^#division(?:\/(\d+))?$/.exec(location.hash);
   if (division) {
     state.unit = null;

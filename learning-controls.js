@@ -11,6 +11,7 @@ const SansuLearningControls = (() => {
     length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
     box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson, "time-calc":TimeCalcLesson, multiply:MultiplyLesson, written:WrittenLesson, "written-multiply":WrittenMultiplyLesson, division:DivisionLesson,
     "parallel-shapes":GradeFourLesson, "area-measure":GradeFourLesson,
+    "division-remainder":RelationLesson, "unknown-equation":RelationLesson,
     strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");

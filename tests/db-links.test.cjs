@@ -197,6 +197,13 @@ test("every lesson step has exactly one stable link entry, including its current
   const divisionRows = division.stages.map(({title,topics},i) => ["division/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("division/")),divisionRows);
   expected.push(...divisionRows.map(row => row.slice(0,2)));
+  const {courses} = require("../relation-data.js");
+  for (const [id,course] of Object.entries(courses)) {
+    assert.equal(linkUnits[id],course.title);
+    const rows = course.stages.map(({title,topics},i)=>[id+"/"+(i+1),title,...topics]);
+    assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),rows);
+    expected.push(...rows.map(row=>row.slice(0,2)));
+  }
   assert.equal(linkUnits["written-multiply"],writtenMultiply.title);
   const writtenMultiplyRows = writtenMultiply.stages.map(({title,topics},i) => ["written-multiply/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("written-multiply/")),writtenMultiplyRows);

@@ -1,0 +1,289 @@
+
+"use strict";
+
+const RelationLesson = (() => {
+  const {courses,isRemainder,steps,equation,target,options,number,checkEquation} = RelationData;
+  const {button,form,insert} = WrittenInput.create("rl-");
+  let panel, unit, course, stage, index, state, say;
+
+  const current = () => stage?.rows[state.results.length];
+  const phase = () => current() && steps(stage,current())[state.part];
+  const storage = () => "sansu-hitotsuzutsu-"+unit+"-v1";
+  const fresh = (results=[],keys=false) => ({
+    results,keys,part:0,move:0,checks:[],level:0,open:false,value:"",error:"",missed:false,done:false,
+  });
+  function read() {
+    try { return JSON.parse(localStorage.getItem(storage())) || {}; } catch { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(storage(),JSON.stringify({...read(),[index]:state,resume:index})); } catch {}
+  }
+
+  function prompt(p,step) {
+    return {
+      group:"一組ずつ 作ろう。",
+      share:"みんなに 1こずつ 配ろう。",
+      judge:"この あまりで もう一組 作れますか。",
+      quotient:p.share ? "一人分は 何こですか。" : "商（できた 組の数）は いくつですか。",
+      remainder:p.kind==="all" || p.kind==="full" ? "あまりは 何まいですか。" : "あまりは 何こですか。",
+      used:"できた 組に 入れた 数は、全部で 何こですか。",
+      whole:"組に 入れた 数と あまりを 合わせると、何こですか。",
+      context:p.kind==="full" ? p.d+"まい 入った ふくろは 何ふくろ できますか。" :
+        "全部 入れるには、ふくろが いくつ 必要ですか。",
+      role:"どの 数を □に しますか。",
+      equation:"お話に 合う 式を えらぼう。",
+      inverse:"□の 数を もとめるには、どの 計算を しますか。",
+      write:"□を 使って、式を 書こう。",
+      answer:"□に 入る 数を 書こう。",
+    }[step];
+  }
+  function heading() {
+    return !current() ? "れんしゅう おしまい" : state.done ? "できたね。" : prompt(current(),phase());
+  }
+  function spoken() {
+    const p = current();
+    return p ? p.story+" "+heading() : stage ? heading() : course?.title;
+  }
+  const dots = n => '<span class="rl-dots" aria-hidden="true">'+'<i></i>'.repeat(n)+'</span>';
+  const unitOf = (p,step) => {
+    if (!isRemainder(p)) return p.units[p.blank];
+    if (step==="quotient"&&!p.share) return "組";
+    if (step==="context") return "つ";
+    if (p.kind==="all" || p.kind==="full") return "まい";
+    return "こ";
+  };
+  const remainderLine = (p,q,r) => p.n+" ÷ "+p.d+" ＝ "+q+" あまり "+r;
+  const phaseAnswer = (p,step) => target(p,step)+unitOf(p,step);
+  const checked = step => state.checks.some(check=>check.step===step);
+
+  function grouping(p,step) {
+    const isJudge = p.kind==="judge";
+    if (p.kind!=="group" && !p.share && !isJudge) return "";
+    const movable = (step==="group" || step==="share") && !state.done;
+    if (isJudge || movable || !stage.solo && state.move>0) {
+      const groups = isJudge ? (step==="judge"?p.shownGroups:p.q) : state.move;
+      const left = p.n-groups*p.d;
+      const slotCount = p.share ? p.d : groups;
+      const perSlot = p.share ? groups : p.d;
+      const slots = Array.from({length:slotCount},(_,i) => '<li>'+(i+1)+(p.share?"人目":"組目")+" "+perSlot+"こ"+dots(perSlot)+'</li>').join("");
+      const action = p.share ? "一人に 1こずつ 配る" : p.d+"こで 一組 作る";
+      const fixed = isJudge && step!=="judge" && p.shownGroups!==p.q;
+      return '<div class="rl-board" aria-label="分けた 図">'+
+        (fixed?'<p>外の 玉から、もう一組 できました。</p>':"")+
+        (slots?'<ul class="rl-slots">'+slots+'</ul>':"")+
+        '<p data-read-question>まだ 入れていない 数　'+left+'こ</p>'+dots(left)+
+        (movable?'<div class="written-tools">'+button("move",action,left<p.d?" disabled":"","primary")+
+          button("undo","一手 もどす",groups?"":" disabled")+
+          button("board-check",p.share?"配り終えた":"組が できた",' data-action="check"')+'</div>':"")+'</div>';
+    }
+    return "";
+  }
+
+  function divisionLine(p,step) {
+    if (state.done) return '<p class="written-equation">'+remainderLine(p,p.q,p.r)+'</p>'+
+      (step==="whole"?'<p>'+p.d+" × "+p.q+" ＋ "+p.r+" ＝ "+p.n+'</p>':"")+
+      (step==="context"?'<p>'+phaseAnswer(p,step)+"。"+contextReason(p)+'</p>':"");
+    if (["group","share","judge"].includes(step)) return "";
+    const q = checked("quotient") ? p.q : "□";
+    const r = checked("remainder") ? p.r : "□";
+    if (step==="used") return '<p class="written-equation">'+p.d+" × "+p.q+' ＝ □</p>';
+    if (step==="whole") return '<p class="written-equation">'+p.d*p.q+" ＋ "+p.r+' ＝ □</p>';
+    return '<p class="written-equation">'+remainderLine(p,q,r)+'</p>';
+  }
+
+  function contextReason(p) {
+    if (!p.r) return "ちょうど 入り、あまりは ありません。";
+    return p.kind==="full" ? "あまりの "+p.r+"まいでは、いっぱいの ふくろは 作れません。" :
+      "あまりの "+p.r+"まいにも、ふくろが 1つ 要ります。";
+  }
+
+  function relationDiagram(p,step) {
+    if (stage.solo) return "";
+    const chosen = checked("role");
+    const items = p.roles.map((role,i)=>{
+      const value = i===p.blank ? (chosen || step==="write" ? "□" : "？") : p.values[i]+p.units[i];
+      return '<div class="rl-segment"'+(chosen&&i===p.blank?' data-unknown':"")+'><span>'+role+
+        '</span><strong>'+value+'</strong></div>';
+    });
+    return '<div class="rl-relation" aria-label="量の 関係図"><div>'+items[2]+'</div>'+
+      '<div class="rl-parts">'+items[0]+'<span aria-hidden="true">'+p.op+'</span>'+items[1]+'</div></div>';
+  }
+
+  function equationLine(p,step) {
+    if (state.done) return '<p class="written-equation">'+equation(p,true)+'</p>';
+    return ["inverse","answer"].includes(step) ? '<p class="written-equation">'+equation(p)+'</p>' : "";
+  }
+
+  function hints(p,step) {
+    if (!state.open || state.done || stage.solo) return "";
+    const first = {
+      group:"まだ 入れていない 玉の 数と、一組分の 数を 見くらべよう。",
+      share:"まだ 配っていない 玉で、全員に 1こずつ 配れるかな。",
+      judge:"できた 組ではなく、わくの 外に ある 玉を 見よう。",
+      quotient:p.share?"一人が もらう 数に 目を 向けよう。":"一組の 大きさと、組が いくつ あるかを 分けて 見よう。",
+      remainder:"組に 入らず、外に 残る 数を 見よう。",
+      used:"かけ算の 一つ分と いくつ分を 見よう。",
+      whole:"組の 中と、外に ある 数を 見よう。",
+      context:"問題の さいごの 一文で、どんな ふくろを 数えるか 見よう。",
+      role:"「もとめます」の 前に ある ことばを 読もう。",
+      equation:"□を 置く 場所を、図の 量と くらべよう。",
+      inverse:"□を 入れた 式を 見て、わかっている 数が どこに あるか 考えよう。",
+      write:"お話で わかっている 二つの 数を 見つけよう。",
+      answer:"式の □と、聞かれた 量の 名前を くらべよう。",
+    }[step];
+    const second = isRemainder(p) ? (
+      step==="context" ? "あまりも 入れる 場面なら、いっぱいに なった ふくろと、あまりを 入れる ふくろを 分けて 考える。" :
+      ["used","whole"].includes(step) ? "一組の 数 × 組の 数で、組に 入った 数が わかる。そこへ あまりを 足すと 全部に もどる。" :
+      p.share ? "全員に 1こずつ 配ると、一人分が 1こずつ ふえる。全員分に 足りない 玉が あまりになる。" :
+      "一組分を 取るたびに、外の 玉が へる。外の 玉が 一組分より 少なくなったら、そこで 止める。"
+    ) : p.op==="+" ? "図の 下は はじめと ふえた分、上は その 二つを 合わせた 数。式では 左の 二つと 右の 一つに あたる。" :
+      "一組分を 組の数だけ 合わせると 全部に なる。かけ算の 左に 一組分、その 次に 組の数を 書く。";
+    const third = isRemainder(p) ? (
+      step==="context" ? "まず いっぱいの ふくろを 数える。あまりの 分を 足すかは、さいごに 考える。" :
+      ["used","whole"].includes(step) ? "「一組分 × 組の数 ＋ あまり」の かっこが ない 式では、かけ算を 先に する。" :
+      "「全部 ÷ わる 数 ＝ 商 あまり □」。式の さいごの 欄には、組の 外の 数を 書く。"
+    ) : ["inverse","answer"].includes(step) ? (
+      p.blank===2 ? "□は 式の 右。図の 下の 二つの 数から 上の 数を 作る。" :
+      "□は 式の 左。図の 上の 数から、わかっている 下の 数を 使って もどす。"
+    ) : "図の 上の 量は、式の「＝」の 右に 書く。下の 二つは 左に 書く。";
+    const model = isRemainder(p) ? (
+      step==="context" ? "別の例。折り紙 19まいを 6まいずつ 入れると、いっぱいの ふくろは 3つ。あまりの 1まいも 入れるなら 4つ。" :
+      p.share ? "別の例。10こを 3人に 同じ数ずつ 配ると、一人 3こ、あまり 1こ。3 × 3 ＋ 1 ＝ 10。" :
+      "別の例。20こを 6こずつ 組に すると 3組と 2こ。2こでは もう一組 作れない。6 × 3 ＋ 2 ＝ 20。"
+    ) : p.op==="+" ? "別の例。はじめに 9まい、ふえた分が □、あとで 14まいなら 9 ＋ □ ＝ 14。14 ひく 9で、□は 5。" :
+      "別の例。一組 2こ、組の数が □、全部で 12こなら 2 × □ ＝ 12。12 わる 2で、□は 6。";
+    return '<div class="written-help" id="rl-help" tabindex="-1"><p>'+[first,second,third,model][state.level-1]+'</p>'+
+      (state.level<4?button("more","つぎの ヒント"):"")+'</div>';
+  }
+
+  function task(p,step) {
+    const remainder = isRemainder(p);
+    const board = remainder ? grouping(p,step)+divisionLine(p,step) :
+      relationDiagram(p,step)+equationLine(p,step);
+    const choices = options(p,step);
+    const hasBoard = step==="group" || step==="share";
+    const input = state.done || hasBoard ? "" : choices ?
+      '<div class="written-tools rl-choices">'+choices.map(([value,label],i)=>
+        button("choice-"+i,label,' data-action="check" data-choice="'+value+'"')).join("")+'</div>' :
+      form({...state,wrong:state.error},{expression:step==="write",symbols:["＋","×","＝","□"],
+        label:step==="write"?"□を 使った 式":step==="answer"?"□の 数":
+        {"quotient":p.share?"一人分":"商（組の数）",remainder:"あまり",used:"組に 入れた 数",whole:"もとの 全部",context:"ふくろの 数"}[step]});
+    const goal = ["all","full"].includes(p.kind) && step!=="context" ? '<p class="rl-instruction">'+prompt(p,"context")+'</p>' : "";
+    return '<p class="rl-story">'+p.story+'</p>'+goal+board+input;
+  }
+  function finishSummary() {
+    const independent = state.results.filter(result=>result.checks.every(check=>!check.support && check.firstTry)).length;
+    const assisted = state.results.filter(result=>result.checks.some(check=>check.support)).length;
+    return '<p>はじめの 一回で 自分で できた 問題　'+independent+' / '+stage.rows.length+'問</p>'+
+      '<p>ヒントを 使った 問題　'+assisted+'問</p>'+
+      '<p>ヒントなしで やり直して できた 問題　'+(stage.rows.length-independent-assisted)+'問</p>';
+  }
+
+  function render(focus) {
+    const p = current();
+    panel.innerHTML = '<a class="back-link" href="#grade/3/'+unit+'">もくじへ</a> <a class="back-link" href="#'+unit+'">単元の 入口</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
+      (p?'<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>':"")+
+      '<h3 id="rl-prompt" tabindex="-1">'+heading()+'</h3>'+
+      (p?task(p,phase())+'<p class="result-slot" id="rl-status" role="status">'+state.error+'</p>'+
+        '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):stage.solo?"":button("hint","ヒント",
+          ' aria-expanded="'+state.open+'"'+(state.open?' aria-controls="rl-help"':"")))+'</div>'+hints(p,phase()):
+        finishSummary()+'<div class="written-tools">'+(course.stages[index+1]?
+          '<a class="primary" href="#'+unit+'/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度")+'</div>');
+    const field = panel.querySelector("#rl-value");
+    if (field) field.setSelectionRange(field.value.length,field.value.length);
+    if (focus) (panel.querySelector("#"+focus+":not(:disabled)") || panel.querySelector("#rl-prompt")).focus();
+  }
+
+  function update(focus) { save(); render(focus); }
+  function fail(focus,message,format=false) {
+    state.error = message || (stage.solo ? "問題と 答えを たしかめよう。" : "もう一度、考えて みよう。");
+    if (!format) state.missed = true;
+    update(focus);
+    say(state.error);
+  }
+  function accept() {
+    state.checks.push({step:phase(),support:state.level,firstTry:!state.missed});
+    state.done = state.part===steps(stage,current()).length-1;
+    if (!state.done) state.part++;
+    Object.assign(state,{level:0,open:false,value:"",error:"",missed:false});
+    update(state.done?"rl-next":"rl-prompt");
+    say(spoken());
+  }
+
+  function click(event) {
+    const b = event.target.closest("button[id^=rl-]");
+    if (!b || b.type==="submit") return;
+    const id = b.id.slice(3);
+    const p = current(), step = phase();
+    if (b.dataset.key!==undefined || id==="erase") return insert(panel,state,b.dataset.key??"",save);
+    if (b.dataset.choice!==undefined) return b.dataset.choice===target(p,step) ? accept() : fail(b.id);
+    if (id==="next" || id==="restart") {
+      state = fresh(id==="next"?[...state.results,{checks:state.checks}]:[],state.keys);
+      update("rl-prompt");
+      say(spoken());
+    } else if (id==="board-check") {
+      if (state.move===p.q) accept();
+      else fail(b.id,p.share ? "まだ 全員に 1こずつ 配れるよ。" : "残った 玉で もう一組 作れるよ。");
+    } else if (id==="move" || id==="undo") {
+      state.move += id==="move"?1:-1;
+      state.error = "";
+      update(id==="move"&&state.move===p.q ? "rl-board-check" : state.move===0 ? "rl-move" : b.id);
+    } else if (id==="keys") {
+      state.keys = !state.keys;
+      update("rl-keys");
+    } else if (id==="hint" || id==="more") {
+      if (id==="hint") state.open = !state.open;
+      state.level = id==="more" ? state.level+1 : Math.max(1,state.level);
+      update(state.open?"rl-help":"rl-hint");
+    }
+  }
+
+  function route(host,id,requested,speak,focus) {
+    unit = id;
+    course = courses[id];
+    index = requested;
+    stage = course.stages[index];
+    say = speak;
+    const saved = read();
+    host.innerHTML = '<section class="lesson-panel written-lesson rl-lesson" aria-label="'+course.title+'"></section>';
+    panel = host.firstElementChild;
+    if (!stage) {
+      panel.innerHTML = '<a class="back-link" href="#grade/3/'+id+'">もくじへ</a><h2 id="stage-title" tabindex="-1">'+course.title+'</h2>'+
+        '<ul class="group-menu">'+course.stages.map(({title,rows},i)=>'<li><a href="#'+id+'/'+(i+1)+'">'+title+
+          '</a> <small>'+(saved[i]?.results?.length||0)+' / '+rows.length+' 問</small></li>').join("")+'</ul>'+
+        '<p><a href="#'+course.prerequisite[0]+'">'+course.prerequisite[1]+'</a></p>';
+      if (focus) panel.querySelector("#stage-title").focus();
+      return null;
+    }
+    state = saved[index] || fresh();
+    panel.addEventListener("click",click);
+    const edit = event => {
+      if (event.target.id!=="rl-value" || event.isComposing) return;
+      state.value = event.target.value;
+      event.target.removeAttribute("aria-invalid");
+      save();
+    };
+    panel.addEventListener("input",edit);
+    panel.addEventListener("compositionend",edit);
+    panel.addEventListener("submit",event=>{
+      event.preventDefault();
+      if (event.target.id!=="rl-form" || state.done) return;
+      const p = current(), step = phase();
+      if (step==="write") {
+        const issue = checkEquation(p,state.value);
+        if (issue==="format") return fail("rl-value","□を 一つ 使い、＝で 左と 右を つなごう。",true);
+        if (issue) return fail("rl-value");
+        return accept();
+      }
+      const value = number(state.value,unitOf(p,step));
+      if (value===null) fail("rl-value","数を 書こう。全角でも 書けるよ。",true);
+      else if (value===target(p,step)) accept();
+      else fail("rl-value");
+    });
+    render(focus?"stage-title":"");
+    if (focus) say(spoken());
+    return index;
+  }
+  return {route,spoken};
+})();

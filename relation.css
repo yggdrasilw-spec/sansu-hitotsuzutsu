@@ -1,0 +1,14 @@
+
+.rl-dots { display: flex; flex-wrap: wrap; gap: .28rem; margin-block: .35rem; }
+.rl-dots i { inline-size: .7rem; block-size: .7rem; border-radius: 50%; background: #264e77; }
+.rl-slots { display: grid; grid-template-columns: repeat(auto-fit,minmax(7.5rem,1fr)); gap: .4rem; padding: 0; list-style: none; }
+.rl-slots li { padding: .45rem; border: 1px solid #7790a8; border-radius: .45rem; background: #f3f8fc; }
+.rl-board > p { margin-block-end: .25rem; }
+.rl-lesson .quiet-button { min-block-size: 44px; }
+.rl-lesson .written-equation { overflow-wrap: anywhere; }
+.rl-relation { max-inline-size: 32rem; margin-block: .75rem; }
+.rl-parts { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; }
+.rl-parts > span { display: grid; place-items: center; min-inline-size: 1.5rem; }
+.rl-segment { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: .4rem; min-block-size: 2.75rem; padding: .25rem; border: 1px solid #7790a8; }
+.rl-relation > :first-child { margin-block-end: .25rem; }
+.rl-segment[data-unknown] { outline: 2px dashed #234e72; outline-offset: -3px; }

@@ -11,10 +11,10 @@ const WrittenInput = (() => {
         '<svg id="'+prefix+'pad" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 14 V58"/>'+
         '<circle cx="32" cy="14" r="4"/><polyline id="'+prefix+'stroke"/></svg></div>';
     }
-    function form(state,{label,traceable,expression=false}) {
-      const symbols=expression?["÷","＝"].map((symbol,i)=>button("symbol-"+i,symbol,' data-key="'+symbol+'"')).join(""):"";
+    function form(state,{label,traceable,expression=false,symbols=["÷","＝"]}) {
+      const symbolKeys=expression?symbols.map((symbol,i)=>button("symbol-"+i,symbol,' data-key="'+symbol+'"')).join(""):"";
       const pad=state.keys?'<div class="written-keys">'+Array.from({length:10},(_,i)=>button("key-"+i,i,
-        ' data-key="'+i+'"')).join("")+symbols+button("erase","けす")+'</div>':"";
+        ' data-key="'+i+'"')).join("")+symbolKeys+button("erase","けす")+'</div>':"";
       return '<form id="'+prefix+'form"'+(expression?' data-expression':"")+' novalidate><label for="'+prefix+'value">'+label+'</label>'+
         '<div class="written-entry"><input id="'+prefix+'value" type="text" inputmode="'+(expression?"text":"numeric")+'" autocomplete="off"'+
         ' maxlength="'+(expression?28:14)+'" value="'+esc(state.value)+'"'+(state.wrong?' aria-invalid="true"':'')+'>'+
