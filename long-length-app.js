@@ -58,9 +58,12 @@ const LongLengthLesson = (() => {
   const percent = (n,max) => n/max*100+"%";
   function tape(length,max,{marks = false,position = 0,reference = false,guide = false,example = false} = {}) {
     const labelled = example ? "べつの れい。" : "";
+    const difference = position-length;
+    const comparison = difference === 0 ? "青い 帯と 同じ 長さ。" :
+      "青い 帯より "+Math.abs(difference)+"cm "+(difference > 0 ? "長い。" : "みじかい。");
     const description = labelled + (marks
-      ? "0から "+max/100+"mまでの ものさし。青い 帯の 右はしは "+format([Math.floor(length/100),length%100])+"の 目もり。"
-      : "くらべる 青い 帯。");
+      ? "0から "+max/100+"mまでの ものさし。1mの あいだに 小さい あいだが 10こ。青い 帯の 右はしは、0から 小さい あいだを "+length/10+"こ すすんだ ところ。"
+      : position ? "えらんだ 帯は "+position/100+"m。"+comparison : "くらべる 青い 帯。");
     const at = n => ' style="--at:'+percent(n,max)+'"';
     const cells = Array.from({length:position/(reference ? 100 : 10)},(_,i) => {
       const step = reference ? 100 : 10;

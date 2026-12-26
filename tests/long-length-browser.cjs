@@ -32,6 +32,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       if (stage.solo) {
         await dimensions(j%2 ? 390 : 1024,768,true);
         assert.ok(await evalIn('!document.querySelector("#long-hint,.long-guide,.long-cell,.long-pieces,[data-guide]")'));
+        if (q.kind === "read") {
+          const label = await evalIn('document.querySelector("#long-picture [role=img]").getAttribute("aria-label")');
+          assert.match(label,/小さい あいだを 27こ/);
+          assert.doesNotMatch(label,/2m 70cm/);
+        }
       }
       if (q.kind === "estimate") {
         if (!stage.solo && j === 0) {
