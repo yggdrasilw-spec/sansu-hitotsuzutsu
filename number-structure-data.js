@@ -164,6 +164,6 @@ const NumberStructureData = (() => {
     const parsed = Number(plain.replace(/,/g,""));
     return Number.isSafeInteger(parsed) ? parsed : null;
   }
-  return {courses,fmt,places,digits,firstDifferentPlace,compareSymbol,interval,labelAt,man,joinMan,parseNumber};
+  return {courses,fmt,places,digits,firstDifferentPlace,compareSymbol,interval,labelAt,man,joinMan,parseNumber,number,choice,manipulate,section};
 })();
 if (typeof module==="object") module.exports = NumberStructureData;

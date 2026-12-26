@@ -1,7 +1,8 @@
 "use strict";
 
 const NumberStructureLesson = (() => {
-  const {courses,fmt,places,digits,parseNumber} = NumberStructureData;
+  const {fmt,places,digits,parseNumber} = NumberStructureData;
+  const courses = {...NumberStructureData.courses,...ComparisonData.courses};
   const {button,form,insert} = WrittenInput.create("ns-");
   let host,course,id,index,stage,state,say;
 
@@ -18,10 +19,10 @@ const NumberStructureLesson = (() => {
   const row = () => stage?.rows[state.results.length];
   const task = () => row()?.steps[state.part];
   const spoken = () => !stage ? course.title : !row() ? "れんしゅう おしまい。" :
-    state.done ? row().reason : [row().story,task().prompt,axisDescription(row().picture)].filter(Boolean).join(" ")
+    state.done ? row().reason : [row().story,task().prompt,pictureDescription(row().picture)].filter(Boolean).join(" ")
       .replaceAll("÷","わる").replace("　□　"," と ");
-  const axisDescription = p => p ? "左はしは "+p.from+"、右はしは "+p.to+
-    "。間は "+p.count+"つ。三角は 左から "+p.index+"つ目の 間の 先です。" : "";
+  const pictureDescription = p => p?.kind==="line" ? "左はしは "+p.from+"、右はしは "+p.to+
+    "。間は "+p.count+"つ。三角は 左から "+p.index+"つ目の 間の 先です。" : ComparisonModel.describe(p);
 
   function marker(i,label,{active=false,marked=false,guide=false,symbol="✓"}={}) {
     const content = '<span aria-hidden="true">'+(marked ? symbol : guide ? "○" : "・")+'</span>';
@@ -64,6 +65,7 @@ const NumberStructureLesson = (() => {
   }
 
   function picture(p,{active=false,guide=false,marked=0}={}) {
+    if (ComparisonModel.known(p)) return ComparisonModel.render(p,{active,guide,marked,selected:state.selected,marker,button});
     switch(p.kind) {
       case "line": return axis(p);
       case "lineWalk": return axis(p,active,marked,guide);
@@ -105,15 +107,18 @@ const NumberStructureLesson = (() => {
     const q = task();
     if (q.type==="model" && !state.done) {
       return '<div class="ns-board">'+picture(q.model,{active:true,marked:state.marked,guide:state.open&&state.level>=2})+
-        '<div class="written-tools">'+(q.model.kind!=="bundles" ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
+        '<div class="written-tools">'+(!["bundles","classify"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
         button("undo","一つ もどす",state.marked?"":" disabled")+
-        button("model-check","図を たしかめる","","primary")+'</div></div>';
+        button("model-check","図を たしかめる","",ComparisonModel.known(q.model)&&state.marked<q.model.target?"quiet-button":"primary")+'</div></div>';
     }
     const used = p.steps.slice(0,state.part).find(step=>step.model)?.model;
     if (used && !stage.solo) {
       return '<div class="ns-board">'+picture(used,{marked:used.target})+'</div>';
     }
-    return p.picture ? '<div class="ns-board">'+picture(p.picture)+'</div>' : "";
+    if (!p.picture) return "";
+    const description = ComparisonModel.describe(p.picture);
+    return '<div class="ns-board">'+picture(p.picture)+
+      (description ? '<p class="visually-hidden">'+description+'</p>' : "")+'</div>';
   }
 
   function hint(p,q) {
@@ -131,6 +136,7 @@ const NumberStructureLesson = (() => {
     if (q.type==="number") return form({...state,wrong:state.error},{
       label:q.unit ? "答え（"+q.unit+"）" : "答え",
     });
+    if (row().picture?.kind==="drawBars") return button("choice-check","たしかめる","","primary");
     return '<div class="ns-options" role="group" aria-label="答えを 一つ えらぶ">'+q.labels.map((text,i)=>
       button("option-"+i,text,' data-option="'+i+'" aria-pressed="'+(state.selected===i)+'"')).join("")+
       '</div>'+button("choice-check","たしかめる","","primary");
@@ -145,7 +151,7 @@ const NumberStructureLesson = (() => {
       (p ? '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
         '<p class="ns-story">'+p.story+'</p>'+
         '<h3 id="ns-prompt" tabindex="-1">'+(state.done?"できたね。":q.prompt)+'</h3>'+
-        (state.done?'<p class="ns-reason">'+p.reason+'</p>':modelPanel(p)+fractionNotation(p)+answerForm(q))+
+        (state.done?(p.complete?picture(p.complete):"")+'<p class="ns-reason">'+p.reason+'</p>':modelPanel(p)+fractionNotation(p)+answerForm(q))+
         '<p class="result-slot" id="ns-status" role="status">'+state.error+'</p>'+
         '<div class="written-tools">'+tools+'</div>'+hint(p,q) :
         '<h3 id="ns-prompt" tabindex="-1">れんしゅう おしまい。</h3>'+
@@ -178,9 +184,9 @@ const NumberStructureLesson = (() => {
   const retryMessage = "問題と 答えを もう一度 たしかめよう。";
   function mark(i,focus) {
     const model = task().model;
-    const next = model.kind==="bundles" ? state.marked%model.divisor : state.marked;
+    const next = model.kind==="bundles" ? state.marked%model.divisor : ComparisonModel.nextMark(model,state.marked);
     if (state.marked===model.target) return;
-    if (i!==next) return fail(model.kind==="bundles"?"順番に 一人ずつ わたそう。":"左から 順に たどろう。",focus);
+    if (i!==next) return fail(model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":"左から 順に たどろう。",focus);
     state.marked++;
     update(state.marked===model.target?"ns-model-check":focus);
   }
@@ -277,7 +283,7 @@ const NumberStructureLesson = (() => {
     stage = course.stages[requested];
     say = speak;
     const records = read();
-    app.innerHTML = '<section class="lesson-panel written-lesson ns-lesson" aria-label="'+course.title+'"></section>';
+    app.innerHTML = '<section class="lesson-panel written-lesson ns-lesson'+(Object.hasOwn(ComparisonData.courses,unit)?" cp-lesson":"")+'" aria-label="'+course.title+'"></section>';
     host = app.firstElementChild;
     if (!stage) {
       const [link,label] = course.prerequisite;

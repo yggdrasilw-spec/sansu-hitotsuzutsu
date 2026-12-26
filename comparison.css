@@ -1,0 +1,30 @@
+.cp-table { border-collapse: collapse; margin: .6rem 0; width: min(100%,22rem); }
+.cp-table caption,.cp-chart figcaption { text-align: left; font-weight: 700; padding-block: .25rem; }
+.cp-table th,.cp-table td { border: 1px solid #7a9bb0; text-align: center; padding: .22rem .35rem; }
+.cp-table thead { background: #e5f0f7; }
+.cp-cards { display: flex; flex-wrap: wrap; gap: .35rem; }
+.cp-card { display: inline-block; border: 1px solid #7895a9; border-radius: .45rem; padding: .2rem .45rem; }
+.cp-card[data-current] { border: 2px solid #245d84; font-weight: 700; }
+.cp-tapes { margin: .55rem 0; }
+.cp-tape { display: grid; grid-template-columns: repeat(var(--parts),minmax(0,1fr)); }
+.cp-tape-piece { min-height: 2rem; border: 1px solid #52788e; background: #e7f2f8; }
+.cp-tape .ns-marker { border-radius: 0; border-color: #52788e; }
+.cp-tape-base .cp-tape-piece { background: #c1dbed; }
+.cp-unknown { text-align: center; }
+.cp-chart { margin: .65rem 0; padding: .2rem .35rem .55rem; color: #214360; }
+.cp-chart figcaption { margin-bottom: .65rem; }
+.cp-plot { position: relative; height: 12rem; margin-left: 2.75rem; border-left: 2px solid #35576f; }
+.cp-plot.cp-draw { height: 16rem; }
+.cp-tick { position: absolute; bottom: var(--offset); height: 0; left: 0; right: 0; border-top: 1px solid #7b99ae; }
+.cp-tick-caption, .cp-tick-button { position: absolute; right: calc(100% + .35rem); transform: translateY(-50%); top: 0; }
+.ns-lesson .cp-tick-button { min-height: 2rem; min-width: 2.5rem; padding: .1rem .25rem; z-index: 2; }
+.cp-tick-button[aria-pressed="true"], .cp-chart-names [data-edit-bar] { background: #dceff9; font-weight: 750; }
+.cp-bars { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); position: absolute; inset: 0; pointer-events: none; }
+.cp-bar-slot { display: flex; align-items: flex-end; justify-content: center; }
+.cp-bar { width: min(58%,3.5rem); height: var(--height); border: 0; background: #275c8c; }
+.cp-bar-slot[data-edit-bar] { background: #82b6db20; }
+.cp-bar-slot[data-edit-bar] .cp-bar { background: #467d9e; }
+.cp-reference .cp-bar { opacity: .72; }
+.cp-chart-names { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-left: 2.75rem; text-align: center; font-size: .9rem; }
+.cp-chart-names span { min-width: 0; overflow-wrap: anywhere; }
+.cp-lesson h2, .cp-lesson h3 { line-height: 1.25; }

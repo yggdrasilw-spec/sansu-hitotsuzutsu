@@ -218,7 +218,7 @@ test("every lesson step has exactly one stable link entry, including its current
   const timeRows = timeCalc.stages.map(({title,topics},i) => ["time-calc/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("time-calc/")),timeRows);
   expected.push(...timeRows.map(row => row.slice(0,2)));
-  const {courses: numberStructure} = require("../number-structure-data.js");
+  const numberStructure = {...require("../number-structure-data.js").courses,...require("../comparison-data.js").courses};
   for (const [id, course] of Object.entries(numberStructure)) {
     const rows = course.stages.map(({title,topics},i) => [id+"/"+(i+1),title,...topics]);
     assert.equal(linkUnits[id],course.title);
