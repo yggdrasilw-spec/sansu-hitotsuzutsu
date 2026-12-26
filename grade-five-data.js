@@ -79,7 +79,7 @@ const GradeFiveData = (() => {
         from+"の テープは 何 cm？", r.base,r.compared+" ÷ "+length(r.multiplier),r.compared+" × "+length(r.multiplier),"cm"],
     }[form];
     const [story,prompt,answer,equation,alternative,unit] = question;
-    return {kind:form, topicKind:kind, model:solo ? null : {...model, unknown:form}, story, prompt, answer, unit,
+    return {kind:form, model:solo ? null : {...model, unknown:form}, story, prompt, answer, unit,
       equation:kind === "short" ? null : {answer:equation, choices:seed%2 ? [alternative,equation] : [equation,alternative]}};
   }
 
@@ -127,7 +127,7 @@ const GradeFiveData = (() => {
   const D = (title, topics, kind, seeds) => entry(title, topics, seeds.map(seed=>[kind,seed]), decimal);
   const A = (title, topics, kind, seeds) => entry(title, topics, seeds.map(([seed,size])=>[kind,seed,false,size]), angles);
   const courses = {
-    "decimal-times": {title:"小数の倍", source:decimal, stages:[
+    "decimal-times": {title:"小数の倍", stages:[
       D("もとにする 長さを えらぶ", [referenceTopic], "base", [1,2,3]),
       D("0.1倍ずつ 帯を 伸ばす", [multiplyTopic], "scale", [4,5,6]),
       D("1より 小さい 倍の 長さ", [multiplyTopic,"s5-part"], "short", [7,8,9]),
@@ -138,7 +138,7 @@ const GradeFiveData = (() => {
         ["product",19,true],["factor",20,true],["original",21,true],["factor",22,true],
       ],decimal,true),
     ]},
-    "shape-angles": {title:"図形の角", source:angles, stages:[
+    "shape-angles": {title:"図形の角", stages:[
       A("三角形の 残りの 角", [triangleTopic], "tri", [[1],[2],[3]]),
       A("形の 特ちょうで 角を 求める", [triangleTopic,quadTopic], "shape", [[4],[5],[6]]),
       A("四角形の 残りの 角", [quadTopic], "quad", [[7],[8],[9]]),
