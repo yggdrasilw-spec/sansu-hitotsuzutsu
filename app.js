@@ -173,6 +173,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const crossClassification = /^#cross-classification(?:\/(\d+))?$/.exec(location.hash);
+  if (crossClassification) {
+    state.unit = null;
+    const page = crossClassification[1];
+    const stage = CrossClassificationLesson.route(app,page ? Number(page)-1 : undefined,speak,shouldFocus);
+    addDbReturn('cross-classification',stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const graphPerspective = /^#graph-perspective(?:\/(\d+))?$/.exec(location.hash);
   if (graphPerspective) {
     state.unit = null;

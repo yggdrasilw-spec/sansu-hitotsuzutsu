@@ -277,6 +277,9 @@ test("every lesson step has exactly one stable link entry, including its current
   const perspective = require("../graph-perspective-data.js");
   assert.equal(linkUnits["graph-perspective"],perspective.title);
   newRows.push(...perspective.stages.map((stage,i)=>["graph-perspective/"+(i+1),stage.title,perspective.topic]));
+  const cross = require("../cross-classification-data.js");
+  assert.equal(linkUnits["cross-classification"],cross.title);
+  newRows.push(...cross.stages.map((stage,i)=>["cross-classification/"+(i+1),stage.title,...cross.topics]));
   const supplementaryUnits = new Set(newRows.map(([route]) => route.split("/")[0]));
   assert.deepEqual(steps.filter(([route]) => supplementaryUnits.has(route.split("/")[0])),newRows);
   expected.push(...newRows.map(row=>row.slice(0,2)));

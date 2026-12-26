@@ -1,0 +1,22 @@
+.cross-unit .back-link { flex-shrink:0; }
+.cross button { min-height:44px; }
+.cross button:disabled { opacity:.5; }
+.cross button[aria-pressed=true] { outline:2px solid #275784; color:#173b60; background:#e0eeff; }
+.cross-cards { display:flex; flex-wrap:wrap; gap:.35rem; justify-content:center; margin:.55rem auto; }
+.cross-cards button { min-width:44px; padding:.25rem .4rem; }
+.cross-record { max-width:25rem; margin:.55rem auto; background:#f0f5fc; border:1px solid #bbcee1; border-radius:.55rem; padding:.5rem; }
+.cross-record ul { display:flex; flex-wrap:wrap; gap:.4rem .7rem; justify-content:center; list-style:none; padding:0; margin:.3rem auto 0; }
+.cross-record li { white-space:nowrap; }
+.cross-options { border:0; padding:0; margin:.8rem auto; }
+.cross-options legend { margin:auto; font-weight:650; }
+.cross-matrix { border-collapse:collapse; width:min(100%,28rem); margin:.65rem auto; table-layout:fixed; }
+.cross-matrix caption { font-weight:650; margin-bottom:.25rem; }
+.cross-matrix th,.cross-matrix td { border:1px solid #aabed3; padding:.24rem; text-align:center; overflow-wrap:anywhere; }
+.cross-matrix th { background:#eef4fb; }
+.cross-matrix button { width:100%; padding-inline:.18rem; font-size:.9rem; }
+.cross-tokens { display:block; font-size:.88rem; min-height:1.15em; }
+.cross input { font:inherit; min-height:44px; width:min(100%,3.4rem); text-align:center; border:1px solid #547186; border-radius:.45rem; }
+.cross-answers { display:grid; gap:.4rem; justify-content:center; margin:.65rem auto; }
+.cross-answers label { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+#cross-note { min-height:2rem; }
+#cross-help { margin:.55rem auto; max-width:27rem; padding:.5rem; background:#eaf3fc; border-radius:.4rem; }
