@@ -68,6 +68,8 @@ const EarlyTensLesson = (() => {
   const row = () => stage().rows[state.outcomes.length];
   const phase = () => stage().phases[state.phaseIndex];
   const tenCourse = () => courseId === "make-ten" || courseId === "take-ten";
+  const lineIntro = () => courseId === "early-tens" && index === 2;
+  const independentArithmetic = () => courseId === "early-tens" && index === 6;
   const warmup = () => state.warmup === 0 || state.warmup === 1;
   const symbolicTen = () => tenCourse() && index === 1;
   const origin = q => state.landings.at(-1) ?? q.from;
@@ -97,6 +99,7 @@ const EarlyTensLesson = (() => {
   function spoken() {
     if (index === undefined) return "れんしゅうを えらぼう。";
     if (warmup()) {
+      if (lineIntro()) return state.warmup === 0 ? "0から みぎへ、てんせんの めもりを おそう。" : "となりの めもりは 1。ひとつ すすんだね。";
       if (state.warmup === 1) return courseId === "make-ten" ? "1こ おいて、10こに なったね。" : "1こ とると、そこに ×が つくよ。";
       return courseId === "make-ten" ? "＋の ますを おして、1こ おこう。" : "てんせんの ところを おして、1こ とろう。";
     }
@@ -183,10 +186,21 @@ const EarlyTensLesson = (() => {
     return '<span role="listitem">'+button("try", content, "early-tens-token ten-try", label(name)+guide(true))+'</span>';
   }
 
+  function tryLine(tried) {
+    const ticks = Array.from({length: 6}, (_, i) => {
+      const marks = '<span class="early-tens-marks" aria-hidden="true">'+(i === 0 || (i === 1 && tried) ? "●" : "")+'</span>';
+      const value = (i === 0 || (i === 1 && tried)) ? i : "";
+      const content = marks+'<i aria-hidden="true"></i><span>'+value+'</span>';
+      return i === 1 && !tried ? button("try", content, "early-tens-tick", label("0の みぎ、ひとつ さき")+guide(true)) :
+        '<span class="early-tens-tick">'+content+'</span>';
+    }).join("");
+    return '<div class="early-tens-line" role="group" aria-label="0からの かずの せん">'+ticks+'</div>';
+  }
+
   function renderWarmup(focus) {
     const tried = state.warmup === 1;
     const adding = courseId === "make-ten";
-    const board = adding ? tenFrame(9, tried ? 1 : 0, tried ? -1 : 9) :
+    const board = lineIntro() ? tryLine(tried) : adding ? tenFrame(9, tried ? 1 : 0, tried ? -1 : 9) :
       subtractionFrame(tried ? [9] : [], false, undefined, tried ? -1 : 9);
     panel.innerHTML = '<a class="back-link" href="#'+courseId+'">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
@@ -250,9 +264,9 @@ const EarlyTensLesson = (() => {
     const board = '<p class="early-tens-equation">'+equation(q)+'</p>';
     if (!current) return '<p class="early-tens-equation">'+equation(q, q.start+q.change)+'</p>';
     const worked = stage().phases.includes("moveOnes");
-    if (current !== "moveOnes") {
-      if (worked) return board+pieces(1, start+q.change);
-      return partial ? board+'<p>はじめ</p>'+pieces(1, start) : board;
+    const workingHint = independentArithmetic() && state.open && state.level < 4;
+    if (current !== "moveOnes" && !workingHint) {
+      return worked ? board+pieces(1,start+q.change) : board;
     }
     const pool = Array.from({ length: add ? Math.abs(q.change)+2 : start }, (_, i) => i);
     const marked = state.marked;
@@ -261,16 +275,17 @@ const EarlyTensLesson = (() => {
       pool.find(i => marked.includes(i) === (marked.length > target));
     const toggle = i => {
       const moved = marked.includes(i);
-      return button("transfer-"+i, dot+(moved ? "<small>✓</small>" : ""), "early-tens-token",
+      return button("transfer-"+i, dot+(moved ? '<small aria-hidden="true">'+(add ? "✓" : "×")+'</small>' : ""), "early-tens-token",
         label((i+1)+"ばんめの ばら、"+(moved ? "もどす" : add ? "いれる" : "とる"))+
         pressed(moved)+guide(partial && i === guideIndex));
     };
     const stock = '<div class="early-tens-pile" role="group"'+label(add ? "いれる ばら" : "とる ばら")+'>'+
       pool.map(toggle).join("")+'</div>';
-    return board+(add ? pieces(1, start+marked.length)+'<p>ここから いれる</p>'+stock :
+    const work = (add ? pieces(1, start+marked.length)+'<p>ここから いれる</p>'+stock :
       '<div class="early-tens-pieces"><div role="img" aria-label="10の たば 1つ"><strong>10の たば</strong><div>'+bundle+
-      '</div></div></div><p>ここから とる</p>'+stock)+
+      '</div></div></div><p>ばらだけ とる。×を おすと もどるよ。</p>'+stock)+
       '<p aria-live="polite">'+(add ? "いれた" : "とった")+' ばら '+marked.length+'こ</p>';
+    return board+(workingHint ? '<div id="early-tens-aid" role="region" aria-label="ヒントの たばと ばら" tabindex="-1">'+work+'</div>' : work);
   }
 
   function builder(q, partial) {
@@ -393,7 +408,7 @@ const EarlyTensLesson = (() => {
     if (state.issue) {
       if (!["blank", "noPoint", "choose", "wholeNumber", "tenWhole", "restNumber"].includes(state.issue)) {
         state.level = Math.max(1, state.level);
-        if (!symbolicTen()) state.open = true;
+        if (!symbolicTen() && !independentArithmetic()) state.open = true;
       }
       speak(feedback[state.issue]);
       return "early-tens-feedback";
@@ -439,7 +454,7 @@ const EarlyTensLesson = (() => {
       case "hint":
         state.open = !state.open;
         state.level = Math.max(1, state.level);
-        if (symbolicTen() && state.open && state.level < 4) focus = "early-tens-aid";
+        if ((symbolicTen() || independentArithmetic()) && state.open && state.level < 4) focus = "early-tens-aid";
         break;
       case "more": state.level = Math.min(4, state.level+1); focus = "early-tens-help"; break;
       case "next": state = fresh([...state.outcomes, state.levels]); focus = "early-tens-prompt"; speak(spoken()); break;
@@ -466,7 +481,7 @@ const EarlyTensLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
-    if (!prior[index] && index === 0 && tenCourse()) state.warmup = 0;
+    if (!prior[index] && ((index === 0 && tenCourse()) || lineIntro())) state.warmup = 0;
     panel.addEventListener("click", handle);
     const saveInput = event => {
       const field = event.target;

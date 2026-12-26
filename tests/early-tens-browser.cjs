@@ -36,6 +36,13 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   let checks = 0;
   for (const [i, stage] of stages.entries()) {
     await hash("#early-tens/"+(i+1), id("prompt"));
+    if (i === 2) {
+      assert.equal(await evalIn('document.querySelectorAll(".early-tens-line button").length'), 1);
+      await touch(id("try"));
+      assert.match(await text(id("prompt")), /となりの めもりは 1/);
+      await reload();
+      await keyboard("begin");
+    }
     assert.equal(await text("#stage-title"), stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'), stage.topics[0]);
     for (const [j, q] of stage.rows.entries()) {
@@ -163,7 +170,22 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         } else {
           assert.equal(await boardVisible(), false);
           assert.match(await text(".early-tens-equation"), /＝ ？/);
-          if (j === 0) await shot("early-tens-independent-320");
+          if (j < 2) {
+            if (j === 0) {
+              await input(0, result-10);
+              await keyboard("value-0");
+              assert.equal(await boardVisible(), false);
+            }
+            await touch(id("hint"));
+            assert.ok(await boardVisible());
+            assert.equal(await evalIn("document.activeElement.id"), "early-tens-aid");
+            await touch(id("transfer-0"));
+            assert.equal(await evalIn('document.querySelector("#early-tens-transfer-0 small").textContent'), q.change > 0 ? "✓" : "×");
+            await keyboard("hint");
+            assert.equal(await boardVisible(), false);
+            if (j === 0) assert.equal(await evalIn('document.querySelector("#early-tens-value-0").value'), String(result-10));
+            await shot("early-tens-independent-320");
+          }
         }
         if (i === 4 && j === 0) {
           await input(0, result-10);
@@ -190,7 +212,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     if (i === 2) assert.deepEqual(outcomes[2], [0, 1, 0]);
     if (i === 3) assert.deepEqual(outcomes[2], [0, 0, 0]);
     if (i === 4 || i === 5) assert.deepEqual(outcomes[0], [3, 1]);
-    if (i === 6) assert.deepEqual(outcomes, [[0], [0], [0]]);
+    if (i === 6) assert.deepEqual(outcomes, [[1], [1], [0]]);
     checks += outcomes.flat().length;
   }
   assert.equal(questions, 21);
