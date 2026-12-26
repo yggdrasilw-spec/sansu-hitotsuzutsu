@@ -13,6 +13,8 @@ const QueueLesson = (() => {
   const phase = () => question().phases[record.levels.length];
   const finished = () => record.outcomes.length === active().rows.length;
   const spoken = () => stage === undefined ? "れんしゅうを えらぼう。" :
+    record.warmup === 0 ? "てんせんの 人を おそう。そこが まえの はしだよ。" :
+    record.warmup === 1 ? "そこから 1ばんめ。となりへ かぞえるよ。" :
     finished() ? "この れんしゅうは おわったよ。" :
     phase() ? question().facts+" "+phase().prompt : "できたよ。つぎへ すすもう。";
 
@@ -54,7 +56,12 @@ const QueueLesson = (() => {
   }
 
   function board(q, step) {
-    const choosing = step && !step.options;
+    const pickingEdge = step?.kind === "start";
+    const choosing = step && !step.options && !pickingEdge;
+    const showDirection = record.open && record.level >= 2 && record.level < 4 &&
+      ["start","who","fore","rear"].includes(step?.kind);
+    const cue = showDirection && record.level === 3 ?
+      (step.kind === "who" ? q.phases[0].targets[0] : step.targets[0]) : null;
     return '<div class="queue-board">'+q.groups.map(({label,count,edge,offset = 0},row) => {
       const tiles = Array.from({ length:count }, (_,i) => {
         const id = row*20+i;
@@ -70,12 +77,20 @@ const QueueLesson = (() => {
         const shape = '<span class="queue-shape" aria-hidden="true"></span>'+ (lastRange ?
           '<span class="queue-range" aria-hidden="true">'+rangeMark[lastRange]+'</span>' : '');
         const style = 'style="grid-column:'+(i+offset+1)+'"';
+        const guided = id === cue && !pickingEdge;
         const classes = 'queue-tile '+kind+(tagged ? ' queue-tagged' : '')+
-          (tags.includes("who") ? ' queue-who' : '')+(tags.includes("start") ? ' queue-start' : '');
-        return choosing ? button("tile-"+id,shape,classes,'aria-label="'+tileLabel+'" aria-pressed="'+active+'" '+style) :
+          (tags.includes("who") ? ' queue-who' : '')+(tags.includes("start") ? ' queue-start' : '')+(guided ? ' queue-guided' : '');
+        return choosing ? button("tile-"+id,shape,classes,'aria-label="'+tileLabel+(guided?"、ここから みる":"")+'" aria-pressed="'+active+'" '+style) :
           '<span class="'+classes+'" role="img" aria-label="'+tileLabel+'" '+style+'>'+shape+'</span>';
       }).join("");
-      return '<div class="queue-group"><p>'+label+'</p><div class="queue-tiles" role="group" aria-label="'+label+'">'+tiles+'</div></div>';
+      const direction = showDirection && edge ? '<span class="queue-direction" aria-label="かぞえる むき">'+
+        (edge === "left" ? "まえから →" : "← まえから")+'</span>' : "";
+      const edges = pickingEdge ? '<div class="queue-start-actions" role="group" aria-label="かぞえはじめる はし">'+
+        [["ひだりの はし",row*20],["みぎの はし",row*20+count-1]].map(([name,id])=>
+          button("tile-"+id,name,"quiet-button"+(id === cue ? " queue-guided" : ""),
+            'aria-pressed="'+record.chosen.includes(id)+'"')).join("")+'</div>' : "";
+      return '<div class="queue-group"><p>'+label+'</p>'+direction+
+        '<div class="queue-tiles" role="group" aria-label="'+label+'">'+tiles+'</div>'+edges+'</div>';
     }).join("")+'</div>';
   }
 
@@ -103,6 +118,17 @@ const QueueLesson = (() => {
       (stages[stage+1] ? '<a href="#queue/'+(stage+2)+'">つぎの れんしゅうへ</a>' : '');
   }
 
+  function renderWarmup() {
+    const tried = record.warmup === 1;
+    const shape = '<span class="queue-shape" aria-hidden="true"></span>';
+    const first = tried ? '<span class="queue-tile person queue-start" role="img" aria-label="1ばんめの 人">'+shape+'</span>' :
+      button("try",shape,"queue-tile person queue-guided",'aria-label="てんせんの まえの 人"');
+    return '<p>おためし。まえは ひだりの はし。</p><h3 id="queue-prompt" tabindex="-1">'+spoken()+'</h3>'+
+      '<div class="queue-tiles queue-intro" role="group" aria-label="3人の れつ">'+first+
+      '<span class="queue-tile person" aria-hidden="true">'+shape+'</span>'.repeat(2)+'</div>'+
+      (tried ? button("begin","れんしゅうへ","primary") : "");
+  }
+
   function render(focus) {
     const q = finished() ? null : question();
     const s = q && phase();
@@ -113,7 +139,7 @@ const QueueLesson = (() => {
       .filter(Boolean).join(" ／ ") : "";
     panel.innerHTML = '<a class="back-link" href="#queue">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+active().title+'</h2>'+
-      (!q ? '<h3 id="queue-prompt" tabindex="-1">この れんしゅうは おわったよ</h3>'+result() :
+      (record.warmup !== undefined ? renderWarmup() : !q ? '<h3 id="queue-prompt" tabindex="-1">この れんしゅうは おわったよ</h3>'+result() :
         '<p class="queue-progress">'+(record.outcomes.length+1)+' / '+active().rows.length+'もん</p>'+
         '<p class="queue-facts">'+q.facts+'</p><h3 id="queue-prompt" tabindex="-1">'+(s?.prompt || "できたよ。")+'</h3>'+
         board(q,s)+'<p class="queue-count">'+(markSummary || '')+'</p>'+
@@ -128,7 +154,11 @@ const QueueLesson = (() => {
             button("more","つぎの ヒント","quiet-button") : '')+'</div>' : ''));
     const nextBoard = panel.querySelector(".queue-board");
     if (nextBoard) nextBoard.scrollLeft = scroll;
-    if (focus) panel.querySelector(focus)?.focus({ preventScroll:true });
+    if (focus) {
+      const target = panel.querySelector(focus);
+      target?.focus({ preventScroll:true });
+      if (focus === ".queue-guided") target?.scrollIntoView({ block:"nearest", inline:"nearest" });
+    }
   }
 
   function mistake(s, q) {
@@ -158,7 +188,15 @@ const QueueLesson = (() => {
     const s = phase();
     let focus = "#"+control.id;
     let announce = false;
-    if (action.startsWith("tile-")) {
+    if (action === "try") {
+      record.warmup = 1;
+      focus = "#queue-begin";
+      announce = true;
+    } else if (action === "begin") {
+      delete record.warmup;
+      focus = "#queue-prompt";
+      announce = true;
+    } else if (action.startsWith("tile-")) {
       const id = Number(action.slice(5));
       if (s.targets.length === 1) record.chosen = record.chosen.includes(id) ? [] : [id];
       else record.chosen = record.chosen.includes(id) ? record.chosen.filter(n => n !== id) : [...record.chosen,id];
@@ -183,7 +221,7 @@ const QueueLesson = (() => {
       record.level = Math.max(1,record.level);
     } else if (action === "more") {
       record.level = Math.min(4,record.level+1);
-      focus = "#queue-help";
+      focus = record.level === 3 && ["start","who","fore","rear"].includes(s.kind) ? ".queue-guided" : "#queue-help";
     } else if (action === "demo") {
       record.demo = !record.demo;
     } else if (action === "next") {
@@ -210,7 +248,9 @@ const QueueLesson = (() => {
       return null;
     }
     stage = Math.max(0,Math.min(stages.length-1,stage));
-    record = load()[stage] || fresh();
+    const previous = load()[stage];
+    record = previous || fresh();
+    if (!previous && stage === 0) record.warmup = 0;
     panel.addEventListener("click",handle);
     render(shouldFocus ? "#stage-title" : "");
     if (shouldFocus) speak(spoken());

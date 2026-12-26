@@ -21,6 +21,18 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   for (const [stageIndex,stage] of stages.entries()) {
     await hash("#queue/"+(stageIndex+1),id("prompt"));
     assert.equal(await text("#stage-title"),stage.title);
+    if (stageIndex === 0) {
+      assert.equal(await evalIn('document.querySelectorAll(".queue-intro button").length'),1);
+      assert.ok(await evalIn('document.querySelector("#queue-try").offsetWidth>=44'));
+      await touch(id("try"));
+      assert.match(await text(id("prompt")),/そこから 1ばんめ/);
+      await reload();
+      await focus(id("begin"));
+      await enter();
+      assert.equal(await evalIn('document.querySelectorAll(".queue-start-actions button").length'),2);
+      assert.ok(await evalIn('[...document.querySelectorAll(".queue-start-actions button")].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44)'));
+      assert.ok(await evalIn('!document.querySelector(".queue-direction,.queue-guided")'));
+    }
     for (const index of stage.rows.keys()) {
       const q = problem(stage,index);
       for (const [phaseIndex,step] of q.phases.entries()) {
@@ -36,7 +48,12 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await reload();
           assert.equal(await pressed("tile-7"),"true");
           assert.match(await text(id("help")),/まえは/);
-          for (let i=0;i<3;i++) await click(id("more"));
+          await click(id("more"));
+          assert.match(await text(".queue-direction"), /→/);
+          await click(id("more"));
+          assert.equal(await evalIn('document.activeElement.id'),"queue-tile-0");
+          assert.ok(await evalIn('!!document.querySelector("#queue-tile-0.queue-guided")'));
+          await click(id("more"));
           await click(id("demo"));
           assert.match(await text(id("help")),/3＋1＝4/);
           assert.ok(await noOverflow());

@@ -77,3 +77,12 @@ button.queue-tile { cursor: pointer; }
 .queue-range { position: absolute; bottom: 0; line-height: 1; font-size: 11px; font-weight: 800; }
 @keyframes queue-group { from { transform: translateX(.4rem); } }
 @media (prefers-reduced-motion: reduce) { .queue-example-show .queue-example-part, .queue-example-show .queue-example-pair { animation: none; } }
+
+.queue-intro { margin-block: .6rem; }
+.queue-guided { outline: 3px dashed #814e14; outline-offset: -4px; }
+.queue-direction { display: inline-block; padding-inline: .25rem; font-weight: 700; }
+
+.queue-intro { grid-auto-columns: 44px; }
+.queue-start-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.queue-start-actions button { min-height: 44px; min-width: 44px; }
+.queue-start-actions [aria-pressed="true"] { border-color: #165d75; background: #dceef3; }
