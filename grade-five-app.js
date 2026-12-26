@@ -140,9 +140,9 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveRatio.isTask(item) ? GradeFiveRatio :
+  const manipulator = item => GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
     GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
-  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item);
+  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -182,6 +182,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.kind === "strips") return strips(model);
@@ -281,7 +282,9 @@ const GradeFiveLesson = (() => {
     const reversedFraction = item.unit==="分数" && state.value && item.answer[0]!==item.answer[1] &&
       GradeFiveRatioData.fractionMatch(state.value,[item.answer[1],item.answer[0]]) ?
       "分子は 上、分母は 下。スラッシュの 前と 後を たしかめよう。" : "";
-    state.error=fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings[issue] || "答えを たしかめよう。";
+    const solidUnit = issue==="format" && ["cm³","m³"].includes(item.unit) && /(?:m2|cm2|平方|cm|m)$/i.test(state.value.normalize("NFKC").trim()) ?
+      "体積は 立方単位。長さや 面積の 単位と ちがうよ。" : "";
+    state.error=solidUnit || fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings[issue] || "答えを たしかめよう。";
     if (!solo() && issue !== "format" && !onDemand(item)) {
       state.help=Math.min(4,state.help+1);
       state.visible=true;
@@ -342,6 +345,14 @@ const GradeFiveLesson = (() => {
       "g5-ratio-set-base":"g5-check",
       "g5-ratio-trace-step":state.geometry?.steps===item?.answer?"g5-check":pressed.id,
       "g5-ratio-trace-back":state.geometry?.steps===0?"g5-ratio-trace-step":pressed.id,
+      "g5-solid-unit-add":state.geometry?.units===item?.answer?"g5-check":pressed.id,
+      "g5-solid-row-add":state.geometry?.rows===item?.model?.rows?"g5-check":pressed.id,
+      "g5-solid-layer-add":state.geometry?.layers===item?.model?.height?"g5-check":pressed.id,
+      "g5-solid-unit-back":state.geometry?.units===0?"g5-solid-unit-add":pressed.id,
+      "g5-solid-row-back":state.geometry?.rows===0?"g5-solid-row-add":pressed.id,
+      "g5-solid-layer-back":state.geometry?.layers===1?"g5-solid-layer-add":pressed.id,
+      "g5-solid-unfold":"g5-solid-fold",
+      "g5-solid-fold":"g5-solid-shape-0",
       "g5-more-hint":state.help===4?"g5-hint":pressed.id,
       "g5-more-scale":state.scale===12?"g5-less":pressed.id,
       "g5-less":state.scale===0?"g5-more-scale":pressed.id,

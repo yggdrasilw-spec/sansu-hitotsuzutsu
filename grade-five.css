@@ -79,3 +79,20 @@
 .g5-ratio-notes p { margin: .3rem 0; }
 .g5-ratio-divide { display: flex; width: min(100%, 22rem); height: 1rem; }
 .g5-ratio-divide span { flex: 1 1 0; border: 1px solid #4f687f; background: #e4f1fc; }
+
+.g5-solid-svg .solid-top { fill: #e6f0fa; stroke: #375e82; stroke-width: 1.25; }
+.g5-solid-svg .solid-left { fill: #b4d1eb; stroke: #375e82; stroke-width: 1.25; }
+.g5-solid-svg .solid-right { fill: #88b4d9; stroke: #375e82; stroke-width: 1.25; }
+.g5-solid-svg .solid-wall { fill: #c4d9ee; stroke: #31577e; }
+.g5-solid-svg .solid-base { fill: #f2f7fc; stroke: #31577e; }
+.g5-solid-svg .solid-outline { fill: none; stroke: #57738b; stroke-dasharray: 4 3; }
+.g5-solid-svg .solid-base-guide { stroke: #805119; stroke-width: 3; stroke-dasharray: 5 3; }
+.g5-solid-svg .solid-selected { fill: #f4d78c; stroke: #7b500e; stroke-width: 2.5; }
+.g5-solid-svg .solid-guide,.g5-solid-svg .solid-rim { fill: none; stroke: #7b500e; stroke-width: 3; stroke-dasharray: 4 3; }
+.g5-solid-caption { margin-block: .35rem .6rem; font-size: .92em; }
+.g5-solid-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; gap: .25rem; }
+.g5-solid-pair figure { margin: 0; text-align: center; }
+.g5-solid-pair svg { margin: 0; }
+.g5-solid-pair figcaption { font-size: .9em; }
+.g5-net-tools { display: flex; flex-wrap: wrap; gap: .3rem; margin: .25rem 0; }
+.g5-solid-svg .solid-leader { stroke: #31577e; stroke-width: 1.1; }

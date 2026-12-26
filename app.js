@@ -116,7 +116,7 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const gradeFive = /^#(decimal-times|shape-angles|congruence|circle-perimeter|unit-speed|polygon-area|percentage-ratio|number-representations)(?:\/(\d+))?$/.exec(location.hash);
+  const gradeFive = /^#(decimal-times|shape-angles|congruence|circle-perimeter|unit-speed|polygon-area|percentage-ratio|number-representations|box-volume|prisms-cylinders)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeFive) {
     state.unit = null;
     const [,unit,step] = gradeFive;
