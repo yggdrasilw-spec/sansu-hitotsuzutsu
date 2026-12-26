@@ -1,9 +1,42 @@
 "use strict";
 
 const GradeSixGeometryLesson = (() => {
-  const {units,prompts,choiceLabels,mirror,numeric,board,check,targets} = GradeSixGeometryData;
+  const geometry = GradeSixGeometryData;
+  const measurement = GradeSixVolumeRatioData;
+  const visuals = GradeSixVolumeRatioVisuals;
+  const units = {...geometry.units,...measurement.units};
+  const prompts = {...geometry.prompts,...measurement.prompts};
+  const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
+  const numeric = new Set([...geometry.numeric,...measurement.numeric]);
+  const board = new Set([...geometry.board,...measurement.board]);
+  const {mirror,targets} = geometry;
   const clues = {
     empty:"まず一つ選ぼう。",
+    layers:"厚さ 1 cm の層を一つずつ数えて、高さと照らし合わせよう。",
+    perLayer:"一層のたてと横を使って、立方体の数を求めよう。",
+    volume:"底面一つの面積と、二つの底面の間の高さをかけよう。",
+    baseFaces:"同じ形で平行に向かい合い、重ねられる二つの面を探そう。",
+    heightLine:"底面ともう一つの底面に垂直な線はどれか、両端と向きを確かめよう。",
+    heightChoice:"二つの底面の間で垂直に測った長さを使います。",
+    baseArea:"底面だけを見て、その形の面積を求めよう。深さは次に使います。",
+    heightFromVolume:"体積を底面積で割り、厚さ 1 cm の層が何層あるか考えよう。",
+    layerOnly:"それは一つの底面の面積です。層を高さの分だけ重ねよう。",
+    notHalved:"底面は三角形です。対応する平行四辺形の半分になります。",
+    dimensions:"求めるものの単位を見よう。長さは cm、面積は cm²、体積は cm³ です。",
+    bundles:"一組に決まった二種類が入ります。組の数を確かめよう。",
+    ratioWrite:"前の量と後の量の順に、それぞれの数を書こう。",
+    ratioFormat:"正の整数を : または 対 でつなごう。例えば 2:7 と書きます。",
+    ratioReverse:"前の量と後の量の向きを確かめよう。",
+    formValue:"比の値は数で書きます。分数 2/7 や小数 0.25 の形も使えます。",
+    ratioValue:"前項を後項で割ろう。二つの順を確かめます。",
+    sameRule:"両方の量が一緒に増えて、同じ組が増える操作を選ぼう。",
+    scaledRatio:"前項と後項の両方を、指定された同じ倍にしよう。",
+    simpleRatio:"同じ倍にして二つを整数にし、共通の約数で両方を割り切ろう。",
+    pairedAmount:"量が分かる側で一つ分を出して、もう片方の数にかけよう。",
+    partsTotal:"全体に含まれる、前の量と後の量の同じ大きさの部分を足そう。",
+    onePart:"全体の量を、同じ大きさの部分の数で割ろう。",
+    leftShare:"一つ分に、最初の量の部分の数をかけよう。",
+    rightShare:"一つ分に、後の量の部分の数をかけよう。",
     format:"数字で書こう。全角の数字や、問題の単位を付けた書き方も使えます。",
     fill:"丸いふちの内側に残る白い所をぬろう。",
     traceAxis:"目印を線の端まで進めよう。",
@@ -181,8 +214,10 @@ const GradeSixGeometryLesson = (() => {
       (active?" 太い丸が元の点。横・縦は左下の0から数える。":"")+'</figcaption></figure>';
   }
 
+  const context = () => ({solo:stage().solo,done:state.done,pick:state.pick,value});
   function information() {
     const a=q();
+    if (visuals.supports(a)) return visuals.information(a,phase(),context());
     if (unitId==="circle-area") {
       const size=a.diameter ? "直径 "+a.diameter+" cm" : "半径 "+a.r+" cm";
       const note=a.inner ? "外の半径 "+a.r+" cm、内の半径 "+a.inner+" cm。" :
@@ -229,11 +264,12 @@ const GradeSixGeometryLesson = (() => {
     if (!state.hint || stage().solo) return "";
     const a=q(), k=phase();
     const kind=unitId==="circle-area" ? (a.mode==="scale"?"scale":a.inner?"ring":"circle") :
-      a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
-    const first=clues[state.error] || clues[k];
+      visuals.supports(a)?"":a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
+    const more=visuals.supports(a) ? visuals.support(a,k) : null;
+    const first=clues[state.error] || clues[k] || more?.examples[0];
     return '<aside id="g6-hint-text"><strong>'+["","見るところ","考え方","別の問題の一手","別の問題の解き方"][state.level]+
-      '</strong><p>'+(state.level===1?first:guides[kind][state.level-2])+'</p>'+
-      (state.level>=2?hintPicture(kind):"")+
+      '</strong><p>'+(state.level===1?first:more?more.examples[state.level-1]:guides[kind][state.level-2])+'</p>'+
+      (state.level>=2?(more?more.visual:hintPicture(kind)):"")+
       (state.level<4?button("more","次のヒント"):"")+button("close","ヒントをとじる")+'</aside>';
   }
 
@@ -254,7 +290,19 @@ const GradeSixGeometryLesson = (() => {
       return button("plus",count===4?"最後までできた":k==="fill"?"次の区画をぬる":"目印を進める",count>=4?"disabled":"")+
         ' <output aria-live="polite">'+count+' / 4</output>';
     }
-    if (numeric.has(k)) return '<label class="fo-input">答え <input id="g6-value" type="text" inputmode="decimal" maxlength="18" autocomplete="off"></label>';
+    if (numeric.has(k)) {
+      const ratioText=["ratioWrite","scaledRatio","simpleRatio","ratioValue"].includes(k);
+      const format=k==="ratioValue" ? "分数は 2/7、小数は 0.25 のように書けます。" :
+        "二つの数を 2:7 のように、コロンでつなぎます。";
+      return '<label class="fo-input">答え <input id="g6-value" type="text" inputmode="'+(ratioText?"text":"decimal")+
+        '" maxlength="24" autocomplete="off" '+(ratioText?'aria-describedby="g6-entry-help"':"")+'></label>'+
+        (ratioText?'<p id="g6-entry-help" class="fo-format">'+format+'</p>':"");
+    }
+    if (k==="layers" || k==="bundles") {
+      const limit=k==="layers"?a.h:a.groups, count=value(k);
+      return '<div class="geo-options">'+button("plus",k==="layers"?"一層重ねる":"一組置く",count>=limit?"disabled":"")+
+        button("minus",k==="layers"?"一層戻す":"一組戻す",count<=0?"disabled":"")+'</div>';
+    }
     if (k==="slice") return '<div class="geo-options">'+Object.entries(chars).map(([id,text])=>
       button(id,text+"4枚",(id==="minus"?value("slice",4)<=4:value("slice",4)>=20)?"disabled":"")).join("")+'</div>';
     if (k==="move") return '<div class="geo-options">'+button("plus","扇形を一枚並べる",value(k)>=a.parts?"disabled":"")+
@@ -265,16 +313,16 @@ const GradeSixGeometryLesson = (() => {
 
   function body() {
     const a=q(), k=phase();
-    const picture=unitId==="shape-symmetry" ? grid() :
+    const picture=visuals.supports(a) ? visuals.picture(a,k,context()) : unitId==="shape-symmetry" ? grid() :
       (["slice","move","base","height"].includes(k) || k==="area" && a.phases.includes("base")) ? sectorBoard() : a.mode==="scale"?"":circleDrawing();
     const error=state.error;
-    const message=error ? stage().solo && !["format","empty"].includes(error) ? "位置や求める量をもう一度確かめよう。" : clues[error] :
+    const message=error ? stage().solo && !["format","empty","ratioFormat","formValue","dimensions"].includes(error) ? "位置や求める量をもう一度確かめよう。" : clues[error] :
       state.done.length ? "ここまで合っています。" : "";
     return '<form id="g6-form" novalidate><p data-read-question>'+information()+'</p>'+
       '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+controls()+
       '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+
       '<button id="g6-check" class="primary" type="submit" '+
-      (["fill","traceAxis"].includes(k) && value(k)<4?"disabled":"")+'>たしかめる</button>'+
+      ((["fill","traceAxis"].includes(k) && value(k)<4 || ["layers","bundles"].includes(k) && value(k)<measurement.targets[k](a))?"disabled":"")+'>たしかめる</button>'+
       (stage().solo?'<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>':button("hint","ヒント"))+
       button("undo","今の操作を取り消す",state.pick||state.draft||state.amount!==null?"":"disabled")+
       '</div>'+model()+'</form>';
@@ -282,6 +330,10 @@ const GradeSixGeometryLesson = (() => {
   function solved() {
     const a=q();
     const last=state.done.at(-1);
+    if (visuals.supports(a)) {
+      const explanation=visuals.solved(a,last.key);
+      return explanation?'<p role="status">'+explanation+'</p>':"";
+    }
     if (last.key==="area") {
       const r=a.r;
       const expr=a.inner ? "("+r+" × "+r+" − "+a.inner+" × "+a.inner+") × 3.14" :
@@ -326,10 +378,10 @@ const GradeSixGeometryLesson = (() => {
     const k=phase();
     if (!k) return;
     const answer=board.has(k)?value(k,k==="slice"?4:0):numeric.has(k)?state.draft:state.pick;
-    const issue=check(q(),k,answer,pointIndex());
+    const issue=visuals.supports(q())?measurement.check(q(),k,answer):geometry.check(q(),k,answer,pointIndex());
     if (issue) {
       state.error=issue;
-      if (issue!=="format" && issue!=="empty") {
+      if (!["format","empty","ratioFormat","formValue","dimensions"].includes(issue)) {
         state.misses.push({phase:k,issue});
       }
       save();

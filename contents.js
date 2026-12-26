@@ -7,7 +7,7 @@ const SansuContents = (() => {
     [["図形","triangle circle"],["はかり方","weight measure-length time-calc"],["数と 計算","multiply written written-multiply division division-remainder unknown-equation large-division large-number times-comparison"],["データ","bar-table"]],
     [["図形","parallel-shapes solid-space"],["はかり方","area-measure angle-size"],["数と 計算","division-column rounding multiples calculation-rules"]],
     [["数と 計算","decimal-times number-representations"],["図形","shape-angles congruence circle-perimeter polygon-area box-volume prisms-cylinders"],["測定","unit-speed"],["変化と 関係","percentage-ratio"]],
-    [["数と 計算","fraction-multiply fraction-divide"],["図形","circle-area shape-symmetry"]],
+    [["数と 計算","fraction-multiply fraction-divide"],["図形","circle-area shape-symmetry prism-volume"],["変化と関係","ratio"]],
   ];
   const registry = SansuDbLinks;
   const gradeByUnit = new Map(grades.flatMap((groups, index) =>

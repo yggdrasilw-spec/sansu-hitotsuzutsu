@@ -428,7 +428,7 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const gradeSixGeometry = /^#(circle-area|shape-symmetry)(?:\/(\d+))?$/.exec(location.hash);
+  const gradeSixGeometry = /^#(circle-area|shape-symmetry|prism-volume|ratio)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeSixGeometry) {
     state.unit = null;
     const [, unit, step] = gradeSixGeometry;
