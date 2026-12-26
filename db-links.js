@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "g5-wari": "割合を 割・分・厘で表す",
+    "g5-tile": "合同な図形で 敷き詰める",
     "comma-place": "大きな数を 3けたごとに 区切る",
     "data-investigation": "データの調べ方",
     "proportional-change": "比例と反比例",
@@ -819,6 +821,10 @@ const SansuDbLinks = (() => {
     ["comma-place/1","右から数えて 区切りを入れる","tb-n4-oku-cho"],
     ["comma-place/2","区切りを見て 億や兆で読む","tb-n4-oku-cho"],
     ["comma-place/3","別の数を 区切って読む","tb-n4-oku-cho"],
+    ["g5-wari/1","1割・1分・1厘を 組み合わせる","tb-r5-percent-expression"],
+    ["g5-wari/2","別の割合を 割・分・厘と％で表す","tb-r5-percent-expression"],
+    ["g5-tile/1","回して となりへ つなげる","tb-g5-congruence"],
+    ["g5-tile/2","別の図形で すき間をうめる","tb-g5-congruence"],
   ];
 
   const catalog = [...steps, reviewEntry];

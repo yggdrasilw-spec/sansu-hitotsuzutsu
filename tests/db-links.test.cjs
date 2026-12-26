@@ -264,6 +264,11 @@ test("every lesson step has exactly one stable link entry, including its current
   const comma = require("../comma-place-data.js");
   assert.equal(linkUnits["comma-place"],comma.title);
   newRows.push(...comma.stages.map((s,i)=>["comma-place/"+(i+1),s.title,comma.topic]));
+  const {units:treatments} = require('../g5-treatment-data.js');
+  for(const [id,unit] of Object.entries(treatments)){
+    assert.equal(linkUnits[id],unit.title);
+    newRows.push(...unit.stages.map((stage,i)=>[id+"/"+(i+1),stage.title,unit.topic]));
+  }
   assert.deepEqual(steps.slice(-newRows.length),newRows);
   expected.push(...newRows.map(row=>row.slice(0,2)));
   const nextGradeFour = {"solid-space":require("../grade-four-solids.js"),"division-column":require("../grade-four-division.js"),

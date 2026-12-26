@@ -172,6 +172,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const gradeFiveTreatment = /^#(g5-wari|g5-tile)(?:\/(\d+))?$/.exec(location.hash);
+  if (gradeFiveTreatment) {
+    state.unit = null;
+    const [, key, page] = gradeFiveTreatment;
+    const stage = G5TreatmentLesson.route(app,key,page ? Number(page)-1 : undefined,speak,shouldFocus);
+    addDbReturn(key,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const comma = /^#comma-place(?:\/(\d+))?$/.exec(location.hash);
   if (comma) {
     state.unit = null;
