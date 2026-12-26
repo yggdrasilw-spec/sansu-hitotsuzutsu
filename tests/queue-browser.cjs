@@ -38,6 +38,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       for (const [phaseIndex,step] of q.phases.entries()) {
         assert.equal(await text(id("prompt")),step.prompt);
         assert.ok(await noOverflow(),stage.kind+" "+step.kind);
+        if (!stageIndex && !index && step.kind === "who") {
+          assert.ok(await evalIn('[...document.querySelectorAll("button.queue-tile")].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44)'));
+          assert.ok(await evalIn('!document.querySelector("#queue-scroll-note").hidden && document.querySelector(".queue-board").tabIndex===0'));
+        }
         if (stageIndex === 0 && index === 0 && phaseIndex === 0) {
           await touch(id("check"));
           assert.match(await text(id("feedback")),/まず/);

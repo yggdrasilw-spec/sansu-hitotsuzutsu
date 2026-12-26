@@ -62,7 +62,8 @@ const QueueLesson = (() => {
       ["start","who","fore","rear"].includes(step?.kind);
     const cue = showDirection && record.level === 3 ?
       (step.kind === "who" ? q.phases[0].targets[0] : step.targets[0]) : null;
-    return '<div class="queue-board">'+q.groups.map(({label,count,edge,offset = 0},row) => {
+    return '<p id="queue-scroll-note" class="queue-scroll-note" hidden>れつは よこに うごかせるよ。</p>'+
+      '<div class="queue-board" role="region" aria-label="れつの ず">'+q.groups.map(({label,count,edge,offset = 0},row) => {
       const tiles = Array.from({ length:count }, (_,i) => {
         const id = row*20+i;
         const tags = q.phases.slice(0,record.levels.length)
@@ -153,7 +154,15 @@ const QueueLesson = (() => {
           (record.level === 4 ? example(q) : record.level ? '<p>'+help[s.kind][record.level-1]+'</p>'+
             button("more","つぎの ヒント","quiet-button") : '')+'</div>' : ''));
     const nextBoard = panel.querySelector(".queue-board");
-    if (nextBoard) nextBoard.scrollLeft = scroll;
+    if (nextBoard) {
+      nextBoard.scrollLeft = scroll;
+      const canScroll = nextBoard.scrollWidth > nextBoard.clientWidth;
+      panel.querySelector("#queue-scroll-note").hidden = !canScroll;
+      if (canScroll) {
+        nextBoard.tabIndex = 0;
+        nextBoard.setAttribute("aria-describedby","queue-scroll-note");
+      }
+    }
     if (focus) {
       const target = panel.querySelector(focus);
       target?.focus({ preventScroll:true });
