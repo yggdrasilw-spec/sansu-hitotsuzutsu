@@ -5,17 +5,19 @@ const GradeSixGeometryLesson = (() => {
   const measurement = GradeSixVolumeRatioData;
   const scaleCases = GradeSixScaleCasesData;
   const relationsStats = GradeSixRelationsStatsData;
+  const estimatesFractions = GradeSixEstimatesFractionsData;
   const extensions = [
+    {data:estimatesFractions,visuals:GradeSixEstimatesFractionsVisuals},
     {data:relationsStats,visuals:GradeSixRelationsStatsVisuals},
     {data:measurement,visuals:GradeSixVolumeRatioVisuals},
     {data:scaleCases,visuals:GradeSixScaleCasesVisuals},
   ];
   const extension = question=>extensions.find(({visuals})=>visuals.supports(question));
-  const units = {...geometry.units,...measurement.units,...scaleCases.units,...relationsStats.units};
-  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts,...relationsStats.prompts};
+  const units = {...geometry.units,...measurement.units,...scaleCases.units,...relationsStats.units,...estimatesFractions.units};
+  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts,...relationsStats.prompts,...estimatesFractions.prompts};
   const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
-  const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric]);
-  const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board]);
+  const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric,...estimatesFractions.numeric]);
+  const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board,...estimatesFractions.board]);
   const {circleVariant,mirror,targets} = geometry;
   const clues = {
     constantAtZero:"x が 0 の行では、y を x で割ることができません。x が 0 でない行を見よう。",
@@ -24,6 +26,19 @@ const GradeSixGeometryLesson = (() => {
     boundary:"「以上」はその数をふくみ、「未満」はその数をふくみません。",
     reverseQuotient:"y を x で割ると、x が 1 のときの分がわかります。",
     totalNotMean:"合計を、データの個数で割ろう。",
+    measureUnit:"面だけなら平方の単位、厚みがある量なら立方の単位を使います。",
+    coverInner:"線を重ねて、境界の外にはみ出したところがないか見よう。",
+    coverOuter:"線を重ねて、境界をすべて囲えているか見よう。",
+    cellArea:"一ますのたてと横をかけよう。両方に同じ一辺の長さを使います。",
+    splitBase:"もとの帯をいくつに分けるか、分数の下の数を見よう。",
+    takeParts:"同じ一つ分をいくつ並べるか、分数の上の数を見よう。",
+    timesExpression:"後の量が、もとの量を何個分ふくむか考えよう。",
+    baseExpression:"もとの量から後の量にする計算を思い出し、逆の計算で戻そう。",
+    estimateUnitInput:"長さ・面積・体積・何倍のどれを答えるかを確かめよう。",
+    tooSmall:"内側の形から出した小さい方の目安を下回っています。内側を数えてみよう。",
+    tooLarge:"外側の形から出した大きい方の目安を上回っています。外側の広さを確かめよう。",
+    flipBase:"今どちらを1として見ているか確かめ、比べる量を1と見る量で割ろう。",
+    reverseOperation:"後の量はかけ算をした結果です。もとの量へ戻すには倍率で割ります。",
     empty:"まず一つ選ぼう。",
     align:"元の点と先の点を結び、形の中で同じ位置にあるか見てみよう。",
     matchVertex:"角の両側にある辺をたどると、同じ位置にある点を見つけられます。",
@@ -439,7 +454,7 @@ const GradeSixGeometryLesson = (() => {
     if (!k || mode()==="offer") return;
     const answer=k==="caseDemo"?(state.caseDraft||[]):k==="caseList"?(state.caseRows||[]):
       k==="balance"?(state.statsPiles?.length?state.statsPiles:q().values):
-      board.has(k)?value(k,k==="slice"?4:0):numeric.has(k)?state.draft:state.pick;
+      board.has(k)?value(k,k==="slice"?4:k==="splitBase"?1:0):numeric.has(k)?state.draft:state.pick;
     const data=extension(q())?.data||geometry;
     const issue=data.check(q(),k,answer,data===relationsStats?state.done.length:pointIndex());
     if (issue) {
@@ -544,7 +559,7 @@ const GradeSixGeometryLesson = (() => {
     } else {
       const k=phase();
       const step=action==="plus"?1:-1;
-      const old=value(k,k==="slice"?4:0);
+      const old=value(k,k==="slice"?4:k==="splitBase"?1:0);
       state.amount=["fold","align","overlay","compareView","sortValues"].includes(k)?1-old:k==="turn"?(old+1)%4:old+step*(k==="slice"?4:1);
       state.error="";
     }

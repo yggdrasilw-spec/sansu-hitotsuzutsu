@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "approximate-measures": "およその面積と体積",
+    "fraction-multiples": "分数の倍",
     "decimal-division": "小数のわり算",
     "fraction-add-subtract": "分数のたし算とひき算（通分・約分）",
     "decimal-structure": "整数と小数",
@@ -912,6 +914,20 @@ const SansuDbLinks = (() => {
     ["fraction-add-subtract/5","通分してひき算","c-sub","c-common"],
     ["fraction-add-subtract/6","帯分数を仮分数に直して計算する","c-mixed-add","c-mixed-sub"],
     ["fraction-add-subtract/7","別の分数で確かめる","c-add","c-sub","c-reduce","c-common","c-mixed-add","c-mixed-sub"],
+    ["approximate-measures/1","形に重ねる長方形と面積の単位を選ぶ","tb-me6-approx-area"],
+    ["approximate-measures/2","内側と外側を重ね、たてと横を測る","tb-me6-approx-area"],
+    ["approximate-measures/3","一ますの面積から、上下の目安を求める","tb-me6-approx-area"],
+    ["approximate-measures/4","面積の見積もりを選び、範囲で確かめる","tb-me6-approx-area"],
+    ["approximate-measures/5","底面に高さを重ねて、体積の単位を選ぶ","s6-prism","tb-me6-approx-area"],
+    ["approximate-measures/6","底面と高さから体積の目安を求める","s6-prism","tb-me6-approx-area"],
+    ["approximate-measures/7","別の形で、自分で見積もる","tb-me6-approx-area","s6-prism"],
+    ["fraction-multiples/1","もとにする量を一つの帯にする","tb-f6-frac-mul-meaning"],
+    ["fraction-multiples/2","一つ分を取り、1より小さい倍を作る","tb-f6-frac-mul-meaning"],
+    ["fraction-multiples/3","1をこえる分数倍を帯の先まで伸ばす","tb-f6-frac-mul-meaning"],
+    ["fraction-multiples/4","もとの量で割って、何倍かを求める","tb-f6-frac-mul-meaning"],
+    ["fraction-multiples/5","比べる量から、もとの量へ戻す","tb-f6-frac-div-meaning"],
+    ["fraction-multiples/6","基準を入れ替えると何倍かが変わる","tb-f6-frac-mul-meaning","tb-f6-frac-div-meaning"],
+    ["fraction-multiples/7","別の場面で、基準と分数倍を自分で読む","tb-f6-frac-mul-meaning","tb-f6-frac-div-meaning"],
   ];
 
   const catalog = [...steps, reviewEntry];
