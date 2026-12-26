@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const written = /^#written(?:\/(\d+))?$/.exec(location.hash);
+  if (written) {
+    state.unit = null;
+    const stage = WrittenLesson.route(app, written[1] ? Number(written[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("written",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const multiply = /^#multiply(?:\/(\d+))?$/.exec(location.hash);
   if (multiply) {
     state.unit = null;
