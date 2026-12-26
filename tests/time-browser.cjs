@@ -17,7 +17,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       {type,key:"Arrow"+name,code:"Arrow"+name,windowsVirtualKeyCode:code});
   };
   await dimensions(320,760,true);
-  await touch('[data-unit="time"]');
+  await evalIn('location.hash = "#time"');
   await wait('location.hash === "#time" && !!document.querySelector(".time-lesson details")');
   assert.equal(await evalIn('document.querySelectorAll(".time-lesson li").length'),7);
   let questions = 0, checks = 0;

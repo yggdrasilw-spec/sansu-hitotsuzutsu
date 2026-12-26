@@ -19,7 +19,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   };
   let questions = 0, checks = 0;
   await dimensions(320,720,true);
-  await touch('[data-unit="long-length"]');
+  await evalIn('location.hash = "#long-length"');
   await wait('location.hash === "#long-length" && !!document.querySelector(".long-lesson details")');
   await key(".long-lesson summary");
   assert.match(await text(".long-lesson details"),/cmと mmの ものさし/);

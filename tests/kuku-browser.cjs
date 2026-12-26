@@ -14,7 +14,7 @@ module.exports = async ({ hash, wait, evalIn, dimensions, noOverflow, focus, ent
   const check = () => key("#kuku-check");
   let judgments = 0;
   await dimensions(320,720,true);
-  await touch('[data-unit="kuku"]');
+  await evalIn('location.hash = "#kuku"');
   await wait('location.hash === "#kuku" && !!document.querySelector(".kuku-menu")');
   assert.equal(await evalIn('document.querySelectorAll(".kuku-menu a").length'),9);
   assert.match(await evalIn('document.querySelector(\'a[href$="?topic=s2-kuku"]\').href'),/shogakusansu-trial/);

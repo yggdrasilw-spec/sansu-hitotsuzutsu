@@ -14,7 +14,7 @@ module.exports = async ({hash, wait, evalIn, dimensions, noOverflow, focus, ente
   const issue = async expected => assert.match(await text("#rect-status"),expected);
   let judged = 0;
   await dimensions(320,720,true);
-  await touch('[data-unit="rectangle"]');
+  await evalIn('location.hash = "#rectangle"');
   await wait('location.hash === "#rectangle" && !!document.querySelector(".rect-lesson details")');
   assert.equal(await evalIn('document.querySelectorAll(".rect-lesson .group-menu li").length'),5);
   await key('.rect-lesson summary');

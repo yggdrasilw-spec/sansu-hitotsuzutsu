@@ -18,7 +18,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   };
 
   await dimensions(320, 720, true);
-  await touch('[data-unit="ten-bridge"]');
+  await evalIn('location.hash = "#ten-bridge"');
   await wait('location.hash==="#ten-bridge" && !!document.querySelector(".group-menu")');
   await click('.group-menu a[href="#ten-bridge/1"]');
   await wait('!!document.querySelector("#borrow-value")');

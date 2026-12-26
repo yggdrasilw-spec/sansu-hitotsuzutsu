@@ -1,8 +1,6 @@
 "use strict";
 
 const app = document.querySelector("#app");
-const soundButton = document.querySelector("#speak-toggle");
-const speakAvailable = typeof window.speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
 const storageKey = "sansu-hitotsuzutsu-v1";
 let saved = {};
 try {
@@ -10,76 +8,13 @@ try {
   if (stored && typeof stored === "object") saved = stored;
 } catch {}
 
-const state = { unit:null, stage:0, item:0, choice:null, hint:0, feedback:null, complete:false, groups:0, sound:saved.sound === true };
+const state = { unit:null, stage:0, item:0, choice:null, hint:0, feedback:null, complete:false, groups:0 };
 
 function persist() {
   try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
 }
 
-function speak(text, force = false) {
-  if ((!state.sound && !force) || !speakAvailable || !text) return;
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "ja-JP";
-  utterance.rate = .87;
-  speechSynthesis.speak(utterance);
-}
-
-function updateSound() {
-  soundButton.hidden = !speakAvailable;
-  soundButton.setAttribute("aria-pressed", String(state.sound));
-  document.querySelector("#sound-state").textContent = state.sound ? "オン" : "オフ";
-}
-
-soundButton.addEventListener("click", () => {
-  state.sound = !state.sound;
-  saved.sound = state.sound;
-  persist();
-  updateSound();
-  const gradeOneReview = /^#review-one(?:\/([a-z]+|1))?$/.exec(location.hash);
-  if (state.sound && gradeOneReview) {
-    speak(GradeOneReview.spoken(gradeOneReview[1]));
-    return;
-  }
-  if (state.sound && /^#triangle(?:\/|$)/.test(location.hash)) {
-    speak(TriangleLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#strategy(?:\/|$)/.test(location.hash)) {
-    speak(StrategyLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#time(?:\/|$)/.test(location.hash)) {
-    speak(TimeLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#long-length(?:\/|$)/.test(location.hash)) {
-    speak(LongLengthLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#ruler(?:\/|$)/.test(location.hash)) {
-    speak(RulerLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#water(?:\/|$)/.test(location.hash)) {
-    speak(WaterLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#box(?:\/|$)/.test(location.hash)) {
-    speak(BoxLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#rectangle(?:\/|$)/.test(location.hash)) {
-    speak(RectangleLesson.spoken());
-    return;
-  }
-  if (state.sound && /^#kuku(?:\/|$)/.test(location.hash)) {
-    speak(KukuLesson.spoken());
-    return;
-  }
-  if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#(?:borrow|ten-bridge)(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten|take-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
-  else if (speakAvailable) speechSynthesis.cancel();
-});
+const speak = SansuLearningControls.speak;
 
 function point(angle, radius) {
   return { x:120+Math.sin(angle*Math.PI/180)*radius, y:120-Math.cos(angle*Math.PI/180)*radius };
@@ -127,89 +62,6 @@ function clockDescription(h,m,offset=m/60) {
   return hour+"。ながい はりは "+start+"の めもり"+(m%5?"から "+m%5+"こ すすんだ ところ。":"。");
 }
 
-function home() {
-  app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけい・かず・ひっ算・図・グラフを、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
-    '<span class="number-art">100</span><span class="spark">✦</span></div></section><h2 class="section-title">なにを する？</h2><div class="cards">'+
-    '<a class="unit-card" data-unit="review-one" href="#review-one"><span class="unit-icon" aria-hidden="true">✓</span><h3>'+GradeOneReview.title+
-    '</h3><p>たしかめたい ところを ひとつ えらぼう。</p><span class="card-action">まとめを ひらく</span></a>'+
-    Object.entries(units).map(([id,unit]) => {
-      const icon=unit.icon==="number" ? '<span class="number-art">10</span>' : clock(unit.icon==="clock"?3:7,unit.icon==="clock"?0:25,{simple:true});
-      return '<a class="unit-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+unit.title+'</h3><p>'+unit.description+'</p><span class="card-action">'+(saved[id]>0?"つづきから":"はじめる")+'</span></a>';
-    }).join("")+
-    '<a class="unit-card" data-unit="queue" href="#queue"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>'+QueueData.title+
-    '</h3><p>1年生。ならびや かずの ちがいを、図に しるして しきに しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="shape" href="#shape"><span class="unit-icon" aria-hidden="true">◩</span><h3>'+ShapeData.title+
-    '</h3><p>1年生。さんかくや せんを つないで、かたちを つくろう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="group" href="#group"><span class="unit-icon" aria-hidden="true">● ▲</span><h3>'+GroupData.title+
-    '</h3><p>1年生。えを わけて、かぞえて、くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="ordinal" href="#ordinal"><span class="unit-icon" aria-hidden="true">● ✓ ●</span><h3>'+OrdinalData.title+
-    '</h3><p>1年生。かぞえる はしを えらび、しるしを つけたり かこんだり しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="combine" href="#combine"><span class="unit-icon" aria-hidden="true">● ＋ ◆</span><h3>'+CombineData.title+
-    '</h3><p>1年生。ふたつの まとまりを ひとつの わくに いれよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="sort" href="#sort"><span class="unit-icon" aria-hidden="true">▰ ▰</span><h3>'+SortData.title+
-    '</h3><p>1年生。えを ならべて、かずや おおい ほうを しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="make-ten" href="#make-ten"><span class="unit-icon" aria-hidden="true">□ ＋</span><h3>'+EarlyTensData.makeTen.title+
-    '</h3><p>1年生。ブロックを おいて、10に なる かずを みつけよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="take-ten" href="#take-ten"><span class="unit-icon" aria-hidden="true">10 −</span><h3>'+EarlyTensData.takeTen.title+
-    '</h3><p>1年生。10こから とって、のこりを かぞえよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="early-tens" href="#early-tens"><span class="unit-icon" aria-hidden="true">10 ＋</span><h3>'+EarlyTensData.title+
-    '</h3><p>1年生。10の たばを つくり、かずの せんで くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="three" href="#three"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>'+ThreeData.title+
-    '</h3><p>1年生。カードを うごかして、とちゅうと さいごの かずを しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="capacity" href="#capacity"><span class="unit-icon" aria-hidden="true">▥ ▥</span><h3>'+CapacityData.title+
-    '</h3><p>1年生。みずを うつして、かさを くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="carry" href="#carry"><span class="unit-icon" aria-hidden="true">10 ＋</span><h3>'+CarryData.title+
-    '</h3><p>1年生。ブロックで 10を つくり、のこりを たそう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="ten-bridge" href="#ten-bridge"><span class="unit-icon" aria-hidden="true">− ＋</span><h3>'+BorrowData.bridge.title+
-    '</h3><p>1年生。10から ひいた のこりを、たしざんへ はこぼう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="borrow" href="#borrow"><span class="unit-icon" aria-hidden="true">10 −</span><h3>'+BorrowData.title+
-    '</h3><p>1年生。10の たばを ほどいて、のこった ブロックを あわせよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="remain" href="#remain"><span class="unit-icon" aria-hidden="true">○ −</span><h3>'+RemainData.title+
-    '</h3><p>1年生。とった ぶんと、のこった ぶんを しきに しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="length" href="#length"><span class="unit-icon" aria-hidden="true">↔</span><h3>'+LengthData.title+
-    '</h3><p>1年生。おびを うごかして、ながさを くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="solid" href="#solid"><span class="unit-icon" aria-hidden="true">◇ ○</span><h3>'+SolidData.title+
-    '</h3><p>1年生。まわして みて、かたちの なかまを あつめよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="sugoroku" href="#sugoroku"><span class="unit-icon" aria-hidden="true">● →</span><h3>'+SugorokuData.title+
-    '</h3><p>1年生。こまを すすめて、たしざんの しきに しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="kuku" href="#kuku"><span class="unit-icon" aria-hidden="true">×</span><h3>'+KukuData.title+
-    '</h3><p>2年生。同じ まとまりを くみあわせて、一つの 段から れんしゅうしよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="rectangle" href="#rectangle"><span class="unit-icon" aria-hidden="true">&#9645; &#9633;</span><h3>'+RectangleData.title+
-    '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="box" href="#box"><span class="unit-icon" aria-hidden="true">▧</span><h3>'+BoxData.title+
-    '</h3><p>2年生。はこを まわして、面や 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="triangle" href="#triangle"><span class="unit-icon" aria-hidden="true">△</span><h3>'+TriangleData.title+
-    '</h3><p>3年生。辺と 角を かさねて、三角形を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="strategy" href="#strategy"><span class="unit-icon" aria-hidden="true">＋</span><h3>'+StrategyData.title+
-    '</h3><p>2年生。先に 使う 数を えらんで、何十を 作ろう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="time" href="#time"><span class="unit-icon" aria-hidden="true">◷</span><h3>'+TimeData.title+
-    '</h3><p>2年生。とけいを うごかして、時こくと 時間を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="long-length" href="#long-length"><span class="unit-icon" aria-hidden="true">m</span><h3>'+LongLengthData.title+
-    '</h3><p>2年生。長い 帯を はかり、1mと 100cmを 入れかえよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="ruler" href="#ruler"><span class="unit-icon" aria-hidden="true">cm</span><h3>'+RulerData.title+
-    '</h3><p>2年生。ものさしを あてて、cmと mmで はかろう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="water" href="#water"><span class="unit-icon" aria-hidden="true">dL</span><h3>'+WaterData.title+
-    '</h3><p>2年生。水を はかり、たんいを かえて 計算しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
-    '<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
-    Object.entries(PlaceData.courses).map(([id, { title, icon }]) =>
-      '<a class="unit-card place-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+title+
-      '</h3><p>2年生。まとまりを うごかして、'+title+'を つくろう。</p><span class="card-action">'+
-      (PlaceLesson.resumeIndex(id)>0?"つづきから":"はじめる")+'</span></a>').join("")+
-    '<a class="unit-card" data-unit="diagram" href="#diagram"><span class="unit-icon" aria-hidden="true">▤</span><h3>'+DiagramData.title+
-    '</h3><p>2年生。お話の 数を 図に おいて、式を つくろう。</p><span class="card-action">'+
-    (DiagramLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
-    '<a class="unit-card" data-unit="graph" href="#graph"><span class="unit-icon" aria-hidden="true">▥</span><h3>'+GraphData.title+
-    '</h3><p>2年生。絵を 分けて、ひょうと グラフに しよう。</p><span class="card-action">'+
-    (GraphLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
-    '<a class="unit-card" data-unit="prep" href="#prep"><span class="unit-icon" aria-hidden="true">1 → 10</span><h3>'+PrepData.title+
-    '</h3><p>2年生。横の 式から 一のくらいを 見つけて、十の たばを つくろう。</p><span class="card-action">'+
-    (PrepLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
-    '<a class="unit-card" data-unit="review" href="#review"><span class="unit-icon" aria-hidden="true">✓</span><h3>'+ReviewData.title+
-    '</h3><p>2年生。気に なる ところを えらんで たしかめよう。</p><span class="card-action">カードを えらぶ</span></a>'+
-    '<a class="unit-card" data-unit="fraction" href="#fraction"><span class="unit-icon" aria-hidden="true">½</span><h3>'+FractionData.title+
-    '</h3><p>2年生。紙や テープを 分けて、一つ分を 見つけよう。</p><span class="card-action">れんしゅうを えらぶ</span></a></div>';
-}
-
 function resetItem() {
   state.choice=null;
   state.hint=0;
@@ -218,6 +70,7 @@ function resetItem() {
 }
 
 function addDbReturn(unit, stageIndex) {
+  SansuContents.rememberStage(unit, stageIndex);
   const topic = new URLSearchParams(location.search).get("topic");
   const url = SansuDbLinks.dbUrl(unit+"/"+(stageIndex+1), topic);
   if (!url) return;
@@ -232,8 +85,22 @@ function addDbReturn(unit, stageIndex) {
 }
 
 function route(shouldFocus = true) {
-  if (speakAvailable) speechSynthesis.cancel();
+  const [, id, part] = /^#([^/]+)(?:\/([^/]+))?/.exec(location.hash) || [];
+  const grade = SansuContents.gradeOf(id);
+  SansuLearningControls.startRoute(id, part);
   GradeOneReview.updateReturn();
+  if (!grade) {
+    state.unit = null;
+    const match = /^#grade\/([1-6])(?:\/([a-z0-9-]+))?$/.exec(location.hash);
+    SansuContents.render(app, match ? Number(match[1]) : SansuContents.selectedGrade(), match?.[2], shouldFocus);
+    return;
+  }
+  SansuContents.rememberGrade(grade);
+  routeLesson(shouldFocus);
+  for (const link of app.querySelectorAll('a[href="#home"]')) link.href = SansuContents.hashFor(id);
+}
+
+function routeLesson(shouldFocus) {
   const triangle = /^#triangle(?:\/(\d+))?$/.exec(location.hash);
   if (triangle) {
     state.unit = null;
@@ -309,14 +176,14 @@ function route(shouldFocus = true) {
   const column = /^#column(?:\/(\d+))?$/.exec(location.hash);
   if (column) {
     state.unit = null;
-    ColumnLesson.route(app, column[1] ? Number(column[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    ColumnLesson.route(app, column[1] ? Number(column[1])-1 : undefined, speak, false, shouldFocus);
     return;
   }
   ColumnLesson.deactivate();
   const place = /^#(place4?)(?:\/(\d+))?$/.exec(location.hash);
   if (place) {
     state.unit = null;
-    const stage = PlaceLesson.route(app, place[1], place[2] ? Number(place[2])-1 : undefined, speak, speakAvailable, shouldFocus);
+    const stage = PlaceLesson.route(app, place[1], place[2] ? Number(place[2])-1 : undefined, speak, false, shouldFocus);
     addDbReturn(place[1], stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
@@ -465,7 +332,7 @@ function route(shouldFocus = true) {
   const prep = /^#prep(?:\/(\d+))?$/.exec(location.hash);
   if (prep) {
     state.unit = null;
-    const stage = PrepLesson.route(app, prep[1] ? Number(prep[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    const stage = PrepLesson.route(app, prep[1] ? Number(prep[1])-1 : undefined, speak, false, shouldFocus);
     addDbReturn("prep", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
@@ -473,7 +340,7 @@ function route(shouldFocus = true) {
   const graph = /^#graph(?:\/(\d+))?$/.exec(location.hash);
   if (graph) {
     state.unit = null;
-    const stage = GraphLesson.route(app, graph[1] ? Number(graph[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    const stage = GraphLesson.route(app, graph[1] ? Number(graph[1])-1 : undefined, speak, false, shouldFocus);
     addDbReturn("graph", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
@@ -481,21 +348,15 @@ function route(shouldFocus = true) {
   const diagram = /^#diagram(?:\/(\d+))?$/.exec(location.hash);
   if (diagram) {
     state.unit = null;
-    const stage = DiagramLesson.route(app, diagram[1] ? Number(diagram[1])-1 : undefined, speak, speakAvailable, shouldFocus);
+    const stage = DiagramLesson.route(app, diagram[1] ? Number(diagram[1])-1 : undefined, speak, false, shouldFocus);
     addDbReturn("diagram", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
   const match = /^#(half|minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
   if (!match) {
-    state.unit=null;
-    home();
-    if (shouldFocus) {
-      const title=app.querySelector("h1");
-      title.tabIndex=-1;
-      title.focus({preventScroll:true});
-      window.scrollTo(0,0);
-    }
+    state.unit = null;
+    SansuContents.render(app, SansuContents.selectedGrade(), null, shouldFocus);
     return;
   }
   state.unit=match[1];
@@ -631,7 +492,6 @@ function renderQuestion(focusId) {
       (hasVisual?'<div class="question-visual">'+renderVisual(q)+'</div>':'')+choiceRow(q)+
       (comparison&&state.hint?'<div class="comparison-hint">'+renderVisual(q)+'</div>':'')+
       '<p class="result-slot" id="feedback"'+(correct?' data-kind="success"':'')+'>'+message+'</p><div class="action-row">'+
-      (speakAvailable?'<button type="button" class="quiet-button" data-action="read" id="read">よみあげ</button>':'')+
       '<button type="button" class="quiet-button" data-action="hint" id="hint"'+(correct||state.hint>=3?' disabled':'')+'>ヒント</button>'+
       (correct?'<button type="button" class="primary" data-action="next" id="next">つぎへ</button>':
         '<button type="button" class="primary" data-action="check" id="check"'+(state.choice===null?' disabled':'')+'>たしかめる</button>')+'</div></div>';
@@ -659,15 +519,6 @@ app.addEventListener("click", (event) => {
     return;
   }
   const action=button.dataset.action;
-  if (action==="read") {
-    if (!state.sound && speakAvailable) {
-      const utterance=new SpeechSynthesisUtterance(question().prompt);
-      utterance.lang="ja-JP";
-      utterance.rate=.87;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(utterance);
-    } else speak(question().prompt);
-  }
   if (action==="group") {
     state.groups++;
     renderQuestion("group");
@@ -704,5 +555,5 @@ app.addEventListener("input", event => { if (!event.target.dataset.columnAid) Co
 app.addEventListener("change", event => { if (event.target.dataset.columnAid) ColumnLesson.onInput(event); });
 app.addEventListener("submit", ColumnLesson.onSubmit);
 window.addEventListener("hashchange", () => route());
-updateSound();
+SansuLearningControls.setup(saved, persist);
 route(new URLSearchParams(location.search).has("review") || location.hash.startsWith("#review-one/"));

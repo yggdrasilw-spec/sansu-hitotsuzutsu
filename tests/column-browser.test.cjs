@@ -66,7 +66,7 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===39');
+  await navigate('#home');await wait('document.querySelectorAll(".contents-grades a").length===6');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
   if (process.env.QA_TRIANGLE_ONLY) {
     await require("./triangle-browser.cjs")({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot});
@@ -231,7 +231,9 @@ async function run(){
     assert.deepEqual(errors,[]);
     return;
   }
-  await click('[data-unit=column]');await wait('!!document.querySelector(".column-board")');
+  await hash("#grade/2","[data-unit=column] > summary");
+  await click("[data-unit=column] > summary");
+  await click('[data-unit=column] a[href="#column/1"]');await wait('!!document.querySelector(".column-board")');
   assert.equal(await text('#stage-title'),bank.stages[0].title);
   await shot('01-desktop-initial');
   await dimensions(390,680,true);

@@ -15,7 +15,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   }
   let judged = 0;
   await dimensions(320,720,true);
-  await touch('[data-unit="box"]');
+  await evalIn('location.hash = "#box"');
   await wait('location.hash === "#box" && !!document.querySelector(".box-lesson details")');
   assert.equal(await evalIn('document.querySelectorAll(".box-lesson .group-menu li").length'),6);
   await key('.box-lesson summary');

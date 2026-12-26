@@ -15,7 +15,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   };
   let judgments = 0;
   await dimensions(320,720,true);
-  await touch('[data-unit="ruler"]');
+  await evalIn('location.hash = "#ruler"');
   await wait('location.hash === "#ruler" && !!document.querySelector(".ruler-lesson details")');
   assert.equal(await evalIn('document.querySelectorAll(".ruler-lesson .group-menu li").length'),6);
   await key(".ruler-lesson summary");

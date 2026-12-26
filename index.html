@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6fb">
-  <meta name="description" content="小学1年生の時計と大きい数、小学2年生の3けたの数と加減の筆算を、1問ずつ、段階的なヒントとともに学ぶ算数教材です。">
+  <meta name="description" content="小学校の算数を、学年と単元から選び、1問ずつ段階的なヒントとともに学ぶ教材です。">
   <title>さんすう ひとつずつ</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="contents.css">
   <link rel="stylesheet" href="column.css">
   <link rel="stylesheet" href="place.css">
   <link rel="stylesheet" href="diagram.css">
@@ -104,21 +105,34 @@
   <script src="strategy-app.js" defer></script>
   <script src="triangle-data.js" defer></script>
   <script src="triangle-app.js" defer></script>
+  <script src="contents.js" defer></script>
+  <script src="learning-audio.js" defer></script>
+  <script src="learning-controls.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✦</span> さんすう ひとつずつ</a>
-      <button id="speak-toggle" class="audio-toggle" type="button" aria-pressed="false" hidden><span aria-hidden="true">♪</span> おと <span id="sound-state">オフ</span></button>
+      <details id="audio-settings" class="audio-settings">
+        <summary class="quiet-button">音の せってい</summary>
+        <div class="audio-settings-panel">
+          <label><input id="speech-setting" type="checkbox"> 自動よみあげ</label>
+          <label><input id="effects-setting" type="checkbox"> 効果音</label>
+        </div>
+      </details>
     </div>
   </header>
   <nav id="review-one-return" class="shell review-one-return" aria-label="1年生の まとめ" hidden>
     <a class="back-link" href="#review-one">たしかめる ところへ もどる</a>
   </nav>
+  <div id="learning-audio" class="shell learning-audio" hidden>
+    <button id="read-aloud" class="quiet-button read-aloud" type="button"><span id="read-aloud-label">よみあげ</span></button>
+    <p id="audio-status" class="audio-status" role="status"></p>
+  </div>
   <main id="app" class="shell"></main>
   <footer id="lesson-footer" class="site-footer">
-<span data-edu-feedback="sansu-hitotsuzutsu" data-edu-title="さんすう ひとつずつ" data-edu-version="20261222-1"></span>
+<span data-edu-feedback="sansu-hitotsuzutsu" data-edu-title="さんすう ひとつずつ" data-edu-version="20261226-2"></span>
 </footer>
   <noscript>この教材をつかうには、ブラウザの JavaScript を有効にしてください。</noscript>
 <script type="module" data-edu-feedback-loader src="https://yggdrasilw-spec.github.io/sonohoka/edu-feedback/v1/feedback.mjs"></script>

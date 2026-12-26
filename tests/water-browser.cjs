@@ -15,7 +15,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   };
   let judged = 0;
   await dimensions(320,720,true);
-  await touch('[data-unit="water"]');
+  await evalIn('location.hash = "#water"');
   await wait('location.hash === "#water" && !!document.querySelector(".water-lesson details")');
   assert.equal(await evalIn('document.querySelectorAll(".water-lesson .group-menu li").length'),6);
   await key(".water-lesson summary");

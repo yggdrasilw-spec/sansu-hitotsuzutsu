@@ -1,0 +1,202 @@
+"use strict";
+
+const SansuLearningControls = (() => {
+  const lessonFor = {
+    column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
+    prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
+    group:GroupLesson, ordinal:OrdinalLesson, combine:CombineLesson, sort:SortLesson,
+    "make-ten":EarlyTensLesson, "take-ten":EarlyTensLesson, "early-tens":EarlyTensLesson, three:ThreeLesson,
+    capacity:CapacityLesson, carry:CarryLesson, "ten-bridge":BorrowLesson, borrow:BorrowLesson, remain:RemainLesson,
+    length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
+    box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson,
+    strategy:StrategyLesson, triangle:TriangleLesson, "review-one":GradeOneReview,
+  };
+  const host = document.querySelector("#app");
+  const bar = document.querySelector("#learning-audio");
+  const read = document.querySelector("#read-aloud");
+  const readLabel = document.querySelector("#read-aloud-label");
+  const speechSetting = document.querySelector("#speech-setting");
+  const effectsSetting = document.querySelector("#effects-setting");
+  const notice = document.querySelector("#audio-status");
+  const settings = document.querySelector("#audio-settings");
+  const promptSelector = "h3[id$='-prompt'], #prompt, [id$='-prompt']";
+  const supporting = "[id$='-story'], p[class$='-story'], p[class$='-instruction'], .column-horizontal, .column-board > .visually-hidden, .carry-equation, .capacity-equation, .early-tens-equation, .prep-expression, .queue-equation, .water-equation, .place-comparison-expression, .combine-equation, .three-equation, .kuku-expression";
+  const hintSelector = "#feedback:not([data-kind='success']), [id$='-help'], [id$='-hint-text'], #diagram-support, #graph-support, #prep-support";
+  let preferences, persist, route = "", selection = "";
+  let pending = 0;
+  let interaction;
+  let actionTimer;
+  const player = SansuAudio.createLocalPlayer(window.speechSynthesis, window.SpeechSynthesisUtterance);
+  const narrator = SansuAudio.createNarrator(player, (active, error) => {
+    readLabel.textContent = active ? "とめる" : "よみあげ";
+    notice.textContent = error ? "この 端末では 日本語の よみあげを つかえません。" : "";
+  }, () => effects.stop());
+  const effects = SansuAudio.createEffects(window.AudioContext || window.webkitAudioContext,
+    () => narrator.active());
+
+  function clean(text) { return String(text || "").replace(/\s+/g, " ").trim(); }
+
+  function visibleText(selector, parent = host) {
+    return [...parent.querySelectorAll(selector)].filter(element =>
+      element.getClientRects().length && !element.closest("[aria-hidden='true']"))
+      .map(element => clean(element.innerText)).filter(Boolean);
+  }
+
+  function hintText() {
+    const messages = [];
+    for (const element of host.querySelectorAll(hintSelector)) {
+      if (!element.getClientRects().length) continue;
+      const paragraphs = visibleText("p, li", element);
+      if (paragraphs.length) messages.push(...paragraphs);
+      else {
+        const copy = element.cloneNode(true);
+        copy.querySelectorAll("button, input, select, svg, [hidden], [aria-hidden='true']").forEach(node => node.remove());
+        messages.push(clean(copy.textContent));
+      }
+    }
+    return [...new Set(messages.filter(Boolean))].join("。 ");
+  }
+
+  function spoken(base, includeHint = true) {
+    const lesson = lessonFor[route];
+    const canonical = base || lesson?.spoken(route === "review-one" ? selection : undefined) ||
+      visibleText(promptSelector).at(-1) || visibleText("#stage-title").at(-1);
+    const extras = visibleText(supporting);
+    const parts = [];
+    for (const candidate of [canonical, ...extras, includeHint ? hintText() : ""]) {
+      const item = clean(candidate);
+      if (item && !parts.some(part => part.includes(item))) parts.push(item);
+    }
+    return parts.join("。 ").replace(/([。？！!?])。/g, "$1");
+  }
+
+  function request(text) { return { text, route:location.hash.slice(1) }; }
+
+  function speak(text, force = false) {
+    if (!preferences.sound && !force) return;
+    const token = ++pending;
+    const currentHash = location.hash;
+    // Wait for the lesson to render this turn before collecting its instructions.
+    queueMicrotask(() => {
+      if (token !== pending || currentHash !== location.hash) return;
+      const prompt = visibleText(promptSelector).at(-1);
+      const lessonPrompt = lessonFor[route]?.spoken(route === "review-one" ? selection : undefined);
+      const readsQuestion = text === lessonPrompt || clean(text) === clean(prompt);
+      const message = readsQuestion || force ? spoken(text) : text;
+      narrator.play(request(message), force);
+    });
+  }
+
+  function stop() {
+    pending++;
+    interaction = undefined;
+    narrator.stop();
+    effects.stop();
+  }
+
+  function startRoute(id, part) {
+    stop();
+    route = id;
+    selection = part;
+    bar.hidden = !SansuContents.gradeOf(id);
+    settings.open = false;
+  }
+
+  function buttonAction(button) {
+    return button && [...Object.values(button.dataset), button.id.split("-").at(-1)];
+  }
+
+  function frame() {
+    const heading = visibleText("h3[id$='-prompt'], #prompt, h4[id$='-prompt'], [id$='-prompt']").at(-1) || "";
+    const complete = /おしまい|おわった|おわり|おつかれ/.test(heading);
+    const next = [...host.querySelectorAll("button.primary")].some(button =>
+      !button.disabled && buttonAction(button).includes("next"));
+    const prompt = clean(lessonFor[route]?.spoken(route === "review-one" ? selection : undefined)) || heading;
+    return { heading, prompt, complete, next, hint:hintText() };
+  }
+
+  function settleInteraction() {
+    const current = interaction;
+    interaction = undefined;
+    if (!current || current.hash !== location.hash) return;
+    const after = frame();
+    const changedQuestion = current.before.prompt !== after.prompt || current.before.heading !== after.heading;
+    if (changedQuestion || current.before.hint !== after.hint) {
+      effects.stop();
+      if (current.pending === pending) {
+        narrator.stop();
+        if (preferences.sound && after.hint && current.before.hint !== after.hint) {
+          speak(after.hint);
+        } else if (preferences.sound && changedQuestion) {
+          speak(spoken());
+        }
+      } else if (preferences.sound && after.hint && current.before.hint !== after.hint && current.hint) {
+        speak(after.hint);
+      }
+    }
+    if (preferences.effects) {
+      const cue = after.complete && !current.before.complete ? "finish" :
+        current.check ? ((!current.before.next && after.next) || changedQuestion ? "correct" : "retry") :
+        "touch";
+      void effects.play(cue);
+    }
+  }
+
+  function observeAction(check, hint = false) {
+    if (bar.hidden || (!preferences.sound && !preferences.effects && !narrator.active())) return;
+    if (preferences.effects) void effects.unlock();
+    if (interaction?.hash === location.hash) {
+      interaction.check ||= check;
+      interaction.hint ||= hint;
+      return;
+    }
+    interaction = { before:frame(), check, hint, pending, hash:location.hash };
+    clearTimeout(actionTimer);
+    actionTimer = setTimeout(settleInteraction, 0);
+  }
+
+  function setup(saved, save) {
+    preferences = saved;
+    persist = save;
+    speechSetting.checked = preferences.sound === true;
+    effectsSetting.checked = preferences.effects === true;
+    read.addEventListener("click", () => {
+      pending++;
+      narrator.play(request(spoken()), true);
+    });
+    speechSetting.addEventListener("change", () => {
+      preferences.sound = speechSetting.checked;
+      persist();
+      if (preferences.sound && !bar.hidden) speak(spoken());
+      else narrator.stop();
+    });
+    effectsSetting.addEventListener("change", () => {
+      preferences.effects = effectsSetting.checked;
+      persist();
+      if (preferences.effects) void effects.play("touch");
+      else effects.stop();
+    });
+    host.addEventListener("click", event => {
+      const button = event.target.closest("button:not(:disabled)");
+      if (!button) return;
+      const actions = buttonAction(button);
+      if (actions.includes("read") || actions.includes("listen")) return;
+      observeAction(button.type === "submit" || actions.some(action => ["check", "verify", "judge", "submit"].includes(action)),
+        actions.some(action => ["hint", "more"].includes(action)));
+    }, true);
+    host.addEventListener("submit", () => observeAction(true), true);
+    host.addEventListener("keydown", event => {
+      if (event.key === "Enter" && event.target.matches("input:not([type=checkbox])") &&
+          !event.isComposing && event.keyCode !== 229) observeAction(true);
+    }, true);
+    settings.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !settings.open) return;
+      settings.open = false;
+      settings.querySelector("summary").focus();
+    });
+    window.addEventListener("pagehide", stop);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  }
+
+  return { setup, startRoute, speak };
+})();
