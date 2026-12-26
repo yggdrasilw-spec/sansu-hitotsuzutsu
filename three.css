@@ -1,0 +1,111 @@
+.three-lesson button,
+.three-lesson input {
+  min-width: 44px;
+  min-height: 44px;
+}
+.three-equation, .three-options, .three-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.three-equation {
+  margin-block: .5rem;
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+.three-equation > span {
+  padding: .2rem .35rem;
+}
+.three-trace, .three-card {
+  border: 1px solid #9ab8b4;
+  border-radius: .55rem;
+  background: #fff;
+  color: #173f3b;
+}
+.three-trace {
+  font: inherit;
+  touch-action: none;
+  user-select: none;
+}
+.three-trace[aria-pressed="true"] {
+  box-shadow: inset 0 -4px #287a6f;
+  background: #def3ec;
+}
+.three-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .6rem;
+  margin-block: .75rem;
+}
+.three-tray {
+  border: 2px solid #96bdb6;
+  border-radius: .65rem;
+  padding: .55rem;
+  background: #f1faf6;
+}
+.three-tray + .three-tray {
+  border-style: dashed;
+  background: #fff;
+}
+.three-tray > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  align-content: flex-start;
+  min-height: 48px;
+  margin-top: .4rem;
+}
+.three-card {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+.three-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  border-radius: .35rem;
+  background: #d7ece7;
+  color: #175d53;
+  font-weight: 700;
+}
+.three-middle strong {
+  padding-inline: .35rem;
+  border-bottom: 2px solid currentColor;
+}
+.three-options .option {
+  min-width: 60px;
+}
+.three-options .option[aria-pressed="true"] {
+  outline: 3px solid #287a6f;
+  outline-offset: -3px;
+  background: #def3ec;
+}
+.three-options input {
+  display: block;
+  width: 4.5rem;
+  border: 2px solid #73928e;
+  border-radius: .5rem;
+  text-align: center;
+  font: inherit;
+  font-size: 1.35rem;
+}
+#three-keys:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 64px));
+  gap: .35rem;
+  margin-top: .5rem;
+}
+.three-lesson [data-guide] {
+  outline: 2px dashed #80541b;
+  outline-offset: -2px;
+}
+.three-lesson #three-help:not([hidden]) {
+  margin-top: .6rem;
+  padding: .5rem .75rem;
+  border-inline-start: 4px solid #9ab8b4;
+  background: #f1faf6;
+}
