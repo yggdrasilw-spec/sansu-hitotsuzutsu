@@ -12,6 +12,6 @@ let html=read('index.html').replace('<title>縺輔ｓ縺吶≧ 縺ｲ縺ｨ縺�
 for(const css of sheets)html=html.replace('<link rel="stylesheet" href="'+css+'">','<style>\n'+read(css).replace(/<\/style/gi,'<\\/style')+'\n</style>');
 for(const js of scripts)html=html.replace(new RegExp('  <script src="'+js+'" defer></script>\\r?\\n'),'');
 html=html.replace(/<script type="module" data-edu-feedback-loader[^>]*><\/script>/,'');
-html=html.replace(/<span data-edu-feedback[^>]*><\/span>/,'<small>謗域･ｭ縺ｧ菴ｿ縺・燕縺ｮ隧ｦ菴懊〒縺吶ゅ％縺薙°繧画─諠ｳ縺ｯ騾∽ｿ｡縺励∪縺帙ｓ縲・/small>');
+html=html.replace(/<span data-edu-feedback[^>]*><\/span>/,'<small>授業で使うための試作です。このプレビューから感想は送信できません。</small>');
 html=html.replace('</body>',scripts.map(js=>'<script>\n'+read(js).replace(/<\/script/gi,'<\\/script')+'\n</script>').join('\n')+'\n</body>');
 fs.writeFileSync(dest,html+'\n','utf8');
