@@ -91,3 +91,5 @@ button.written-block-column[aria-pressed="true"] { border: 2px solid #86550e; ba
 
 .pos-instruction { margin-block: .25rem; }
 .pos-paper[data-level="2"] .written-row:not(.written-result) { border-bottom: 1px solid #b6c6d4; }
+
+.position-story-lesson #pos-status:empty { min-height: 0; padding: 0; margin: 0; }

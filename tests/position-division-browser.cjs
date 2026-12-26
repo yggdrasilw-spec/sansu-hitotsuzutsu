@@ -16,7 +16,7 @@ async function fits(page) {
 async function positioning(page,unit,touch) {
   const back=unit==="column"?unit+"/5":unit;
   await page.goto(base+"#"+back);
-  await page.locator(".position-link a").click();
+  await page.getByRole("link",{name:"書く 位置を 自分で きめる",exact:true}).click();
   await page.locator(".pos-paper").waitFor();
   const act=selector=>touch?page.locator(selector).tap():page.locator(selector).press("Enter");
   for(const [i,row] of units[unit].rows.entries()) {
