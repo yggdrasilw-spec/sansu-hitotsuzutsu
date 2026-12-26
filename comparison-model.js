@@ -32,11 +32,12 @@ const ComparisonModel = (() => {
     const unknownBase = p.kind==="timesUnknown";
     const unknownLong = p.kind==="timesKnown";
     const unit = '<span class="cp-tape-piece" aria-hidden="true"></span>';
+    const unitLabel = p.unit || "cm";
     const top = unknownBase ? '<span class="cp-tape-piece cp-unknown">？</span>' : unit;
     const bottom = Array.from({length:p.factor},(_,i)=>active ?
       marker(i,(i+1)+"つ目の まとまり",{active:true,marked:i<marked,guide:guide&&i===marked}) : unit);
-    return '<div class="cp-tapes" style="--parts:'+p.factor+'"><p>'+p.a+'　'+(unknownBase?"？ cm":p.base+" cm")+'（1倍）</p>'+
-      '<div class="cp-tape cp-tape-base">'+top+'</div><p>'+p.b+'　'+(unknownLong?"？ cm":(p.long??p.base*p.factor)+" cm")+'</p>'+
+    return '<div class="cp-tapes" style="--parts:'+p.factor+'"><p>'+p.a+'　'+(unknownBase?"？":p.base)+" "+unitLabel+(p.unit?"":"（1倍）")+"</p>"+
+      '<div class="cp-tape cp-tape-base">'+top+'</div><p>'+p.b+'　'+(unknownLong?"？":(p.long??p.base*p.factor))+" "+unitLabel+"</p>"+
       '<div class="cp-tape">'+bottom.join("")+'</div>'+
       (active?'<p>かこんだ 長さ '+marked+'つ分</p>':"")+'</div>';
   }

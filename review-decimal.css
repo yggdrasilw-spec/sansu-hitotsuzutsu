@@ -1,0 +1,11 @@
+.rd-tenths .ns-marker { font-size: .82rem; }
+.rd-clock-labels,.rd-clock-hops { display:grid; text-align:center; gap:.2rem; }
+.rd-clock-labels { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.rd-clock-hops { grid-template-columns:repeat(2,minmax(0,1fr)); margin:.25rem 0; min-height:1.3rem; }
+.rd-clock-hops .ns-marker { border-bottom:3px solid #426b8d; }
+.rd-circle { margin:.65rem 0; }
+.rd-circle svg { display:block; width:min(100%,14rem); }
+.rd-circle circle,.rd-circle line { fill:none; stroke:#315873; stroke-width:2.4; }
+.rd-circle .rd-center { fill:#315873; }
+.rd-circle text { font-size:13px; fill:#244761; }
+.rd-review-links { display:flex; flex-wrap:wrap; gap:.5rem; margin:.55rem 0; }

@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "review-three": "まとめ",
+    "decimal-meaning": "小数の意味と表し方",
     "split-division": "十と一に 分ける わり算",
     "soroban-g3": "そろばんで たし算・ひき算",
     "soroban-g4": "そろばんで 大きな数と小数の計算",
@@ -666,6 +668,17 @@ const SansuDbLinks = (() => {
     ["soroban-g4/2","億・兆の位で 計算する","tb-o4-soroban"],
     ["soroban-g4/3","百分の一の位で 計算する","tb-o4-soroban"],
     ["soroban-g4/4","自分で珠を 動かして たしかめる","tb-o4-soroban"],
+    ["review-three/1","まとまりと 式を たしかめる","b-basic","b-inverse"],
+    ["review-three/2","時の さかいを またぐ","s3-elapsed"],
+    ["review-three/3","円と 大きい数を たしかめる","tb-g3-circle-elements","s3-large"],
+    ["review-three/4","グラフで 数を くらべる","tb-d3-bar-read","tb-d3-bar"],
+    ["review-three/5","自分で たしかめよう","b-basic","b-inverse","s3-elapsed","tb-g3-circle-elements","s3-large","tb-d3-bar-read","tb-d3-bar"],
+    ["decimal-meaning/1","1を 10等分 した 一つ分","s3-dec-unit","tb-f3-dec-meaning"],
+    ["decimal-meaning/2","1と 0.1の まとまりを つなぐ","s3-dec-unit","tb-f3-dec-meaning"],
+    ["decimal-meaning/3","10分の いくつと 小数","s3-dec-unit","tb-f3-dec-frac-tenth"],
+    ["decimal-meaning/4","小数の 数直線を なぞる","s3-dec-unit","tb-f3-dec-meaning"],
+    ["decimal-meaning/5","dLと Lで 同じ かさを 表す","s3-dec-unit","tb-f3-dec-meaning"],
+    ["decimal-meaning/6","自分で たしかめよう","s3-dec-unit","tb-f3-dec-frac-tenth","tb-f3-dec-meaning"],
   ];
 
   const catalog = [...steps, reviewEntry];

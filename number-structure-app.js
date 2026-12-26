@@ -2,7 +2,7 @@
 
 const NumberStructureLesson = (() => {
   const {fmt,places,digits,parseNumber} = NumberStructureData;
-  const courses = {...NumberStructureData.courses,...ComparisonData.courses};
+  const courses = {...NumberStructureData.courses,...ComparisonData.courses,...ReviewDecimalData.courses};
   const {button,form,insert} = WrittenInput.create("ns-");
   let host,course,id,index,stage,state,say;
 
@@ -22,7 +22,7 @@ const NumberStructureLesson = (() => {
     state.done ? row().reason : [row().story,task().prompt,pictureDescription(row().picture)].filter(Boolean).join(" ")
       .replaceAll("÷","わる").replace("　□　"," と ");
   const pictureDescription = p => p?.kind==="line" ? "左はしは "+p.from+"、右はしは "+p.to+
-    "。間は "+p.count+"つ。三角は 左から "+p.index+"つ目の 間の 先です。" : ComparisonModel.describe(p);
+    "。間は "+p.count+"つ。三角は 左から "+p.index+"つ目の 間の 先です。" : ComparisonModel.describe(p)||ReviewDecimalModel.describe(p);
 
   function marker(i,label,{active=false,marked=false,guide=false,symbol="✓"}={}) {
     const content = '<span aria-hidden="true">'+(marked ? symbol : guide ? "○" : "・")+'</span>';
@@ -31,15 +31,15 @@ const NumberStructureLesson = (() => {
       "quiet-button ns-marker") : '<span class="ns-marker"'+attrs+' aria-hidden="true">'+content+'</span>';
   }
 
-  function axis(p,active=false,marked=0,guide=false) {
+  function axis(p,active=false,marked=0,guide=false,display=fmt) {
     const indices = Array.from({length:p.count+1},(_,i)=>i);
-    return '<div class="ns-axis" role="group" aria-label="数直線。左はし '+fmt(p.from)+'、右はし '+fmt(p.to)+
+    return '<div class="ns-axis" role="group" aria-label="数直線。左はし '+display(p.from)+'、右はし '+display(p.to)+
       '。▲は 左から '+p.index+'つ目の 間の 先です。">'+
       '<div class="ns-ticks" style="--ticks:'+(p.count+1)+'" aria-hidden="true">'+indices.map(i=>
         '<span>'+(i===p.index?'▲':"")+'</span>').join("")+'</div>'+
       (active?'<div class="ns-intervals" style="--ticks:'+p.count+'">'+indices.slice(1).map((_,i)=>
         marker(i,(i+1)+"つ目の 間",{active:true,marked:i<marked,guide:guide&&i===marked&&i<p.index})).join("")+'</div>':"")+
-      '<div class="ns-endpoints"><span>'+fmt(p.from)+'</span><span>'+fmt(p.to)+'</span></div></div>';
+      '<div class="ns-endpoints"><span>'+display(p.from)+'</span><span>'+display(p.to)+'</span></div></div>';
   }
 
   function table(p) {
@@ -66,6 +66,8 @@ const NumberStructureLesson = (() => {
 
   function picture(p,{active=false,guide=false,marked=0}={}) {
     if (ComparisonModel.known(p)) return ComparisonModel.render(p,{active,guide,marked,selected:state.selected,marker,button});
+    const review = ReviewDecimalModel.render(p,{active,guide,marked,marker,axis});
+    if (review!==null) return review;
     switch(p.kind) {
       case "line": return axis(p);
       case "lineWalk": return axis(p,active,marked,guide);
@@ -116,7 +118,7 @@ const NumberStructureLesson = (() => {
       return '<div class="ns-board">'+picture(used,{marked:used.target})+'</div>';
     }
     if (!p.picture) return "";
-    const description = ComparisonModel.describe(p.picture);
+    const description = ComparisonModel.describe(p.picture)||ReviewDecimalModel.describe(p.picture);
     return '<div class="ns-board">'+picture(p.picture)+
       (description ? '<p class="visually-hidden">'+description+'</p>' : "")+'</div>';
   }
@@ -126,7 +128,7 @@ const NumberStructureLesson = (() => {
     let body = '<p>'+q.clue+'</p>';
     if (state.level>=2 && state.level<=3 && q.type!=="model" && p.aid && p.aid!==p.picture) body += picture(p.aid);
     if (state.level===3 && q.type==="model") body += '<p>点線の ところへ、つぎの 一手を ためそう。</p>';
-    if (state.level===4) body = '<p>'+course.example+'</p>';
+    if (state.level===4) body = '<p>'+(p.example||course.example)+'</p>';
     return '<aside class="written-help" id="ns-help" tabindex="-1">'+body+
       (state.level<4?button("more","つぎの ヒント"):"")+'</aside>';
   }
@@ -134,13 +136,24 @@ const NumberStructureLesson = (() => {
   function answerForm(q) {
     if (q.type==="model") return "";
     if (q.type==="number") return form({...state,wrong:state.error},{
-      label:q.unit ? "答え（"+q.unit+"）" : "答え",
+      label:q.unit ? "答え（"+q.unit+"）" : "答え",decimal:q.format==="tenths",
     });
     if (row().picture?.kind==="drawBars") return button("choice-check","たしかめる","","primary");
     return '<div class="ns-options" role="group" aria-label="答えを 一つ えらぶ">'+q.labels.map((text,i)=>
       button("option-"+i,text,' data-option="'+i+'" aria-pressed="'+(state.selected===i)+'"')).join("")+
       '</div>'+button("choice-check","たしかめる","","primary");
   }
+  function reviewLinks() {
+    const missed = new Map();
+    state.results.forEach((result,i)=>{
+      const link = stage.rows[i].practice;
+      if (result.retried && link) missed.set(...link);
+    });
+    if (!missed.size) return "";
+    return '<div class="rd-review-links" aria-label="もう一度 たしかめる ところ">'+Array.from(missed,
+      ([route,label])=>'<a class="back-link" href="#'+route+'">'+label+'</a>').join("")+'</div>';
+  }
+
   function render(focus="") {
     const p = row(), q = task();
     const tools = state.done ? button("next","つぎへ","","primary") :
@@ -156,7 +169,7 @@ const NumberStructureLesson = (() => {
         '<div class="written-tools">'+tools+'</div>'+hint(p,q) :
         '<h3 id="ns-prompt" tabindex="-1">れんしゅう おしまい。</h3>'+
         (stage.solo?'<p>はじめに 自分で できた '+complete+'問／'+stage.rows.length+'問</p>'+
-          (complete<stage.rows.length?'<a class="back-link" href="#'+id+'">れんしゅうに もどる</a>':""):"")+
+          (complete<stage.rows.length?reviewLinks()+'<a class="back-link" href="#'+id+'">れんしゅうに もどる</a>':""):"")+
         (course.stages[index+1]?'<a class="primary" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>':"")+
         button("restart","はじめから"));
     if (focus) {
@@ -302,8 +315,10 @@ const NumberStructureLesson = (() => {
     host.addEventListener("submit",e=>{
       if (e.target.id!=="ns-form" || state.done) return;
       e.preventDefault();
-      const q = task(), parsed = parseNumber(state.value,q.unit);
-      if (parsed===null) return fail("数字で 書こう。全角でも 書けるよ。","ns-value",false);
+      const q = task();
+      const parse = q.format==="tenths" ? ReviewDecimalData.parseTenths : parseNumber;
+      const parsed = parse(state.value,q.unit);
+      if (parsed===null) return fail(q.format==="tenths"?"数字と 小数点を たしかめよう。":"数字で 書こう。全角でも 書けるよ。","ns-value",false);
       if (parsed!==q.answer) return fail(retryMessage,"ns-value");
       advance();
     });
