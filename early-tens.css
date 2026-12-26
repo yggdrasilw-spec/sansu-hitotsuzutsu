@@ -105,3 +105,6 @@
 .early-tens-lesson :focus-visible { outline: 3px solid #244e9a; outline-offset: 2px; }
 #early-tens-feedback { min-height: 1.5em; margin-block: 7px; }
 #early-tens-help { padding: 8px 10px; margin-top: 10px; border-left: 3px solid #6f92be; background: #f1f6fd; }
+
+.early-tens-equation { font-size: 1.5rem; font-weight: 700; margin-block: 6px 10px; }
+.early-tens-token[id*="-transfer-"][aria-pressed="true"] .dot { visibility: hidden; }

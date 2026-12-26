@@ -29,9 +29,9 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     assert.ok(await evalIn('[...document.querySelectorAll(".early-tens-lesson button, .early-tens-inputs input")].every(el => el.offsetHeight >= 44 && el.offsetWidth >= 44)'));
   };
   const at = async n => { await touch(id("point-"+n)); await keyboard("check"); };
-  await dimensions(320, 850, true);
+  await dimensions(320, 720, true);
   await hash("#early-tens", ".early-tens-lesson ul");
-  assert.equal(await evalIn('document.querySelectorAll(".early-tens-lesson ul a").length'), 4);
+  assert.equal(await evalIn('document.querySelectorAll(".early-tens-lesson ul a").length'), 7);
   let questions = 0;
   let checks = 0;
   for (const [i, stage] of stages.entries()) {
@@ -120,7 +120,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             assert.match(await text(id("prompt")), /あと 1かい/);
           }
         }
-      } else {
+      } else if (i === 3) {
         await at(q.left);
         await at(q.right);
         if (q.fade) assert.ok(!(await evalIn('!!document.querySelector(".early-tens-line")')));
@@ -132,6 +132,53 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await touch(id("choice-"+relation(q)));
         await keyboard("check");
       }
+      if (i >= 4) {
+        const count = Math.abs(q.change);
+        const result = q.start + q.change;
+        const boardVisible = () => evalIn('!!document.querySelector(".early-tens-pieces")');
+        if (i < 6) {
+          assert.ok(await boardVisible());
+          if (j === 0) {
+            await keyboard("check");
+            assert.match(await text(id("feedback")), /すくない/);
+            await keyboard("more");
+            await keyboard("more");
+            assert.ok(await evalIn('!!document.querySelector(".early-tens-token[data-guide]")'));
+            await shot("early-tens-change-"+i+"-320");
+          }
+          for (let k = 0; k < count; k++) {
+            if (k % 2) await keyboard("transfer-"+k);
+            else await touch(id("transfer-"+k));
+          }
+          if (j === 0) {
+            await keyboard("transfer-"+count);
+            await keyboard("check");
+            assert.match(await text(id("feedback")), /おおい/);
+            await reload();
+            assert.equal((await saved(i)).marked.length, count+1);
+            await touch(id("transfer-"+count));
+          }
+          await keyboard("check");
+          assert.equal(await evalIn('document.querySelectorAll(".early-tens-pieces .dot").length'), result);
+        } else {
+          assert.equal(await boardVisible(), false);
+          assert.match(await text(".early-tens-equation"), /＝ ？/);
+          if (j === 0) await shot("early-tens-independent-320");
+        }
+        if (i === 4 && j === 0) {
+          await input(0, result-10);
+          await keyboard("value-0");
+          assert.match(await text(id("feedback")), /ばらの かず/);
+        }
+        if (i === 5 && j === 0) {
+          await input(0, q.start-q.change);
+          await keyboard("value-0");
+          assert.match(await text(id("feedback")), /＋は ふやす/);
+        }
+        await input(0, result);
+        await keyboard("value-0");
+        assert.match(await text(".early-tens-equation"), new RegExp("＝ "+result+"$"));
+      }
       assert.match(await text(id("prompt")), /たしかめた/);
       await keyboard("next");
       questions++;
@@ -142,9 +189,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     if (i === 1) assert.deepEqual(outcomes[2], [0, 1]);
     if (i === 2) assert.deepEqual(outcomes[2], [0, 1, 0]);
     if (i === 3) assert.deepEqual(outcomes[2], [0, 0, 0]);
+    if (i === 4 || i === 5) assert.deepEqual(outcomes[0], [3, 1]);
+    if (i === 6) assert.deepEqual(outcomes, [[0], [0], [0]]);
     checks += outcomes.flat().length;
   }
-  assert.equal(questions, 12);
-  assert.equal(checks, 35);
+  assert.equal(questions, 21);
+  assert.equal(checks, 50);
   console.log("Early tens browser questions and checks:", questions, checks);
 };

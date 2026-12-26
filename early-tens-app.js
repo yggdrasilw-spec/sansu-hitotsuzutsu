@@ -5,6 +5,13 @@ const EarlyTensLesson = (() => {
   const key = "sansu-hitotsuzutsu-early-tens-v1";
   const symbols = { less: ["＜", "ひだりが ちいさい"], equal: ["＝", "おなじ"], more: ["＞", "ひだりが おおきい"] };
   const feedback = {
+    moveShort: "うごかした ばらが すくないよ。しきと くらべよう。",
+    moveExtra: "うごかした ばらが おおいよ。おしなおすと もどるよ。",
+    wholeNumber: "0から 9の すうじで かこう。",
+    wrongDirection: "＋は ふやす、−は へらす。しきの しるしを みよう。",
+    unchanged: "はじめの かずだね。ばらを うごかした あとを かぞえよう。",
+    removedInstead: "それは とった かず。のこった たばと ばらを みよう。",
+    countAgain: "たばは そのまま。ばらが いくつに なったか たしかめよう。",
     short: "まだ 10こに なって いないよ。しるしを ふやそう。",
     extra: "10こより おおいよ。おしなおして、しるしを へらそう。",
     blank: "あいて いる らんに かずを いれよう。",
@@ -23,6 +30,8 @@ const EarlyTensLesson = (() => {
     compare: "みぎに ある しるしの かずが おおきいよ。しるしが かさなるなら おなじ。",
   };
   const hints = {
+    moveOnes: ["しきの しるしと、その となりの かずを みよう。", "10の たばは そのまま。うごかすのは ばらだけ。", "てんせんの ばらを おすと、ひとつ うごくよ。"],
+    sumOrDifference: ["はじめの かずを、10の たばと ばらに わけて みよう。", "ばらだけを たすか、ひくか。＋と −を みよう。", "たばは 10こ。かわった あとの ばらと あわせよう。"],
     circle: ["しるしを つけた ものを かぞえよう。", "しるしが 10こに なると、ひとつの たばを つくれるよ。", "てんせんの ものを おして、しるしの かずを かえよう。"],
     trade: ["てんせんの わくに はいった 10こを みよう。", "かたちが かわっても、たばの なかに 10こ あるよ。", "10この わくは ひとたばに。そとの ものは そのままだよ。"],
     total: ["たばと、そとの ばらを みよう。", "たばは 1つでも、たばの なかみは 10こ。", "「10」から はじめて、となりの ばらを ひとつずつ たそう。"],
@@ -67,6 +76,8 @@ const EarlyTensLesson = (() => {
     const q = row();
     if (!q) return "この れんしゅうは おわったよ。";
     switch (phase()) {
+      case "moveOnes": return "ばらを "+Math.abs(q.change)+"こ "+(q.change < 0 ? "とろう。" : "いれよう。");
+      case "sumOrDifference": return "ぜんぶで いくつ？";
       case "circle": return "10こに しるしを つけて、かこもう。";
       case "trade": return "かこんだ 10こを ひとたばに かえよう。";
       case "total": return "たばと ばらを あわせると、なんこ？";
@@ -106,6 +117,40 @@ const EarlyTensLesson = (() => {
       dot.repeat(loose)+'</div></div></div>';
   }
 
+  function equation(q, answer = "？") {
+    return q.start+" "+(q.change < 0 ? "−" : "＋")+" "+Math.abs(q.change)+" ＝ "+answer;
+  }
+
+  function arithmeticBoard(q, partial) {
+    const current = phase();
+    const start = ones(q.start);
+    const add = q.change > 0;
+    const board = '<p class="early-tens-equation">'+equation(q)+'</p>';
+    if (!current) return '<p class="early-tens-equation">'+equation(q, q.start+q.change)+'</p>';
+    const worked = stage().phases.includes("moveOnes");
+    if (current !== "moveOnes") {
+      if (worked) return board+pieces(1, start+q.change);
+      return partial ? board+'<p>はじめ</p>'+pieces(1, start) : board;
+    }
+    const pool = Array.from({ length: add ? Math.abs(q.change)+2 : start }, (_, i) => i);
+    const marked = state.marked;
+    const target = Math.abs(q.change);
+    const guideIndex = marked.length === target ? undefined :
+      pool.find(i => marked.includes(i) === (marked.length > target));
+    const toggle = i => {
+      const moved = marked.includes(i);
+      return button("transfer-"+i, dot+(moved ? "<small>✓</small>" : ""), "early-tens-token",
+        label((i+1)+"ばんめの ばら、"+(moved ? "もどす" : add ? "いれる" : "とる"))+
+        pressed(moved)+guide(partial && i === guideIndex));
+    };
+    const stock = '<div class="early-tens-pile" role="group"'+label(add ? "いれる ばら" : "とる ばら")+'>'+
+      pool.map(toggle).join("")+'</div>';
+    return board+(add ? pieces(1, start+marked.length)+'<p>ここから いれる</p>'+stock :
+      '<div class="early-tens-pieces"><div role="img" aria-label="10の たば 1つ"><strong>10の たば</strong><div>'+bundle+
+      '</div></div></div><p>ここから とる</p>'+stock)+
+      '<p aria-live="polite">'+(add ? "いれた" : "とった")+' ばら '+marked.length+'こ</p>';
+  }
+
   function builder(q, partial) {
     const needsBundle = state.bundles !== tens(q.total);
     return pieces(state.bundles, state.loose)+(phase() === "build" ? '<div class="early-tens-counters">'+
@@ -143,6 +188,8 @@ const EarlyTensLesson = (() => {
   }
 
   function response(q, partial) {
+    if (phase() === "sumOrDifference") return '<div class="early-tens-inputs"><label'+guide(partial)+
+      '>こたえ<input id="early-tens-value-0" type="text" inputmode="numeric" autocomplete="off" value="'+state.values[0]+'"></label></div>';
     if (phase() === "total") return '<div class="early-tens-inputs">'+input(0, "ぜんぶ", 2, partial)+'</div>';
     if (phase() === "digits") return '<div class="early-tens-inputs">'+input(0, "十の くらい", 1, partial)+input(1, "一の くらい", 1, false)+'</div>';
     if (!phase() && q.left !== undefined) return '<p>'+q.left+' '+symbols[state.choice][0]+' '+q.right+'</p>';
@@ -154,6 +201,11 @@ const EarlyTensLesson = (() => {
   }
 
   function example(q) {
+    if (q.change !== undefined) {
+      const sample = q.change > 0 ? { start: 10, change: 1 } : { start: 12, change: -1 };
+      return '<p class="early-tens-equation">'+equation(sample, sample.start+sample.change)+'</p>'+
+        '<p>10の たばは そのまま。ばらだけを '+(sample.change > 0 ? "ふやして" : "へらして")+'、10の たばと あわせるよ。</p>';
+    }
     if (q.total !== undefined) return '<div class="early-tens-example">'+pieces(1, 1)+
       '<p>10こを かこんで ひとたばに しても、10こは そのまま。ばらが 1こ なら、10と 1で 11。十の らんに 1、一の らんに 1を かくよ。</p></div>';
     return '<p>5 ─ 6 ─ 7 ─ 8</p><p>5から みぎへ めもりを 2つ すすむと 7。7より みぎに ある 8の ほうが おおきいから、7 ＜ 8。</p>';
@@ -176,6 +228,7 @@ const EarlyTensLesson = (() => {
     if (q) {
       if (index === 0) board = pile(q, partial);
       else if (index === 1) board = builder(q, partial);
+      else if (q.change !== undefined) board = arithmeticBoard(q, partial);
       else board = line(q, partial);
     }
     panel.innerHTML = '<a class="back-link" href="#early-tens">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
@@ -197,7 +250,7 @@ const EarlyTensLesson = (() => {
     const kind = phase();
     state.issue = check(q, kind, state);
     if (state.issue) {
-      if (!["blank", "noPoint", "choose"].includes(state.issue)) {
+      if (!["blank", "noPoint", "choose", "wholeNumber"].includes(state.issue)) {
         state.level = Math.max(1, state.level);
         state.open = true;
       }
@@ -224,8 +277,9 @@ const EarlyTensLesson = (() => {
     if (!control || control.getAttribute("aria-disabled") === "true") return;
     const [action, value] = control.id.slice("early-tens-".length).split("-");
     let focus = control.id;
-    if (["mark", "point", "choice", "bundles", "loose"].includes(action)) state.issue = "";
+    if (["mark", "transfer", "point", "choice", "bundles", "loose"].includes(action)) state.issue = "";
     switch (action) {
+      case "transfer":
       case "mark": {
         const n = Number(value);
         state.marked = state.marked.includes(n) ? state.marked.filter(i => i !== n) : [...state.marked, n];
@@ -264,8 +318,15 @@ const EarlyTensLesson = (() => {
     const saveInput = event => {
       const field = event.target;
       if (!field.id.startsWith("early-tens-value-") || event.isComposing) return;
-      field.value = field.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, field.maxLength);
-      state.values[Number(field.id.at(-1))] = field.value;
+      const normalized = field.value.normalize("NFKC");
+      if (phase() === "sumOrDifference") {
+        const digits = normalized.trim();
+        state.values[0] = /^\d{0,2}$/.test(digits) ? digits : "?";
+        if (state.values[0] !== "?") field.value = digits;
+      } else {
+        field.value = normalized.replace(/[^0-9]/g, "").slice(0, field.maxLength);
+        state.values[Number(field.id.at(-1))] = field.value;
+      }
       state.issue = "";
       panel.querySelector("#early-tens-feedback").textContent = "";
       save();

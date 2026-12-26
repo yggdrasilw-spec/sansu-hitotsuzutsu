@@ -20,6 +20,14 @@ const EarlyTensData = (() => {
         { base: 10, left: 14, right: 14, fade: true },
       ] },
   ];
+  const arithmeticStages = [
+    ["10の たばを のこして たす", [[10, 4], [12, 6], [14, 3]], ["moveOnes", "sumOrDifference"]],
+    ["10の たばを のこして ひく", [[16, -3], [18, -4], [17, -7]], ["moveOnes", "sumOrDifference"]],
+    ["しきだけで たす・ひく", [[13, 3], [15, -2], [19, -9]], ["sumOrDifference"]],
+  ];
+  stages.push(...arithmeticStages.map(([title, pairs, phases]) => ({
+    title, topics: ["tb-o1-addsub-2digit-simple"], phases, rows: pairs.map(([start, change]) => ({ start, change })),
+  })));
   const ticks = 6;
   const tens = total => Math.floor(total / 10);
   const ones = total => total % 10;
@@ -33,6 +41,24 @@ const EarlyTensData = (() => {
         if (state.values[0] === "") return "blank";
         if (Number(state.values[0]) === ones(q.total)) return "onlyOnes";
         return Number(state.values[0]) === q.total ? "" : "total";
+      case "moveOnes": {
+        const count = state.marked.length;
+        const target = Math.abs(q.change);
+        return count < target ? "moveShort" : count > target ? "moveExtra" : "";
+      }
+      case "sumOrDifference": {
+        const value = state.values[0];
+        if (!value) return "blank";
+        if (!/^\d{1,2}$/.test(value)) return "wholeNumber";
+        const answer = Number(value);
+        const expected = q.start + q.change;
+        if (answer === expected) return "";
+        if (answer === expected - 10) return "onlyOnes";
+        if (answer === q.start - q.change) return "wrongDirection";
+        if (answer === q.start) return "unchanged";
+        if (q.change < 0 && answer === Math.abs(q.change)) return "removedInstead";
+        return "countAgain";
+      }
       case "build":
         if (state.bundles !== tens(q.total)) return "bundles";
         return state.loose !== ones(q.total) ? "loose" : "";

@@ -27,3 +27,28 @@ test("each line contains its reachable start, landings and both comparison numbe
     assert.equal(check(q, "locate", { point: q.right, landings: [q.left] }), "");
   }
 });
+
+test("teen arithmetic moves only loose objects and uses fresh equations for independent practice", () => {
+  const guided = new Set();
+  for (const stage of stages.slice(4)) {
+    for (const q of stage.rows) {
+      const result = q.start + q.change;
+      assert.ok(q.start >= 10 && q.start < 20 && result >= 10 && result < 20);
+      const equation = JSON.stringify(q);
+      assert.ok(!guided.has(equation));
+      if (stage.phases.includes("moveOnes")) guided.add(equation);
+      const count = Math.abs(q.change);
+      const moves = n => check(q, "moveOnes", { marked: Array(n) });
+      assert.equal(moves(count-1), "moveShort");
+      assert.equal(moves(count), "");
+      assert.equal(moves(count+1), "moveExtra");
+      const grade = n => check(q, "sumOrDifference", { values: [String(n)] });
+      assert.equal(grade(result), "");
+      assert.equal(grade(result-10), "onlyOnes");
+      assert.equal(grade(q.start-q.change), "wrongDirection");
+      assert.equal(grade(q.start), "unchanged");
+      assert.equal(grade("1 4"), "wholeNumber");
+    }
+  }
+  assert.deepEqual(stages.at(-1).phases, ["sumOrDifference"]);
+});
