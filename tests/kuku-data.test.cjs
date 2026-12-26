@@ -28,3 +28,18 @@ test("factor roles, addition, previous product and change have distinct feedback
   assert.equal(numberIssue(row,"total","12x"),"number");
   assert.equal(numberIssue(row,"total"," "),"blank");
 });
+
+test("optional short sets keep the chosen row and cover its other factors", () => {
+  const { stages,practiceRows } = require("../kuku-data.js");
+  for (let size=1;size<=9;size++) {
+    const guided = stages[size].rows;
+    const first = practiceRows(size,0);
+    const second = practiceRows(size,1);
+    const reserved = stages.at(-1).rows.filter(q=>q.size===size);
+    assert.deepEqual([first.length,second.length],[3,3-reserved.length]);
+    const all = [...guided,...first,...second,...reserved];
+    assert.ok(all.every(q=>q.size===size));
+    assert.deepEqual(all.map(q=>q.count).sort((a,b)=>a-b),[1,2,3,4,5,6,7,8,9]);
+    assert.ok(first.at(-1).count < second[0].count);
+  }
+});

@@ -37,7 +37,7 @@ module.exports = async ({ hash, wait, evalIn, dimensions, noOverflow, focus, ent
   await shot("kuku-h4-320");
   await touch("#kuku-tray-1");
   await check(); judgments++;
-  assert.equal(await text("#kuku-help"), undefined);
+  assert.ok(await evalIn('!document.querySelector("#kuku-help")'));
   await touch("#kuku-tray-1");
   await check(); judgments++;
   await submit("２"); await issue(/わくの 数/);

@@ -27,6 +27,13 @@ const KukuData = (() => {
     { title: "じぶんで たしかめよう", topics: [expression,facts], solo: true,
       rows: [group(2,8,"はこ","ビー玉","こ"),group(5,3,"トレー","消しゴム","こ"),pair(8,6)] },
   ];
+  function practiceRows(size, batch) {
+    const reserved = stages.at(-1).rows.filter(row=>row.size === size);
+    const used = new Set([...stages[size].rows,...reserved].map(row=>row.count));
+    const counts = Array.from({length:9},(_,i)=>i+1).filter(count=>!used.has(count));
+    return counts.slice(batch*3,batch*3+3).map(count=>pair(size,count));
+  }
+
   const example = group(2,3,"はこ","タイル","まい");
 
   function numberIssue(row, phase, value) {
@@ -45,6 +52,6 @@ const KukuData = (() => {
     return "recount";
   }
 
-  return { title, stages, example, numberIssue, facts };
+  return { title, stages, example, numberIssue, facts, practiceRows };
 })();
 if (typeof module !== "undefined") module.exports = KukuData;
