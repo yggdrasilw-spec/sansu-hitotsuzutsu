@@ -36,6 +36,11 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
+  const gradeOneReview = /^#review-one(?:\/([a-z]+|1))?$/.exec(location.hash);
+  if (state.sound && gradeOneReview) {
+    speak(GradeOneReview.spoken(gradeOneReview[1]));
+    return;
+  }
   if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#(?:borrow|ten-bridge)(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten|take-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
@@ -89,6 +94,8 @@ function clockDescription(h,m,offset=m/60) {
 function home() {
   app.innerHTML = '<section class="hero"><div><h1>さんすう<br>ひとつずつ</h1><p>とけい・かず・ひっ算・図・グラフを、<br>ひとつずつ やってみよう。</p></div><div class="hero-art" aria-hidden="true">'+clock(3,10,{ simple:true })+
     '<span class="number-art">100</span><span class="spark">✦</span></div></section><h2 class="section-title">なにを する？</h2><div class="cards">'+
+    '<a class="unit-card" data-unit="review-one" href="#review-one"><span class="unit-icon" aria-hidden="true">✓</span><h3>'+GradeOneReview.title+
+    '</h3><p>たしかめたい ところを ひとつ えらぼう。</p><span class="card-action">まとめを ひらく</span></a>'+
     Object.entries(units).map(([id,unit]) => {
       const icon=unit.icon==="number" ? '<span class="number-art">10</span>' : clock(unit.icon==="clock"?3:7,unit.icon==="clock"?0:25,{simple:true});
       return '<a class="unit-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+unit.title+'</h3><p>'+unit.description+'</p><span class="card-action">'+(saved[id]>0?"つづきから":"はじめる")+'</span></a>';
@@ -172,6 +179,7 @@ function addDbReturn(unit, stageIndex) {
 
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
+  GradeOneReview.updateReturn();
   const column = /^#column(?:\/(\d+))?$/.exec(location.hash);
   if (column) {
     state.unit = null;
@@ -309,6 +317,15 @@ function route(shouldFocus = true) {
     const stage = FractionLesson.route(app, fraction[1] ? Number(fraction[1])-1 : undefined, speak, shouldFocus);
     if (stage !== null) addDbReturn("fraction", stage);
     if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const gradeOneReview = /^#review-one(?:\/([a-z]+|1))?$/.exec(location.hash);
+  if (gradeOneReview) {
+    state.unit = null;
+    GradeOneReview.render(app, gradeOneReview[1], speak, shouldFocus);
+    if (gradeOneReview[1] === "1" || new URLSearchParams(location.search).has("topic")) {
+      addDbReturn("review-one", 0);
+    }
     return;
   }
   const review = /^#review(?:\/(\d+))?$/.exec(location.hash);
@@ -562,4 +579,4 @@ app.addEventListener("change", event => { if (event.target.dataset.columnAid) Co
 app.addEventListener("submit", ColumnLesson.onSubmit);
 window.addEventListener("hashchange", () => route());
 updateSound();
-route(false);
+route(new URLSearchParams(location.search).has("review") || location.hash.startsWith("#review-one/"));

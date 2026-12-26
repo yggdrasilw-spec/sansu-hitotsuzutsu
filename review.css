@@ -1,4 +1,13 @@
 .review { max-width: 46rem; margin: 0 auto; }
+.review-one-return { padding-block: 0; }
+.review-one-return:not([hidden]) + .shell { padding-top: 20px; }
+.review-one-link { display: inline-flex; align-items: center; text-decoration: none; }
+.review-one-practice { margin-top: 1.5rem; }
+.review-one-practice a { display: flex; width: fit-content; }
+.review-one-area { border-top: 1px solid #bdcbc8; }
+.review-one-area summary { min-height: 48px; padding-block: .65rem; cursor: pointer; font-weight: 750; }
+.review-one-area ul { padding-left: 1.5rem; }
+.review-one-area li { margin-block: 0; }
 .review h2, .review h3 { line-height: 1.45; }
 .review li { margin-block: .65rem; }
 .review a, .review summary { line-height: 1.65; }

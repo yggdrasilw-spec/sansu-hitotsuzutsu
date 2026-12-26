@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { test } = require("node:test");
-const { units: linkUnits, steps, appUrl, dbUrl } = require("../db-links.js");
+const { units: linkUnits, steps: catalog, exerciseSteps: steps, appUrl, dbUrl } = require("../db-links.js");
 const column = require("../column-data.js");
 const place = require("../place-data.js");
 const diagram = require("../diagram-data.js");
@@ -128,7 +128,7 @@ test("every lesson step has exactly one stable link entry, including its current
 });
 
 test("links use the published URLs and the return topic is limited to that step", () => {
-  for (const [route, title, ...topics] of steps) {
+  for (const [route, title, ...topics] of catalog) {
     assert.ok(title && topics.length);
     assert.equal(new Set(topics).size, topics.length);
     for (const topic of topics) {
