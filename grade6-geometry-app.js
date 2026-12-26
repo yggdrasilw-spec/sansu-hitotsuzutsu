@@ -1,0 +1,441 @@
+"use strict";
+
+const GradeSixGeometryLesson = (() => {
+  const {units,prompts,choiceLabels,mirror,numeric,board,check,targets} = GradeSixGeometryData;
+  const clues = {
+    empty:"まず一つ選ぼう。",
+    format:"数字で書こう。全角の数字や、問題の単位を付けた書き方も使えます。",
+    fill:"丸いふちの内側に残る白い所をぬろう。",
+    traceAxis:"目印を線の端まで進めよう。",
+    quantity:"広さは、線で囲んだ内側にあります。",
+    slice:"すべての切り口は中心から出ます。扇形の数を確かめよう。",
+    move:"元の円に残っている扇形がないか確かめよう。",
+    base:"上に向いた弧だけ数えよう。弧は上と下に同じ数ずつ並びます。",
+    height:"扇形の先から弧までの長さは、円の中心からの長さです。",
+    radius:"直径は中心を通り、半径二つ分の長さです。",
+    area:"円の中心からふちまでの長さを二回かけ、そのあと3.14をかけよう。",
+    portion:"中心の周りを同じ大きさに分けたとき、色のついた部分がいくつ分か見よう。",
+    subtract:"外側の円の中には、色がついていない内側の円も含まれています。",
+    perimeter:"その計算で求めるのは円周です。面積を作る二つの長さを見直そう。",
+    whole:"円全体の面積まで合っています。色の部分はその何分の1か考えよう。",
+    add:"外側の円に、内側の円の広さはすでに含まれています。",
+    factor:"半径の倍を、式の二つの半径の両方に当てはめよう。",
+    fold:"折り返すと、一つ一つの点が軸をはさんで反対側に移ります。",
+    axis:"いちばん外にある点をいくつか選び、重なり方を確かめよう。",
+    point:"軸があるときは軸に直角の向きへ。中心があるときは、中心が二点の真ん中になる位置を探そう。",
+    distance:"軸に直角な向きに数えます。点から軸までのマスを数えよう。",
+    turn:"半回転は90°を二回分です。中心は動きません。",
+    classify:"折り返して重なる場合と、180°回して重なる場合を別々に確かめよう。",
+  };
+
+  const guides = {
+    circle:[
+      "扇形を上・下に分けると、上だけの弧は円周の半分。扇形を細くするほどギザギザが小さくなり、たては半径、横は円周の半分の長方形に近づきます。",
+      "別の例で、半径が 23 cm なら、上の弧は (23 × 2 × 3.14) ÷ 2 で 72.22 cm です。",
+      "半径 23 cm の別の円。面積は半径 × 円周の半分、つまり 23 × 72.22 = 1661.06 cm² です。円を半分にする問題なら、円全体の面積を出してから2で割ります。",
+    ],
+    ring:[
+      "面積を重ねて考えます。外側の円から、ぬっていない内側の円だけを取り除きます。",
+      "別の例で、外の半径 21 cm、内の半径 5 cm。まず外の円を 21 × 21 × 3.14 で求めます。",
+      "外の半径 21 cm、内の半径 5 cm の別の輪。外の円は 1384.74 cm²、内の円は 78.5 cm²。差は 1306.24 cm² です。",
+    ],
+    scale:[
+      "面積の式に半径は二回出てきます。もう一つの円の式で、半径の変化を両方に入れます。",
+      "別の例で半径を6倍にすると、式は (半径 × 6) × (半径 × 6) × 3.14。",
+      "半径が6倍の別の例。二つの6をまとめると6 × 6 = 36。面積は36倍になります。",
+    ],
+    linear:[
+      "元の点と対応点を結ぶ直線は、軸に直角。軸はその二点のちょうど真ん中を通ります。軸の上の点はその場に残ります。",
+      "別の方眼で、縦の軸が横の位置2にあるとします。点 (1, 4) は軸の左へ1マスにあります。",
+      "縦の軸が横の位置2にある別の例。点 (1, 4) から、横に1マスで軸へ。さらに1マス進むと (3, 4) が対応点です。縦の位置は変わりません。",
+    ],
+    diagonal:[
+      "ななめの軸でも、二点を結ぶ線は軸に直角です。横と縦の位置が同じ点を結んだこの軸では、二つの位置を入れ替えると軸の反対側に移ります。",
+      "別の方眼で点 (0, 6) の場合、横の位置0を対応点の縦に使います。",
+      "同じななめの軸の別の例。点 (0, 6) の横と縦を入れ替え、対応点は (6, 0)。二点の真ん中 (3, 3) は軸の上にあります。",
+    ],
+    center:[
+      "中心から元の点への動きと、中心から対応点への動きは、横も縦も向きが反対です。",
+      "別の方眼で中心 (4, 5)、点 (3, 2)。中心から元の点には左に1マス、下に3マス動きます。",
+      "中心 (4, 5)、点 (3, 2) の別の例。反対に右へ1マス、上へ3マス進み、対応点は (5, 8)。中心は二点の真ん中です。",
+    ],
+    kinds:[
+      "まず折り返して重なる線があるか、次に180°回して重なる中心があるかを、別々に確かめます。",
+      "別の例で、長方形の向かい合う角を結ぶと、線が交わるところが半回転の中心になります。",
+      "別の例の正方形では、各辺の真ん中を結ぶ線で折り返して重なります。中心を軸に180°回しても重なるので、線対称でも点対称でもあります。",
+    ],
+  };
+  const chars = {minus:"−",plus:"＋"};
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+  let host,unitId,stageIndex,state;
+  const key = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
+  const unit = () => units[unitId];
+  const stage = () => unit()?.stages[stageIndex];
+  const q = () => stage().rows[state.results.length];
+  const phase = () => q()?.phases[state.done.length];
+  const done = () => state.results.length === stage().rows.length;
+  const pointIndex = () => state.done.filter(entry=>entry.key==="point").length;
+  const fresh = () => ({results:[],done:[],draft:"",pick:"",amount:null,error:"",level:0,hint:false,uses:[],misses:[]});
+  function save() {
+    const all = read(key());
+    all[stageIndex] = state;
+    try { localStorage.setItem(key(),JSON.stringify(all)); } catch {}
+  }
+  function spoken() {
+    if (!stage()) return unit()?.title+"。段階を選ぼう。";
+    if (done()) return "この練習はおわりです。";
+    return phase() ? prompt() : "できました。";
+  }
+  function prompt() {
+    return prompts[phase()]+(phase()==="slice" ? " 扇形を "+q().parts+" 枚にしよう。" : "");
+  }
+  function button(id,text,attrs="",style="quiet-button") {
+    return '<button type="button" id="g6-'+id+'" data-geometry="'+id+'" class="'+style+'" '+attrs+'>'+text+'</button>';
+  }
+
+  function value(key,fallback=0) {
+    if (key===phase()) return state.amount??fallback;
+    return state.done.find(entry=>entry.key===key)?.value??fallback;
+  }
+  // Each upper sector keeps its original radius and angle. Lower sectors use a half-turn.
+  // The chords meet at alternating points, while all arcs remain on the outside of the strip.
+  function sectorBoard() {
+    const question=q();
+    const n=value("slice",phase()==="slice"?4:question.parts);
+    const moved=question.phases.includes("move") ? value("move") : n;
+    const r=44, angle=Math.PI/n, half=r*Math.sin(angle), rise=r*Math.cos(angle);
+    const model='<path d="M0 0 L'+(-half)+' '+(-rise)+' A44 44 0 0 1 '+half+' '+(-rise)+' Z"/>';
+    let original="", arranged="";
+    for (let i=0;i<n;i++) {
+      if (i>=moved) {
+        const rotate=(i+.5)*360/n-90;
+        original+='<g class="'+(i%2?"geo-alt":"geo-part")+'" transform="translate(137 52) rotate('+rotate+')">'+model+'</g>';
+      } else {
+        const x=21+half*(i+1), y=i%2 ? 160-rise : 160;
+        arranged+='<g class="'+(i%2?"geo-alt":"geo-part")+'" transform="translate('+x+' '+y+') rotate('+(i%2?180:0)+')">'+model+'</g>';
+      }
+    }
+    const view=question.phases.includes("move") ? "0 0 280 181" : "0 102 "+(36+(n+1)*half)+" 80";
+    const guide=moved===n ? '<path class="geo-guide" d="M14 115 V160 M14 173 H'+(21+n*half)+'"/>' : "";
+    return '<figure class="geo-figure"><svg role="img" aria-label="円に残った扇形 '+(n-moved)+' 枚、並べた扇形 '+moved+
+      ' 枚" viewBox="'+view+'">'+'<defs><pattern id="geo-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#e5efe4"/><path d="M0 4L4 0" stroke="#779987" stroke-width=".6"/></pattern></defs>'+original+arranged+guide+'</svg><figcaption>円に残り '+(n-moved)+
+      ' 枚 ／ 並べた扇形 '+moved+' 枚。斜線の扇形は下向き。</figcaption></figure>';
+  }
+
+  function circleDrawing() {
+    const a=q(), center=60, outer=43, inner=a.inner ? outer*a.inner/a.r : 0;
+    const shade=a.den===4 ? "M60 60 L103 60 A43 43 0 0 0 60 17 Z" :
+      a.den===2 ? "M17 60 A43 43 0 0 1 103 60 Z" : "";
+    const selected=state.pick==="edge" ? " geo-selected-edge" : "";
+    const fill=phase()==="fill";
+    const quarters = fill ? Array.from({length:4},(_,i)=>'<path class="geo-outline '+(i<value("fill")?"geo-filled":"")+
+      '" d="M60 60 L60 17 A43 43 0 0 1 103 60 Z" transform="rotate('+(90*i)+' 60 60)"/>').join("") : "";
+    const picture='<circle class="geo-outline'+selected+(a.den||fill?"":" geo-filled")+'" cx="60" cy="60" r="43"/>'+quarters+
+      (shade ? '<path class="geo-filled geo-outline" d="'+shade+'"/>' : "")+
+      (inner ? '<circle class="geo-center-hole" cx="60" cy="60" r="'+inner+'"/>' : "")+
+      (a.diameter ? '<path class="geo-measure" d="M17 60 H103"/>' : '<path class="geo-measure" d="M60 60 H103"/>')+
+      (inner ? '<path class="geo-guide" d="M60 60 V'+(center-inner)+'"/>' : "")+
+      '<circle class="geo-dot" cx="60" cy="60" r="2"/>';
+    return '<figure class="geo-figure geo-small"><svg aria-hidden="true" viewBox="0 0 120 120">'+picture+'</svg></figure>';
+  }
+
+  const bounds=8, at=(coordinate)=>3+coordinate*9;
+  const coord=([x,y])=>at(x)+","+at(bounds-y);
+  function shapeSvg(points,style,dx="") {
+    const type=points.length>2?"polygon":points.length===2?"polyline":"circle";
+    const coordinates = type==="circle" ? 'cx="'+at(points[0][0])+'" cy="'+at(bounds-points[0][1])+'" r="1.9"' :
+      'points="'+points.map(coord).join(" ")+'"';
+    return '<'+type+' class="'+style+'" '+coordinates+' '+dx+'/>';
+  }
+  function lineSvg(line) {
+    if (!line) return "";
+    if (line.kind==="center") return shapeSvg([line.k],"geo-center");
+    const endpoints=line.kind==="vertical" ? [[line.k,0],[line.k,8]] : line.kind==="horizontal" ?
+      [[0,line.k],[8,line.k]] : [[0,0],[8,8]];
+    return '<polyline class="geo-axis" points="'+endpoints.map(coord).join(" ")+'"/>';
+  }
+  function pointButton(x,y) {
+    const name=x+","+y, on=state.pick===name;
+    const focus=(state.pick || state.cursor || "4,4")===name;
+    return '<button id="g6-cell-'+x+'-'+y+'" type="button" class="geo-cell" data-cell="'+name+'" aria-label="横 '+x+
+      '、縦 '+y+'" aria-pressed="'+on+'" tabindex="'+(focus?"0":"-1")+'" style="--x:'+x+';--y:'+(bounds-y)+'"></button>';
+  }
+  function grid() {
+    const a=q(), active=phase()==="point", i=pointIndex();
+    const targets=state.done.filter(entry=>entry.key==="point").map(entry=>entry.value.split(",").map(Number));
+    const displayPoints=targets.length ? shapeSvg(targets,"geo-placed") : "";
+    const point=a.points[i];
+    const flipped=value("fold") && (phase()==="fold" || phase()==="axis");
+    const turns=phase()==="turn" ? value("turn") : 0;
+    const shadow=flipped ? shapeSvg(a.points.map(p=>mirror(p,a.line)),"geo-shadow") :
+      turns ? shapeSvg(a.points,"geo-shadow",'transform="rotate('+(turns*90)+' '+coord(a.line.k).replace(","," ")+')"') : "";
+    const graduations=Array.from({length:9},(_,n)=>'<text x="'+at(n)+'" y="80">'+n+'</text><text x="-1" y="'+(at(bounds-n)+1)+'">'+n+'</text>').join("");
+    const steps=Array.from({length:9},(_,n)=>'<path d="M'+at(n)+' 3V75 M3 '+at(n)+'H75"/>').join("");
+    const cells=active ? Array.from({length:81},(_,i)=>pointButton(i%9,8-Math.floor(i/9))).join("") : "";
+    return '<figure class="geo-figure"><div class="geo-grid" '+(active?'role="group" aria-label="対応点を置く方眼。矢印キーで移動、Enterキーで選択"':"")+'>'+
+      '<svg aria-hidden="true" viewBox="-4 -4 86 86"><g class="geo-grid-lines">'+steps+'</g><g class="geo-numbers">'+graduations+'</g>'+
+      lineSvg(a.line)+shapeSvg(a.points,"geo-original")+displayPoints+shadow+
+      (phase()==="traceAxis" ? shapeSvg([[a.line.k,value("traceAxis")*2]],"geo-target") : "")+
+      (active ? shapeSvg([point],"geo-target") : "")+'</svg>'+cells+'</div>'+
+      '<figcaption>'+ (a.line?.kind==="center"?"二重丸は回転の中心。":a.line?"破線は折り返しの軸。":"")+
+      (active?" 太い丸が元の点。横・縦は左下の0から数える。":"")+'</figcaption></figure>';
+  }
+
+  function information() {
+    const a=q();
+    if (unitId==="circle-area") {
+      const size=a.diameter ? "直径 "+a.diameter+" cm" : "半径 "+a.r+" cm";
+      const note=a.inner ? "外の半径 "+a.r+" cm、内の半径 "+a.inner+" cm。" :
+        a.mode==="scale" ? "元の円の半径 "+a.r+" cm。広げた円の半径はその "+a.factor+" 倍。" :
+        size+"。"+(a.den ? (a.den===2?"半円の面積":"円の4分の1の面積")+"を求めます。" : "");
+      const formula=phase()==="area" && a.phases.includes("base") ?
+        " 横は円周の半分。半径に、半径 × 2 × 3.14 ÷ 2 をかけます。" : "";
+      return note+(["fill","quantity","slice","move"].includes(phase())?"":" 円周率は 3.14 とします。")+formula;
+    }
+    if (a.mode==="shape") return "図形の頂点。横、縦の順で "+a.points.map(([x,y])=>"("+x+", "+y+")").join("、")+"。";
+    const {kind,k}=a.line;
+    const axis=kind==="diagonal" ? "軸は (0, 0) と (8, 8) を通ります。" :
+      kind==="center" ? "回転の中心は ("+k.join(", ")+") です。" :
+      "軸は "+(kind==="vertical"?"横 ":"縦 ")+k+" の位置の直線です。";
+    const source=a.points[Math.min(pointIndex(),a.points.length-1)];
+    return axis+(phase()==="point" || phase()==="distance" ? " 元の点は ("+source.join(", ")+") です。" : "");
+  }
+
+  function hintPicture(kind) {
+    if (kind==="circle" || kind==="ring" || kind==="scale") {
+      const visuals={
+        circle:'<path class="geo-filled geo-outline" d="M12 44 H92 V22 H12 Z"/><path class="geo-guide" d="M12 11H92 M5 22V44"/><text x="24" y="10">円周の半分</text><text x="102" y="37">半径</text>',
+        ring:'<circle class="geo-filled geo-outline" cx="40" cy="29" r="23"/><circle class="geo-center-hole" cx="40" cy="29" r="12"/><text x="75" y="24">外の面</text><text x="75" y="43">− 内の面</text>',
+        scale:'<rect class="geo-filled geo-outline" x="11" y="34" width="19" height="19"/><rect class="geo-filled geo-outline" x="62" y="9" width="44" height="44"/><path class="geo-guide" d="M84 9V53 M62 31H106"/>',
+      };
+      const captions={circle:"細かく並べたときの長方形の見取り図",ring:"ぬった外側の面から白い内側の面を除く",scale:"縦と横の両方が長くなる見取り図"};
+      return '<figure class="geo-figure geo-hint-picture"><svg class="geo-hint-label" aria-hidden="true" viewBox="0 0 143 58">'+
+        visuals[kind]+'</svg><figcaption>'+captions[kind]+'</figcaption></figure>';
+    }
+    if (kind==="kinds") {
+      return '<figure class="geo-figure geo-hint-picture"><svg aria-hidden="true" viewBox="0 0 80 76">'+
+        lineSvg({kind:"vertical",k:4})+shapeSvg([[2,2],[6,2],[6,6],[2,6]],"geo-shadow")+
+        lineSvg({kind:"center",k:[4,4]})+'</svg><figcaption>別の図形。破線で折る。二重丸を中心に半回転する。</figcaption></figure>';
+    }
+    const [line,source]=kind==="center" ? [{kind:"center",k:[4,5]},[3,2]] :
+      kind==="diagonal" ? [{kind:"diagonal",k:0},[0,6]] : [{kind:"vertical",k:2},[1,4]];
+    const dest=mirror(source,line);
+    return '<figure class="geo-figure geo-hint-picture"><svg aria-hidden="true" viewBox="0 0 80 78">'+
+      lineSvg(line)+shapeSvg([source,dest],"geo-axis")+
+      shapeSvg([source],"geo-target")+shapeSvg([dest],"geo-center-hole")+
+      '</svg><figcaption>別の図で、二点を結ぶ破線の真ん中を確かめよう。</figcaption></figure>';
+  }
+  function model() {
+    if (!state.hint || stage().solo) return "";
+    const a=q(), k=phase();
+    const kind=unitId==="circle-area" ? (a.mode==="scale"?"scale":a.inner?"ring":"circle") :
+      a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
+    const first=clues[state.error] || clues[k];
+    return '<aside id="g6-hint-text"><strong>'+["","見るところ","考え方","別の問題の一手","別の問題の解き方"][state.level]+
+      '</strong><p>'+(state.level===1?first:guides[kind][state.level-2])+'</p>'+
+      (state.level>=2?hintPicture(kind):"")+
+      (state.level<4?button("more","次のヒント"):"")+button("close","ヒントをとじる")+'</aside>';
+  }
+
+  function controls() {
+    const a=q(), k=phase(), options=choiceLabels[k];
+    if (options) return '<div class="geo-options">'+options.map(([id,label])=>
+      button("pick-"+id,label,'aria-pressed="'+(state.pick===id)+'"')).join("")+'</div>';
+    if (k==="point") {
+      const [x,y]=(state.pick||state.cursor||"4,4").split(",").map(Number);
+      const field=(id,n)=>'<label>'+id+' <select id="g6-coordinate-'+id+'">'+
+        Array.from({length:9},(_,i)=>'<option'+(i===n?' selected':'')+'>'+i+'</option>').join("")+'</select></label>';
+      return '<p class="geo-choice" aria-live="polite">'+(state.pick?"置いた点 ("+state.pick.replace(",",", ")+")":"まだ点を置いていません。")+
+        '</p><details class="geo-coordinate-picker"><summary>数字で場所を選ぶ</summary><div class="geo-options">'+
+        field("横",x)+field("縦",y)+button("coordinates","この場所に置く")+'</div></details>';
+    }
+    if (k==="fill" || k==="traceAxis") {
+      const count=value(k);
+      return button("plus",count===4?"最後までできた":k==="fill"?"次の区画をぬる":"目印を進める",count>=4?"disabled":"")+
+        ' <output aria-live="polite">'+count+' / 4</output>';
+    }
+    if (numeric.has(k)) return '<label class="fo-input">答え <input id="g6-value" type="text" inputmode="decimal" maxlength="18" autocomplete="off"></label>';
+    if (k==="slice") return '<div class="geo-options">'+Object.entries(chars).map(([id,text])=>
+      button(id,text+"4枚",(id==="minus"?value("slice",4)<=4:value("slice",4)>=20)?"disabled":"")).join("")+'</div>';
+    if (k==="move") return '<div class="geo-options">'+button("plus","扇形を一枚並べる",value(k)>=a.parts?"disabled":"")+
+      button("minus","一枚戻す",value(k)<=0?"disabled":"")+'</div>';
+    if (k==="fold") return button("plus",value(k)?"折り返す前に戻す":"折り返して見る");
+    return button("plus","90°回す")+' <output aria-live="polite">'+90*value("turn")+'°</output>';
+  }
+
+  function body() {
+    const a=q(), k=phase();
+    const picture=unitId==="shape-symmetry" ? grid() :
+      (["slice","move","base","height"].includes(k) || k==="area" && a.phases.includes("base")) ? sectorBoard() : a.mode==="scale"?"":circleDrawing();
+    const error=state.error;
+    const message=error ? stage().solo && !["format","empty"].includes(error) ? "位置や求める量をもう一度確かめよう。" : clues[error] :
+      state.done.length ? "ここまで合っています。" : "";
+    return '<form id="g6-form" novalidate><p data-read-question>'+information()+'</p>'+
+      '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+controls()+
+      '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+
+      '<button id="g6-check" class="primary" type="submit" '+
+      (["fill","traceAxis"].includes(k) && value(k)<4?"disabled":"")+'>たしかめる</button>'+
+      (stage().solo?'<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>':button("hint","ヒント"))+
+      button("undo","今の操作を取り消す",state.pick||state.draft||state.amount!==null?"":"disabled")+
+      '</div>'+model()+'</form>';
+  }
+  function solved() {
+    const a=q();
+    const last=state.done.at(-1);
+    if (last.key==="area") {
+      const r=a.r;
+      const expr=a.inner ? "("+r+" × "+r+" − "+a.inner+" × "+a.inner+") × 3.14" :
+        r+" × "+r+" × 3.14"+(a.den?" ÷ "+a.den:"");
+      return '<p role="status">'+expr+' = '+targets.area(a)+' cm²</p>';
+    }
+    if (last.key==="factor") return '<p role="status">'+a.factor+' × '+a.factor+' = '+targets.factor(a)+' 倍</p>';
+    if (last.key==="classify") return '<p role="status">'+choiceLabels.classify.find(([id])=>id===last.value)[1]+'。</p>';
+    if (last.key==="move") return '<p role="status">並べ替えても、扇形の形と枚数は同じなので、面積も同じです。</p>';
+    return "";
+  }
+
+  function completed() {
+    const count=type=>state.results.filter(result=>result.type===type).length;
+    return '<h3 id="g6-prompt" tabindex="-1">この練習はおわり</h3><p>初回に自分でできた問題 '+count("independent")+' 問</p>'+
+      '<p>解き直してできた問題 '+count("retry")+' 問 ／ 支援を使ってできた問題 '+count("supported")+' 問</p>'+
+      '<div class="action-row">'+(unit().stages[stageIndex+1]?'<a class="back-link" href="#'+unitId+'/'+(stageIndex+2)+'">次の段階へ</a>':"")+
+      button("restart","もう一度取り組む")+'</div>';
+  }
+  function render(focus) {
+    const wasOpen=host.querySelector(".geo-coordinate-picker")?.open;
+    host.innerHTML='<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2><span class="progress">'+
+      (done()?stage().rows.length:state.results.length+1)+' / '+stage().rows.length+' 問</span></div>'+
+      '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
+      (done()?completed():phase()?body():'<h3 id="g6-prompt" tabindex="-1">できました</h3>'+solved()+
+        (unitId==="shape-symmetry" && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
+        (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
+        button("next","次へ","","primary"));
+    const picker=host.querySelector(".geo-coordinate-picker");
+    if (picker) picker.open=Boolean(wasOpen);
+    const input=host.querySelector("#g6-value");
+    if (input) {
+      input.value=state.draft;
+      if (state.error) input.setAttribute("aria-invalid","true");
+    }
+    const target=focus && host.querySelector("#"+focus);
+    if (target && !target.disabled) target.focus({preventScroll:true});
+    else if (focus) host.querySelector("#g6-check")?.focus({preventScroll:true});
+  }
+
+  function attempt() {
+    const k=phase();
+    if (!k) return;
+    const answer=board.has(k)?value(k,k==="slice"?4:0):numeric.has(k)?state.draft:state.pick;
+    const issue=check(q(),k,answer,pointIndex());
+    if (issue) {
+      state.error=issue;
+      if (issue!=="format" && issue!=="empty") {
+        state.misses.push({phase:k,issue});
+      }
+      save();
+      render(numeric.has(k)?"g6-value":"g6-check");
+      return;
+    }
+    state.done.push({key:k,value:answer});
+    Object.assign(state,{draft:"",pick:"",amount:null,error:"",level:0,hint:false});
+    save();
+    render(phase()?"g6-prompt":"g6-next");
+  }
+
+  function interact(event) {
+    const cell=event.target.closest("[data-cell]");
+    if (cell) {
+      state.pick=cell.dataset.cell;
+      state.cursor=state.pick;
+      state.error="";
+      save();
+      render(cell.id);
+      return;
+    }
+    const trigger=event.target.closest("[data-geometry]");
+    if (!trigger) return;
+    const action=trigger.dataset.geometry;
+    if (action==="next") {
+      const {results,uses,misses,previous} = state;
+      const type=uses.length?"supported":misses.length?"retry":"independent";
+      state={...fresh(),previous,results:[...results,{type,uses,misses,solo:stage().solo}]};
+    } else if (action==="restart") {
+      state={...fresh(),previous:state.results};
+    } else if (action==="hint" || action==="more" || action==="close") {
+      state.hint=action!=="close";
+      if (state.hint) {
+        state.level=action==="more"?Math.min(4,state.level+1):Math.max(1,state.level);
+        state.uses.push({phase:phase(),level:state.level});
+      }
+    } else if (action==="undo") {
+      Object.assign(state,{draft:"",pick:"",amount:null,error:""});
+    } else if (action==="coordinates") {
+      state.pick=host.querySelector("#g6-coordinate-横").value+","+host.querySelector("#g6-coordinate-縦").value;
+      state.cursor=state.pick;
+      state.error="";
+    } else if (action.startsWith("pick-")) {
+      state.pick=action.slice(5);
+      state.error="";
+    } else {
+      const k=phase();
+      const step=action==="plus"?1:-1;
+      const old=value(k,k==="slice"?4:0);
+      state.amount=k==="fold"?1-old:k==="turn"?(old+1)%4:old+step*(k==="slice"?4:1);
+      state.error="";
+    }
+    save();
+    render(action==="next"||action==="restart"?"g6-prompt":action==="more"&&state.level===4?"g6-close":
+      action==="hint"?(state.level===4?"g6-close":"g6-more"):action==="close"?"g6-hint":
+      action==="undo" && numeric.has(phase())?"g6-value":trigger.id);
+  }
+
+  function arrow(event) {
+    const cell=event.target.closest("[data-cell]");
+    const offset={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[event.key];
+    if (!cell || !offset) return;
+    event.preventDefault();
+    const [x,y]=cell.dataset.cell.split(",").map(Number);
+    const [u,v]=[x+offset[0],y+offset[1]];
+    if (u<0 || v<0 || u>bounds || v>bounds) return;
+    cell.tabIndex=-1;
+    const next=host.querySelector("#g6-cell-"+u+"-"+v);
+    next.tabIndex=0;
+    next.focus();
+    state.cursor=u+","+v;
+    save();
+  }
+
+  function route(app,id,index,focus) {
+    unitId=id;
+    stageIndex=index;
+    app.innerHTML='<section class="lesson-panel fo-lesson geo-lesson"></section>';
+    host=app.firstElementChild;
+    if (!stage()) {
+      const records=read(key());
+      host.innerHTML='<a class="back-link" href="#grade/6">6年生の目次へ</a><h2 id="stage-title" tabindex="-1">'+
+        unit().title+'</h2><ul class="group-menu">'+unit().stages.map(({title,rows},i)=>
+          '<li><a href="#'+unitId+'/'+(i+1)+'">'+title+'</a> <small>'+(records[i]?.results.length||0)+' / '+rows.length+' 問</small></li>').join("")+'</ul>';
+      if (focus) host.querySelector("#stage-title").focus();
+      return null;
+    }
+    state=read(key())[index] || fresh();
+    host.addEventListener("click",interact);
+    host.addEventListener("keydown",arrow);
+    host.addEventListener("submit",event=>{event.preventDefault();attempt();});
+    function edit(event) {
+      if (event.target.id!=="g6-value" || event.isComposing) return;
+      state.draft=event.target.value;
+      state.error="";
+      event.target.removeAttribute("aria-invalid");
+      host.querySelector("#g6-help").textContent="";
+      host.querySelector("#g6-undo").disabled=!state.draft;
+      save();
+    }
+    host.addEventListener("input",edit);
+    host.addEventListener("compositionend",edit);
+    render(focus?"stage-title":"");
+    return index;
+  }
+
+  return {route,spoken};
+})();

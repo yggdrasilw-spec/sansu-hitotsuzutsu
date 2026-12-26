@@ -7,6 +7,7 @@ const SansuLearningControls = (() => {
     "percentage-ratio":GradeFiveLesson, "number-representations":GradeFiveLesson,
     column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
     prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
+    "circle-area":GradeSixGeometryLesson, "shape-symmetry":GradeSixGeometryLesson,
     "fraction-multiply":FractionOperationsLesson, "fraction-divide":FractionOperationsLesson,
     group:GroupLesson, ordinal:OrdinalLesson, combine:CombineLesson, sort:SortLesson,
     "make-ten":EarlyTensLesson, "take-ten":EarlyTensLesson, "early-tens":EarlyTensLesson, three:ThreeLesson,

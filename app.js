@@ -419,6 +419,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const gradeSixGeometry = /^#(circle-area|shape-symmetry)(?:\/(\d+))?$/.exec(location.hash);
+  if (gradeSixGeometry) {
+    state.unit = null;
+    const [, unit, step] = gradeSixGeometry;
+    const stage = GradeSixGeometryLesson.route(app, unit, step ? Number(step)-1 : undefined, shouldFocus);
+    if (stage !== null) addDbReturn(unit, stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const fractionOperations = /^#(fraction-multiply|fraction-divide)(?:\/(\d+))?$/.exec(location.hash);
   if (fractionOperations) {
     state.unit = null;
