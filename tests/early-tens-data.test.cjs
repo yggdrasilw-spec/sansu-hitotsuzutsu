@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { stages, ticks, tens, ones, relation, check } = require("../early-tens-data.js");
+const { stages, makeTen, ticks, tens, ones, relation, check } = require("../early-tens-data.js");
 
 test("unbundled items become one group of ten with the same total", () => {
   for (const q of stages[0].rows) {
@@ -51,4 +51,21 @@ test("teen arithmetic moves only loose objects and uses fresh equations for inde
     }
   }
   assert.deepEqual(stages.at(-1).phases, ["sumOrDifference"]);
+});
+
+test("ten complements accept exactly one value, including the empty and full frames", () => {
+  for (let given = 0; given <= 10; given++) {
+    for (let added = 0; added <= 12; added++) {
+      const sum = given + added;
+      assert.equal(check({ given }, "fillTen", { added }), sum === 10 ? "" : sum < 10 ? "tenShort" : "tenExtra");
+      assert.equal(check({ given }, "tenPart", { values: [String(added)] }) === "", sum === 10);
+    }
+  }
+  const grade = input => check({ given: 4 }, "tenPart", { values: [input] });
+  assert.deepEqual(["", "?", "4", "10", "3", "7"].map(grade),
+    ["blank", "tenWhole", "tenGiven", "tenTotal", "tenPartShort", "tenPartExtra"]);
+  const [guided, independent] = makeTen.stages;
+  assert.deepEqual(independent.phases, ["tenPart"]);
+  assert.ok(independent.rows.every(({ given }) => !guided.rows.some(row => row.given === given)));
+  assert.ok(independent.rows.some(row => row.blankFirst) && independent.rows.some(row => !row.blankFirst));
 });

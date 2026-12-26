@@ -108,3 +108,42 @@
 
 .early-tens-equation { font-size: 1.5rem; font-weight: 700; margin-block: 6px 10px; }
 .early-tens-token[id*="-transfer-"][aria-pressed="true"] .dot { visibility: hidden; }
+
+.make-ten-frame {
+  width: min(100%, 270px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 2px solid #315986;
+  border-radius: 10px;
+  padding: 5px;
+}
+.make-ten-cell {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border: 1px dashed #8194aa;
+  border-radius: 5px;
+}
+.make-ten-block {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 4px;
+  background: #315986;
+}
+.make-ten-new { background: #a75004; }
+.make-ten-new::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: white;
+}
+.make-ten-overflow {
+  display: flex;
+  align-items: center;
+  height: 25px;
+  gap: 5px;
+}
+.make-ten-count { margin-block: 4px 8px; }
+.early-tens-actions [aria-disabled="true"] { opacity: .55; cursor: default; }

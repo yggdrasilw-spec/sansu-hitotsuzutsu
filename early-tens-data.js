@@ -28,6 +28,15 @@ const EarlyTensData = (() => {
   stages.push(...arithmeticStages.map(([title, pairs, phases]) => ({
     title, topics: ["tb-o1-addsub-2digit-simple"], phases, rows: pairs.map(([start, change]) => ({ start, change })),
   })));
+  const makeTen = {
+    title: "10を つくろう",
+    stages: [
+      { title: "ブロックを おいて 10に", topics: ["a-complement"], phases: ["fillTen", "tenPart"],
+        rows: [4, 8, 5, 10].map(given => ({ given })) },
+      { title: "しきだけで 10に", topics: ["a-complement"], phases: ["tenPart"],
+        rows: [{ given: 1, blankFirst: true }, { given: 6 }, { given: 0 }, { given: 7, blankFirst: true }] },
+    ],
+  };
   const ticks = 6;
   const tens = total => Math.floor(total / 10);
   const ones = total => total % 10;
@@ -35,6 +44,21 @@ const EarlyTensData = (() => {
 
   function check(q, phase, state) {
     switch (phase) {
+      case "fillTen": {
+        const total = q.given + state.added;
+        return total < 10 ? "tenShort" : total > 10 ? "tenExtra" : "";
+      }
+      case "tenPart": {
+        const value = state.values[0];
+        if (value === "") return "blank";
+        if (!/^\d{1,2}$/.test(value) || Number(value) > 10) return "tenWhole";
+        const part = Number(value);
+        const total = q.given + part;
+        if (total === 10) return "";
+        if (part === 10) return "tenTotal";
+        if (part === q.given) return "tenGiven";
+        return total < 10 ? "tenPartShort" : "tenPartExtra";
+      }
       case "circle": return state.marked.length < 10 ? "short" : state.marked.length > 10 ? "extra" : "";
       case "trade": return "";
       case "total":
@@ -83,6 +107,6 @@ const EarlyTensData = (() => {
       default: return "";
     }
   }
-  return { title, stages, ticks, tens, ones, relation, check };
+  return { title, stages, makeTen, ticks, tens, ones, relation, check };
 })();
 if (typeof module !== "undefined") module.exports = EarlyTensData;

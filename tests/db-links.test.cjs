@@ -82,6 +82,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...earlyTens.stages.map(({ title }, i) => ["early-tens/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("early-tens/")).map(row => row.slice(2)),
     earlyTens.stages.map(({ topics }) => topics));
+  assert.equal(linkUnits["make-ten"], earlyTens.makeTen.title);
+  expected.push(...earlyTens.makeTen.stages.map(({ title }, i) => ["make-ten/" + (i + 1), title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("make-ten/")).map(row => row.slice(2)),
+    earlyTens.makeTen.stages.map(({ topics }) => topics));
   assert.equal(linkUnits.three, three.title);
   expected.push(...three.stages.map(({ title }, i) => ["three/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("three/")).map(row => row.slice(2)),
