@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "data-investigation": "データの調べ方",
+    "proportional-change": "比例と反比例",
     "scale-drawings": "拡大図と縮図",
     "counting-cases": "並べ方と組み合わせ方",
     "simple-proportion": "比例",
@@ -795,6 +797,23 @@ const SansuDbLinks = (() => {
     ["counting-cases/6","条件に合う並びや組を選ぶ","tb-d6-cases","tb-d6-cases-systematic"],
     ["counting-cases/7","場合を分けて全体の数を考える","tb-d6-cases"],
     ["counting-cases/8","別の場面で自分で確かめる","tb-d6-cases","tb-d6-cases-systematic"],
+    ["proportional-change/1","表から一組を選び、上下の数直線を動かす","s6-proportion"],
+    ["proportional-change/2","比例では y ÷ x が同じになる","s6-proportion"],
+    ["proportional-change/3","比例の数の組を式に戻す","s6-proportion","tb-r6-prop-apply"],
+    ["proportional-change/4","表の一組をグラフに打ち、座標を読む","s6-proportion"],
+    ["proportional-change/5","反比例では x × y が同じになる","s6-inverse"],
+    ["proportional-change/6","比例の0と反比例の0を確かめる","s6-proportion","s6-inverse"],
+    ["proportional-change/7","反比例の表から点を打ち、変わり方を読む","s6-inverse"],
+    ["proportional-change/8","増え方だけで決めず、表で関係を見分ける","s6-proportion","s6-inverse"],
+    ["proportional-change/9","別の表・式・グラフで自分で確かめる","s6-proportion","s6-inverse","tb-r6-prop-apply"],
+    ["data-investigation/1","値を一つずつ、重ならない階級へ入れる","tb-d6-histogram"],
+    ["data-investigation/2","度数を数えて、ヒストグラムの棒を作る","tb-d6-histogram"],
+    ["data-investigation/3","点を数え、分布の広がりを比べる","tb-d6-dotplot","tb-d6-distribution"],
+    ["data-investigation/4","同じ量になるよう移し替えて、平均を求める","tb-d6-center"],
+    ["data-investigation/5","順に並べて中央値を求める","tb-d6-median"],
+    ["data-investigation/6","最頻値と、代表値に適した見方を選ぶ","tb-d6-mode","tb-d6-stat-choice"],
+    ["data-investigation/7","データで言える範囲を選ぶ","tb-d6-critical"],
+    ["data-investigation/8","別のデータで自分で確かめる","tb-d6-histogram","tb-d6-distribution","tb-d6-center","tb-d6-median","tb-d6-mode","tb-d6-stat-choice","tb-d6-critical"],
   ];
 
   const catalog = [...steps, reviewEntry];

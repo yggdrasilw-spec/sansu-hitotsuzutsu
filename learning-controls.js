@@ -11,6 +11,7 @@ const SansuLearningControls = (() => {
     column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
     prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
     "scale-drawings":GradeSixGeometryLesson, "counting-cases":GradeSixGeometryLesson,
+    "proportional-change":GradeSixGeometryLesson, "data-investigation":GradeSixGeometryLesson,
     "prism-volume":GradeSixGeometryLesson, ratio:GradeSixGeometryLesson,
     "circle-area":GradeSixGeometryLesson, "shape-symmetry":GradeSixGeometryLesson,
     "fraction-multiply":FractionOperationsLesson, "fraction-divide":FractionOperationsLesson,
