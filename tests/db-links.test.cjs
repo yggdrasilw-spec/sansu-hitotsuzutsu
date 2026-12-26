@@ -331,3 +331,19 @@ test("links use the published URLs and the return topic is limited to that step"
   }
   assert.equal(dbUrl("column/999"), null);
 });
+
+test("grade summaries open directly from the grade menu", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const contents = vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../contents.js"), "utf8") + "\nSansuContents",
+    { SansuDbLinks: require("../db-links.js"), PlaceData: { courses: {} } }
+  );
+
+  for (const [grade, id] of [[4, "grade-four-review"], [5, "grade-five-checkup"]]) {
+    const host = { innerHTML: "" };
+    contents.render(host, grade, null, false);
+    assert.ok(host.innerHTML.includes('data-unit="'+id+'" href="#'+id+'">'), id);
+  }
+});

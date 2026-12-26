@@ -86,9 +86,9 @@ const SansuContents = (() => {
       '">つづきから</a></div>' : "";
 
     function unitRow(id) {
-      const name = escape(registry.units[id]);
-      if (id === "review-one") {
-        return '<a class="contents-unit-link" data-unit="'+id+'" href="#review-one">'+name+'</a>';
+      const name = escape(id === "grade-five-checkup" ? "まとめ" : registry.units[id]);
+      if (id === "review-one" || id === "grade-four-review" || id === "grade-five-checkup") {
+        return '<a class="contents-unit-link" data-unit="'+id+'" href="#'+id+'">'+name+'</a>';
       }
       const steps = stagesFor(id);
       const {touched} = progress.get(id);
