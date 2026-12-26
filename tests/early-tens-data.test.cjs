@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { stages, makeTen, ticks, tens, ones, relation, check } = require("../early-tens-data.js");
+const { stages, makeTen, takeTen, ticks, tens, ones, relation, check } = require("../early-tens-data.js");
 
 test("unbundled items become one group of ten with the same total", () => {
   for (const q of stages[0].rows) {
@@ -68,4 +68,24 @@ test("ten complements accept exactly one value, including the empty and full fra
   assert.deepEqual(independent.phases, ["tenPart"]);
   assert.ok(independent.rows.every(({ given }) => !guided.rows.some(row => row.given === given)));
   assert.ok(independent.rows.some(row => row.blankFirst) && independent.rows.some(row => !row.blankFirst));
+});
+
+test("subtracting from ten covers every amount and accepts only the remainder", () => {
+  const [worked, independent] = takeTen.stages;
+  assert.deepEqual(worked.phases, ["takeFromTen", "tenRest"]);
+  assert.deepEqual(independent.phases, ["tenRest"]);
+  assert.deepEqual(takeTen.stages.flatMap(stage => stage.rows.map(row => row.taken)).sort((a,b) => a-b),
+    Array.from({ length: 11 }, (_, n) => n));
+  for (let taken = 0; taken <= 10; taken++) {
+    for (let n = 0; n <= 10; n++) {
+      const marked = Array.from({ length: n }, (_, i) => i);
+      assert.equal(check({ taken }, "takeFromTen", { marked }), n < taken ? "takeShort" : n > taken ? "takeExtra" : "");
+    }
+    for (let n = 0; n <= 25; n++) {
+      assert.equal(check({ taken }, "tenRest", { values: [String(n)] }) === "", n + taken === 10);
+    }
+  }
+  const grade = value => check({ taken: 3 }, "tenRest", { values: [value] });
+  assert.deepEqual(["", "3", "10", "13", "8", "1 0", "99", "07"].map(grade),
+    ["blank", "tookInstead", "wholeTen", "addedToTen", "countRest", "restNumber", "restNumber", ""]);
 });

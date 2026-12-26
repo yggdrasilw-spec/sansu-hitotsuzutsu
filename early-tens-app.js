@@ -1,10 +1,17 @@
 "use strict";
 
 const EarlyTensLesson = (() => {
-  const { title, stages, makeTen, ticks, tens, ones, check } = EarlyTensData;
-  const courses = { "early-tens": { title, stages }, "make-ten": makeTen };
+  const { title, stages, makeTen, takeTen, ticks, tens, ones, check } = EarlyTensData;
+  const courses = { "early-tens": { title, stages }, "make-ten": makeTen, "take-ten": takeTen };
   const symbols = { less: ["＜", "ひだりが ちいさい"], equal: ["＝", "おなじ"], more: ["＞", "ひだりが おおきい"] };
   const feedback = {
+    takeShort: "とった かずが すくないよ。−の となりの かずを みよう。",
+    takeExtra: "とりすぎたよ。×を おすと もどるよ。",
+    restNumber: "0から 10までの かずを かこう。",
+    tookInstead: "それは とった かず。のこった ほうを かぞえよう。",
+    wholeTen: "10は はじめの かず。とった あとを みよう。",
+    addedToTen: "−は へらす しるし。10から とろう。",
+    countRest: "とった あとの ブロックを ひとつずつ かぞえよう。",
     tenShort: "わくに あきが あるよ。もうすこし おこう。",
     tenExtra: "わくの そとに あるよ。おきすぎた ぶんを もどそう。",
     tenWhole: "0から 10までの かずを かこう。",
@@ -37,6 +44,8 @@ const EarlyTensLesson = (() => {
     compare: "みぎに ある しるしの かずが おおきいよ。しるしが かさなるなら おなじ。",
   };
   const hints = {
+    takeFromTen: ["−の となりの かずを みよう。", "ブロックを おすと とれるよ。×を おすと もどるよ。", "てんせんの ところから、ひとつずつ うごかそう。"],
+    tenRest: ["とった あとに いくつ あるかな。", "とった ぶんを ぬいて、のこりを かぞえよう。", "のこった ブロックが □に はいる かずだよ。"],
     fillTen: ["わくの あきと、そとに ある ブロックを みよう。", "わくが いっぱいで、そとに ないと 10こ。", "ひとつだけ おくか もどして、わくを みよう。"],
     tenPart: ["しきの □に はいる かずを かんがえよう。", "しきに ある かずと あわせて 10に なるよ。", "はじめの ブロックから、わくの あきを ひとつずつ かぞえよう。"],
     moveOnes: ["しきの しるしと、その となりの かずを みよう。", "10の たばは そのまま。うごかすのは ばらだけ。", "てんせんの ばらを おすと、ひとつ うごくよ。"],
@@ -87,6 +96,8 @@ const EarlyTensLesson = (() => {
     const q = row();
     if (!q) return "この れんしゅうは おわったよ。";
     switch (phase()) {
+      case "takeFromTen": return q.taken ? "おして "+q.taken+"こ とろう。" : "0こ とるときは、そのまま たしかめよう。";
+      case "tenRest": return "のこりは いくつ？";
       case "fillTen": return "ブロックを おいて 10こに しよう。";
       case "tenPart": return "□に はいる かずは？";
       case "moveOnes": return "ばらを "+Math.abs(q.change)+"こ "+(q.change < 0 ? "とろう。" : "いれよう。");
@@ -143,6 +154,37 @@ const EarlyTensLesson = (() => {
         '<span class="visually-hidden">'+content+'</span></span>';
     });
     return '<div class="early-tens-pile make-ten-frame" role="list" aria-label="10この わく">'+cells.join("")+'</div>';
+  }
+
+  function subtractionFrame(marked, interactive, guideIndex) {
+    const cells = Array.from({ length: 10 }, (_, i) => {
+      const removed = marked.includes(i);
+      const content = removed ? '<span class="take-ten-cross" aria-hidden="true">×</span>' :
+        '<i class="make-ten-block" aria-hidden="true"></i>';
+      const name = (i+1)+"ばんめ、"+(removed ? "とった" : "のこり");
+      return interactive ? button("take-"+i, content, "early-tens-token",
+        label(name+"。"+(removed ? "もどす" : "とる"))+pressed(removed)+guide(i === guideIndex)) :
+        '<span class="make-ten-cell" role="listitem">'+content+'<span class="visually-hidden">'+name+'</span></span>';
+    }).join("");
+    return '<div class="early-tens-pile make-ten-frame take-ten-frame" role="'+
+      (interactive ? "group" : "list")+'" aria-label="10この わく">'+cells+'</div>';
+  }
+
+  function tenSubtraction(q, answer = "□") {
+    return '10 − '+q.taken+' ＝ '+answer;
+  }
+
+  function subtractionBoard(q, partial) {
+    const kind = phase();
+    const worked = stage().phases.includes("takeFromTen");
+    const interactive = kind === "takeFromTen" || (!worked && partial);
+    const marked = state.marked;
+    const guideIndex = partial && interactive && marked.length !== q.taken ?
+      Array.from({ length: 10 }, (_, i) => i).find(i => marked.includes(i) === (marked.length > q.taken)) : undefined;
+    const frame = (worked || interactive) ? subtractionFrame(marked, interactive, guideIndex) : "";
+    return '<p class="early-tens-equation">'+tenSubtraction(q, kind ? "□" : 10-q.taken)+'</p>'+frame+
+      (interactive ? '<p class="make-ten-count" role="status">とった ブロック '+marked.length+'こ'+
+        (!worked ? ' ／ '+q.taken+'こ とろう' : '')+'</p>' : '');
   }
 
   function tenEquation(q, part) {
@@ -236,7 +278,7 @@ const EarlyTensLesson = (() => {
   }
 
   function response(q, partial) {
-    if (["sumOrDifference", "tenPart"].includes(phase())) return '<div class="early-tens-inputs"><label'+guide(partial)+
+    if (["sumOrDifference", "tenPart", "tenRest"].includes(phase())) return '<div class="early-tens-inputs"><label'+guide(partial)+
       '>こたえ<input id="early-tens-value-0" type="text" inputmode="numeric" autocomplete="off" value="'+state.values[0]+'"></label></div>';
     if (phase() === "total") return '<div class="early-tens-inputs">'+input(0, "ぜんぶ", 2, partial)+'</div>';
     if (phase() === "digits") return '<div class="early-tens-inputs">'+input(0, "十の くらい", 1, partial)+input(1, "一の くらい", 1, false)+'</div>';
@@ -249,6 +291,12 @@ const EarlyTensLesson = (() => {
   }
 
   function example(q) {
+    if (q.taken !== undefined) {
+      const taken = [2, 8].includes(q.taken) ? 3 : 2;
+      return subtractionFrame(Array.from({ length: taken }, (_, i) => i), false)+
+        '<p>'+taken+'こ とると、'+(10-taken)+'こ のこるよ。</p>'+
+        '<p class="early-tens-equation">'+tenSubtraction({ taken }, 10-taken)+'</p>';
+    }
     if (q.given !== undefined) {
       const given = [3, 7].includes(q.given) ? 2 : 3;
       const added = 10-given;
@@ -269,7 +317,9 @@ const EarlyTensLesson = (() => {
     if (state.level === 4) return '<h4>べつの れい</h4>'+example(q);
     const steps = phase() === "tenPart" && stage().phases.includes("fillTen") ?
       [hints.tenPart[0], "あとから おいた ブロックが □の かずだよ。", "なかに てんが ある ブロックだけを かぞえよう。"] : hints[phase()];
-    const prompt = state.issue && state.level === 1 ? "" : '<p>'+steps[state.level-1]+'</p>';
+    const restSteps = ["−の となりが とる かずだよ。", "10から、とる かずの ぶんだけ もどろう。", "ブロックを おして とり、のこりを かぞえよう。"];
+    const activeSteps = phase() === "tenRest" && !stage().phases.includes("takeFromTen") ? restSteps : steps;
+    const prompt = state.issue && state.level === 1 ? "" : '<p>'+activeSteps[state.level-1]+'</p>';
     return prompt+button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
   }
 
@@ -282,7 +332,8 @@ const EarlyTensLesson = (() => {
     const alone = result.filter(level => level === 0).length;
     let board = "";
     if (q) {
-      if (q.given !== undefined) board = tenBoard(q, partial);
+      if (q.taken !== undefined) board = subtractionBoard(q, partial);
+      else if (q.given !== undefined) board = tenBoard(q, partial);
       else if (index === 0) board = pile(q, partial);
       else if (index === 1) board = builder(q, partial);
       else if (q.change !== undefined) board = arithmeticBoard(q, partial);
@@ -307,7 +358,7 @@ const EarlyTensLesson = (() => {
     const kind = phase();
     state.issue = check(q, kind, state);
     if (state.issue) {
-      if (!["blank", "noPoint", "choose", "wholeNumber", "tenWhole"].includes(state.issue)) {
+      if (!["blank", "noPoint", "choose", "wholeNumber", "tenWhole", "restNumber"].includes(state.issue)) {
         state.level = Math.max(1, state.level);
         state.open = true;
       }
@@ -334,10 +385,11 @@ const EarlyTensLesson = (() => {
     if (!control || control.getAttribute("aria-disabled") === "true") return;
     const [action, value] = control.id.slice("early-tens-".length).split("-");
     let focus = control.id;
-    if (["mark", "transfer", "point", "choice", "bundles", "loose", "addBlock", "undoBlock"].includes(action)) state.issue = "";
+    if (["mark", "transfer", "point", "choice", "bundles", "loose", "addBlock", "undoBlock", "take"].includes(action)) state.issue = "";
     switch (action) {
       case "addBlock": state.added++; break;
       case "undoBlock": state.added--; break;
+      case "take":
       case "transfer":
       case "mark": {
         const n = Number(value);
@@ -380,7 +432,7 @@ const EarlyTensLesson = (() => {
       const field = event.target;
       if (!field.id.startsWith("early-tens-value-") || event.isComposing) return;
       const normalized = field.value.normalize("NFKC");
-      if (["sumOrDifference", "tenPart"].includes(phase())) {
+      if (["sumOrDifference", "tenPart", "tenRest"].includes(phase())) {
         const digits = normalized.trim();
         state.values[0] = /^\d{0,2}$/.test(digits) ? digits : "?";
         if (state.values[0] !== "?") field.value = digits;

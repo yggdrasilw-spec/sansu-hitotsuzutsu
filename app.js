@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#borrow(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#borrow(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten|take-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -107,6 +107,8 @@ function home() {
     '</h3><p>1年生。えを ならべて、かずや おおい ほうを しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="make-ten" href="#make-ten"><span class="unit-icon" aria-hidden="true">□ ＋</span><h3>'+EarlyTensData.makeTen.title+
     '</h3><p>1年生。ブロックを おいて、10に なる かずを みつけよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="take-ten" href="#take-ten"><span class="unit-icon" aria-hidden="true">10 −</span><h3>'+EarlyTensData.takeTen.title+
+    '</h3><p>1年生。10こから とって、のこりを かぞえよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="early-tens" href="#early-tens"><span class="unit-icon" aria-hidden="true">10 ＋</span><h3>'+EarlyTensData.title+
     '</h3><p>1年生。10の たばを つくり、かずの せんで くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="three" href="#three"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>'+ThreeData.title+
@@ -242,7 +244,7 @@ function route(shouldFocus = true) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const earlyTens = /^#(early-tens|make-ten)(?:\/(\d+))?$/.exec(location.hash);
+  const earlyTens = /^#(early-tens|make-ten|take-ten)(?:\/(\d+))?$/.exec(location.hash);
   if (earlyTens) {
     state.unit = null;
     const stage = EarlyTensLesson.route(app, earlyTens[2] ? Number(earlyTens[2])-1 : undefined, speak, shouldFocus, earlyTens[1]);

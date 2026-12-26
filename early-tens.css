@@ -146,4 +146,8 @@
   gap: 5px;
 }
 .make-ten-count { margin-block: 4px 8px; }
+.take-ten-frame { gap: 3px; padding: 3px; }
+.take-ten-frame .make-ten-cell { min-height: 44px; }
+.take-ten-frame .early-tens-token { width: 100%; touch-action: manipulation; }
+.take-ten-cross { color: #3e587a; font-size: 1.4rem; line-height: 1; }
 .early-tens-actions [aria-disabled="true"] { opacity: .55; cursor: default; }
