@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "graph-perspective": "分け方を えらんで 表と 図にする",
     "review-six": "6年生の まとめ",
     "letter-expressions": "文字と式",
     "approximate-measures": "およその面積と体積",
@@ -937,6 +938,9 @@ const SansuDbLinks = (() => {
     ["letter-expressions/5","同じ量を表す別の書き方を確かめる","tb-x6-letter-meaning","s6-letter"],
     ["letter-expressions/6","式と、入れる数と、答えの量を結ぶ","tb-x6-letter-meaning","s6-letter"],
     ["letter-expressions/7","別の場面を、文字と式で自分で確かめる","tb-x6-letter-meaning","s6-letter"],
+    ["graph-perspective/1","調べたいことに 合う 分け方を えらぶ","tb-d2-table-graph"],
+    ["graph-perspective/2","同じ 札を べつの 分け方で 整理する","tb-d2-table-graph"],
+    ["graph-perspective/3","べつの 札で 分け方と 根拠を たしかめる","tb-d2-table-graph"],
   ];
 
   const catalog = [...steps, reviewEntry];

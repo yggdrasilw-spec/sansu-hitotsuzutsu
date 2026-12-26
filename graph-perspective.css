@@ -1,0 +1,32 @@
+.view-unit .back-link { flex-shrink:0; }
+.graph-perspective button { min-height:44px; }
+.view-context { margin:.4rem 0; font-weight:600; }
+.view-direction { margin:.45rem 0 .75rem; }
+.view-stock,.view-sorted { display:flex; flex-wrap:wrap; justify-content:center; gap:.3rem; }
+.view-stock { margin:.55rem auto; max-width:28rem; }
+.view-card,.view-stock button,.view-sorted button { display:inline-flex; align-items:center; gap:.2rem; justify-content:center; font-size:.9rem; padding:.2rem .35rem; }
+.view-card { background:#f3f6fa; border:1px solid #c6d1df; border-radius:.4rem; }
+.view-mark { font-size:1.08rem; }
+.view-color-0 { color:#a22724; }
+.view-color-1 { color:#235793; }
+.view-color-2 { color:#785c04; }
+.graph-perspective button[aria-pressed=true] { color:#153b64; background:#deedff; outline:2px solid #2c5681; outline-offset:-2px; }
+.view-bins { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.3rem; max-width:29rem; margin:.6rem auto; }
+.view-bin { padding:.3rem; border:1px solid #b7c7db; border-radius:.55rem; min-width:0; }
+.view-bin > button { width:100%; padding-inline:.1rem; }
+.view-sorted { margin-top:.35rem; }
+.view-sorted > button,.view-sorted > span { width:100%; }
+.view-table { border-collapse:collapse; margin:.65rem auto; min-width:min(100%,13rem); }
+.view-table caption { font-weight:650; }
+.view-table td,.view-table th { border:1px solid #adbfd4; padding:.25rem .5rem; text-align:center; }
+.view-table input,.view-amount input { width:3.2rem; min-height:44px; text-align:center; border:1px solid #547186; border-radius:.4rem; font:inherit; }
+.view-chart { margin:.75rem -.35rem; }
+.view-bar { display:grid; grid-template-columns:minmax(0,1fr); margin:.45rem auto; max-width:22rem; text-align:left; }
+.view-bar > div { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1px; }
+.view-bar button,.view-dot { min-width:0; width:100%; text-align:center; padding-inline:0; }
+.view-dot { display:grid; place-items:center; border:1px solid #bdcbdb; min-height:2rem; color:#254f7d; }
+.view-field { border:0; padding:0; margin:.65rem auto; }
+.view-field legend { margin:auto; font-weight:650; }
+.view-amount { display:flex; align-items:center; justify-content:center; gap:.5rem; margin-top:.45rem; }
+#view-status { min-height:2rem; }
+#view-help { padding:.5rem; background:#eaf3fc; border-radius:.4rem; margin:.6rem auto; max-width:26rem; }

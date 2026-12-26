@@ -173,6 +173,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const graphPerspective = /^#graph-perspective(?:\/(\d+))?$/.exec(location.hash);
+  if (graphPerspective) {
+    state.unit = null;
+    const page = graphPerspective[1];
+    const stage = GraphPerspectiveLesson.route(app,page ? Number(page)-1 : undefined,speak,shouldFocus);
+    addDbReturn('graph-perspective',stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const observation = /^#(day-span|case-repair)(?:\/(\d+))?$/.exec(location.hash);
   if (observation) {
     state.unit = null;
