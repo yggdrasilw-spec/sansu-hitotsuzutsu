@@ -121,7 +121,10 @@ const WeightLesson = (() => {
     for (let i=0;i<=p.count;i++) {
       const major = i%4===0;
       art += line(point(i,p.count,major?79:84),point(i,p.count,96),major?"weight-major":"");
-      if (major) art += textAt(point(i,p.count,116),i*p.step);
+      if (major) {
+        const [x,y] = point(i,p.count,116);
+        art += textAt([x,Math.max(17,y)],i*p.step);
+      }
     }
     if (needle) {
       art += line([160,124],point(mark,p.count,86),"weight-needle");
