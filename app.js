@@ -172,6 +172,14 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const comma = /^#comma-place(?:\/(\d+))?$/.exec(location.hash);
+  if (comma) {
+    state.unit = null;
+    const stage = CommaPlaceLesson.route(app, comma[1] ? Number(comma[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("comma-place",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const splitDivision = /^#split-division(?:\/(\d+))?$/.exec(location.hash);
   if (splitDivision) {
     state.unit = null;

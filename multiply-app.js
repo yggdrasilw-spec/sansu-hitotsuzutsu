@@ -28,7 +28,7 @@ const MultiplyLesson = (() => {
     if (!p) return "れんしゅう おしまい";
     if (mode() === "done") return state.level ? "たしかめられたね。" : "できたね。";
     if (mode() === "board") return operations[p.kind];
-    if (["read","swap"].includes(p.kind)) return "一つ分、いくつ分、ぜんぶの 数を 式に 書こう。";
+    if (["read","swap","zero"].includes(p.kind)) return "一つ分、いくつ分、ぜんぶの 数を 式に 書こう。";
     if (p.kind === "grow") return "いくつ ふえましたか。";
     if (p.kind === "tenfold") return "10倍した 答えを 書こう。";
     if (["rows","cols"].includes(p.kind)) return "二つの 部分と、ぜんぶの 数を 書こう。";
@@ -128,7 +128,7 @@ const MultiplyLesson = (() => {
   }
 
   function answerForm(p) {
-    const expressions = ["read","swap"].includes(p.kind);
+    const expressions = ["read","swap","zero"].includes(p.kind);
     const inputs = fields(p).map(([label],i) => '<label for="mul-value-'+i+'"><span>'+label+'</span>'+
       '<input id="mul-value-'+i+'" data-value="'+i+'" type="text" inputmode="numeric" maxlength="12" autocomplete="off"></label>');
     const symbols = expressions ? ['<span aria-hidden="true">×</span>','<span aria-hidden="true">＝</span>'] : [];
@@ -205,6 +205,12 @@ const MultiplyLesson = (() => {
       const inputs = [...panel.querySelectorAll("[data-value]")];
       state.values = inputs.map(input => input.value);
       const issue = numberFeedback(p,state.values);
+      if (p.kind === "zero") {
+        const checks = (state.zeroChecks ??= []);
+        const record = checks[state.results.length] ??= {errors:[], accepted:false};
+        if (issue) record.errors.push(issue.code);
+        else record.accepted = true;
+      }
       if (issue) {
         inputs.forEach((input,i) => {
           if (i === issue.index) input.setAttribute("aria-invalid","true");
@@ -274,7 +280,9 @@ const MultiplyLesson = (() => {
       focus = "mul-help";
     } else if (action === "next" || action === "restart") {
       if (action === "next" && mode() !== "done") return;
+      const zeroChecks = state.zeroChecks;
       state = fresh(action === "next" ? [...state.results,state.level] : [],state.keys);
+      if (action === "next" && zeroChecks) state.zeroChecks = zeroChecks;
       fieldIndex = 0;
       focus = "mul-prompt";
     } else return;

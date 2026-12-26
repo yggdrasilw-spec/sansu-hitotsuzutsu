@@ -5,7 +5,7 @@ const {stages,fields,parse,numberFeedback,boardFeedback,hints,expressionFor} = r
 const {mathReading} = require("../learning-audio.js");
 
 test("independent work uses new numbers and spans building blocks, properties, and application", () => {
-  assert.equal(stages.length,10);
+  assert.equal(stages.length,11);
   const practice = stages.filter(stage => !stage.solo).flatMap(stage => stage.rows);
   const transfer = stages.find(stage => stage.solo).rows;
   assert.equal(practice.length,28);

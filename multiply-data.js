@@ -38,7 +38,7 @@ const MultiplyData = (() => {
       q("cols",7,4,"一列に 7こずつ 4列。どの列も 左の 2こと、残りに 分けます。",2),
       q("cols",8,5,"一列に 8こずつ 5列。どの列も 左の 6こと、残りに 分けます。",6),
     ]),
-    stage("0と 1の かけ算を 図にする", ["tb-m-model",meaning], [
+    stage("0と 1の かけ算を 図にする", ["tb-m-model",meaning,"s3-mul-column"], [
       q("build",0,5,"0 × 5。中身が 0この トレイを 5つ 作ろう。"),
       q("build",7,0,"7 × 0。7こ入りの トレイが 0組の ときの 図を 作ろう。"),
       q("build",1,6,"1 × 6 の まとまりを 作ろう。"),
@@ -69,6 +69,14 @@ const MultiplyData = (() => {
       q("read",5,9,"音楽会の いすを 横に 5きゃくずつ、9列に 並べました。式と 答えを 書こう。"),
       q("total",1,4,"小さな ランプを 1こずつ、4つの 台に のせました。ランプは ぜんぶで 何こですか。"),
     ], true),
+    stage("0が どちらに入るか 自分でたしかめる", ["s3-mul-column","tb-m-model"], [
+      q("zero",6,0,"一皿に クッキーを 6まいずつ のせます。皿は 1まいも 用意しませんでした。"),
+      q("zero",0,4,"植木ばちが 4つあります。どの 植木ばちにも 種を まきませんでした。"),
+      q("zero",5,2,"ビー玉を 1ふくろに 5こずつ 入れ、2ふくろ 用意しました。"),
+      q("zero",0,0,"紙を 1まいも 入れない はこを 作ることにしました。作った はこは 0こでした。"),
+      q("zero",4,0,"一箱に 4こずつ 入れる 予定です。箱は 0箱です。"),
+      q("zero",0,6,"6つの かごに おもちゃは 1つも 入っていません。"),
+    ], true),
   ];
 
   const operations = {
@@ -84,7 +92,7 @@ const MultiplyData = (() => {
   const fields = p => {
     const {kind,a,b,cut} = p, total = a*b;
     switch (kind) {
-      case "read": return [["一つ分",a],["いくつ分",b],["ぜんぶ",total]];
+      case "zero": case "read": return [["一つ分",a],["いくつ分",b],["ぜんぶ",total]];
       case "swap": return [["一つ分",b],["いくつ分",a],["ぜんぶ",total]];
       case "grow": return [["ふえた 数",a]];
       case "rows": return [["上の 部分の 数",a*cut],["下の 部分の 数",a*(b-cut)],["ぜんぶ",total]];
@@ -123,7 +131,11 @@ const MultiplyData = (() => {
       message = index ? "それは 十の束の 数。一束を 10 として 数えよう。" : "それは ばらで 数えた 全部。十の 束を 一つずつ 数えよう。";
     } else if (kind === "tenfold" && value === a) message = "それは かける 前の 数。それぞれの 数字を 一つ 上の 位で 読もう。";
     else if (value === a+b && kind !== "grow") message = "二つの 数を たしたね。一つ分を、組の 数だけ 合わせよう。";
-    return {index,message,blank:value == null};
+    if (kind !== "zero") return {index,message,blank:value == null};
+    const code = value == null ? "blank" : Number.isNaN(value) ? "format" :
+      index < 2 && value === targets[1-index][1] ? "factor-role" : index === 0 ? "group-size" :
+      index === 1 ? "group-count" : (a === 0 || b === 0) && value === a + b ? "zero-as-addition" : "product";
+    return {index,message,blank:value == null,code};
   }
   function boardFeedback(p, model) {
     const {kind,a,b,cut} = p;
@@ -162,6 +174,13 @@ const MultiplyData = (() => {
       case "rows": return "("+a+" × "+cut+") ＋ ("+a+" × "+(b-cut)+") ＝ "+total;
       case "cols": return "("+cut+" × "+b+") ＋ ("+(a-cut)+" × "+b+") ＝ "+total;
       case "tens": return a+" × "+b+" ＝ "+total+"。十が "+(total/10)+"束。";
+      case "zero": {
+        const calculation = a+" × "+b+" ＝ "+total+"。";
+        if (a === 0 && b === 0) return calculation+"一つ分も 組の数も 0。";
+        if (a === 0) return calculation+"一つ分は 0。"+Array(b).fill("0").join(" ＋ ")+" ＝ 0。";
+        if (b === 0) return calculation+a+" × 1 は "+a+"。その 一組を へらすと 0。";
+        return calculation;
+      }
       default: return a+" × "+b+" ＝ "+total;
     }
   };

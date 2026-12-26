@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "comma-place": "大きな数を 3けたごとに 区切る",
     "data-investigation": "データの調べ方",
     "proportional-change": "比例と反比例",
     "scale-drawings": "拡大図と縮図",
@@ -401,7 +402,7 @@ const SansuDbLinks = (() => {
     ["multiply/4","たてと 横を 入れかえる","tb-m-represent","tb-o2-mul-exchange"],
     ["multiply/5","組の数を 分けて 合わせる","tb-o3-distributive","tb-o2-mul-properties"],
     ["multiply/6","一つ分を 分けて 合わせる","tb-o3-distributive","tb-o2-mul-meaning"],
-    ["multiply/7","0と 1の かけ算を 図にする","tb-m-model","tb-o2-mul-meaning"],
+    ["multiply/7","0と 1の かけ算を 図にする","tb-m-model","tb-o2-mul-meaning","s3-mul-column"],
     ["multiply/8","十の まとまりで かける","tb-o3-distributive","tb-o2-tens-mul"],
     ["multiply/9","10を かけて 位を 動かす","s3-times10"],
     ["multiply/10","自分で たしかめよう","tb-m-model","tb-o3-distributive","s3-times10","tb-o2-mul-exchange","tb-o2-tens-mul"],
@@ -814,6 +815,10 @@ const SansuDbLinks = (() => {
     ["data-investigation/6","最頻値と、代表値に適した見方を選ぶ","tb-d6-mode","tb-d6-stat-choice"],
     ["data-investigation/7","データで言える範囲を選ぶ","tb-d6-critical"],
     ["data-investigation/8","別のデータで自分で確かめる","tb-d6-histogram","tb-d6-distribution","tb-d6-center","tb-d6-median","tb-d6-mode","tb-d6-stat-choice","tb-d6-critical"],
+    ["multiply/11","0が どちらに入るか 自分でたしかめる","s3-mul-column","tb-m-model"],
+    ["comma-place/1","右から数えて 区切りを入れる","tb-n4-oku-cho"],
+    ["comma-place/2","区切りを見て 億や兆で読む","tb-n4-oku-cho"],
+    ["comma-place/3","別の数を 区切って読む","tb-n4-oku-cho"],
   ];
 
   const catalog = [...steps, reviewEntry];
