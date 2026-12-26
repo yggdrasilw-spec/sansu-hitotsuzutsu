@@ -134,7 +134,7 @@ const WrittenMultiplyLesson = (() => {
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a> <a class="back-link" href="#'+routeId+'">単元の 入口</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
       (!p?'<h3 id="wm-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
-        (stages[index+1]?'<a class="primary" href="#'+routeId+'/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度"):
+        (stages[index+1]?'<a class="primary" href="#'+routeId+'/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度")+PositionLesson.link("written-multiply","/"+(index+1)):
         '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
         '<h3 id="wm-prompt" tabindex="-1">'+prompt(q)+'</h3>'+board(p,q)+
         (state.done?"":q.type==="bundle"?bundle(q):formVisible?model(p,q)+form(state,{
@@ -214,6 +214,7 @@ const WrittenMultiplyLesson = (() => {
         '<ul class="group-menu">'+stages.map((s,i)=>'<li><a href="#'+routeId+'/'+(i+1)+'">'+s.title+
         '</a> <small>'+(records[i]?.results.length||0)+' / '+s.rows.length+' 問</small></li>').join("")+
         '</ul><p><a href="#multiply">かけ算を おさらい</a></p><p><a href="https://yggdrasilw-spec.github.io/suji-ninshiki/3nen_kakezan_hissan.html">かけ算の筆算⑴の 説明アプリ</a></p>';
+      panel.insertAdjacentHTML("beforeend",PositionLesson.link("written-multiply"));
       if(shouldFocus) panel.querySelector("#stage-title").focus();
       return null;
     }

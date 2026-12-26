@@ -57,9 +57,12 @@ const SansuLearningControls = (() => {
     return [...new Set(messages.filter(Boolean))].join("。 ");
   }
 
+  function lessonPrompt() {
+    return selection==="layout" ? "" : lessonFor[route]?.spoken(route==="review-one"?selection:undefined);
+  }
+
   function spoken(base, includeHint = true) {
-    const lesson = lessonFor[route];
-    const canonical = base || lesson?.spoken(route === "review-one" ? selection : undefined) ||
+    const canonical = base || lessonPrompt() ||
       visibleText(promptSelector).at(-1) || visibleText("#stage-title").at(-1);
     const extras = visibleText(supporting+(route === "multiply" ? ", .mul-parts" : ""));
     const normalized = value => SansuAudio.mathReading(value).replace(/[。！？!?、]/g, "");
@@ -82,8 +85,7 @@ const SansuLearningControls = (() => {
     queueMicrotask(() => {
       if (token !== pending || currentHash !== location.hash) return;
       const prompt = visibleText(promptSelector).at(-1);
-      const lessonPrompt = lessonFor[route]?.spoken(route === "review-one" ? selection : undefined);
-      const readsQuestion = text === lessonPrompt || clean(text) === clean(prompt);
+      const readsQuestion = text === lessonPrompt() || clean(text) === clean(prompt);
       const message = readsQuestion || force ? spoken(text) : text;
       narrator.play(request(message), force);
     });
@@ -113,7 +115,7 @@ const SansuLearningControls = (() => {
     const complete = /おしまい|おわった|おわり|おつかれ/.test(heading);
     const next = [...host.querySelectorAll("button.primary")].some(button =>
       !button.disabled && buttonAction(button).includes("next"));
-    const prompt = clean(lessonFor[route]?.spoken(route === "review-one" ? selection : undefined)) || heading;
+    const prompt = clean(lessonPrompt()) || heading;
     const timeAnswer = (route === "time" || route === "time-calc") && !!host.querySelector(".ruler-form #time-check");
     return { heading, prompt, complete, next, timeAnswer, hint:hintText() };
   }

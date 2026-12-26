@@ -49,7 +49,29 @@ const url = process.argv[2] || pathToFileURL(path.join(root,"index.html")).href;
         if (!found && !gaps.has(category)) gaps.set(category,{route,equation,spoken:result.math});
       }
     }
-    console.log(JSON.stringify({routes:exerciseSteps.length,formats:[...seen],gaps:Object.fromEntries(gaps),errors},null,2));
+    const unknowns=[];
+    await p.goto(url+"#numbers/16");
+    for (const [a,b] of [[37,2],[69,4],[95,3]]) {
+      await p.locator("#question").filter({hasText:new RegExp(a+"\\s*−\\s*"+b)}).waitFor();
+      const utterance=await p.evaluate(()=>{
+        window.lastSpeech="";
+        document.querySelector("#read-aloud").click();
+        return window.lastSpeech;
+      });
+      assert.match(utterance,new RegExp(a+" ひく "+b+" イコール (しかく|はてな)"));
+      assert.doesNotMatch(utterance,new RegExp("イコール (?:[?？]|"+(a-b)+")|\\b"+(a-b)+"\\b"));
+      unknowns.push(utterance);
+      await p.locator(".option").filter({hasText:new RegExp("^\\s*"+(a-b)+"\\s*$")}).click();
+      await p.locator("#check").click();
+      await p.locator("#next").click();
+    }
+    const ordinary=await p.evaluate(()=>{
+      const player=SansuAudio.createLocalPlayer(speechSynthesis,SpeechSynthesisUtterance);
+      SansuAudio.createNarrator(player,()=>{},()=>{}).play({text:"どっち？"});
+      return window.lastSpeech;
+    });
+    assert.equal(ordinary,"どっち？");
+    console.log(JSON.stringify({unknowns,routes:exerciseSteps.length,formats:[...seen],gaps:Object.fromEntries(gaps),errors},null,2));
     if (gaps.size || errors.length) process.exitCode=1;
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

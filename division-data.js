@@ -62,6 +62,12 @@ const DivisionData = (() => {
       phases:practice ? (kind==="role"?["role"]:["board","equation"]) : original.phases};
   }
   const total = ({d,q}) => d*q;
+  const quantities = p => [
+    {key:"total", label:"全部の 数", value:total(p), unit:"こ"},
+    {key:"divisor", label:p.mode==="share"?"配る 人数":"一組分の 数", value:p.d, unit:p.mode==="share"?"人":"こ"},
+    {key:"quotient", label:roles[p.mode], value:p.q, unit:p.unit},
+  ];
+  const diagramCounts = p => p.mode==="share" ? {groups:p.d,dots:p.q} : {groups:p.q,dots:p.d};
   const phases = (stage,row) => row.phases || stage.phases;
   const parseNumber = (text, unit = "") => {
     const value = text.normalize("NFKC").replace(/\s/g,"");
@@ -81,6 +87,6 @@ const DivisionData = (() => {
     if (value === null) return "formatNumber";
     return value === (phase==="inverse"?total(row):row.q) ? "" : phase==="inverse"?"inverse":"quotient";
   }
-  return {title,roles,stages,total,phases,variant,parseNumber,checkEquation,checkNumber};
+  return {title,roles,stages,total,phases,variant,quantities,diagramCounts,parseNumber,checkEquation,checkNumber};
 })();
 if (typeof module !== "undefined") module.exports = DivisionData;

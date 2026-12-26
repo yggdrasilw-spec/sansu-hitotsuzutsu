@@ -12,3 +12,11 @@
 .dv-lesson .dv-box:disabled { opacity: 1; color: #263f54; }
 .dv-lesson #dv-form[data-expression] input { width: min(14rem,100%); }
 .dv-answer, .dv-guide { font-weight: 700; }
+
+.dv-quantity-diagram { display: block; width: min(100%, 24rem); margin: .6rem 0; border: 2px solid transparent; }
+.dv-quantity-diagram rect { fill: #f4f8fc; stroke: #58738c; stroke-width: 1.5; }
+.dv-quantity-diagram circle { fill: #24547e; }
+.dv-quantity-diagram .dv-one rect, .dv-quantity-diagram .dv-set rect { fill: #fff3d8; stroke: #875611; stroke-width: 2.5; }
+.dv-quantity-diagram[data-total] { border-color: #875611; border-radius: .5rem; }
+.dv-slots { display: flex; gap: .3rem .6rem; align-items: center; flex-wrap: wrap; }
+.dv-slots span[aria-current] { outline: 2px solid #875611; border-radius: .3rem; min-width: 2.6rem; text-align: center; }

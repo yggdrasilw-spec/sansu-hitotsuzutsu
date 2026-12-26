@@ -66,3 +66,28 @@ button.written-block-column[aria-pressed="true"] { border: 2px solid #86550e; ba
 @media (max-width: 380px) {
   .written-block-column { font-size: .83rem; padding-inline: .1rem; }
 }
+
+.position-link { margin-block: 1rem .25rem; }
+.pos-paper { width: min(100%, 25rem); }
+.pos-line { margin-block: .2rem; }
+.pos-label { display: block; color: #425777; font-size: .86rem; }
+.pos-places { font-size: .92rem; }
+.pos-cell {
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  width: 100%;
+  border-radius: .25rem;
+}
+.pos-paper[data-level="0"] .pos-cell { border-color: #afc4d8; background: #f5f9fd; }
+.pos-paper[data-level="1"] .pos-cell { border-bottom-color: #afc4d8; }
+.pos-paper[data-level] .pos-cell[aria-pressed="true"] { background: #e8f2fe; outline: 2px solid #244a71; outline-offset: -2px; }
+.pos-paper .pos-cell:focus-visible { outline: 3px solid #244a71; outline-offset: -3px; }
+.pos-memo .written-row, .pos-memo { font-size: 1.08rem; color: #805012; }
+.pos-paper .written-result { border-top-color: #4e6783; }
+.position-lesson .written-entry input { max-width: 100%; }
+
+.pos-instruction { margin-block: .25rem; }
+.pos-paper[data-level="2"] .written-row:not(.written-result) { border-bottom: 1px solid #b6c6d4; }

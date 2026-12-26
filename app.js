@@ -96,6 +96,15 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const positioning = /^#(column|written|written-multiply)\/layout(?:\/(\d+))?$/.exec(location.hash);
+  if (positioning) {
+    state.unit = null;
+    ColumnLesson.deactivate();
+    const [,unit,origin] = positioning;
+    PositionLesson.route(app,unit,origin?unit+"/"+origin:unit,speak,shouldFocus);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const division = /^#division(?:\/(\d+))?$/.exec(location.hash);
   if (division) {
     state.unit = null;

@@ -1,7 +1,7 @@
 "use strict";
 
 const DivisionLesson = (() => {
-  const {title,roles,stages,total,phases,checkEquation,checkNumber} = DivisionData;
+  const {title,roles,stages,total,phases,quantities,diagramCounts,parseNumber,checkEquation,checkNumber} = DivisionData;
   const storage = "sansu-hitotsuzutsu-division-v1";
   const {button,form,insert} = WrittenInput.create("dv-");
   const messages = {
@@ -15,6 +15,7 @@ const DivisionLesson = (() => {
     total: "÷の 左は、はじめに あった 全部の 数だよ。",
     divisor: "÷の 右は、問題に 出てくる 人数か 一組分の 数だよ。",
     quotient: "一人分の 数か、できた 組の 数かを たしかめよう。",
+    bridgeRole: "文と 図で、いま 式に 入れる 数の いみを たしかめよう。",
     inverse: "かけると、はじめの 全部の 数に もどるよ。",
   };
   let panel,stage,index,state,say;
@@ -26,6 +27,12 @@ const DivisionLesson = (() => {
   };
   const solo = () => stage.solo && state.recovery?.mode!=="practice";
   const phase = () => row() && phases(stage,row())[state.part];
+  const bridgeStep = () => state.bridgeStep ?? 0;
+  const bridgeActive = () => !state.done && !state.recovery && !solo() && phase()==="equation" && row().mode &&
+    bridgeStep()<3 && (phases(stage,row()).includes("board") || index===7&&state.results.length<2) &&
+    (state.bridgeStep!==undefined || !state.value);
+  const matchRole = () => phases(stage,row()).includes("board") && state.results.length<2;
+  const bridgeRole = () => matchRole() && !state.bridgeRole;
   const emptyBoard = () => ({placements:[],groups:[],selected:[]});
   const fresh = (results=[],keys=false) => ({
     results,keys,part:0,value:"",level:0,support:0,open:false,error:"",retried:false,done:false,
@@ -41,6 +48,10 @@ const DivisionLesson = (() => {
     if (!row()) return "れんしゅう おしまい";
     if (state.done) return "できたね。";
     const p = row();
+    if (bridgeActive()) {
+      const place=["÷の 左","÷の 右","＝の 右"][bridgeStep()];
+      return bridgeRole() ? place+"に 入るのは、何の 数？" : place+"に 入る 数を 書こう。";
+    }
     switch (phase()) {
       case "board": return p.mode==="share" ? "配る 先を えらんで、玉を 1こずつ 配ろう。" :
         "玉を えらぶか、なぞって つなぎ、一組ずつ かこもう。";
@@ -56,7 +67,8 @@ const DivisionLesson = (() => {
     if (!p) return stage ? prompt() : title;
     const relation = phase()==="inverse" ? p.d+" かける "+p.q+" は しかく" :
       !p.story ? total(p)+" わる "+p.d : "";
-    return [p.story,relation,prompt()].filter(Boolean).join(" ");
+    const role = bridgeActive() && !bridgeRole() && (matchRole() || state.open) ? quantities(p)[bridgeStep()].label : "";
+    return [p.story,relation,prompt(),role].filter(Boolean).join(" ");
   }
   function dot() { return '<span class="dv-dot" aria-hidden="true"></span>'; }
   function dots(count) { return dot().repeat(count); }
@@ -83,9 +95,62 @@ const DivisionLesson = (() => {
       '</p><div class="dv-pieces">'+pool+'</div></div>'+
       (boats.length?'<div class="dv-boxes">'+boats.join("")+'</div>':"")+action+'</div>';
   }
+  function quantityDiagram(p,focus) {
+    const {groups,dots:count}=diagramCounts(p);
+    const columns=Math.min(groups,4);
+    const width=columns*80, height=Math.ceil(groups/columns)*56;
+    const share=p.mode==="share";
+    const highlightOne=focus===(share?"quotient":"divisor");
+    const highlightSet=focus===(share?"divisor":"quotient");
+    const labels=share?"人に 同じ数ずつ 配った 図":"同じ大きさの 組を 作った 図";
+    const blocks=Array.from({length:groups},(_,i)=>{
+      const frame='<rect x="3" y="4" width="74" height="47" rx="9"/>';
+      const dots=Array.from({length:count},(_,j)=>'<circle cx="'+(16+j%4*16)+'" cy="'+(15+Math.floor(j/4)*13)+'" r="4.8"/>').join("");
+      return '<g data-group="'+i+'"'+(highlightSet?' class="dv-set"':i===0&&highlightOne?' class="dv-one"':"")+
+        ' transform="translate('+(i%columns*80)+' '+(Math.floor(i/columns)*56)+')">'+frame+dots+'</g>';
+    }).join("");
+    return '<svg class="dv-quantity-diagram" role="img" aria-label="'+labels+'。'+groups+
+      (share?"人に 一人 ":"組に 一組 ")+count+'こ。" viewBox="0 0 '+width+' '+height+'"'+
+      (focus==="total"?' data-total':"")+'>'+blocks+'</svg>';
+  }
+
+  function quantityTask(p) {
+    const entries=quantities(p), n=bridgeStep(), target=entries[n];
+    const withBoard=phases(stage,p).includes("board");
+    const highlight=(matchRole()&&!bridgeRole())||state.open;
+    const display=entries.map(({key,value},i) => i<n ? value : i===n?"□":"＿");
+    const choices=[
+      ["total",entries[0].label],["divisor",entries[1].label],["quotient",entries[2].label],
+    ];
+    const order=(p.d+p.q)%choices.length;
+    return (withBoard||state.open?quantityDiagram(p,highlight?target.key:""):"")+
+      '<p class="written-equation dv-slots" data-read-text="'+display.map((x,i)=>i>n?"あとで 書く 数":x).join("、")+'">'+
+      display.map((x,i)=>(i===1?"<span>÷</span>":i===2?"<span>＝</span>":"")+
+        '<span'+(i===n?' aria-current="step"':"")+'>'+x+'</span>').join("")+
+      '</p>'+
+      (bridgeRole()?'<div class="written-tools">'+[...choices.slice(order),...choices.slice(0,order)].map(([key,label])=>
+        button("match-"+key,label,' data-quantity="'+key+'"')).join("")+'</div>':
+        form({...state,wrong:state.error},{label:highlight?target.label+"（"+target.unit+"）":"□に 入る 数"}));
+  }
+
+  function acceptQuantity() {
+    state.bridgeStep=bridgeStep()+1;
+    if (state.bridgeStep===3) state.bridgeFinished=true;
+    Object.assign(state,{bridgeRole:false,value:"",error:"",open:false,level:0});
+    update("dv-prompt");
+    say(spoken());
+  }
+
   function hint(p) {
     if (!state.open || solo() || state.done) return "";
     const isShare = p.mode==="share";
+    if (bridgeActive()) {
+      const target=quantities(p)[bridgeStep()];
+      const explanation=bridgeStep()===0?"はじめに あった 玉を 全部 数える。":
+        bridgeStep()===1?(isShare?"配った 先の 人を 数える。":"一つの 組に 入った 玉を 数える。"):
+          (isShare?"一人が もらった 玉を 数える。":"できた 組を 数える。");
+      return '<div class="written-help" id="dv-help" tabindex="-1"><p>'+target.label+'。'+explanation+'</p></div>';
+    }
     let text;
     if (state.level===1) {
       text = messages[state.error] || (p.mode ?
@@ -109,11 +174,13 @@ const DivisionLesson = (() => {
   function task(p) {
     const kind = phase();
     const story = p.story ? '<p class="dv-story">'+p.story+'</p>' : "";
+    if (bridgeActive()) return story+quantityTask(p);
+    const compareDiagram=p.contrast?quantityDiagram(p,state.done||state.open?"quotient":""):"";
     const comparison = p.contrast ? '<p class="written-equation">'+expression(p,p.q)+'</p>' : "";
-    const model = !solo() && phases(stage,p).includes("board") ? board(p,kind==="board"&&!state.done) : "";
+    const model = !solo() && !state.bridgeStep && phases(stage,p).includes("board") ? board(p,kind==="board"&&!state.done) : "";
     const notation = !p.story ? '<p class="written-equation">'+
       (kind==="inverse"?p.d+' × '+p.q+' ＝ '+(state.done?total(p):"□"):expression(p,state.done?p.q:undefined))+'</p>' : "";
-    const guidance = !solo() && !state.done && kind==="equation" && phases(stage,p).includes("board") ?
+    const guidance = !solo() && !state.bridgeStep && !state.done && kind==="equation" && phases(stage,p).includes("board") ?
       '<p class="dv-guide">全部の 数 ÷ '+(p.mode==="share"?"人数":"一組分")+' ＝ □</p>' : "";
     const offer = state.recovery?.mode==="offer";
     const choices = Object.entries(roles).map(([id,label])=>button("role-"+id,label,' data-role="'+id+'"'+(offer?" disabled":""))).join("");
@@ -123,10 +190,13 @@ const DivisionLesson = (() => {
         expression:kind==="equation",
       });
     const revealed = state.done && p.mode ? '<p class="dv-answer">'+
-      (kind==="equation"?expression(p,p.q)+'。':"")+roles[p.mode]+(p.contrast?"。":"は "+p.q+p.unit+"。")+
+      (kind==="equation"?expression(p,p.q)+'。':"")+roles[p.mode]+"は "+p.q+p.unit+"。"+
       (!p.contrast?"":p.mode==="share"?" 一組分を 2つ目の 数に する 場面なら、答えは 組の 数。":
         " 人数を 2つ目の 数に する 場面なら、答えは 一人分の 数。")+'</p>' : "";
-    return story+comparison+notation+model+guidance+input+revealed;
+    const completedParts=state.bridgeStep===3&&!state.done&&state.bridgeFinished?
+      '<p class="dv-guide">たしかめた 数：'+quantities(p).map(entry=>entry.value+entry.unit).join("、")+
+      '。わり算の 式に まとめよう。</p>':"";
+    return story+comparison+compareDiagram+notation+model+guidance+completedParts+input+revealed;
   }
   function render(focus) {
     const p = row();
@@ -211,7 +281,18 @@ const DivisionLesson = (() => {
     const b = event.target.closest("button[id^=dv-]");
     if (!b || b.type==="submit") return;
     const id = b.id.slice(3);
-    if (b.dataset.key!==undefined || id==="erase") return insert(panel,state,b.dataset.key??"",save);
+    if (b.dataset.key!==undefined || id==="erase") {
+      if (bridgeActive()) state.bridgeStep=bridgeStep();
+      return insert(panel,state,b.dataset.key??"",save);
+    }
+    if (b.dataset.quantity && bridgeActive() && bridgeRole()) {
+      if (b.dataset.quantity!==quantities(row())[bridgeStep()].key) return fail("bridgeRole",b.id);
+      state.bridgeRole=true;
+      state.bridgeStep=bridgeStep();
+      update("dv-value");
+      say(spoken());
+      return;
+    }
     if (b.dataset.role) return b.dataset.role===row().mode?accept():fail("role",b.id);
     if (id==="practice" || id==="retry") {
       const recovery = SansuPractice.advance(state.recovery);
@@ -240,8 +321,18 @@ const DivisionLesson = (() => {
   }
 
   function bindSweep() {
-    let gesture;
+    let gesture, sweptPointer, circleTap, handledCirclePointer;
+    panel.addEventListener("click",event=>{
+      const sweptClick=event.pointerId===sweptPointer && event.target.closest("[data-piece]");
+      if (sweptClick || event.pointerId===handledCirclePointer) event.stopImmediatePropagation();
+    },true);
     panel.addEventListener("pointerdown",event=>{
+      if (!event.isPrimary) return;
+      const circle=event.target.closest("[data-circle]");
+      // Some touch sequences suppress the click immediately after a sweep.
+      circleTap=sweptPointer!==undefined && event.pointerType==="touch" && circle ? {id:event.pointerId,circle} : undefined;
+      sweptPointer=undefined;
+      handledCirclePointer=undefined;
       const piece = event.target.closest("[data-piece]");
       if (!piece || !event.isPrimary || event.button!==0) return;
       gesture = {id:event.pointerId,first:piece,visited:new Set([piece]),moved:false};
@@ -259,12 +350,29 @@ const DivisionLesson = (() => {
       panel.querySelector("#dv-selected").textContent = "（えらんだ 玉 "+pieces.size+"こ）";
     });
     function finish(event,commit) {
+      if (circleTap?.id===event.pointerId) {
+        const {circle}=circleTap;
+        circleTap=undefined;
+        if (commit && circle.contains(document.elementFromPoint(event.clientX,event.clientY))) {
+          handledCirclePointer=event.pointerId;
+          circle.click();
+        }
+      }
       if (gesture?.id!==event.pointerId) return;
       const {moved,visited} = gesture;
       gesture = undefined;
       if (!moved) return;
-      if (commit) state.selected = [...new Set([...state.selected,...Array.from(visited,node=>Number(node.dataset.piece))])];
-      update(commit?"dv-circle":"dv-prompt");
+      if (commit) {
+        sweptPointer=event.pointerId;
+        state.selected=[...new Set([...state.selected,...Array.from(visited,node=>Number(node.dataset.piece))])];
+        state.error="";
+        save();
+        panel.querySelector("#dv-status").textContent="";
+        panel.querySelector("#dv-undo").disabled=false;
+      }
+      // Keep the pointer target alive through the compatibility click after a sweep.
+      for (const node of visited) node.setAttribute("aria-pressed",String(state.selected.includes(Number(node.dataset.piece))));
+      panel.querySelector("#dv-selected").textContent="（えらんだ 玉 "+state.selected.length+"こ）";
     }
     panel.addEventListener("pointerup",event=>finish(event,true));
     panel.addEventListener("pointercancel",event=>finish(event,false));
@@ -286,9 +394,11 @@ const DivisionLesson = (() => {
     }
     index = requested;
     state = saved[index] || fresh();
+    if (state.bridgeStep===undefined && state.value && phase()==="equation") state.bridgeStep=3;
     panel.addEventListener("click",click);
     const edit = event=>{
       if (event.target.id!=="dv-value" || event.isComposing) return;
+      if (bridgeActive()) state.bridgeStep=bridgeStep();
       state.value = event.target.value;
       event.target.removeAttribute("aria-invalid");
       save();
@@ -298,6 +408,15 @@ const DivisionLesson = (() => {
     panel.addEventListener("submit",event=>{
       event.preventDefault();
       if (event.target.id!=="dv-form" || state.done || state.recovery?.mode==="offer") return;
+      if (bridgeActive()) {
+        const target=quantities(row())[bridgeStep()];
+        const raw=state.value.normalize("NFKC").trim();
+        const number=target.unit==="人" ? parseNumber(raw.replace(/人$/,"")) : parseNumber(raw,target.unit);
+        state.bridgeStep=bridgeStep();
+        if (number===null) return fail("formatNumber","dv-value");
+        if (number!==target.value) return fail(target.key,"dv-value");
+        return acceptQuantity();
+      }
       const code = phase()==="equation" ? checkEquation(row(),state.value) : checkNumber(row(),phase(),state.value);
       if (code) fail(code,"dv-value");
       else accept();

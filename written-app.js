@@ -156,7 +156,7 @@ const WrittenLesson = (() => {
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
       (!p ? '<h3 id="written-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
         (stages[index+1]?'<a class="primary" href="#written/'+(index+2)+'">つぎの ステップ</a>':"")+
-        button("restart","もう一度") : '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
+        button("restart","もう一度")+PositionLesson.link("written","/"+(index+1)) : '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
         '<h3 id="written-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
         board(p,q)+(!state.done ? inputs(p,q) : "")+
         '<p id="written-status" role="status" class="result-slot">'+(state.wrong?
@@ -247,6 +247,7 @@ const WrittenLesson = (() => {
         '</h2><ul class="group-menu">'+stages.map((s,i) => '<li><a href="#written/'+(i+1)+'">'+s.title+
         '</a> <small>'+(records[i]?.results.length || 0)+' / '+s.rows.length+' 問</small></li>').join("")+
         '</ul><p><a href="#column">2年生の ひっ算を おさらい</a></p>';
+      panel.insertAdjacentHTML("beforeend",PositionLesson.link("written"));
       if (shouldFocus) panel.querySelector("#stage-title").focus();
       return null;
     }
