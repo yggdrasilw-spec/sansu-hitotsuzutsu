@@ -139,3 +139,19 @@
 .g5-gp-example p { margin: .2rem 0; }
 .g5-gp-example .g5-gp-pie { max-width: 8rem; }
 .g5-gp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.g5-pr-work { text-align: center; }
+.g5-pr-packets { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.g5-pr-packet { display: grid; grid-template-columns: repeat(4, .75rem); gap: .2rem; padding: .4rem; border: 1px solid #28707a; border-radius: .35rem; background: #e5f5f4; }
+.g5-pr-packet i { aspect-ratio: 1; border-radius: 50%; background: #28707a; }
+.g5-pr-table { width: auto; max-width: 100%; margin: .5rem auto; border-collapse: collapse; }
+.g5-pr-table th, .g5-pr-table td { vertical-align: middle; text-align: center; padding: .32rem .45rem; border: 1px solid #9aaaba; }
+.g5-pr-mark { background: #fff1c7; }
+#g5-checkup-card { text-align: center; }
+#g5-checkup-card p, #g5-checkup-card h3 { margin-block: .6rem; }
+#g5-checkup-value { width: 8rem; }
+#g5-checkup-card button, #g5-checkup-results a, #g5-checkup-start { min-height: 44px; }
+.g5-checkup-results { padding-inline-start: 1.5rem; }
+.g5-checkup-results li { margin-block: .75rem; }
+.g5-checkup-results li p { margin-block: .15rem; }
+.g5-checkup-results a { display: inline-flex; align-items: center; margin-inline-end: .5rem; }

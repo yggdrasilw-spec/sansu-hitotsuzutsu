@@ -141,11 +141,12 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveGraphPattern.isTask(item) ? GradeFiveGraphPattern :
+  const manipulator = item => GradeFiveProportionExtension.isTask(item) ? GradeFiveProportionExtension :
+    GradeFiveGraphPattern.isTask(item) ? GradeFiveGraphPattern :
     GradeFiveNumberGroup.isTask(item) ? GradeFiveNumberGroup :
     GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
     GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
-  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item);
+  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -213,6 +214,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},state.visible?state.help:0);
@@ -252,7 +254,9 @@ const GradeFiveLesson = (() => {
         panel.querySelector('[data-geometry^="cup-"]:not(:disabled), #g5-check:not(:disabled)') : null;
       const nextGraphControl=focus.startsWith("g5-gp-") && (!target || target.disabled) ?
         panel.querySelector('[data-geometry^="at-"]:not(:disabled), #g5-gp-add:not(:disabled), #g5-check:not(:disabled)') : null;
-      (nextCup || nextGraphControl || target || panel.querySelector("#g5-prompt")).focus();
+      const nextPackControl=focus.startsWith("g5-pr-") && target?.disabled ?
+        panel.querySelector("#g5-pr-add-pack:not(:disabled), #g5-check:not(:disabled)") : null;
+      (nextCup || nextGraphControl || nextPackControl || target || panel.querySelector("#g5-prompt")).focus();
     }
   }
 

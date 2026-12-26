@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "simple-proportion": "比例",
     "part-graphs": "帯グラフと円グラフ",
     "match-patterns": "変わり方調べ（マッチ棒と図形）",
     "number-groups": "偶数と奇数／倍数と約数",
@@ -769,6 +770,13 @@ const SansuDbLinks = (() => {
     ["match-patterns/5","形が2倍なら本数も2倍？","tb-r5-proportional-assumption"],
     ["match-patterns/6","本数から形の数を考える","tb-r5-proportional-assumption"],
     ["match-patterns/7","新しいつなぎ方の問題","tb-r5-proportional-assumption"],
+    ["simple-proportion/1","同じまとまりを置く","tb-r5-simple-prop"],
+    ["simple-proportion/2","表のたての組を読む","tb-r5-simple-prop"],
+    ["simple-proportion/3","一方が何倍かを表でみる","tb-r5-simple-prop"],
+    ["simple-proportion/4","ことばの式に表す","tb-r5-simple-prop"],
+    ["simple-proportion/5","全部からまとまりの数を求める","tb-r5-simple-prop"],
+    ["simple-proportion/6","同じ増え方でも比例するか","tb-r5-simple-prop","tb-r5-proportional-assumption"],
+    ["simple-proportion/7","新しい場面で比例をたしかめる","tb-r5-simple-prop","tb-r5-proportional-assumption"],
   ];
 
   const catalog = [...steps, reviewEntry];
