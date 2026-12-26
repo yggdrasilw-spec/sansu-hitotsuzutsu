@@ -1,0 +1,105 @@
+.capacity-lesson {
+  --water: #79c8ea;
+  --cup-edge: #296278;
+  --guide: #8b570b;
+}
+.capacity-board {
+  display: grid;
+  grid-template-columns: repeat(var(--vessels), minmax(0, 1fr));
+  gap: .4rem;
+  max-width: 35rem;
+  margin: 1rem auto;
+}
+.capacity-vessel {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .3rem;
+  min-width: 0;
+}
+.capacity-lesson button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.capacity-board[data-pouring] .capacity-vessel {
+  grid-template-rows: 144px 120px;
+}
+.capacity-sample,
+.capacity-target {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  width: 100%;
+  min-height: 119px;
+  padding: .2rem;
+}
+.capacity-graphic {
+  display: flex;
+  align-items: flex-end;
+  width: var(--width);
+  height: var(--wall);
+  box-sizing: content-box;
+  border: 2px solid var(--cup-edge);
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+  overflow: hidden;
+}
+.capacity-water {
+  display: block;
+  width: 100%;
+  height: var(--fill);
+  background-color: var(--water);
+  border-top: 2px solid var(--cup-edge);
+}
+.capacity-water[data-empty] { border: 0; }
+
+.capacity-amounts, .capacity-answers, .capacity-actions, .capacity-keypad, .capacity-rank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .45rem;
+  align-items: center;
+  margin: .6rem 0;
+}
+.capacity-lesson [data-guide] {
+  outline: 3px dashed var(--guide);
+  outline-offset: 2px;
+}
+.capacity-lesson [aria-pressed="true"] {
+  color: #144357;
+  background: #d7effa;
+  border-color: var(--cup-edge);
+  box-shadow: inset 0 0 0 2px var(--cup-edge);
+}
+.capacity-cups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  max-width: 33rem;
+  margin: .7rem auto;
+}
+.capacity-cups > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: .25rem;
+  align-content: start;
+}
+.capacity-cups strong { grid-column: 1 / -1; }
+.capacity-cups button, .capacity-cup {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0;
+  font-weight: 700;
+  border-radius: .5rem;
+}
+.capacity-cups button, button.capacity-sample { touch-action: none; }
+.capacity-keypad[hidden] { display: none; }
+.capacity-cup { color: #32596b; background: #ecf3f6; }
+.capacity-cups [data-ring] { border: 3px solid var(--cup-edge); border-radius: 50%; }
+.capacity-equation { font-size: 1.45rem; font-weight: 700; text-align: center; }
+.capacity-lesson input { width: 4rem; font-size: 1.25rem; min-height: 44px; text-align: center; }
+#capacity-feedback { min-height: 1.6em; margin: .45rem 0; }
+#capacity-help { padding: .6rem; background: #f4f8fa; border-radius: .6rem; }
+.capacity-lesson :focus-visible { outline: 3px solid #185da4; outline-offset: 2px; }

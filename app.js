@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(/^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#early-tens(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#early-tens(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -109,6 +109,8 @@ function home() {
     '</h3><p>1年生。10の たばを つくり、かずの せんで くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="three" href="#three"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>'+ThreeData.title+
     '</h3><p>1年生。カードを うごかして、とちゅうと さいごの かずを しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="capacity" href="#capacity"><span class="unit-icon" aria-hidden="true">▥ ▥</span><h3>'+CapacityData.title+
+    '</h3><p>1年生。みずを うつして、かさを くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
     Object.entries(PlaceData.courses).map(([id, { title, icon }]) =>
       '<a class="unit-card place-card" data-unit="'+id+'" href="#'+id+'"><span class="unit-icon" aria-hidden="true">'+icon+'</span><h3>'+title+
@@ -164,6 +166,14 @@ function route(shouldFocus = true) {
     state.unit = null;
     const stage = PlaceLesson.route(app, place[1], place[2] ? Number(place[2])-1 : undefined, speak, speakAvailable, shouldFocus);
     addDbReturn(place[1], stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const capacity = /^#capacity(?:\/(\d+))?$/.exec(location.hash);
+  if (capacity) {
+    state.unit = null;
+    const stage = CapacityLesson.route(app, capacity[1] ? Number(capacity[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("capacity", stage);
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }

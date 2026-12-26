@@ -19,6 +19,7 @@ const combine = require("../combine-data.js");
 const sort = require("../sort-data.js");
 const earlyTens = require("../early-tens-data.js");
 const three = require("../three-data.js");
+const capacity = require("../capacity-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
@@ -79,6 +80,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...three.stages.map(({ title }, i) => ["three/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("three/")).map(row => row.slice(2)),
     three.stages.map(({ topics }) => topics));
+  assert.equal(linkUnits.capacity, capacity.title);
+  expected.push(...capacity.stages.map(({ title }, i) => ["capacity/" + (i + 1), title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("capacity/")).map(row => row.slice(2)),
+    capacity.stages.map(({ topics }) => topics));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

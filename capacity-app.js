@@ -1,0 +1,421 @@
+"use strict";
+
+const CapacityLesson = (() => {
+  const { title, stages, names, shapes, common, height, more, order, difference, remaining } = CapacityData;
+  const storage = "sansu-hitotsuzutsu-capacity-v1";
+  const prompts = {
+    pour: "みずを おなじ かたちの いれものに うつそう。",
+    reason: "どうして おなじ いれものに うつしたのかな？",
+    pair: "あ と い から、1ぱいずつ えらんで くみに しよう。",
+    mark: "あいてが いない ところを かこもう。",
+    compare: "みずが おおいのは どちら？",
+    rank: "みずが おおい じゅんに おそう。",
+    sign: "あまった ぶんを しらべる しるしは どちら？",
+    difference: "ちがいは なんばい ぶん？",
+  };
+  const hints = {
+    pour: ["まだ みずが のこっている いれものを みよう。", "おなじ はばの いれものなら、みずの うえの たかさで くらべられるよ。", "てんせんの いれものから、したの おなじ なまえの いれものへ。"],
+    reason: ["うつした あと、ふたつの はばを みよう。", "はばが おなじだと、1ぱい ふえた ときの たかさも おなじ。", "うつした あとに くらべられる ところを えらぼう。"],
+    pair: ["くみの ばんごうが ない ところを みよう。", "あ と い から ひとつずつ。1ぱいは 1かいだけ つかうよ。", "てんせんの 1ぱいを おして、その あいてを さがそう。"],
+    mark: ["くみの ばんごうが ついていない ところを みよう。", "くみの ぶんは おなじ。あいての いない ぶんが ちがいだよ。", "てんせんの ところから しるしを つけよう。なければ『のこり なし』を えらぼう。"],
+    compare: ["あ と い の みずの りょうを みくらべよう。", "おなじ はばなら、みずの うえが たかい ほうに たくさん はいるよ。", "うつした みずの うえを ゆびで たどろう。おなじ たかさも あるよ。"],
+    rank: ["まだ えらんでいない みずの うえを みよう。", "いちばん おおい ものから。つぎは のこりの なかで おおい ものを えらぶよ。", "まだ えらんでいない いれものを ふたつ くらべよう。"],
+    sign: ["ちがいを しらべるよ。", "おおい ほうから くみに した ぶんを とると、あまった ぶんに なるよ。", "しきの ひだりの かずから、みぎの かずだけ ○を けす まねを しよう。"],
+    difference: ["おなじ ぶんを とった あとの かずを みよう。", "しきの みぎの かずは、くみに できた ぶんだよ。", "かこんだ ところを ひとつずつ かぞえよう。"],
+  };
+  const feedback = {
+    pour: "まだ うつしていない みずが あるよ。",
+    destination: "うえと おなじ なまえの いれものへ うつそう。",
+    reason: "みずの りょうは うつしても おなじ。はばと みずの うえに ちゅうもく。",
+    pair: "まだ あ と い の りょうほうに、くみを つくれる ところが あるよ。",
+    mark: "くみの ばんごうが ない ところだけを かこもう。",
+    none: "あいてが いない ところが あるか、もういちど みよう。",
+    compare: "いれものの ふちで なく、みずの りょうを くらべよう。",
+    rank: "うえから たどって、みずが おおい ものから ならべよう。",
+    sign: "ふたつを あわせる ときと、ちがいを しらべる ときを くらべよう。",
+    difference: "くみを つくった ぶんを のぞいて、のこりを かぞえよう。",
+    blank: "こたえを いれるか、えらぼう。",
+  };
+  let panel, index, state, say, gesture, suppressClick;
+  const stage = () => stages[index];
+  const row = () => stage().rows[state.results.length];
+  const phase = () => stage().phases[state.at];
+  const solo = () => index === stages.length - 1;
+  const pressed = value => ' aria-pressed="'+Boolean(value)+'"';
+  const highlighted = value => value ? " data-guide" : "";
+  const help3 = () => state.open && state.level === 3;
+  const key = (action, value) => "capacity-"+action+(value === "" ? "" : "-"+value);
+  const button = (action, value, word, options = {}) =>
+    '<button type="button" id="'+key(action,value)+'" class="'+(options.style || "quiet-button")+
+    '" data-act="'+action+'" data-value="'+value+'"'+(options.attrs || "")+'>'+word+'</button>';
+  const simple = (action, word, options) => button(action, "", word, options);
+  const description = text => ' aria-label="'+text+'"';
+
+  function fresh(results = [], keypad = false) {
+    return { results, keypad, at: 0, levels: [], poured: [], source: "", pairs: [], cup: "", marks: [],
+      none: false, choice: "", rank: [], value: "", level: 0, open: false, issue: "" };
+  }
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+  }
+
+  function save() {
+    const all = load();
+    all[index] = state;
+    try { localStorage.setItem(storage, JSON.stringify(all)); } catch {}
+  }
+
+  function task() {
+    if (!row()) return "この れんしゅうは おわったよ。";
+    if (solo() && phase() === "sign") return "ちがいを しらべる しきの しるしは？";
+    return prompts[phase()] || "みずの かさを くらべられたね。";
+  }
+
+  function amounts(q) {
+    return names.slice(0, q.length).map((name, i) => name+" は "+q[i]+"はい ぶん").join("、");
+  }
+
+  function spoken() {
+    if (index === undefined) return title;
+    return row() && solo() ? amounts(row())+"。"+task() : task();
+  }
+
+  function graphic(shape, units) {
+    const fill = units ? height(units, shape.width)+2 : 0;
+    return '<span aria-hidden="true" class="capacity-graphic" style="--width:'+shape.width+'px;--wall:'+
+      shape.wall+'px;--fill:'+fill+'px"><span class="capacity-water"'+(units ? "" : " data-empty")+'></span></span>';
+  }
+
+  function vessels(q, kind) {
+    const pouring = kind === "pour";
+    const focus = state.source === "" ? q.findIndex((_, i) => !state.poured.includes(i)) : Number(state.source);
+    return '<div class="capacity-board"'+(pouring ? ' data-pouring' : '')+' style="--vessels:'+q.length+'">'+q.map((n, i) => {
+      const name = names[i];
+      const moved = state.poured.includes(i);
+      const shape = shapes[i];
+      const source = pouring ? button("source", i, graphic(shape, moved ? 0 : n)+'<strong>'+name+'</strong>', {
+        style: "quiet-button capacity-sample",
+        attrs: pressed(state.source === String(i))+highlighted(help3() && i === focus && state.source === "")+
+          description(name+"の もとの いれもの"+(moved ? "。から" : "")),
+      }) : "";
+      const contents = graphic(common, moved ? n : 0)+'<strong>'+name+'</strong>';
+      const targetName = name+"の おなじ いれもの。"+(moved ? n+"はい ぶん" : "から");
+      const target = pouring ? button("target", i, contents, {
+        style: "quiet-button capacity-target", attrs: description(targetName)+
+          highlighted(help3() && i === focus && state.source !== ""),
+      }) : '<div class="capacity-target" role="img"'+description(targetName)+'>'+contents+'</div>';
+      return '<div class="capacity-vessel">'+source+target+'</div>';
+    }).join("")+'</div>';
+  }
+
+  function cups(q, kind) {
+    const pairing = kind === "pair";
+    const marking = kind === "mark";
+    const free = remaining(q, state.pairs);
+    const guideId = pairing && state.cup ? free.find(id => id[0] !== state.cup[0]) :
+      free.find(id => !state.marks.includes(id));
+    return '<div class="capacity-cups">'+q.map((n, side) =>
+      '<div role="group"'+description(names[side]+'の みず')+'><strong>'+names[side]+'</strong>'+
+      Array.from({ length: n }, (_, i) => {
+        const id = side+"-"+i;
+        const pair = state.pairs.findIndex(ids => ids.includes(id)) + 1;
+        const marked = state.marks.includes(id);
+        const graphic = pair ? "✓"+pair : "▰";
+        const label = names[side]+"の "+(i+1)+"ばんめの 1ぱい"+(pair ? "。くみ "+pair : "");
+        const badge = marked ? " data-ring" : "";
+        return (pairing && !pair) || marking ? button("cup", id, graphic, {
+          attrs: description(label)+pressed(pairing ? state.cup === id : marked)+badge+
+            highlighted(help3() && id === guideId),
+        }) : '<span class="capacity-cup" role="img"'+description(label)+badge+'>'+graphic+'</span>';
+      }).join("")+'</div>').join("")+'</div>';
+  }
+
+  function options(items) {
+    return '<div class="capacity-answers">'+items.map(([value, label]) =>
+      button("choice", value, label, { style: "option", attrs: pressed(state.choice === value) })).join("")+'</div>';
+  }
+
+  function equation(q, kind) {
+    return '<p class="capacity-equation" aria-label="しき">'+Math.max(...q)+" "+(kind === "sign" ? "□" : "−")+
+      " "+Math.min(...q)+" ＝ □</p>";
+  }
+
+  function answer(q, kind) {
+    if (kind === "reason") return options([["rim", "いれものの ふちを くらべる"], ["water", "みずの うえを くらべる"]]);
+    if (kind === "compare") return options([["0", "あ"], ["1", "い"], ["same", "おなじ"]]);
+    if (kind === "mark") return '<div class="capacity-answers">'+simple("none", "のこり なし", { attrs: pressed(state.none) })+'</div>';
+    if (kind === "rank") return '<div class="capacity-rank" role="group" aria-label="おおい じゅん">'+names.map((name, i) =>
+      button("rank", i, name+(state.rank.includes(i) ? " "+(state.rank.indexOf(i)+1)+"ばん" : ""),
+        { attrs: pressed(state.rank.includes(i)) })).join("")+'</div>';
+    if (kind === "sign") return equation(q, kind)+options([["plus", "＋"], ["minus", "−"]]);
+    if (kind !== "difference") return "";
+    return equation(q, kind)+'<div class="capacity-answers"><label>こたえ <input id="capacity-value" type="text" '+
+      'inputmode="numeric" autocomplete="off" maxlength="2" value="'+state.value+'"> はい ぶん</label>'+
+      simple("keypad", "すうじの ボタン", { attrs: ' aria-controls="capacity-keys" aria-expanded="'+state.keypad+'"' })+'</div>'+
+      '<div id="capacity-keys" class="capacity-keypad"'+(state.keypad ? "" : " hidden")+'>'+
+      Array.from({ length: 10 }, (_, i) => button("digit", (i+1)%10, (i+1)%10)).join("")+
+      simple("erase", "けす")+'</div>';
+  }
+
+  function help(kind) {
+    if (state.level === 4) {
+      return '<p>べつの れい。3ばいと 1ぱいを、おなじ はばの いれものへ。</p>'+
+        '<p aria-label="1くみ と のこり2">✓1　◯　◯<br>✓1</p>'+
+        '<p>1ぱいずつ くむと 1くみ。くみに ならない ぶんは 2はい。3 − 1 ＝ 2。</p>';
+    }
+    let tip = hints[kind][state.level-1];
+    if (index === 1 && kind === "compare") tip = [
+      "あ と い の かこみを みくらべよう。",
+      "くみに なった ぶんは おなじ。あいてが いない ほうに みずが おおく あるよ。",
+      "かこみが なければ、ぜんぶ くみが できたか みよう。",
+    ][state.level-1];
+    if (solo() && kind === "compare" && state.level >= 2) tip = "1ぱいが おなじ おおきさ。はいの かずを くらべよう。";
+    if (solo() && kind === "difference" && state.level === 3) tip = "おおい かずから、すくない かずだけ ○を けす まねを しよう。";
+    return '<p>'+tip+'</p>'+simple("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
+  }
+
+  function render(focus) {
+    const q = row();
+    const kind = phase();
+    const independent = state.results.filter(result => result.every(level => level === 0)).length;
+    const checkCount = state.results.flat();
+    const cupBoard = !solo() && index === 1 && kind !== "pour";
+    panel.innerHTML = '<a class="back-link" href="#capacity">れんしゅうを えらぶ</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
+      (q ? '<p>'+(state.results.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
+      '<h3 id="capacity-prompt" tabindex="-1">'+task()+'</h3>'+
+      (q ? (solo() ? '<p class="capacity-amounts">'+amounts(q)+'</p>' :
+        cupBoard ? cups(q, kind) : vessels(q, kind))+
+        (kind === "pour" ? '<p>うえを おして、したの おなじ なまえを おそう。</p>' : "")+
+        (kind === "mark" ? '<p>おすか、なぞると かこめるよ。</p>' : "")+
+        (kind ? answer(q, kind)+
+          '<p id="capacity-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
+          '<div class="capacity-actions">'+simple("check", "たしかめる", { style: "primary" })+
+          simple("hint", state.open ? "ヒントを とじる" : "ヒント", {
+            attrs: ' aria-expanded="'+state.open+'" aria-controls="capacity-help"',
+          })+(["pour", "pair", "mark", "rank"].includes(kind) ? simple("undo", "ひとつ もどす") : "")+'</div>'+
+          '<aside id="capacity-help" tabindex="-1"'+(state.open ? '>'+help(kind) : ' hidden>')+'</aside>' :
+          simple("next", "つぎへ", { style: "primary" })) :
+        '<p>じぶんで '+independent+'もん ／ てだすけあり '+(state.results.length-independent)+'もん</p>'+
+        '<p>じぶんで '+checkCount.filter(level => level === 0).length+'かい ／ てだすけあり '+checkCount.filter(Boolean).length+'かい</p>'+
+        (stages[index+1] ? '<a href="#capacity/'+(index+2)+'">つぎの れんしゅうへ</a>' : ""));
+    if (focus) (panel.querySelector("#"+focus) || panel.querySelector("#capacity-check") ||
+      panel.querySelector("#capacity-prompt"))?.focus({ preventScroll: focus !== "capacity-help" });
+  }
+
+  function problem(q, kind) {
+    if (kind === "pour") return state.poured.length === q.length ? "" : "pour";
+    if (kind === "pair") return state.pairs.length === Math.min(...q) ? "" : "pair";
+    if (kind === "mark") {
+      const free = remaining(q, state.pairs);
+      if (!free.length) return state.none && !state.marks.length ? "" : "none";
+      return !state.none && state.marks.length === free.length && state.marks.every(id => free.includes(id)) ? "" : "mark";
+    }
+    if (kind === "rank") return state.rank.join() === order(q).join() ? "" : "rank";
+    if (kind === "difference") return state.value === "" ? "blank" : Number(state.value) === difference(q) ? "" : "difference";
+    if (!state.choice) return "blank";
+    const target = { compare: more(q), reason: "water", sign: "minus" }[kind];
+    return state.choice === target ? "" : kind;
+  }
+
+  function report(issue) {
+    state.issue = issue;
+    if (issue !== "blank") {
+      state.level = Math.max(1, state.level);
+      state.open = true;
+    }
+    say(feedback[issue]);
+    return "capacity-feedback";
+  }
+
+  function check() {
+    const issue = problem(row(), phase());
+    if (issue) return report(issue);
+    state.levels.push(state.level);
+    Object.assign(state, { at: state.at+1, issue: "", level: 0, open: false, choice: "", source: "", cup: "" });
+    say(spoken());
+    return "capacity-prompt";
+  }
+
+  function pour(value) {
+    if (state.source === "") return report("pour");
+    if (state.source !== value) return report("destination");
+    const i = Number(value);
+    if (!state.poured.includes(i)) state.poured.push(i);
+    state.source = "";
+    const next = row().findIndex((_, j) => !state.poured.includes(j));
+    return next < 0 ? "capacity-check" : key("source", next);
+  }
+
+  function cup(value) {
+    if (phase() === "mark") {
+      state.none = false;
+      state.marks = state.marks.includes(value) ? state.marks.filter(id => id !== value) : [...state.marks, value];
+      return key("cup", value);
+    }
+    if (state.cup && state.cup[0] !== value[0]) {
+      state.pairs.push([state.cup, value]);
+      state.cup = "";
+      const next = remaining(row(), state.pairs).find(id => id[0] === value[0]);
+      return next && state.pairs.length < Math.min(...row()) ? key("cup", next) : "capacity-check";
+    }
+    state.cup = state.cup === value ? "" : value;
+    return key("cup", value);
+  }
+
+  function undo() {
+    switch (phase()) {
+      case "pour":
+        if (state.source === "") state.poured.pop();
+        state.source = "";
+        break;
+      case "pair":
+        if (!state.cup) state.pairs.pop();
+        state.cup = "";
+        break;
+      case "mark":
+        if (!state.none) state.marks.pop();
+        state.none = false;
+        break;
+      case "rank": state.rank.pop(); break;
+    }
+  }
+
+  function click(event) {
+    const control = event.target.closest("button[data-act]");
+    if (!control || (suppressClick && event.detail > 0)) return;
+    const { act, value } = control.dataset;
+    let focus = control.id;
+    if (["source", "target", "cup", "none", "choice", "rank", "digit", "erase", "undo"].includes(act)) state.issue = "";
+    switch (act) {
+      case "source":
+        if (!state.poured.includes(Number(value))) state.source = state.source === value ? "" : value;
+        break;
+      case "target": focus = pour(value); break;
+      case "cup": focus = cup(value); break;
+      case "none": state.none = !state.none; state.marks = []; break;
+      case "choice": state.choice = value; break;
+      case "rank":
+        if (state.rank.includes(Number(value))) state.rank = state.rank.slice(0, state.rank.indexOf(Number(value)));
+        else state.rank.push(Number(value));
+        break;
+      case "digit": state.value = (state.value+value).slice(0, 2); break;
+      case "erase": state.value = state.value.slice(0,-1); break;
+      case "keypad": state.keypad = !state.keypad; break;
+      case "undo": undo(); break;
+      case "check": focus = check(); break;
+      case "hint": state.open = !state.open; state.level = Math.max(1, state.level); break;
+      case "more": state.level = Math.min(4, state.level+1); focus = "capacity-help"; break;
+      case "next":
+        state = fresh([...state.results, state.levels], state.keypad);
+        focus = "capacity-prompt";
+        say(spoken());
+        break;
+    }
+    save();
+    render(focus);
+  }
+
+  function pointer(event) {
+    if (event.type === "pointerdown") {
+      suppressClick = false;
+      const control = event.target.closest('button[data-act="cup"], button[data-act="source"]');
+      if (control && event.isPrimary && event.button === 0) {
+        gesture = { start: control, pointer: event.pointerId, swept: false };
+        control.setPointerCapture(event.pointerId);
+      }
+      return;
+    }
+    if (!gesture || gesture.pointer !== event.pointerId) return;
+    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest("button[data-act]");
+    const target = over && panel.contains(over) ? over : null;
+    if (event.type === "pointermove" && phase() === "mark" && target?.dataset.act === "cup" &&
+        target !== gesture.start) {
+      const mark = control => {
+        const id = control.dataset.value;
+        if (!state.marks.includes(id)) state.marks.push(id);
+        control.setAttribute("data-ring", "");
+        control.setAttribute("aria-pressed", "true");
+      };
+      if (!gesture.swept) mark(gesture.start);
+      mark(target);
+      state.none = false;
+      state.issue = "";
+      panel.querySelector("#capacity-feedback").textContent = "";
+      panel.querySelector("#capacity-none").setAttribute("aria-pressed", "false");
+      gesture.swept = true;
+      save();
+    }
+    if (event.type === "pointermove") return;
+    const { start, swept } = gesture;
+    gesture = null;
+    suppressClick = swept;
+    if (event.type === "pointercancel" || !target) return;
+    if (start === target) {
+      if (!swept && event.pointerType === "touch") {
+        suppressClick = true;
+        start.click();
+      }
+      return;
+    }
+    let focus;
+    if (phase() === "pour" && target.dataset.act === "target" &&
+        !state.poured.includes(Number(start.dataset.value))) {
+      state.source = start.dataset.value;
+      state.issue = "";
+      focus = pour(target.dataset.value);
+    }
+    if (phase() === "pair" && target.dataset.act === "cup" && start.dataset.value[0] !== target.dataset.value[0]) {
+      state.cup = start.dataset.value;
+      focus = cup(target.dataset.value);
+    }
+    if (focus) {
+      suppressClick = true;
+      save();
+      render(focus);
+    }
+  }
+
+  function route(app, stageIndex, speak, shouldFocus) {
+    index = stageIndex;
+    say = speak;
+    gesture = null;
+    suppressClick = false;
+    app.innerHTML = '<section class="lesson-panel capacity-lesson" aria-label="'+title+'"></section>';
+    panel = app.firstElementChild;
+    const prior = load();
+    if (index === undefined) {
+      panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
+        '<ul class="group-menu">'+stages.map(({ title, rows }, i) =>
+          '<li><a href="#capacity/'+(i+1)+'">'+title+'</a> <small>'+(prior[i]?.results.length || 0)+
+          ' / '+rows.length+'もん</small></li>').join("")+'</ul>';
+      if (shouldFocus) panel.querySelector("#stage-title").focus({ preventScroll: true });
+      return null;
+    }
+    index = Math.max(0, Math.min(stages.length-1, index));
+    state = prior[index] || fresh();
+    panel.addEventListener("click", click);
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) panel.addEventListener(type, pointer);
+    const input = event => {
+      if (event.target.id !== "capacity-value" || event.isComposing) return;
+      event.target.value = event.target.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, 2);
+      state.value = event.target.value;
+      state.issue = "";
+      panel.querySelector("#capacity-feedback").textContent = "";
+      save();
+    };
+    panel.addEventListener("input", input);
+    panel.addEventListener("compositionend", input);
+    panel.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing || event.target.id !== "capacity-value") return;
+      event.preventDefault();
+      panel.querySelector("#capacity-check").click();
+    });
+    render(shouldFocus ? "stage-title" : "");
+    if (shouldFocus) say(spoken());
+    return index;
+  }
+
+  return { route, spoken };
+})();
