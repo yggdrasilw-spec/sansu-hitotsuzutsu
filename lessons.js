@@ -72,6 +72,7 @@ function counts(total, mode) {
     q = answer("つぶは ぜんぶで なんこ？", total, [total-1,total+10], {type:"bundles", total, groupable:true},
       ["「10こで まとめる」を おして みよう。", "10の まとまりと、のこりの つぶを かぞえよう。"]);
   }
+  q.visual.countMode = mode;
   q.explanation = "10が " + tens + "こ、1が " + ones + "こで " + total + "。";
   return q;
 }
@@ -171,3 +172,47 @@ const units = {
     ["10の まとまりの ひきざん", i=>arithmetic([60,100,80][i],[20,50,30][i],true,true)]
   ]}
 };
+
+// The added question keeps the same task, with different numbers or clock hands.
+function legacyVariant(q, variant) {
+  const v = q.visual;
+  const hour = h => (h+variant-1)%12+1;
+  const minute = m => (m+5*variant)%60;
+  if (q.options[0].h) return chooseClock(hour(v.hour),30);
+  switch (v.type) {
+    case "clock":
+      if (v.faceOnly) return minuteRing((v.m/5+variant-1)%11+1);
+      if (v.showMinuteScale) {
+        return readClock(hour(v.h),minute(v.m),q.correct.includes(":")?digital:timeText,true);
+      }
+      return readClock(hour(v.h),v.m,halfText,false);
+    case "hand": return placeHand(hour(v.h),v.choices.length===2 ? (v.m+30*variant)%60 : minute(v.m),v.choices.length===2);
+    case "bundles":
+      if (v.hundreds) return fromHundred((v.total-100+3*variant)%28+1);
+      if (v.countMode==="tens") return counts(v.total+10*variant,v.countMode);
+      if (v.countMode) return counts(v.total%10+variant<10 ? v.total+variant : v.total-variant,v.countMode);
+      return answer("10の まとまりが "+(10-variant)+"こ。100まで あと なんまとまり？",
+        variant,[variant+1,10],{type:"bundles",total:100-10*variant},
+        ["10の まとまりを みよう。","いくつ たすと、10の まとまりが 10こに なるかな。"],
+        (10-variant)+"こに "+variant+"こ たすと、10こに なるね。");
+    case "places": return placeValue(v.n+variant,!v.unlabeled);
+    case "compare": {
+      const shift = Math.max(...v.values)+10*variant>99 ? -10*variant : 10*variant;
+      return compare(v.values.map(n=>n+shift),Math.floor(v.values[0]/10)===Math.floor(v.values[1]/10));
+    }
+    case "line": return numberLine(v.start+variant*v.spacing,v.target,v.move,v.spacing);
+    case "sequence":
+      if (v.missing<0) return numberLine(96+variant,99-(96+variant));
+      return sequence(v.values[0]+variant*(Math.abs(v.values[1]-v.values[0])),v.values[1]-v.values[0],v.missing);
+    case "arithmetic": {
+      if (v.bundled) {
+        const shift = v.a+(v.subtract?0:v.b)+10*variant>100 ? -10*variant : 10*variant;
+        return arithmetic(v.a+shift,v.b,v.subtract,true);
+      }
+      const tens = 10*((Math.floor(v.a/10)-2+variant)%8+2);
+      const removeAll = v.subtract && v.a%10===v.b;
+      const ones = removeAll ? (v.b+variant-1)%9+1 : v.a%10;
+      return arithmetic(tens+ones,removeAll?ones:v.b,v.subtract);
+    }
+  }
+}

@@ -6,6 +6,8 @@ const {mathReading, createLocalPlayer, createNarrator, createEffects} = require(
 
 test("Japanese readings preserve decimal places, operation order, fractions and units", () => {
   const examples = [
+    ["37 − 2 ＝ ？", "37 ひく 2 イコール しかく"],
+    ["4＋□＝10 → 10＋□", "4 たす しかく イコール 10 から 10 たす しかく"],
     ["３＋５＝８", "3 たす 5 イコール 8"],
     ["10 − 4 > 2 × 2", "10 ひく 4 だいなり 2 かける 2"],
     ["12÷3＝□", "12 わる 3 イコール しかく"],

@@ -106,7 +106,7 @@ const CarryLesson = (() => {
   function equation({ a, b, gap, rest, total }, kind) {
     const base = '<div class="carry-equation">'+a+' ＋ '+b+' ＝ '+(kind ? '？' : total)+'</div>';
     if (index !== 2) return base;
-    if (kind === "gap") return base+'<p>'+a+' ＋ □ ＝ 10</p>';
+    if (kind === "gap") return base+'<p data-read-question>'+a+' ＋ □ ＝ 10</p>';
     if (kind === "rest") return base+'<p>'+b+' を '+gap+' と □ に わける</p>';
     return base+'<p>'+b+' を '+gap+' と '+rest+' に わける。10 ＋ '+rest+' ＝ '+(kind ? '？' : total)+'</p>';
   }

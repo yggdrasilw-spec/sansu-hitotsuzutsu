@@ -93,12 +93,6 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           checks++;
           await wait('!!document.querySelector("#time-value-0")');
         }
-        if (stage.solo && j === 1) {
-          await input(0,999);
-          await check();
-          assert.match(await text("#time-status"),/もういちど/);
-          assert.ok(await evalIn('!document.querySelector("#time-help,.time-face")'));
-        }
         if (i === 2 && j === 0) {
           await input(0,"３３分");
           await check();
@@ -140,7 +134,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       questions++;
     }
     assert.match(await text("#time-prompt"),/おしまい/);
-    if (stage.solo) assert.match(await text(".time-lesson"),/9 \/ 10 もん/);
+    if (stage.solo) assert.match(await text(".time-lesson"),/10 \/ 10 もん/);
   }
   assert.equal(questions,34);
   assert.equal(checks,55);

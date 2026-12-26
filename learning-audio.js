@@ -55,6 +55,7 @@ const SansuAudio = (() => {
       .replace(/辺(?=[A-Zア-ン])/g, "へん ")
       .replace(/(\d)\s*[xX*]\s*(?=\d|□)/g, "$1 × ")
       .replace(/(^|[=（(＋+×÷<>≤≥])\s*[-−](?=\d)/g, "$1 マイナス ")
+      .replace(/([=+−×÷<>])\s*[?？](?=\s|$)/g, "$1 □")
       .replace(/[+\-−×÷=<>≤≥≠□○△→°%]/g, symbol => " " + symbols[symbol] + " ")
       .replace(/(?<=[0-9しかく])\s*[?？](?=\s|$)/g, " はてな ")
       .replace(/\(\s*(?=[\d□])/g, " かっこ ")

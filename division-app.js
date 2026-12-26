@@ -18,7 +18,13 @@ const DivisionLesson = (() => {
     inverse: "かけると、はじめの 全部の 数に もどるよ。",
   };
   let panel,stage,index,state,say;
-  const row = () => stage?.rows[state.results.length];
+  const row = () => {
+    const original = stage?.rows[state.results.length];
+    const recovery = state?.recovery;
+    if (!original || !recovery || recovery.mode==="offer" && recovery.round===0) return original;
+    return DivisionData.variant(original,recovery.round,recovery.mode==="practice",recovery.phase);
+  };
+  const solo = () => stage.solo && state.recovery?.mode!=="practice";
   const phase = () => row() && phases(stage,row())[state.part];
   const emptyBoard = () => ({placements:[],groups:[],selected:[]});
   const fresh = (results=[],keys=false) => ({
@@ -78,7 +84,7 @@ const DivisionLesson = (() => {
       (boats.length?'<div class="dv-boxes">'+boats.join("")+'</div>':"")+action+'</div>';
   }
   function hint(p) {
-    if (!state.open || stage.solo || state.done) return "";
+    if (!state.open || solo() || state.done) return "";
     const isShare = p.mode==="share";
     let text;
     if (state.level===1) {
@@ -104,12 +110,13 @@ const DivisionLesson = (() => {
     const kind = phase();
     const story = p.story ? '<p class="dv-story">'+p.story+'</p>' : "";
     const comparison = p.contrast ? '<p class="written-equation">'+expression(p,p.q)+'</p>' : "";
-    const model = !stage.solo && stage.phases.includes("board") ? board(p,kind==="board"&&!state.done) : "";
+    const model = !solo() && phases(stage,p).includes("board") ? board(p,kind==="board"&&!state.done) : "";
     const notation = !p.story ? '<p class="written-equation">'+
       (kind==="inverse"?p.d+' × '+p.q+' ＝ '+(state.done?total(p):"□"):expression(p,state.done?p.q:undefined))+'</p>' : "";
-    const guidance = !stage.solo && !state.done && kind==="equation" && stage.phases.includes("board") ?
+    const guidance = !solo() && !state.done && kind==="equation" && phases(stage,p).includes("board") ?
       '<p class="dv-guide">全部の 数 ÷ '+(p.mode==="share"?"人数":"一組分")+' ＝ □</p>' : "";
-    const choices = Object.entries(roles).map(([id,label])=>button("role-"+id,label,' data-role="'+id+'"')).join("");
+    const offer = state.recovery?.mode==="offer";
+    const choices = Object.entries(roles).map(([id,label])=>button("role-"+id,label,' data-role="'+id+'"'+(offer?" disabled":""))).join("");
     const input = state.done || kind==="board" ? "" : kind==="role" ?
       '<div class="written-tools">'+choices+'</div>' : form({...state,wrong:state.error},{
         label:kind==="inverse"?"□に 入る 数":kind==="equation"?"式と 答え":"答え"+(p.unit?"（"+p.unit+"）":""),
@@ -124,36 +131,45 @@ const DivisionLesson = (() => {
   function render(focus) {
     const p = row();
     const completion = state.results.filter(result=>!result.retried).length;
+    const mode = state.recovery?.mode;
     panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a> <a class="back-link" href="#division">単元の 入口</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
       (p?'<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>':"")+
+      (mode==="practice"?'<p>別の 問題で 練習</p>':mode==="retry"?'<p>新しい 問題を 自分で</p>':"")+
       '<h3 id="dv-prompt" tabindex="-1">'+prompt()+'</h3>'+
       (p?task(p)+'<p class="result-slot" id="dv-status" role="status">'+
-        (state.error?response(state.error):state.done?"できたね。":"")+'</p>'+
-        '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):stage.solo?"":
+        (mode==="offer"?"別の 問題で 練習してから、自分で たしかめよう。":state.error?response(state.error):state.done?"できたね。":"")+'</p>'+
+        '<div class="written-tools">'+(mode==="offer"?button("practice","練習する","","primary"):
+          state.done?(mode==="practice"?button("retry","新しい 問題へ","","primary"):button("next","つぎへ","","primary")):solo()?"":
           button("hint","ヒント",' aria-expanded="'+state.open+'" aria-controls="dv-help"'))+
         '</div>'+hint(p):
-        (stage.solo?'<p>最初の 一回で できた 問題は '+completion+' / '+state.results.length+' 問。</p>':"")+
+        (stage.solo?'<p>最初の 一回で できた 問題は '+completion+' / '+state.results.length+' 問。</p>'+SansuPractice.summary(state.results):"")+
         (stages[index+1]?'<a class="primary" href="#division/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度"));
+    if (mode==="offer") panel.querySelector("#dv-form [type=submit]")?.setAttribute("disabled","");
     const input = panel.querySelector("#dv-value");
     if (input) input.setSelectionRange(input.value.length,input.value.length);
     if (focus) (panel.querySelector("#"+focus)||panel.querySelector("#dv-prompt")).focus({preventScroll:true});
   }
   function response(code) {
-    return stage.solo && !code.startsWith("format") ? "もう一度、問題と 答えを たしかめよう。" : messages[code];
+    return solo() && !code.startsWith("format") ? "もう一度、問題と 答えを たしかめよう。" : messages[code];
   }
   function fail(code,focus) {
-    Object.assign(state,{error:code,retried:true});
+    if (solo() && !code.startsWith("format")) {
+      SansuPractice.miss(state,code);
+      state.recovery.phase = phase();
+    }
+    Object.assign(state,{error:code,retried:state.retried || !code.startsWith("format")});
     save();
-    render(focus);
-    say(response(code));
+    const offer = state.recovery?.mode==="offer";
+    render(offer?"dv-practice":focus);
+    say(offer?panel.querySelector("#dv-status").textContent:response(code));
   }
   function accept() {
     const done = state.part===phases(stage,row()).length-1;
     if (!done) state.part++;
     Object.assign(state,{done,value:"",error:"",level:0,open:false});
     save();
-    render(done?"dv-next":"dv-prompt");
+    render(done?(state.recovery?.mode==="practice"?"dv-retry":"dv-next"):"dv-prompt");
     say(spoken());
   }
   function update(focus) {
@@ -197,8 +213,16 @@ const DivisionLesson = (() => {
     const id = b.id.slice(3);
     if (b.dataset.key!==undefined || id==="erase") return insert(panel,state,b.dataset.key??"",save);
     if (b.dataset.role) return b.dataset.role===row().mode?accept():fail("role",b.id);
-    if (id==="next" || id==="restart") {
-      const results = id==="next" ? [...state.results,{support:state.support,retried:state.retried}] : [];
+    if (id==="practice" || id==="retry") {
+      const recovery = SansuPractice.advance(state.recovery);
+      state = {...fresh(state.results,state.keys),recovery,retried:true};
+      if (id==="practice") Object.assign(state,{open:true,level:1,support:1,error:recovery.issue});
+      save();
+      render("dv-prompt");
+      say(spoken());
+    } else if (id==="next" || id==="restart") {
+      const results = id==="next" ? [...state.results,{support:state.support,retried:state.retried,
+        ...SansuPractice.outcome(state.recovery)}] : [];
       state = fresh(results,state.keys);
       update("dv-prompt");
       say(spoken());
@@ -273,7 +297,7 @@ const DivisionLesson = (() => {
     panel.addEventListener("compositionend",edit);
     panel.addEventListener("submit",event=>{
       event.preventDefault();
-      if (event.target.id!=="dv-form" || state.done) return;
+      if (event.target.id!=="dv-form" || state.done || state.recovery?.mode==="offer") return;
       const code = phase()==="equation" ? checkEquation(row(),state.value) : checkNumber(row(),phase(),state.value);
       if (code) fail(code,"dv-value");
       else accept();

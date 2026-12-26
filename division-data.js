@@ -43,6 +43,24 @@ const DivisionData = (() => {
         {...calc(9,1),phases:["number"]}, {...calc(1,8),phases:["number"]},
       ]},
   ];
+  function variant(original,round,practice,kind) {
+    const serial = 2*(round-1)+(practice?0:1);
+    const alternatives = [];
+    for (let d=2; d<=9; d++) {
+      for (let q=2; q<=9; q++) {
+        if (d!==original.d && q!==original.q && d*q!==original.d*original.q &&
+            d*q<=24) alternatives.push(calc(d,q));
+      }
+    }
+    let {d,q} = alternatives[serial%alternatives.length];
+    const distinct = n => Array.from({length:8},(_,i)=>i+2).filter(value=>value!==n);
+    if (original.q<=1) { d=distinct(original.d)[serial%7]; q=original.q; }
+    if (original.d===1) { d=1; q=distinct(original.q)[serial%7]; }
+    if (!original.mode) return {...calc(d,q),phases:practice?[kind]:original.phases};
+    const make = original.mode==="share"?share:group;
+    return {...make(d,q,practice?"丸い チップ":"星の カード"),
+      phases:practice ? (kind==="role"?["role"]:["board","equation"]) : original.phases};
+  }
   const total = ({d,q}) => d*q;
   const phases = (stage,row) => row.phases || stage.phases;
   const parseNumber = (text, unit = "") => {
@@ -63,6 +81,6 @@ const DivisionData = (() => {
     if (value === null) return "formatNumber";
     return value === (phase==="inverse"?total(row):row.q) ? "" : phase==="inverse"?"inverse":"quotient";
   }
-  return {title,roles,stages,total,phases,parseNumber,checkEquation,checkNumber};
+  return {title,roles,stages,total,phases,variant,parseNumber,checkEquation,checkNumber};
 })();
 if (typeof module !== "undefined") module.exports = DivisionData;

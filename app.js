@@ -32,24 +32,17 @@ function clock(h,m,config={}) {
     if (simple && i%5) continue;
     const main=i%5===0;
     const inner=point(i*6,main?94:100), outer=point(i*6,106);
-    const focus=(faceOnly && i===m) || (clue>=2 && showMinuteScale && i>=m-m%5 && i<=m);
+    const focus=(faceOnly && i===m) || (clue>=2 && showMinuteScale && main);
     fragments.push('<line x1="'+inner.x+'" y1="'+inner.y+'" x2="'+outer.x+'" y2="'+outer.y+'" stroke="'+(focus?"#bf690f":main?"#4a6d9b":"#a9bcd4")+'" stroke-width="'+(focus?5:main?3:1.4)+'" stroke-linecap="round"/>');
   }
   for (let i=1;i<=12;i++) {
     const {x,y}=point(i*30,79);
-    if (clue>=1 && i===h && !faceOnly && !shortOnly) fragments.push('<circle cx="'+x+'" cy="'+y+'" r="14" fill="#ddeaff"/>');
     fragments.push('<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" fill="#19385d" font-family="Segoe UI,sans-serif" font-weight="700" font-size="19">'+i+'</text>');
   }
-  if (clue>=2 && showMinuteScale) {
-    const anchor=m-m%5;
-    const label=point(anchor*6,124);
-    fragments.push('<text x="'+label.x+'" y="'+label.y+'" dominant-baseline="central" text-anchor="middle" fill="#874504" font-size="14" font-weight="800">'+anchor+'</text>');
-  }
   if (!faceOnly) {
-    fragments.push(hand((h+hourOffset)*30,54,"#2155a9",9));
-    if (!shortOnly) fragments.push(hand(m*6,89,"#a95314",5));
+    fragments.push(hand((h+hourOffset)*30,54,"#2155a9",clue===1?12:9));
+    if (!shortOnly) fragments.push(hand(m*6,89,"#a95314",clue>=2?8:5));
     else if (selected!==null) fragments.push(hand(selected*6,89,"#a95314",5));
-    else if (clue>=3) fragments.push(hand(m*6,89,"#a95314",5,.32));
     fragments.push('<circle cx="120" cy="120" r="5" fill="#17385e"/>');
   }
   fragments.push("</svg>");
@@ -67,6 +60,8 @@ function resetItem() {
   state.hint=0;
   state.feedback=null;
   state.groups=0;
+  state.wrong=false;
+  state.model=false;
 }
 
 function addDbReturn(unit, stageIndex) {
@@ -430,6 +425,8 @@ function routeLesson(shouldFocus) {
   state.stage=Math.min(Math.max(requested,0),unit.stages.length-1);
   state.item=0;
   state.complete=false;
+  state.results=[];
+  state.recovery=null;
   resetItem();
   saved[state.unit]=state.stage;
   persist();
@@ -440,11 +437,32 @@ function routeLesson(shouldFocus) {
   renderQuestion(shouldFocus?"prompt":null);
   if (shouldFocus) {
     window.scrollTo(0,0);
-    speak(question().prompt);
+    speak(document.querySelector("#prompt").textContent);
   }
 }
 
-function question() { return units[state.unit].stages[state.stage][1](state.item); }
+function question() {
+  const q = units[state.unit].stages[state.stage][1](state.item);
+  return state.recovery === "retry" ? legacyVariant(q,2) : q;
+}
+
+function legacyResult() {
+  return {firstIndependent:!state.recovery && !state.wrong && !state.hint,
+    supported:state.recovery === "retry", retryIndependent:state.recovery === "retry" && !state.wrong && !state.hint};
+}
+
+function rememberLegacyResult(result) {
+  saved.practiceResults ??= {};
+  const key = state.unit+"/"+(state.stage+1);
+  saved.practiceResults[key] ??= [];
+  const previous = saved.practiceResults[key][state.item];
+  saved.practiceResults[key][state.item] = {
+    firstIndependent:previous?.firstIndependent ?? result.firstIndependent,
+    supported:previous?.supported || result.supported,
+    retryIndependent:previous?.retryIndependent || result.retryIndependent,
+  };
+  persist();
+}
 
 function passiveGroup(tens,ones,hundreds=0,removedTens=0,removedOnes=0) {
   const removed=removedTens||removedOnes?"。このうち 10のまとまり "+removedTens+"こ、ばら "+removedOnes+"こを とりのぞく。":"";
@@ -461,8 +479,7 @@ function showBundles(total,hundreds=0) {
 function panel(content) { return '<div class="exercise-visual">'+content+'</div>'; }
 
 function marker(value, text, className, index) {
-  const recommended=state.hint>=3 && question().correct===value;
-  return '<button type="button" class="'+className+(recommended?' recommended':'')+'" data-choice="'+index+'" id="pick-'+index+'" aria-pressed="'+(state.choice===value)+'"'+(state.feedback==="correct"?' disabled':'') +'> '+text+'</button>';
+  return '<button type="button" class="'+className+'" data-choice="'+index+'" id="pick-'+index+'" aria-pressed="'+(state.choice===value)+'"'+(state.feedback==="correct"?' disabled':'') +'> '+text+'</button>';
 }
 
 function positionTargets(q) {
@@ -480,7 +497,11 @@ function renderVisual(q) {
   const v=q.visual;
   const clue=state.hint;
   if (v.type==="none") return "";
-  if (v.type==="clock") return '<div class="clock-widget" role="img" aria-label="'+(v.faceOnly?'もじばんの めもり':clockDescription(v.h,v.m))+'">'+clock(v.h,v.m,{ ...v,clue })+'</div>';
+  if (v.type==="clock") {
+    const description = v.faceOnly ? (v.m/5)+"の めもり" : clockDescription(v.h,v.m);
+    return '<div class="clock-widget" role="img" data-read-question data-read-text="'+description+
+      '" aria-label="'+description+'">'+clock(v.h,v.m,{...v,clue})+'</div>';
+  }
   if (v.type==="hand") return '<div class="clock-widget interactive" role="group" aria-label="ながい はりの いち">'+
     clock(v.h,v.m,{ shortOnly:true,selected:state.choice,clue })+positionTargets(q)+'</div>';
   if (v.type==="bundles") {
@@ -501,15 +522,15 @@ function renderVisual(q) {
     const targetIndex=v.target+v.move;
     return '<div class="number-line" aria-label="かずの せん">'+Array.from({length:8},(_,i)=>{
       const value=v.start+i*v.spacing;
-      const label=i===v.target && !moving?"？":i===targetIndex && moving && clue>=3?value:
+      const label=i===v.target && !moving?"？":
         i===0||i===7||(moving && i===v.target)?value:"&nbsp;";
       const highlighted=i===v.target || (moving && clue>=2 && i>=Math.min(v.target,targetIndex) && i<=Math.max(v.target,targetIndex));
       return '<span class="tick'+(highlighted?' target':'')+'">'+label+'</span>';
     }).join("")+'</div>';
   }
   if (v.type==="sequence") return '<div class="number-line" aria-label="かずの ならび">'+v.values.map((num,i)=>'<span class="tick'+(i===v.missing?' target':'')+'">'+(i===v.missing?'？':num)+'</span>').join("")+'</div>';
-  const equation='<div class="large-value">'+v.a+' '+v.symbol+' '+v.b+' ＝ ？</div>';
-  if (!clue && state.item>0) return panel(equation);
+  const equation='<div class="large-value" data-read-question>'+v.a+' '+v.symbol+' '+v.b+' ＝ ？</div>';
+  if (!clue && (state.item>0 || state.recovery==="retry")) return panel(equation);
   const parts=v.subtract
     ? passiveGroup(Math.floor(v.a/10),v.a%10,0,v.bundled?v.b/10:0,v.bundled?0:v.b)+
       '<p class="visual-note">'+(v.bundled?'うすい まとまりを '+v.b/10+'こ':'うすい つぶを '+v.b+'こ')+' へらす</p>'
@@ -543,21 +564,36 @@ function renderQuestion(focusId) {
   setProgress();
   if (state.complete) {
     const last=state.stage===units[state.unit].stages.length-1;
-    container.innerHTML='<div class="complete"><h3 id="prompt" tabindex="-1">3もん おわったね</h3><div class="action-row"><button type="button" class="quiet-button" data-action="again">もう いちど</button>'+
+    const independent = state.results.filter(result=>result.firstIndependent).length;
+    const supported = state.results.filter(result=>result.supported).length;
+    const retried = state.results.filter(result=>result.retryIndependent).length;
+    container.innerHTML='<div class="complete"><h3 id="prompt" tabindex="-1">3もん おわったね</h3>'+
+      '<p>はじめに じぶんで できた '+independent+'もん</p>'+
+      (supported?'<p>ヒントで れんしゅう '+supported+'もん。べつの もんだいで じぶんで できた '+retried+'もん。</p>':"")+
+      '<div class="action-row"><button type="button" class="quiet-button" data-action="again">もう いちど</button>'+
       (last?'<a class="primary" href="#home">もくじへ</a>':'<button type="button" class="primary" data-stage="'+(state.stage+1)+'">つぎの ステップ</button>')+'</div></div>';
   } else {
     const q=question();
     const correct=state.feedback==="correct";
     const comparison=q.visual.type==="compare";
     const hasVisual=q.visual.type!=="none"&&!comparison;
-    const message=correct?(q.explanation||"できたね。"):state.hint>=3?"おてほんの こたえに わくが ついたよ。":
-      state.hint?q.hints[state.hint-1]:"";
+    const message=correct?(q.explanation||"できたね。"):state.hint?q.hints[state.hint-1]:"";
+    const example=state.model ? legacyVariant(units[state.unit].stages[state.stage][1](state.item),1) : null;
+    const exampleDial = example && (example.options[0].h ?
+      example.options.find(choice=>choice.value===example.correct) : example.visual);
+    const priorHelp=state.hint || state.wrong;
     container.innerHTML='<div class="question"><h3 id="prompt" tabindex="-1">'+q.prompt+'</h3>'+
       (hasVisual?'<div class="question-visual">'+renderVisual(q)+'</div>':'')+choiceRow(q)+
       (comparison&&state.hint?'<div class="comparison-hint">'+renderVisual(q)+'</div>':'')+
+      (example?'<div class="comparison-hint" id="legacy-example-help" tabindex="-1"><p>べつの もんだいの おてほん</p><p>'+example.prompt+'</p>'+
+        (exampleDial.h ? '<div class="clock-widget">'+clock(exampleDial.h,exampleDial.m,exampleDial)+'</div>':"")+
+        '<p>'+example.hints.at(-1)+'</p>'+
+        '<p>'+(example.explanation||'こたえは '+example.options.find(choice=>choice.value===example.correct).label+'。')+'</p></div>':"")+
       '<p class="result-slot" id="feedback"'+(correct?' data-kind="success"':'')+'>'+message+'</p><div class="action-row">'+
-      '<button type="button" class="quiet-button" data-action="hint" id="hint"'+(correct||state.hint>=3?' disabled':'')+'>ヒント</button>'+
-      (correct?'<button type="button" class="primary" data-action="next" id="next">つぎへ</button>':
+      '<button type="button" class="quiet-button" data-action="hint" id="hint"'+(correct||state.model||state.hint===2&&state.recovery?' disabled':'')+'>'+
+        (state.hint===2 && state.recovery!=="retry"?"べつの れい":state.hint===1?"つぎの ヒント":"ヒント")+'</button>'+
+      (correct?'<button type="button" class="primary" data-action="next" id="next">'+
+        (priorHelp && !state.recovery?"べつの もんだいで たしかめる":"つぎへ")+'</button>':
         '<button type="button" class="primary" data-action="check" id="check"'+(state.choice===null?' disabled':'')+'>たしかめる</button>')+'</div></div>';
   }
   const announcement=document.querySelector("#announcement");
@@ -588,24 +624,40 @@ app.addEventListener("click", (event) => {
     renderQuestion("group");
   }
   if (action==="hint") {
-    state.hint=Math.min(state.hint+1,3);
-    renderQuestion("hint");
-    speak(document.querySelector("#feedback").textContent);
+    if (!state.recovery) rememberLegacyResult({firstIndependent:false,supported:false,retryIndependent:false});
+    if (state.hint===2 && !state.recovery) state.model=true;
+    else state.hint=Math.min(state.hint+1,2);
+    renderQuestion(state.model?"legacy-example-help":state.hint===2&&state.recovery?"prompt":"hint");
+    const source = document.querySelector(state.model ? "#legacy-example-help" : "#feedback");
+    speak(source.innerText);
   }
   if (action==="check") {
     if (state.choice===question().correct) {
       state.feedback="correct";
+      if (!state.recovery && (state.hint || state.wrong)) {
+        rememberLegacyResult({firstIndependent:false,supported:true,retryIndependent:false});
+      } else {
+        const result=legacyResult();
+        state.results[state.item]=result;
+        rememberLegacyResult(result);
+      }
       renderQuestion("next");
     } else {
-      state.hint=Math.min(state.hint+1,3);
+      state.wrong=true;
+      if (!state.recovery) rememberLegacyResult({firstIndependent:false,supported:false,retryIndependent:false});
+      state.hint=Math.min(state.hint+1,2);
       renderQuestion("check");
     }
     speak(document.querySelector("#feedback").textContent);
   }
   if (action==="next") {
-    if (state.item===2) state.complete=true;
+    if (!state.recovery && (state.hint || state.wrong)) {
+      state.recovery="retry";
+      resetItem();
+    } else if (state.item===2) state.complete=true;
     else {
       state.item++;
+      state.recovery=null;
       resetItem();
     }
     renderQuestion("prompt");

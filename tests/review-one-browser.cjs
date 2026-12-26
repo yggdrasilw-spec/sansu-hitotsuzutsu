@@ -18,6 +18,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await enter();
   };
   await dimensions(320, 720, true);
+  await hash("#grade/1", '[data-unit="review-one"]');
   await touch('[data-unit="review-one"]');
   await wait('location.hash === "#review-one" && !!document.querySelector(".review-one-area")');
   assert.equal(await text("#stage-title"), "1年生の まとめ");

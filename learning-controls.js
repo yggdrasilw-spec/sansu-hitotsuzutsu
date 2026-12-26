@@ -20,7 +20,7 @@ const SansuLearningControls = (() => {
   const notice = document.querySelector("#audio-status");
   const settings = document.querySelector("#audio-settings");
   const promptSelector = "h3[id$='-prompt'], #prompt, [id$='-prompt']";
-  const supporting = "[id$='-story'], p[class$='-story'], p[class$='-instruction'], .column-horizontal, .column-board > .visually-hidden, .carry-equation, .capacity-equation, .early-tens-equation, .prep-expression, .queue-equation, .water-equation, .place-comparison-expression, .combine-equation, .three-equation, .kuku-expression";
+  const supporting = "[id$='-story'], p[class$='-story'], p[class$='-instruction'], p[class$='-equation'], [data-read-question], .wm-model, .strategy-path, .column-horizontal, .column-story, .borrow-equation-line, .column-board > .visually-hidden, .carry-equation, .capacity-equation, .early-tens-equation, .prep-expression, .queue-equation, .water-equation, .place-comparison-expression, .combine-equation, .three-equation, .kuku-expression";
   const hintSelector = "#feedback:not([data-kind='success']), [id$='-help'], [id$='-hint-text'], #diagram-support, #graph-support, #prep-support";
   let preferences, persist, route = "", selection = "";
   let pending = 0;
@@ -39,7 +39,7 @@ const SansuLearningControls = (() => {
   function visibleText(selector, parent = host) {
     return [...parent.querySelectorAll(selector)].filter(element =>
       element.getClientRects().length && !element.closest("[aria-hidden='true']"))
-      .map(element => clean(element.innerText)).filter(Boolean);
+      .map(element => clean(element.dataset.readText || element.innerText)).filter(Boolean);
   }
 
   function hintText() {
@@ -62,10 +62,12 @@ const SansuLearningControls = (() => {
     const canonical = base || lesson?.spoken(route === "review-one" ? selection : undefined) ||
       visibleText(promptSelector).at(-1) || visibleText("#stage-title").at(-1);
     const extras = visibleText(supporting+(route === "multiply" ? ", .mul-parts" : ""));
+    const normalized = value => SansuAudio.mathReading(value).replace(/[。！？!?、]/g, "");
+    const contains = (part, item) => part.includes(item) || normalized(part).includes(normalized(item));
     const parts = [];
     for (const candidate of [canonical, ...extras, includeHint ? hintText() : ""]) {
       const item = clean(candidate);
-      if (item && !parts.some(part => part.includes(item))) parts.push(item);
+      if (item && !parts.some(part => contains(part, item))) parts.push(item);
     }
     return parts.join("。 ").replace(/([。？！!?])。/g, "$1");
   }

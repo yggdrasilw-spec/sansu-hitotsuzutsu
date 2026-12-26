@@ -30,7 +30,39 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     ...extraHelp,
   };
   let panel, stage, index, state, say;
-  const row = () => stage?.rows[state.results.length];
+  const row = () => {
+    const original = stage?.rows[state.results.length];
+    const recovery = state?.recovery;
+    if (!original || !recovery || recovery.mode === "offer" && recovery.round === 0) return original;
+    return variant(original,recovery.round,recovery.mode !== "practice");
+  };
+  const solo = () => stage.solo && state.recovery?.mode !== "practice";
+
+  function variant(q,round,retry) {
+    const offset = retry ? 2*round : 2*round-1;
+    const change = (offset-1)%6+1;
+    if (q.kind === "classify") {
+      const point = (offset%4<2) !== Boolean(q.point);
+      return {kind:"classify",point,scene:point?"図書室が 開いたのは":"図書室で 本を 読んだのは",
+        amount:point ? 540+5*change : 20+5*change};
+    }
+    if (canGroup(q)) return {...q,offset:60+((q.offset-60+5*change)%(gradeThree?95:35))};
+    const steps = gradeThree ? change : 5*change;
+    if (q.period) {
+      const direction = Math.sign(q.offset);
+      const distance = Math.max(1,Math.abs(q.start-720));
+      const start = 720-direction*(1+(distance+steps-1)%(gradeThree?59:25));
+      return {...q,start,offset:direction*(Math.abs(start-720)+5+steps)};
+    }
+    const start = 60*((Math.floor(q.start/60)+change)%12 || 12)+q.start%60;
+    if (q.kind === "elapsed") {
+      const across = Math.floor(q.start/60)!==Math.floor((q.start+q.offset)/60);
+      const room = 59-q.start%60;
+      const length = across ? q.offset+steps : 1+(q.offset+steps-1)%room;
+      return {...q,start,offset:length};
+    }
+    return {...q,start};
+  }
   const spoken = () => row() ? prompt(row()) : stage ? "れんしゅう おしまい。" : title;
   const button = (id,label,{primary = false,pressed} = {}) =>
     '<button type="button" id="time-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'"'+
@@ -68,7 +100,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     return '<div class="time-face'+(seconds ? ' time-second-face' : '')+'" role="img" aria-label="'+label+'。'+description+'">'+svg+'</div>';
   }
   function comparison(q) {
-    if (stage.solo) return "";
+    if (solo()) return "";
     if (q.point) return face(q.amount,"時こくを しめす とけい");
     return '<div class="time-span" role="img" aria-label="二つの 点の あいだを しめす 太い 線"><i></i><b></b><i></i></div>';
   }
@@ -143,7 +175,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         '" type="text" inputmode="numeric" autocomplete="off" maxlength="24"><span aria-hidden="true">'+unit+'</span></label>').join("")+'</div>'+
       (state.keys ? '<div class="ruler-keys" role="group" aria-label="すうじボタン">'+
         [1,2,3,4,5,6,7,8,9,0].map(n => button("digit-"+n,n)).join("")+button("erase","けす")+'</div>' : "");
-    return '<form class="ruler-form">'+fields+'<button type="submit" class="primary" id="time-check">たしかめる</button>'+
+    return '<form class="ruler-form">'+fields+'<button type="submit" class="primary" id="time-check"'+(state.recovery?.mode === "offer" ? " disabled" : "")+'>たしかめる</button>'+
       (classifying ? "" : '<button id="time-keys" type="button" class="quiet-button" aria-expanded="'+state.keys+'">'+
         (state.keys ? "すうじボタンを とじる" : "すうじボタン")+'</button>')+"</form>";
   }
@@ -175,18 +207,24 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     if (!q) {
       const independent = state.results.filter(result => !result.wrong && result.level === 0).length;
       body = '<h3 id="time-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
-        independent+' / '+state.results.length+' もん。</p>'+button("restart","はじめから");
+        independent+' / '+state.results.length+' もん。</p>'+SansuPractice.summary(state.results)+button("restart","はじめから");
     } else {
       const done = state.phase === "done";
+      const mode = state.recovery?.mode;
       body = '<small class="carry-progress">'+(state.results.length+1)+" / "+stage.rows.length+" もん</small>"+
+        (mode === "practice" ? '<p>べつの もんだいで れんしゅう</p>' :
+          mode === "retry" ? '<p>あたらしい もんだいを じぶんで</p>' : "")+
         '<h3 id="time-prompt" class="carry-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
-        (q.kind === "classify" ? comparison(q) : stage.solo || done ? "" : model(q))+
+        (q.kind === "classify" ? comparison(q) : solo() || done ? "" : model(q))+
         (done ? '<p class="ruler-result" role="status">できたね。 '+solution(q)+'</p>'+
-          button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",{primary:true}) :
-          state.phase === "trace" ? button("check","たしかめる",{primary:true}) : form(q))+
+          (mode === "practice" ? button("retry","あたらしい もんだいへ",{primary:true}) :
+            button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",{primary:true})) :
+          mode === "offer" ? form(q)+button("practice","れんしゅうする",{primary:true}) :
+            state.phase === "trace" ? button("check","たしかめる",{primary:true}) : form(q))+
         '<p id="time-status" class="carry-status" role="status">'+
-        (state.issue && (!state.hint || stage.solo) ? notes[state.issue] : "")+'</p>'+
-        (!done && !stage.solo ? '<button id="time-hint" type="button" class="quiet-button" aria-expanded="'+!!state.hint+'">'+
+        (mode === "offer" ? "べつの もんだいで れんしゅうしてから、じぶんで たしかめよう。" :
+          state.issue && (!state.hint || solo()) ? notes[state.issue] : "")+'</p>'+
+        (!done && !solo() ? '<button id="time-hint" type="button" class="quiet-button" aria-expanded="'+!!state.hint+'">'+
           (state.hint ? "ヒントを とじる" : "ヒント")+'</button>'+
           (state.hint ? '<div class="carry-help" id="time-help" tabindex="-1"><p>'+helpText(q)+'</p>'+
             (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "");
@@ -230,19 +268,23 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     save();
   }
   function report(issue) {
-    state.wrong = true;
-    state.issue = stage.solo ? "retry" : issue;
-    if (!stage.solo) {
+    if (solo() && !["blank","number","choose","unit"].includes(issue)) {
+      SansuPractice.miss(state,issue);
+    }
+    state.wrong ||= !["blank","number","choose","unit"].includes(issue);
+    state.issue = solo() ? (state.recovery?.mode === "offer" ? "retry" :
+      ["blank","number","choose","unit"].includes(issue) ? issue : "retry") : issue;
+    if (!solo()) {
       state.hint = 1;
       state.level = Math.max(state.level,1);
     }
     save();
-    render(stage.solo ? "time-check" : "time-help");
-    say(notes[state.issue]);
+    render(state.recovery?.mode === "offer" ? "time-practice" : solo() ? "time-check" : "time-help");
+    say(state.recovery?.mode === "offer" ? panel.querySelector("#time-status").textContent : notes[state.issue]);
   }
   function judge() {
     const q = row();
-    if (!q || state.phase === "done") return;
+    if (!q || state.phase === "done" || state.recovery?.mode === "offer") return;
     const tracing = state.phase === "trace";
     const issue = tracing ? operationIssue(q,state.position,state.grouped) :
       q.kind === "classify" ? !state.selection ? "choose" : state.selection !== expected(q) ? "pointSpan" : "" :
@@ -250,7 +292,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     if (issue) { report(issue); return; }
     Object.assign(state,{phase:tracing ? "answer" : "done",hint:0,issue:""});
     save();
-    render(tracing ? "time-prompt" : "time-next");
+    render(tracing ? "time-prompt" : state.recovery?.mode === "practice" ? "time-retry" : "time-next");
     say(tracing ? spoken() : "できたね。 "+solution(q));
   }
   function edit(input) {
@@ -320,8 +362,20 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         if (state.hint) focus = "time-help";
         break;
       case "hint-more": state.hint++; focus = "time-help"; break;
+      case "practice":
+      case "retry": {
+        const recovery = SansuPractice.advance(state.recovery);
+        state = {...fresh(state.results,state.keys),recovery,wrong:true};
+        if (action === "practice") {
+          state.phase = row().kind === "classify" ? "answer" : "trace";
+          state.issue = recovery.issue;
+          state.hint = state.level = 1;
+        }
+        focus = "time-prompt";
+        break;
+      }
       case "next":
-        state = fresh([...state.results,{level:state.level,wrong:state.wrong}],state.keys);
+        state = fresh([...state.results,{level:state.level,wrong:state.wrong,...SansuPractice.outcome(state.recovery)}],state.keys);
         focus = "time-prompt";
         break;
       case "restart": state = fresh([],state.keys); focus = "time-prompt"; break;
@@ -330,7 +384,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (action === "next" || action === "restart") {
+    if (["next","restart","practice","retry"].includes(action)) {
       panel.querySelector("#time-prompt").scrollIntoView({block:"nearest"});
       say(spoken());
     }
