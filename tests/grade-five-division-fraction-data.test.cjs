@@ -1,0 +1,126 @@
+"use strict";
+
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const data=require("../grade-five-division-fraction-data.js");
+const ui=require("../grade-five-division-fraction.js");
+const decimal=require("../grade-five-decimal-structure-data.js");
+const core=require("../grade-five-data.js");
+const links=require("../db-links.js");
+const all=Object.values(data.courses).flatMap(c=>c.stages.flatMap(s=>s.rows.flatMap((r,i)=>
+  [r,data.variant(s,i,"practice"),data.variant(s,i,"retry")])));
+
+test("the 63 questions link to the fifteen registered stages, with guided first steps",()=>{
+  let n=0;
+  for(const [id,course] of Object.entries(data.courses)) {
+    assert.equal(core.courses[id],course);
+    assert.ok(course.stages[0].rows[0].guided);
+    n+=course.stages.reduce((sum,s)=>sum+s.rows.length,0);
+    assert.deepEqual(links.exerciseSteps.filter(([route])=>route.startsWith(id+"/")),
+      course.stages.map((s,i)=>[id+"/"+(i+1),s.title,...s.topics]));
+  }
+  assert.equal(n,63);
+});
+
+test("scaling only one side does not complete the exercise; equal scaling preserves the quotient",()=>{
+  for(const item of all.filter(r=>r.kind==="div-scale"||r.kind==="div-equivalent")) {
+    const {model:m}=item;
+    const a=Number(decimal.valueAt(m.a,m.shift)), b=Number(decimal.valueAt(m.b,m.shift));
+    assert.equal(a/b,m.q);
+    assert.ok(Number.isInteger(b));
+    if(!item.control) continue;
+    let state={};
+    assert.ok(!ui.check(item,ui.act(state,"scale-left",m)));
+    for(let i=0;i<m.shift;i++) state=ui.act(state,"scale-both",m);
+    assert.ok(ui.check(item,state));
+  }
+});
+
+test("long division places zero and the point, and can bring down an extra zero",()=>{
+  const glyphs=(value,divisor)=>data.trace(value,divisor).map(s=>s.quotientPart).join("");
+  assert.equal(glyphs("5",4),"1.25");
+  assert.equal(glyphs("0.84",4),"0.21");
+  assert.equal(glyphs("8.08",8),"1.01");
+  assert.ok(data.trace("5",4).filter(s=>s.extra).length===2);
+  for(const item of all.filter(r=>r.kind==="div-column")) {
+    const m=item.model;
+    assert.equal(Number(glyphs(m.transformed,m.divisor)),item.answer);
+    const wrong=m.steps[0].digit===0?1:m.steps[0].digit-1;
+    let state=ui.act({},"digit-"+wrong,m);
+    assert.ok(state.mistake);
+    assert.ok(!state.step);
+    assert.ok(!ui.check(item,state));
+    for(const step of m.steps) state=ui.act(state,"digit-"+step.digit,m);
+    assert.ok(ui.check(item,state));
+  }
+});
+
+test("every remainder restores the original dividend and stays below its divisor",()=>{
+  for(const item of all.filter(r=>r.kind==="div-remainder")) {
+    const [a,b,q]=[...item.story.matchAll(/\d+(?:\.\d+)?/g)].map(([n])=>Number(n));
+    assert.ok(item.answer>=0&&item.answer<b);
+    assert.ok(Math.abs(b*q+item.answer-a)<1e-10);
+    if(item.control) {
+      let state={};
+      for(let i=0;i<item.model.shift;i++) {
+        assert.ok(!ui.check(item,state));
+        state=ui.act(state,"remainder-back",item.model);
+      }
+      assert.ok(ui.check(item,state));
+    }
+  }
+  assert.ok(all.some(item=>item.kind==="div-compare"&&item.story.startsWith("式は 0 ÷")));
+  assert.ok(all.filter(item=>item.kind==="div-trial").every(({model,answer})=>Math.floor(model.amount/model.divisor)===answer));
+});
+
+test("subdivision preserves value, and simplest-form questions reject an unreduced equal fraction",()=>{
+  for(const item of all.filter(r=>r.kind==="frac-split")) {
+    const {model:m,answer:[a,b]}=item;
+    assert.equal(m.n*b,m.d*a);
+    assert.ok(!ui.check(item,ui.act({},"split-"+(m.factor===2?3:2),m)));
+    assert.ok(ui.check(item,ui.act({},"split-"+m.factor,m)));
+  }
+  for(const item of all.filter(r=>r.kind==="frac-reduce")) {
+    const [a,b]=item.answer;
+    assert.equal(data.gcd(a,b),1);
+    assert.equal(ui.fractionAnswer((a*2)+"/"+(b*2),item),false);
+    assert.equal(ui.fractionAnswer(a+"/"+b,item),true);
+  }
+  assert.equal(ui.fractionAnswer("０／０",{answer:[0,1]}),null);
+  assert.equal(ui.fractionAnswer("１ と ２／４",{answer:[3,2]}),true);
+  assert.equal(ui.fractionAnswer("１",{answer:[1,1]}),true);
+});
+
+test("fraction sums, differences and both mixed operations use exact common-sized units",()=>{
+  const mixed=all.filter(r=>r.kind==="frac-mixed");
+  assert.ok(mixed.some(r=>r.story.includes("＋"))&&mixed.some(r=>r.story.includes("−")));
+  for(const item of all.filter(r=>["frac-add","frac-sub","frac-mixed"].includes(r.kind))) {
+    const [a,b]=item.answer;
+    const [left,right]=[...item.story.matchAll(/(\d+)\/(\d+)/g)].map(([,n,d])=>Number(n)/Number(d));
+    const whole=Number(item.story.match(/^(\d+) と /)?.[1]||0);
+    const result=whole+left+(item.story.includes("−")?-right:right);
+    assert.ok(Math.abs(a/b-result)<1e-10);
+    assert.ok(a>=0);
+  }
+  for(const item of all.filter(r=>r.kind==="frac-common")) {
+    assert.equal(item.answer,data.lcm(item.model.d,item.model.e));
+  }
+});
+
+test("the independent items use new problems even after optional practice and retry",()=>{
+  const key=({story,prompt})=>JSON.stringify([story,prompt]);
+  for(const {stages} of Object.values(data.courses)) {
+    assert.ok(stages.at(-1).solo);
+    const earlier=new Set(stages.slice(0,-1).flatMap(s=>s.rows.flatMap((r,i)=>
+      [r,data.variant(s,i,"practice"),data.variant(s,i,"retry")].map(key))));
+    for(const row of stages.at(-1).rows) assert.ok(!earlier.has(key(row)),key(row));
+  }
+});
+
+test("base, practice and retry use different stories within each learning stage",()=>{
+  for(const {stages} of Object.values(data.courses)) for(const stage of stages.slice(0,-1)) {
+    const keys=stage.rows.flatMap((r,i)=>[r,data.variant(stage,i,"practice"),data.variant(stage,i,"retry")]
+      .map(item=>JSON.stringify([item.story,item.prompt])));
+    assert.equal(new Set(keys).size,keys.length,stage.kind);
+  }
+});

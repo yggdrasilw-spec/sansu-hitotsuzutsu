@@ -143,13 +143,14 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveDecimalStructure.isTask(item) ? GradeFiveDecimalStructure :
+  const manipulator = item => GradeFiveDivisionFraction.isTask(item) ? GradeFiveDivisionFraction :
+    GradeFiveDecimalStructure.isTask(item) ? GradeFiveDecimalStructure :
     GradeFiveProportionExtension.isTask(item) ? GradeFiveProportionExtension :
     GradeFiveGraphPattern.isTask(item) ? GradeFiveGraphPattern :
     GradeFiveNumberGroup.isTask(item) ? GradeFiveNumberGroup :
     GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
     GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
-  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item) || GradeFiveDecimalStructure.isTask(item);
+  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item) || GradeFiveDecimalStructure.isTask(item) || GradeFiveDivisionFraction.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -217,6 +218,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},state.visible?state.help:0);
@@ -262,7 +264,9 @@ const GradeFiveLesson = (() => {
         panel.querySelector("#g5-pr-add-pack:not(:disabled), #g5-check:not(:disabled)") : null;
       const nextDecimalControl=focus.startsWith("g5-dp-") && target?.disabled ?
         panel.querySelector('[data-geometry^="grow-"]:not(:disabled), [data-geometry="restore"]:not(:disabled), #g5-check:not(:disabled)') : null;
-      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || target || panel.querySelector("#g5-prompt")).focus();
+      const nextDivisionControl=focus.startsWith("g5-df-") && (!target || target.disabled) ?
+        panel.querySelector('[data-geometry^="digit-"]:not(:disabled), #g5-check:not(:disabled)') : null;
+      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || target || panel.querySelector("#g5-prompt")).focus();
     }
   }
 
@@ -369,6 +373,7 @@ const GradeFiveLesson = (() => {
     }
     if (geometry!==undefined) {
       state.geometry=manipulator(item).act(state.geometry || {},geometry,item.model);
+      if (state.geometry.mistake) state.firstMiss=true;
       state.error="";
     } else if (mark!==undefined) {
       state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];
@@ -458,7 +463,8 @@ const GradeFiveLesson = (() => {
       const t=task(current());
       const raw=panel.querySelector("#g5-value").value;
       if (t.unit==="分数") {
-        const exact=GradeFiveRatioData.fractionMatch(raw,t.answer);
+        const exact=GradeFiveDivisionFraction.isTask(t) ? GradeFiveDivisionFraction.fractionAnswer(raw,t) :
+          GradeFiveRatioData.fractionMatch(raw,t.answer);
         if (exact===null) fail("format");
         else if (!exact) fail(t.issue);
         else succeed();

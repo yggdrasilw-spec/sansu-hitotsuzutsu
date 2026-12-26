@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "decimal-division": "小数のわり算",
+    "fraction-add-subtract": "分数のたし算とひき算（通分・約分）",
     "decimal-structure": "整数と小数",
     "decimal-multiplication": "小数のかけ算",
     "decimal-multiply": "小数のかけ算",
@@ -895,6 +897,21 @@ const SansuDbLinks = (() => {
     ["decimal-multiplication/6","分けてかけても積は同じ","tb-o5-dec-properties"],
     ["decimal-multiplication/7","小数の積を計算する","s5-dec-mul"],
     ["decimal-multiplication/8","別の計算でかけ算を確かめる","s5-dec-mul","tb-o5-dec-properties"],
+    ["decimal-division/1","二つの数を同じ倍率で動かす","s5-dec-div"],
+    ["decimal-division/2","商が変わらない式を選ぶ","s5-dec-div"],
+    ["decimal-division/3","筆算で商を一けたずつ立てる","s5-dec-div"],
+    ["decimal-division/4","仮の商を見直す","s5-dec-div"],
+    ["decimal-division/5","商の小数点と途中の0","s5-dec-div"],
+    ["decimal-division/6","わられる数と商の大きさを比べる","s5-dec-div","tb-f5-dec-div-meaning"],
+    ["decimal-division/7","あまりを元の位に戻す","s5-dec-div"],
+    ["decimal-division/8","別のわり算で確かめる","s5-dec-div","tb-f5-dec-div-meaning"],
+    ["fraction-add-subtract/1","同じ広さを細かく分ける","c-equivalent","c-common"],
+    ["fraction-add-subtract/2","同じ広さをまとめて約分する","c-equivalent","c-reduce"],
+    ["fraction-add-subtract/3","一番小さい共通の分母","c-common"],
+    ["fraction-add-subtract/4","通分してたし算","c-add","c-common"],
+    ["fraction-add-subtract/5","通分してひき算","c-sub","c-common"],
+    ["fraction-add-subtract/6","帯分数を仮分数に直して計算する","c-mixed-add","c-mixed-sub"],
+    ["fraction-add-subtract/7","別の分数で確かめる","c-add","c-sub","c-reduce","c-common","c-mixed-add","c-mixed-sub"],
   ];
 
   const catalog = [...steps, reviewEntry];

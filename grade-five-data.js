@@ -9,6 +9,7 @@ const GradeFiveData = (() => {
   const graphPattern = typeof module !== "undefined" ? require("./grade-five-graph-pattern-data.js") : GradeFiveGraphPatternData;
   const proportional = typeof module !== "undefined" ? require("./grade-five-proportion-extension-data.js") : GradeFiveProportionExtensionData;
   const decimalStructure = typeof module !== "undefined" ? require("./grade-five-decimal-structure-data.js") : GradeFiveDecimalStructureData;
+  const divisionFraction = typeof module !== "undefined" ? require("./grade-five-division-fraction-data.js") : GradeFiveDivisionFractionData;
   const multiplyTopic = "tb-f5-dec-mul-meaning";
   const divideTopic = "tb-f5-dec-div-meaning";
   const referenceTopic = "tb-m-reference-unit";
@@ -26,6 +27,7 @@ const GradeFiveData = (() => {
     ...graphPattern.hints,
     ...proportional.hints,
     ...decimalStructure.hints,
+    ...divisionFraction.hints,
     base: ["「何の 何倍」と 言っているかを 見よう。", "同じ 長さでも、どちらを 1とするかで 倍の 向きが 変わるよ。",
       "「赤の 何倍」なら、赤を 1とする。色が 替わっても 文の 読み方は 同じ。",
       "見本。青が 8 cm、緑が 4 cm。青は 緑の 何倍？ 緑が もと。緑を 1とすると 青は 2倍。"],
@@ -173,6 +175,7 @@ const GradeFiveData = (() => {
     ...graphPattern.courses,
     ...proportional.courses,
     ...decimalStructure.courses,
+    ...divisionFraction.courses,
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
@@ -180,6 +183,7 @@ const GradeFiveData = (() => {
     if (course === courses["unit-speed"] || course === courses["polygon-area"]) return measure.variant(stage,index,recovery);
     if (course === courses["percentage-ratio"] || course === courses["number-representations"]) return ratioData.variant(stage,index,recovery,legacyRatioRetry);
     if (course === courses["box-volume"] || course === courses["prisms-cylinders"]) return solids.variant(stage,index,recovery);
+    if (course === courses["decimal-division"] || course === courses["fraction-add-subtract"]) return divisionFraction.variant(stage,index,recovery);
     if (course === courses["decimal-structure"] || course === courses["decimal-multiplication"]) return decimalStructure.variant(stage,index,recovery);
     if (course === courses["simple-proportion"]) return proportional.variant(stage,index,recovery);
     if (course === courses["part-graphs"] || course === courses["match-patterns"]) return graphPattern.variant(stage,index,recovery);
