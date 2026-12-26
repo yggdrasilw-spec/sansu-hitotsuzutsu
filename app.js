@@ -107,6 +107,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const gradeFour = /^#(parallel-shapes|area-measure)(?:\/(\d+))?$/.exec(location.hash);
+  if (gradeFour) {
+    state.unit = null;
+    const [, unit, step] = gradeFour;
+    const stage = GradeFourLesson.route(app, unit, step ? Number(step)-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn(unit,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const positioning = /^#(column|written|written-multiply)\/layout(?:\/(\d+))?$/.exec(location.hash);
   if (positioning) {
     state.unit = null;

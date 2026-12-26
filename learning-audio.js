@@ -51,6 +51,8 @@ const SansuAudio = (() => {
         whole + "てん " + [...fraction].map(digit => digits[Number(digit)]).join(" "))
       .replace(/(^|[^A-Za-z])(km2|cm2|m2|cm3|m3|km|cm|mm|kg|mg|kL|dL|dl|mL|ml|L|l|m|g|t)(?![A-Za-z0-9])/g,
         (_, before, unit) => before + " " + (units[unit] || units[({dl:"dL",ml:"mL",l:"L"})[unit]]) + " ")
+      .replace(/(\d|何)\s*(ha|a)(?![A-Za-z0-9])/g,
+        (_, amount, unit) => amount + (unit === "ha" ? " ヘクタール " : " アール "))
       .replace(/角(?=[A-Zア-ン])/g, "かく ")
       .replace(/辺(?=[A-Zア-ン])/g, "へん ")
       .replace(/(\d)\s*[xX*]\s*(?=\d|□)/g, "$1 × ")

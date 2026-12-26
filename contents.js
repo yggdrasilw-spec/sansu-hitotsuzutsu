@@ -15,7 +15,7 @@ const SansuContents = (() => {
       ["データと まとめ", "graph review"],
     ],
     [["図形", "triangle circle"], ["はかり方", "weight measure-length time-calc"], ["数と 計算", "multiply written written-multiply division"]],
-    [],
+    [["図形", "parallel-shapes"], ["はかり方", "area-measure"]],
     [["数と 計算", "decimal-times"], ["図形", "shape-angles"]],
     [],
   ];

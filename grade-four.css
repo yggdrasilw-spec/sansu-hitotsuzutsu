@@ -1,0 +1,67 @@
+.g4-lesson {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.g4-lesson h3 { font-size: clamp(1.1rem, 4vw, 1.45rem); }
+.g4-model { margin-block: .75rem; }
+.g4-diagram {
+  display: block;
+  width: min(100%, 490px);
+  height: auto;
+  margin-inline: auto;
+  background: #f8fbff;
+  border: 1px solid #c9d7e8;
+  border-radius: .8rem;
+}
+.g4-diagram text {
+  fill: #17385e;
+  font: 650 14px system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: #f8fbff;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.g4-diagram .grid { stroke: #9fb3cd; }
+.g4-diagram .edge, .g4-diagram .other, .g4-diagram .trace, .g4-diagram .guide {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.g4-diagram .edge { stroke: #225bae; }
+.g4-diagram .other { stroke: #78354f; }
+.g4-diagram .trace { stroke: #1f6651; stroke-dasharray: 6 4; }
+.g4-diagram .guide { stroke: #99530f; }
+.g4-diagram .dashed { stroke-dasharray: 5 4; }
+.g4-diagram .shape { fill: #bfdbfc; stroke: #225bae; stroke-width: 2.5; }
+.g4-diagram .shape-light { fill: #ece1fc; stroke: #78354f; stroke-width: 2.5; }
+.g4-diagram .right-angle { fill: #ffd69480; stroke: #99530f; stroke-width: 2; }
+.g4-diagram .empty-tile { fill: #f8fbff; }
+.g4-diagram .g4-point { fill: #17385e; }
+.g4-choices, .g4-keys, .g4-tools, .g4-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.g4-choices, .g4-keys { flex-basis: 100%; }
+.g4-choices button, .g4-keys button { min-width: 44px; }
+.g4-lesson button { min-height: 44px; }
+.g4-lesson button[aria-pressed="true"] {
+  background: #e5effd;
+  color: #133761;
+  box-shadow: inset 0 0 0 2px #225bae;
+}
+.g4-lesson button[aria-disabled="true"] { opacity: .58; }
+.g4-input {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: .6rem;
+}
+.g4-input input {
+  flex: 0 1 12ch;
+  min-width: 0;
+  height: 46px;
+  font-size: 1.15rem;
+}
+.g4-lesson .carry-help { margin-block: .6rem; }
+.g4-success { color: #244d40; font-weight: 650; }
