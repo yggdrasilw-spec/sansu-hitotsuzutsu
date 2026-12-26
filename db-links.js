@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "decimal-add-sub": "小数のたし算・ひき算",
+    "fraction-three": "分数とは",
     "review-three": "まとめ",
     "decimal-meaning": "小数の意味と表し方",
     "split-division": "十と一に 分ける わり算",
@@ -679,6 +681,18 @@ const SansuDbLinks = (() => {
     ["decimal-meaning/4","小数の 数直線を なぞる","s3-dec-unit","tb-f3-dec-meaning"],
     ["decimal-meaning/5","dLと Lで 同じ かさを 表す","s3-dec-unit","tb-f3-dec-meaning"],
     ["decimal-meaning/6","自分で たしかめよう","s3-dec-unit","tb-f3-dec-frac-tenth","tb-f3-dec-meaning"],
+    ["decimal-add-sub/1","小数点を そろえて たす","s3-dec-add","s3-dec-unit"],
+    ["decimal-add-sub/2","0.1を 10こで 1に かえる","s3-dec-add","s3-dec-unit"],
+    ["decimal-add-sub/3","同じ 位どうしを ひく","s3-dec-sub","s3-dec-unit"],
+    ["decimal-add-sub/4","1を 0.1の 10こに 分ける","s3-dec-sub","s3-dec-unit"],
+    ["decimal-add-sub/5","場面から 式を えらぶ","s3-dec-add","s3-dec-sub","s3-dec-unit"],
+    ["decimal-add-sub/6","自分で たしかめよう","s3-dec-add","s3-dec-sub","s3-dec-unit"],
+    ["fraction-three/1","同じ 長さに 分けた 帯を さがす","c-unit","tb-f3-frac-meaning"],
+    ["fraction-three/2","一つ分・いくつ分を 分数に する","c-unit","tb-f3-frac-meaning"],
+    ["fraction-three/3","数直線で 分数を 読む","c-unit","tb-f3-frac-meaning"],
+    ["fraction-three/4","分母が ちがう 一つ分を くらべる","tb-f3-frac-comparable","c-unit"],
+    ["fraction-three/5","分母が 同じ 分数を くらべる","tb-f3-frac-comparable","c-unit"],
+    ["fraction-three/6","自分で たしかめよう","c-unit","tb-f3-frac-meaning","tb-f3-frac-comparable"],
   ];
 
   const catalog = [...steps, reviewEntry];

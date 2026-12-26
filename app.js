@@ -98,7 +98,7 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
-  const numberStructure = /^#(large-division|large-number|times-comparison|bar-table|review-three|decimal-meaning)(?:\/(\d+))?$/.exec(location.hash);
+  const numberStructure = /^#(large-division|large-number|times-comparison|bar-table|review-three|decimal-meaning|decimal-add-sub|fraction-three)(?:\/(\d+))?$/.exec(location.hash);
   if (numberStructure) {
     state.unit = null;
     const [, unit, step] = numberStructure;

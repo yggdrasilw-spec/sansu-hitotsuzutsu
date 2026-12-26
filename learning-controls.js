@@ -19,6 +19,7 @@ const SansuLearningControls = (() => {
     "large-division":NumberStructureLesson, "large-number":NumberStructureLesson,
     "times-comparison":NumberStructureLesson, "bar-table":NumberStructureLesson,
     "review-three":NumberStructureLesson, "decimal-meaning":NumberStructureLesson,
+    "decimal-add-sub":NumberStructureLesson, "fraction-three":NumberStructureLesson,
     "parallel-shapes":GradeFourLesson, "area-measure":GradeFourLesson,
     "division-remainder":RelationLesson, "unknown-equation":RelationLesson,
     "solid-space":GradeFourNextLesson, "division-column":GradeFourNextLesson,

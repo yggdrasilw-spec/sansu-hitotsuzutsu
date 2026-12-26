@@ -2,7 +2,7 @@
 
 const NumberStructureLesson = (() => {
   const {fmt,places,digits,parseNumber} = NumberStructureData;
-  const courses = {...NumberStructureData.courses,...ComparisonData.courses,...ReviewDecimalData.courses};
+  const courses = {...NumberStructureData.courses,...ComparisonData.courses,...ReviewDecimalData.courses,...DecimalFractionData.courses};
   const {button,form,insert} = WrittenInput.create("ns-");
   let host,course,id,index,stage,state,say;
 
@@ -22,7 +22,7 @@ const NumberStructureLesson = (() => {
     state.done ? row().reason : [row().story,task().prompt,pictureDescription(row().picture)].filter(Boolean).join(" ")
       .replaceAll("÷","わる").replace("　□　"," と ");
   const pictureDescription = p => p?.kind==="line" ? "左はしは "+p.from+"、右はしは "+p.to+
-    "。間は "+p.count+"つ。三角は 左から "+p.index+"つ目の 間の 先です。" : ComparisonModel.describe(p)||ReviewDecimalModel.describe(p);
+    "。間は "+p.count+"つ。三角は 左から "+p.index+"つ目の 間の 先です。" : ComparisonModel.describe(p)||ReviewDecimalModel.describe(p)||DecimalFractionModel.describe(p);
 
   function marker(i,label,{active=false,marked=false,guide=false,symbol="✓"}={}) {
     const content = '<span aria-hidden="true">'+(marked ? symbol : guide ? "○" : "・")+'</span>';
@@ -68,6 +68,8 @@ const NumberStructureLesson = (() => {
     if (ComparisonModel.known(p)) return ComparisonModel.render(p,{active,guide,marked,selected:state.selected,marker,button});
     const review = ReviewDecimalModel.render(p,{active,guide,marked,marker,axis});
     if (review!==null) return review;
+    const fraction = DecimalFractionModel.render(p,{active,guide,marked,marker,axis,button});
+    if (fraction!==null) return fraction;
     switch(p.kind) {
       case "line": return axis(p);
       case "lineWalk": return axis(p,active,marked,guide);
@@ -109,16 +111,16 @@ const NumberStructureLesson = (() => {
     const q = task();
     if (q.type==="model" && !state.done) {
       return '<div class="ns-board">'+picture(q.model,{active:true,marked:state.marked,guide:state.open&&state.level>=2})+
-        '<div class="written-tools">'+(!["bundles","classify"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
+        '<div class="written-tools">'+(!["bundles","classify","decimalBorrow","fractionCut"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
         button("undo","一つ もどす",state.marked?"":" disabled")+
         button("model-check","図を たしかめる","",ComparisonModel.known(q.model)&&state.marked<q.model.target?"quiet-button":"primary")+'</div></div>';
     }
-    const used = p.steps.slice(0,state.part).find(step=>step.model)?.model;
+    const used = p.steps.slice(0,state.part).findLast(step=>step.model)?.model;
     if (used && !stage.solo) {
       return '<div class="ns-board">'+picture(used,{marked:used.target})+'</div>';
     }
     if (!p.picture) return "";
-    const description = ComparisonModel.describe(p.picture)||ReviewDecimalModel.describe(p.picture);
+    const description = ComparisonModel.describe(p.picture)||ReviewDecimalModel.describe(p.picture)||DecimalFractionModel.describe(p.picture);
     return '<div class="ns-board">'+picture(p.picture)+
       (description ? '<p class="visually-hidden">'+description+'</p>' : "")+'</div>';
   }
@@ -136,7 +138,7 @@ const NumberStructureLesson = (() => {
   function answerForm(q) {
     if (q.type==="model") return "";
     if (q.type==="number") return form({...state,wrong:state.error},{
-      label:q.unit ? "答え（"+q.unit+"）" : "答え",decimal:q.format==="tenths",
+      label:q.unit ? "答え（"+q.unit+"）" : "答え",decimal:q.format==="tenths",fraction:q.format==="fraction",
     });
     if (row().picture?.kind==="drawBars") return button("choice-check","たしかめる","","primary");
     return '<div class="ns-options" role="group" aria-label="答えを 一つ えらぶ">'+q.labels.map((text,i)=>
@@ -154,6 +156,13 @@ const NumberStructureLesson = (() => {
       ([route,label])=>'<a class="back-link" href="#'+route+'">'+label+'</a>').join("")+'</div>';
   }
 
+  function independentLog() {
+    if (!course.trackSolo) return "";
+    const entries = state.results.map((result,i)=>'<li>'+(i+1)+'問目　'+
+      (result.support || result.retried ? "やり直して できた" : "自分で できた")+'</li>').join("");
+    return '<details class="df-solo-log"><summary>問題ごとの きろく</summary><ul>'+entries+'</ul></details>';
+  }
+
   function render(focus="") {
     const p = row(), q = task();
     const tools = state.done ? button("next","つぎへ","","primary") :
@@ -168,7 +177,7 @@ const NumberStructureLesson = (() => {
         '<p class="result-slot" id="ns-status" role="status">'+state.error+'</p>'+
         '<div class="written-tools">'+tools+'</div>'+hint(p,q) :
         '<h3 id="ns-prompt" tabindex="-1">れんしゅう おしまい。</h3>'+
-        (stage.solo?'<p>はじめに 自分で できた '+complete+'問／'+stage.rows.length+'問</p>'+
+        (stage.solo?'<p>はじめに 自分で できた '+complete+'問／'+stage.rows.length+'問</p>'+independentLog()+
           (complete<stage.rows.length?reviewLinks()+'<a class="back-link" href="#'+id+'">れんしゅうに もどる</a>':""):"")+
         (course.stages[index+1]?'<a class="primary" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>':"")+
         button("restart","はじめから"));
@@ -197,9 +206,9 @@ const NumberStructureLesson = (() => {
   const retryMessage = "問題と 答えを もう一度 たしかめよう。";
   function mark(i,focus) {
     const model = task().model;
-    const next = model.kind==="bundles" ? state.marked%model.divisor : ComparisonModel.nextMark(model,state.marked);
+    const next = model.kind==="bundles" ? state.marked%model.divisor : DecimalFractionModel.nextMark(model,state.marked)??ComparisonModel.nextMark(model,state.marked);
     if (state.marked===model.target) return;
-    if (i!==next) return fail(model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":"左から 順に たどろう。",focus);
+    if (i!==next) return fail(model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":model.kind==="fractionCut"?"同じ はばに なる ように、2ます分を 数えよう。":"左から 順に たどろう。",focus);
     state.marked++;
     update(state.marked===model.target?"ns-model-check":focus);
   }
@@ -296,7 +305,7 @@ const NumberStructureLesson = (() => {
     stage = course.stages[requested];
     say = speak;
     const records = read();
-    app.innerHTML = '<section class="lesson-panel written-lesson ns-lesson'+(Object.hasOwn(ComparisonData.courses,unit)?" cp-lesson":"")+'" aria-label="'+course.title+'"></section>';
+    app.innerHTML = '<section class="lesson-panel written-lesson ns-lesson'+(Object.hasOwn(ComparisonData.courses,unit)?" cp-lesson":Object.hasOwn(DecimalFractionData.courses,unit)?" df-lesson":"")+'" aria-label="'+course.title+'"></section>';
     host = app.firstElementChild;
     if (!stage) {
       const [link,label] = course.prerequisite;
@@ -316,9 +325,9 @@ const NumberStructureLesson = (() => {
       if (e.target.id!=="ns-form" || state.done) return;
       e.preventDefault();
       const q = task();
-      const parse = q.format==="tenths" ? ReviewDecimalData.parseTenths : parseNumber;
+      const parse = q.format==="tenths" ? ReviewDecimalData.parseTenths : q.format==="fraction" ? DecimalFractionData.parseFraction : parseNumber;
       const parsed = parse(state.value,q.unit);
-      if (parsed===null) return fail(q.format==="tenths"?"数字と 小数点を たしかめよう。":"数字で 書こう。全角でも 書けるよ。","ns-value",false);
+      if (parsed===null) return fail(q.format==="tenths"?"数字と 小数点を たしかめよう。":q.format==="fraction"?"分子と 分母を / で つなごう。":"数字で 書こう。全角でも 書けるよ。","ns-value",false);
       if (parsed!==q.answer) return fail(retryMessage,"ns-value");
       advance();
     });

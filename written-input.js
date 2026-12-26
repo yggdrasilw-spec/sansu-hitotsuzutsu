@@ -11,12 +11,12 @@ const WrittenInput = (() => {
         '<svg id="'+prefix+'pad" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 14 V58"/>'+
         '<circle cx="32" cy="14" r="4"/><polyline id="'+prefix+'stroke"/></svg></div>';
     }
-    function form(state,{label,traceable,expression=false,decimal=false,symbols=["÷","＝"]}) {
-      const symbolKeys=expression?symbols.map((symbol,i)=>button("symbol-"+i,symbol,' data-key="'+symbol+'"')).join(""):decimal?button("decimal",".",' data-key="." aria-label="小数点"'):"";
+    function form(state,{label,traceable,expression=false,decimal=false,fraction=false,symbols=["÷","＝"]}) {
+      const symbolKeys=expression?symbols.map((symbol,i)=>button("symbol-"+i,symbol,' data-key="'+symbol+'"')).join(""):decimal?button("decimal",".",' data-key="." aria-label="小数点"'):fraction?button("fraction","/",' data-key="/" aria-label="分数の 線"'):"";
       const pad=state.keys?'<div class="written-keys">'+Array.from({length:10},(_,i)=>button("key-"+i,i,
         ' data-key="'+i+'"')).join("")+symbolKeys+button("erase","けす")+'</div>':"";
       return '<form id="'+prefix+'form"'+(expression?' data-expression':"")+' novalidate><label for="'+prefix+'value">'+label+'</label>'+
-        '<div class="written-entry"><input id="'+prefix+'value" type="text" inputmode="'+(expression?"text":decimal?"decimal":"numeric")+'" autocomplete="off"'+
+        '<div class="written-entry"><input id="'+prefix+'value" type="text" inputmode="'+(expression||fraction?"text":decimal?"decimal":"numeric")+'" autocomplete="off"'+
         ' maxlength="'+(expression?28:14)+'" value="'+esc(state.value)+'"'+(state.wrong?' aria-invalid="true"':'')+'>'+
         '<button class="primary" type="submit" id="'+prefix+'check">たしかめる</button></div>'+
         '<div class="written-tools">'+button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+
