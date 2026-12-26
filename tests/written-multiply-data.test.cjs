@@ -1,0 +1,57 @@
+"use strict";
+const assert=require("node:assert/strict");
+const test=require("node:test");
+const {stages,phases,parse,error,part}=require("../written-multiply-data.js");
+
+test("every independent question is new and asks for the whole product",()=>{
+  const seen=new Set();
+  for (const {kind,rows} of stages) for (const p of rows) {
+    const key=p.a+"×"+p.b;
+    assert.ok(!seen.has(key),key);
+    seen.add(key);
+    if (kind==="solo") assert.deepEqual(phases(kind,p),[{type:"total",answer:p.a*p.b}]);
+  }
+  assert.equal(seen.size,36);
+});
+
+test("one-digit work preserves place value and each carry",()=>{
+  for (const {kind,rows} of stages) for (const p of rows.filter(p=>p.b<10&&kind!=="solo")) {
+    const plan=phases(kind,p);
+    const number=plan.filter(s=>s.type==="digit"||s.type==="last").reduce((n,s)=>n+s.answer*10**s.place,0);
+    assert.equal(number,p.a*p.b);
+    for(const step of plan.filter(s=>s.type==="digit")) {
+      assert.equal(step.amount,step.fact+step.carry);
+      const memo=plan.find(s=>s.type==="memo"&&s.place===step.place+1);
+      assert.equal(memo?.answer??0,Math.floor(step.amount/10));
+    }
+    if (kind==="bundle") {
+      const exchange=plan.find(s=>s.type==="bundle");
+      assert.equal(exchange.to,exchange.place+1);
+      assert.equal(Math.floor(exchange.amount/10),1);
+    }
+  }
+});
+
+test("ten-row placement, row arithmetic and addition have separate judgments",()=>{
+  for (const {kind,rows} of stages) for (const p of rows.filter(p=>p.b>=10&&kind!=="solo")) {
+    const plan=phases(kind,p);
+    assert.deepEqual(plan.filter(s=>s.type==="factor").map(s=>s.answer),kind==="first"?[0]:[0,1]);
+    const lines=plan.filter(s=>s.type==="line");
+    assert.equal(lines[0].answer,p.a*(p.b%10));
+    if (kind!=="first") {
+      assert.equal(plan.find(s=>s.type==="shift").answer,1);
+      assert.equal(lines[1].answer,p.a*(p.b-p.b%10));
+      assert.equal(lines[0].answer+lines[1].answer,p.a*p.b);
+      assert.equal(error(p,lines[1],part(p,1)/10),"shift");
+    }
+    if (["sum","zero"].includes(kind)) assert.equal(plan.at(-1).answer,p.a*p.b);
+  }
+});
+
+test("input is normalized and missing carry has its own hint",()=>{
+  assert.equal(parse("６，９７０ まい"),6970);
+  assert.equal(parse("００"),0);
+  for (const value of ["","２,５","6.0","−８"]) assert.equal(parse(value),null);
+  const p=stages[3].rows[0],step=phases("carry",p).find(s=>s.type==="digit"&&s.place===1);
+  assert.equal(error(p,step,step.fact%10),"forgot");
+});

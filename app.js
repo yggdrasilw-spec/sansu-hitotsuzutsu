@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const writtenMultiply = /^#written-multiply(?:\/(\d+))?$/.exec(location.hash);
+  if (writtenMultiply) {
+    state.unit = null;
+    const stage = WrittenMultiplyLesson.route(app, writtenMultiply[1] ? Number(writtenMultiply[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("written-multiply",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const written = /^#written(?:\/(\d+))?$/.exec(location.hash);
   if (written) {
     state.unit = null;

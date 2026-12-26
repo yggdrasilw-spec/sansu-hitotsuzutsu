@@ -3,10 +3,8 @@
 const WrittenLesson = (() => {
   const {title,names,stages,digit,sum,width,phases,parse,issue,guidance,examples} = WrittenData;
   const storage = "sansu-hitotsuzutsu-written-v1";
-  const esc = value => String(value ?? "").replace(/[&<>"']/g,c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const place = i => names[i]+"の位";
-  const button = (id,label,attrs="",cls="quiet-button") =>
-    '<button type="button" class="'+cls+'" id="written-'+id+'"'+attrs+'>'+label+'</button>';
+  const {button,form,insert,bindTrace}=WrittenInput.create("written-");
   let panel,stage,index,state,say;
   const problem = () => stage.rows[state.results.length];
   const activity = () => problem() ? phases(stage.kind,problem()) : [];
@@ -125,12 +123,6 @@ const WrittenLesson = (() => {
     }).join("")+'</div>';
   }
 
-  function tracePad() {
-    return '<div class="written-trace"><p>点から 下へ、線を なぞると「1」が 入ります。</p>'+
-      '<svg id="written-pad" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 14 V58"/>'+
-      '<circle cx="32" cy="14" r="4"/><polyline id="written-stroke"/></svg></div>';
-  }
-
   function inputs(p,q) {
     if (q.type==="align") return "";
     if (q.type==="exchange") return tiles(q)+(state.source===null?"":'<p class="written-selected">'+
@@ -141,15 +133,7 @@ const WrittenLesson = (() => {
     }
     const traceable = q.type==="memo" && q.role==="carry";
     const label = q.type==="memo"?place(q.place)+"の メモ":q.type==="digit"?place(q.place)+"の 答え":"答え";
-    const pad = state.keys ? '<div class="written-keys">'+Array.from({length:10},(_,i) => button("key-"+i,i,
-      ' data-key="'+i+'"')).join("")+button("erase","けす")+'</div>' : "";
-    return tiles(q)+'<form id="written-form" novalidate><label for="written-value">'+label+'</label>'+
-      '<div class="written-entry"><input id="written-value" type="text" inputmode="numeric" autocomplete="off"'+
-      ' maxlength="14" value="'+esc(state.value)+'"'+(state.wrong?' aria-invalid="true"':'')+'>'+
-      '<button class="primary" type="submit" id="written-check">たしかめる</button></div>'+
-      '<div class="written-tools">'+button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+
-      (traceable ? button("trace","なぞって 書く",' aria-expanded="'+state.trace+'"') : "")+'</div>'+
-      pad+(traceable && state.trace ? tracePad() : "")+'</form>';
+    return tiles(q)+form(state,{label,traceable});
   }
 
   function clue(p,q) {
@@ -180,6 +164,8 @@ const WrittenLesson = (() => {
         '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):
           stage.kind==="solo"?"":button("hint","ヒント",' aria-expanded="'+state.hint+'"'))+'</div>'+
         (state.done?"":clue(p,q)));
+    const input=panel.querySelector("#written-value");
+    if (input) input.setSelectionRange(input.value.length,input.value.length);
     if (focus) (panel.querySelector("#"+focus) || panel.querySelector("#written-prompt"))?.focus({preventScroll:true});
   }
 
@@ -209,22 +195,12 @@ const WrittenLesson = (() => {
     else fail(issue(problem(),q,value),"written-value");
   }
 
-  function insert(text) {
-    const el = panel.querySelector("#written-value");
-    if (!el) return;
-    const start = !text && el.selectionStart===el.selectionEnd ? Math.max(0,el.selectionStart-1):el.selectionStart;
-    el.setRangeText(text,start,el.selectionEnd,"end");
-    state.value = el.value;
-    el.removeAttribute("aria-invalid");
-    save();
-  }
-
   function act(event) {
     const b = event.target.closest("button[id^=written-]");
     if (!b || b.type==="submit") return;
     const id = b.id.slice(8), q = step();
     const {move,key,op,place:slot} = b.dataset;
-    if (key!==undefined || id==="erase") return insert(key ?? "");
+    if (key!==undefined || id==="erase") return insert(panel,state,key ?? "",save);
     if (op) return op===q.answer?accepted(op):fail(q.type,b.id);
     if (slot!==undefined) return Number(slot)===q.place?accepted(q.number):fail("align",b.id);
     let focus=b.id;
@@ -260,46 +236,6 @@ const WrittenLesson = (() => {
     if (id==="next" || id==="restart" || move!==undefined) say(spoken());
   }
 
-  function bindTrace() {
-    let gesture;
-    const point = (pad,event) => {
-      const b=pad.getBoundingClientRect();
-      return [(event.clientX-b.left)*64/b.width,(event.clientY-b.top)*72/b.height];
-    };
-    panel.addEventListener("pointerdown",event => {
-      const pad=event.target.closest("#written-pad");
-      if (!pad || !event.isPrimary || event.button!==0) return;
-      const start=point(pad,event);
-      if (Math.abs(start[0]-32)>12 || Math.abs(start[1]-14)>11) return;
-      pad.setPointerCapture(event.pointerId);
-      gesture={pad,id:event.pointerId,points:[start]};
-      pad.querySelector("polyline").setAttribute("points",start.join(","));
-    });
-    panel.addEventListener("pointermove",event => {
-      if (gesture?.id!==event.pointerId) return;
-      const {pad,points}=gesture;
-      points.push(point(pad,event));
-      pad.querySelector("polyline").setAttribute("points",points.map(p => p.join(",")).join(" "));
-    });
-    panel.addEventListener("pointercancel",() => { gesture=undefined; });
-    panel.addEventListener("pointerup",event => {
-      if (gesture?.id!==event.pointerId) return;
-      const {pad,points}=gesture;
-      gesture=undefined;
-      const [x,y]=point(pad,event);
-      if (Math.abs(x-32)>12 || y<51 || y>70 || !points.some(([x,y]) => Math.abs(x-32)<12 && y>=28 && y<=44) ||
-          points.some(([x]) => Math.abs(x-32)>14)) return;
-      if (!state.traced.includes(state.part)) state.traced.push(state.part);
-      state.value="1";
-      state.wrong="";
-      const input=panel.querySelector("#written-value");
-      input.value=state.value;
-      input.removeAttribute("aria-invalid");
-      panel.querySelector("#written-status").textContent="1が 入ったよ。";
-      save();
-    });
-  }
-
   function route(app,requested,speak,shouldFocus) {
     say=speak;
     const records=load();
@@ -326,7 +262,12 @@ const WrittenLesson = (() => {
     panel.addEventListener("input",edited);
     panel.addEventListener("compositionend",edited);
     panel.addEventListener("submit",event => { event.preventDefault(); check(); });
-    bindTrace();
+    bindTrace(panel,()=>{
+      if (!state.traced.includes(state.part)) state.traced.push(state.part);
+      state.value="1";
+      state.wrong="";
+      save();
+    });
     render(shouldFocus?"stage-title":"");
     if (shouldFocus) say(spoken());
     return index;

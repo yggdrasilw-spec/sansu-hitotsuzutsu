@@ -1,0 +1,6 @@
+.wm-board .written-cell { border: 1px solid #e0e7ee; }
+.wm-board .written-cell button { width: 100%; padding: 0; }
+.wm-board .written-result { border-top: 2px solid #4e6783; }
+.wm-circled { border: 2px solid #285b83; border-radius: 50%; min-width: 1.65rem; line-height: 1.25; }
+.wm-bundle .written-pieces { display: grid; grid-template-columns: repeat(5, max-content); gap: 4px; }
+.wm-model { color: #223957; font-size: 1.1rem; }
