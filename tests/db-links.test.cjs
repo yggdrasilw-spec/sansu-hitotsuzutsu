@@ -25,6 +25,7 @@ const borrow = require("../borrow-data.js");
 const remain = require("../remain-data.js");
 const length = require("../length-data.js");
 const solid = require("../solid-data.js");
+const sugoroku = require("../sugoroku-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
@@ -107,6 +108,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...solid.stages.map(({ title }, i) => ["solid/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("solid/")).map(row => row.slice(2)),
     solid.stages.map(({ topics }) => topics));
+  assert.equal(linkUnits.sugoroku, sugoroku.title);
+  expected.push(...sugoroku.stages.map(({ title }, i) => ["sugoroku/" + (i + 1), title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("sugoroku/")).map(row => row.slice(2)),
+    sugoroku.stages.map(({ topics }) => topics));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

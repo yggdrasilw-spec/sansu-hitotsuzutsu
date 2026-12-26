@@ -1,0 +1,34 @@
+.sugoroku-story { font-size: clamp(1.15rem, 4vw, 1.45rem); font-weight: 750; margin: .45rem 0; }
+.sugoroku-board { display: flex; gap: 3px; max-width: 440px; margin: .55rem 0; padding: 4px 2px; }
+.sugoroku-cell {
+  flex: 1 1 0; display: grid; grid-template-rows: 33px auto 1.2rem; place-items: center;
+  min-width: 0; padding: .15rem 0; border: 1px solid #829bac; border-radius: 8px;
+  background: #f3f8fa; color: #21374f; font: inherit;
+}
+button.sugoroku-cell { cursor: pointer; }
+button.sugoroku-cell[aria-disabled="true"] { cursor: default; }
+.sugoroku-cell strong { font-size: clamp(1.25rem, 5vw, 1.65rem); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.sugoroku-cell small { font-size: .72rem; line-height: 1.2; font-weight: 750; white-space: nowrap; }
+.sugoroku-cell[data-origin] { background: #edf3f9; box-shadow: inset 0 -3px #617b94; }
+.sugoroku-cell[data-step] { box-shadow: inset 0 -3px #53877c; }
+.sugoroku-cell[data-here] { border: 2px solid #1b6653; padding-block: calc(.15rem - 1px); background: #e5f4ed; }
+.sugoroku-token { width: min(100%, 32px); height: 32px; }
+.sugoroku-cell[data-here] .sugoroku-token {
+  touch-action: none; border: 2px solid #264a66; background: #2c617b; border-radius: 50%;
+  box-shadow: inset 0 0 0 4px #dceed8;
+}
+.sugoroku-cell:focus-visible { outline-offset: -3px; }
+.sugoroku-trace { font-size: .9rem; margin: .4rem 0; }
+.sugoroku-move button, .sugoroku-lesson #sugoroku-check { min-height: 48px; }
+.sugoroku-move [aria-disabled="true"] { opacity: .63; }
+.sugoroku-movement { margin: .25rem 0 .5rem; color: #324f65; font-weight: 700; }
+.sugoroku-lesson #sugoroku-value { width: min(100%, 11rem); }
+.sugoroku-lesson #sugoroku-keys[hidden] { display: none; }
+.sugoroku-lesson #sugoroku-keys button { min-height: 44px; }
+.sugoroku-lesson .carry-answer { max-width: 100%; }
+@media (max-width: 350px) {
+  .sugoroku-board { gap: 2px; padding-inline: 0; }
+  .sugoroku-cell small { font-size: .68rem; }
+}
+.sugoroku-lesson button { touch-action: manipulation; }
+.sugoroku-lesson #stage-title { text-wrap: balance; }
