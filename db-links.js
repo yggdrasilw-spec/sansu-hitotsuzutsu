@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "change-patterns": "変わり方調べ",
+    "large-numbers": "大きな数",
     "decimal-add-sub": "小数のたし算・ひき算",
     "fraction-three": "分数とは",
     "review-three": "まとめ",
@@ -693,6 +695,31 @@ const SansuDbLinks = (() => {
     ["fraction-three/4","分母が ちがう 一つ分を くらべる","tb-f3-frac-comparable","c-unit"],
     ["fraction-three/5","分母が 同じ 分数を くらべる","tb-f3-frac-comparable","c-unit"],
     ["fraction-three/6","自分で たしかめよう","c-unit","tb-f3-frac-meaning","tb-f3-frac-comparable"],
+    ["change-patterns/1","長方形を 動かして、たてと 横を 表に する","tb-m-corresponding-pairs","tb-r4-covary"],
+    ["change-patterns/2","長方形の 横が どのように へるか","tb-r4-covary","tb-r4-change-feature"],
+    ["change-patterns/3","三角形を つないで、外まわりを 表に する","tb-m-corresponding-pairs","tb-r4-covary"],
+    ["change-patterns/4","正方形を つなぐ とき、外の 辺と 内の 辺を 分ける","tb-r4-covary","tb-r4-change-feature"],
+    ["change-patterns/5","階だんを 1だん ふやした ときの 長さ","tb-r4-covary","tb-r4-change-feature"],
+    ["change-patterns/6","三角形の まい数と 外まわりを 式に する","tb-r4-table-expression","tb-r4-change-feature"],
+    ["change-patterns/7","正方形の 一列の きまりを 式に する","tb-r4-table-expression"],
+    ["change-patterns/8","階だんの 外まわりの きまりを 式に する","tb-r4-table-expression"],
+    ["change-patterns/9","長方形の たてと 横を 式で つなぐ","tb-r4-table-expression"],
+    ["change-patterns/10","外まわりの 長さから 段数を もとめる","tb-r4-table-expression"],
+    ["change-patterns/11","別の 図や 表の 変わり方を 自分で しらべる","tb-r4-covary","tb-r4-table-expression"],
+    ["large-numbers/1","万の まとまりを 集めて 億に する","tb-n4-oku-cho"],
+    ["large-numbers/2","億の まとまりを 集めて 兆に する","tb-n4-oku-cho"],
+    ["large-numbers/3","4けたの まとまりの 位を たしかめる","tb-n4-oku-cho"],
+    ["large-numbers/4","億と 兆の 数を 読む","tb-n4-oku-cho"],
+    ["large-numbers/5","空いている まとまりに 0を 入れて 書く","tb-n4-oku-cho"],
+    ["large-numbers/6","数字と、その 数字が 表す 大きさを 分ける","tb-n4-oku-cho"],
+    ["large-numbers/7","目盛りと 点の 大きな 数を 読む","tb-n4-oku-cho"],
+    ["large-numbers/8","10倍で 位を 一つ うつす","tb-n4-oku-cho"],
+    ["large-numbers/9","10分の1で 位を 一つ うつす","tb-n4-oku-cho"],
+    ["large-numbers/10","左の 位から 大きい 数を くらべる","tb-n4-oku-cho"],
+    ["large-numbers/11","まとまりを そろえて 大きな 数を たす・ひく","tb-n4-oku-cho"],
+    ["large-numbers/12","まとまりで 大きな 数を かける・わる","tb-n4-oku-cho"],
+    ["large-numbers/13","数字カードで 大きい 数や 小さい 数を 作る","tb-n4-oku-cho"],
+    ["large-numbers/14","別の 大きな 数を 自分で 読み書きする","tb-n4-oku-cho"],
   ];
 
   const catalog = [...steps, reviewEntry];

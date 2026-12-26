@@ -175,6 +175,8 @@ const GradeFourNextModel = (() => {
     const context={current,completed,support,guess,solved};
     if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))
       return GradeFourPairModel.render(model,context);
+    if(model.kind.startsWith("large-") || model.kind==="change-shape")
+      return GradeFourTrackModel.render(model,context);
     return GradeFourMeasureModel.render(model,context);
   }
 

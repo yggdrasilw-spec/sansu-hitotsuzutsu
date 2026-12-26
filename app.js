@@ -134,7 +134,7 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const gradeFourNext = /^#(solid-space|division-column|angle-size|rounding|multiples|calculation-rules)(?:\/(\d+))?$/.exec(location.hash);
+  const gradeFourNext = /^#(solid-space|division-column|angle-size|rounding|multiples|calculation-rules|change-patterns|large-numbers)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeFourNext) {
     state.unit = null;
     const [, unit, step] = gradeFourNext;
