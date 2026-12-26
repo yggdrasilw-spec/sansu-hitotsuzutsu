@@ -6,18 +6,20 @@ const GradeSixGeometryLesson = (() => {
   const scaleCases = GradeSixScaleCasesData;
   const relationsStats = GradeSixRelationsStatsData;
   const estimatesFractions = GradeSixEstimatesFractionsData;
+  const letters=GradeSixLettersData;
   const extensions = [
+    {data:letters,visuals:GradeSixLettersVisuals},
     {data:estimatesFractions,visuals:GradeSixEstimatesFractionsVisuals},
     {data:relationsStats,visuals:GradeSixRelationsStatsVisuals},
     {data:measurement,visuals:GradeSixVolumeRatioVisuals},
     {data:scaleCases,visuals:GradeSixScaleCasesVisuals},
   ];
   const extension = question=>extensions.find(({visuals})=>visuals.supports(question));
-  const units = {...geometry.units,...measurement.units,...scaleCases.units,...relationsStats.units,...estimatesFractions.units};
-  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts,...relationsStats.prompts,...estimatesFractions.prompts};
+  const units = {...geometry.units,...measurement.units,...scaleCases.units,...relationsStats.units,...estimatesFractions.units,...letters.units};
+  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts,...relationsStats.prompts,...estimatesFractions.prompts,...letters.prompts};
   const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
-  const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric,...estimatesFractions.numeric]);
-  const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board,...estimatesFractions.board]);
+  const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric,...estimatesFractions.numeric,...letters.numeric]);
+  const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board,...estimatesFractions.board,...letters.board]);
   const {circleVariant,mirror,targets} = geometry;
   const clues = {
     constantAtZero:"x が 0 の行では、y を x で割ることができません。x が 0 でない行を見よう。",
@@ -34,6 +36,11 @@ const GradeSixGeometryLesson = (() => {
     takeParts:"同じ一つ分をいくつ並べるか、分数の上の数を見よう。",
     timesExpression:"後の量が、もとの量を何個分ふくむか考えよう。",
     baseExpression:"もとの量から後の量にする計算を思い出し、逆の計算で戻そう。",
+    letterFormat:"指定された文字と数を使い、かけ算・わり算やかっこの位置を確かめよう。",
+    letterMissing:"数を入れる前の式です。変わる量を、問題に出ている文字で表そう。",
+    letterExpression:"変わる量と、いつも同じ量に分けて、計算の順番をたしかめよう。",
+    letterOtherCard:"もう一つのカードを入れたときの値です。いま入れる数を確かめよう。",
+    letterRole:"はじめから決まっている数と、あとで変わる数をくらべよう。",
     estimateUnitInput:"長さ・面積・体積・何倍のどれを答えるかを確かめよう。",
     tooSmall:"内側の形から出した小さい方の目安を下回っています。内側を数えてみよう。",
     tooLarge:"外側の形から出した大きい方の目安を上回っています。外側の広さを確かめよう。",

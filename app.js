@@ -86,6 +86,7 @@ function route(shouldFocus = true) {
   const grade = SansuContents.gradeOf(id);
   SansuLearningControls.startRoute(id, part);
   GradeOneReview.updateReturn();
+  GradeSixReview.updateReturn();
   if (!grade) {
     state.unit = null;
     const match = /^#grade\/([1-6])(?:\/([a-z0-9-]+))?$/.exec(location.hash);
@@ -483,7 +484,7 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const gradeSixGeometry = /^#(circle-area|shape-symmetry|prism-volume|ratio|scale-drawings|counting-cases|proportional-change|data-investigation|approximate-measures|fraction-multiples)(?:\/(\d+))?$/.exec(location.hash);
+  const gradeSixGeometry = /^#(circle-area|shape-symmetry|prism-volume|ratio|scale-drawings|counting-cases|proportional-change|data-investigation|approximate-measures|fraction-multiples|letter-expressions)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeSixGeometry) {
     state.unit = null;
     const [, unit, step] = gradeSixGeometry;
@@ -506,6 +507,14 @@ function routeLesson(shouldFocus) {
     state.unit = null;
     const stage = FractionLesson.route(app, fraction[1] ? Number(fraction[1])-1 : undefined, speak, shouldFocus);
     if (stage !== null) addDbReturn("fraction", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const gradeSixReview = /^#review-six(?:\/([a-z][a-z0-9-]*|1))?$/.exec(location.hash);
+  if (gradeSixReview) {
+    state.unit = null;
+    GradeSixReview.render(app, gradeSixReview[1], shouldFocus);
+    if (gradeSixReview[1] === "1" || new URLSearchParams(location.search).has("topic")) addDbReturn("review-six", 0);
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
@@ -836,4 +845,4 @@ app.addEventListener("change", event => { if (event.target.dataset.columnAid) Co
 app.addEventListener("submit", ColumnLesson.onSubmit);
 window.addEventListener("hashchange", () => route());
 SansuLearningControls.setup(saved, persist);
-route(new URLSearchParams(location.search).has("review") || location.hash.startsWith("#review-one/"));
+route(new URLSearchParams(location.search).has("review") || location.hash.startsWith("#review-one/") || new URLSearchParams(location.search).has("review6") || location.hash.startsWith("#review-six/"));

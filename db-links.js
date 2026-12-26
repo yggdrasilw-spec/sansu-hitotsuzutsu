@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "review-six": "6年生の まとめ",
+    "letter-expressions": "文字と式",
     "approximate-measures": "およその面積と体積",
     "fraction-multiples": "分数の倍",
     "decimal-division": "小数のわり算",
@@ -928,6 +930,13 @@ const SansuDbLinks = (() => {
     ["fraction-multiples/5","比べる量から、もとの量へ戻す","tb-f6-frac-div-meaning"],
     ["fraction-multiples/6","基準を入れ替えると何倍かが変わる","tb-f6-frac-mul-meaning","tb-f6-frac-div-meaning"],
     ["fraction-multiples/7","別の場面で、基準と分数倍を自分で読む","tb-f6-frac-mul-meaning","tb-f6-frac-div-meaning"],
+    ["letter-expressions/1","変わる量を選び、文字の場所に数を入れる","tb-x6-letter-meaning"],
+    ["letter-expressions/2","同じ式に別の数を入れる","s6-letter","tb-x6-letter-meaning"],
+    ["letter-expressions/3","一つ分、個数、別にある量を式で表す","tb-x6-letter-meaning"],
+    ["letter-expressions/4","残る量や、一人分を文字の式で表す","tb-x6-letter-meaning","s6-letter"],
+    ["letter-expressions/5","同じ量を表す別の書き方を確かめる","tb-x6-letter-meaning","s6-letter"],
+    ["letter-expressions/6","式と、入れる数と、答えの量を結ぶ","tb-x6-letter-meaning","s6-letter"],
+    ["letter-expressions/7","別の場面を、文字と式で自分で確かめる","tb-x6-letter-meaning","s6-letter"],
   ];
 
   const catalog = [...steps, reviewEntry];

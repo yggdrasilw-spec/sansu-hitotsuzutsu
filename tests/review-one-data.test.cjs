@@ -21,7 +21,7 @@ test("grade one review links each skill to supported existing exercises", () => 
     }
   }
 
-  const aliases = steps.filter(([route]) => !byRoute.has(route));
+  const aliases = steps.filter(([route]) => route.startsWith("review-one/") && !byRoute.has(route));
   assert.equal(aliases.length, 1);
   const [[route, label, ...topics]] = aliases;
   assert.equal(route, entry);

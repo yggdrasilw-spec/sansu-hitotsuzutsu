@@ -1,0 +1,31 @@
+.letter-model { max-width: 27rem; }
+.letter-terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  gap: .35rem;
+  color: #153349;
+  font-size: clamp(1.15rem, 5vw, 1.65rem);
+  font-weight: 700;
+}
+.letter-slot {
+  min-width: 2.5rem;
+  padding: .3rem .52rem;
+  border: 2px solid #227458;
+  border-radius: .35rem;
+  background: #e3f2ea;
+  text-align: center;
+}
+.letter-roles { display: flex; flex-wrap: wrap; gap: .45rem; }
+.letter-roles div { flex: 1 1 8rem; border: 1px solid #7797a7; border-radius: .4rem; padding: .55rem; }
+.letter-roles dt { font-weight: 700; }
+.letter-roles dd { margin: .3rem 0 0; }
+.review-six-area ul { padding-inline-start: 1.2rem; }
+.review-six-area li { margin-block: .35rem; }
+.review-six-outcome { color: #344a55; font-size: .92em; }
+@media (forced-colors: active) {
+  .letter-terms, .review-six-outcome { color: CanvasText; }
+  .letter-slot, .letter-roles div { border-color: CanvasText; background: Canvas; }
+}

@@ -7,7 +7,7 @@ const SansuContents = (() => {
     [["図形","triangle circle"],["はかり方","weight measure-length time-calc"],["数と 計算","multiply written written-multiply division division-remainder unknown-equation large-division large-number times-comparison split-division soroban-g3 decimal-meaning decimal-add-sub fraction-three"],["データ","bar-table"],["たしかめ","review-three"]],
     [["図形","parallel-shapes solid-space"],["はかり方","area-measure angle-size"],["数と 計算","division-column rounding multiples calculation-rules soroban-g4 large-numbers comma-place decimal-place grade-four-decimal-add-sub decimal-multiply decimal-divide"],["変わり方","change-patterns"],["データと まとめ","line-graph grade-four-review"]],
     [["数と 計算","decimal-times number-representations number-groups decimal-structure decimal-multiplication decimal-division fraction-add-subtract"],["図形","shape-angles congruence circle-perimeter polygon-area box-volume prisms-cylinders g5-tile"],["測定","unit-speed"],["変化と 関係","percentage-ratio match-patterns simple-proportion g5-wari"],["データ","average part-graphs"],["たしかめ","grade-five-checkup"]],
-    [["数と 計算","fraction-multiply fraction-divide"],["図形","circle-area shape-symmetry prism-volume scale-drawings approximate-measures"],["変化と関係","ratio proportional-change fraction-multiples"],["データと場合の数","counting-cases data-investigation"],["データの 活用","case-repair"]],
+    [["数と 計算","fraction-multiply fraction-divide letter-expressions"],["図形","circle-area shape-symmetry prism-volume scale-drawings approximate-measures"],["変化と関係","ratio proportional-change fraction-multiples"],["データと場合の数","counting-cases data-investigation"],["データの 活用","case-repair"],["たしかめ","review-six"]],
   ];
   const registry = SansuDbLinks;
   const gradeByUnit = new Map(grades.flatMap((groups, index) =>
