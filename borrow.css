@@ -1,0 +1,15 @@
+.borrow-lesson .carry-board { gap: .7rem 1.1rem; }
+.borrow-group { display: grid; align-content: start; gap: .25rem; }
+.borrow-group h4 { margin: 0; }
+.borrow-bundle { display: grid; gap: .25rem; justify-items: start; padding: 8px; text-align: left; }
+.borrow-bundle .carry-frame { margin: 0; }
+.borrow-lesson .borrow-joined { background: #ebf7ef; border: 2px solid #1b6653; border-radius: 10px; padding: 2px; }
+.borrow-joined .carry-beside { padding: 3px; }
+.borrow-lesson .carry-status:empty { display: none; }
+.borrow-lesson [data-cut] { color: #4c5766; background: #f5f6f8; font-size: 1.25rem; }
+.borrow-lesson .carry-piece[aria-pressed="true"]::after {
+  content: "／"; inset: auto; font-size: 1.65rem; color: #713d10; font-weight: 750;
+}
+.borrow-lesson .carry-piece[aria-pressed="true"] { background: #fff1dc; border-color: #825315; }
+.borrow-lesson .borrow-equation-line { font-size: 1.18rem; margin: .3rem 0; }
+.borrow-model { margin: .45rem 0; }
