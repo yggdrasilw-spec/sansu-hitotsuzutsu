@@ -1,0 +1,34 @@
+.ml-lesson { --ml-ink:#153752; --ml-teal:#167274; --ml-paper:#fff5d9; }
+.ml-board { width:min(100%, 38rem); margin:.5rem auto; }
+.ml-board svg { display:block; width:100%; height:auto; overflow:visible; }
+.ml-active { touch-action:none; cursor:ew-resize; user-select:none; }
+.ml-strip { fill:#357ac0; stroke:var(--ml-ink); }
+.ml-tape { fill:var(--ml-paper); stroke:#8d6619; }
+.ml-ticks path { stroke:var(--ml-ink); }
+.ml-board text { fill:var(--ml-ink); font-size:10px; text-anchor:middle; font-weight:700; }
+.ml-board .ml-cm { font-size:8px; }
+.ml-zero { stroke:var(--ml-teal); stroke-width:2; stroke-dasharray:3 2; }
+.ml-cursor { stroke:var(--ml-teal); stroke-width:2; stroke-dasharray:2 2; }
+.ml-guide { stroke:#8d5512; stroke-width:2; stroke-dasharray:1 2; }
+.ml-anchor { stroke:var(--ml-ink); stroke-width:2; }
+.ml-range { fill:#f4dda0; stroke:#8d6619; stroke-dasharray:2 2; }
+.ml-example { fill:#e9bb58; stroke:#8d6619; }
+.ml-trace { fill:#c6eee9; stroke:var(--ml-teal); }
+.ml-controls, .ml-pad, .ml-conversion {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.45rem; margin:.65rem auto;
+}
+.ml-controls button, .ml-pad button { min-height:44px; min-width:44px; }
+.ml-controls [aria-pressed="true"] { outline:2px solid var(--ml-teal); outline-offset:1px; background:#e0f5f2; }
+.ml-ruler-controls { display:grid; grid-template-columns:auto minmax(0, 14rem) auto; }
+.ml-ruler-controls button { padding-inline:.4rem; }
+.ml-slider { flex:1 1 5rem; max-width:14rem; min-width:0; }
+.ml-slider input { width:100%; display:block; min-height:44px; accent-color:var(--ml-teal); }
+.ml-pad { max-width:26rem; }
+.ml-answer { display:flex; align-items:center; justify-content:center; gap:.5rem; margin:.65rem auto; }
+.ml-answer input { width:min(45%, 10rem); min-height:44px; font:inherit; padding:.35rem; }
+.ml-chunk { padding:.5rem .65rem; border:2px solid var(--ml-teal); border-radius:.4rem; background:#e0f5f2; }
+.ml-extra { background:var(--ml-paper); border-color:#8d6619; }
+.ml-route, .ml-instruction { text-align:center; }
+#ml-status:empty { display:none; }
+#ml-help { padding:.75rem; background:#e0f5f2; border-radius:.5rem; }
+#ml-help p { margin:0 0 .4rem; }

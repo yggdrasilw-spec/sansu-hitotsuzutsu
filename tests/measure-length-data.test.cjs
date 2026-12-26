@@ -1,0 +1,45 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {test} = require("node:test");
+const {stages,parse,issue} = require("../measure-length-data.js");
+const {mathReading} = require("../learning-audio.js");
+
+test("eight stages, with distinct independent examples and correct measures", () => {
+  assert.equal(stages.length,8);
+  assert.equal(stages.flatMap(stage=>stage.rows).length,31);
+  const solo = stages.at(-1);
+  assert.ok(solo.solo);
+  const earlier = stages.slice(0,-1).flatMap(stage=>stage.rows).map(JSON.stringify);
+  for (const row of solo.rows) assert.ok(!earlier.includes(JSON.stringify(row)));
+  for (const q of stages.flatMap(stage=>stage.rows)) {
+    if (q.kind === "align") assert.equal(q.correct,q.start);
+    else if (q.kind === "interval") assert.equal(q.correct,q.step);
+    else if (q.count) assert.equal(q.correct,q.end*q.step-q.start*q.step);
+    else if (q.km) assert.equal(q.correct,q.km*1000+q.m+(q.extra||0));
+    if (q.count) assert.ok(q.start>=0 && q.end>q.start && q.end<=q.count);
+  }
+});
+
+test("flexible input preserves the requested form and identifies separate errors", () => {
+  const [unit,,interval,,offset,convert,route] = stages.map(stage=>stage.rows[0]);
+  const reverse = stages[5].rows[2];
+  assert.equal(parse(unit," みりめーとる "), "mm");
+  assert.equal(parse(unit,"ア"), "mm");
+  assert.equal(parse(offset,"６０センチメートル"),60);
+  assert.equal(issue(offset,parse(offset,"60m")),"unit");
+  assert.equal(issue(interval,20),"gap");
+  assert.equal(issue(offset,90),"start");
+  assert.equal(issue(offset,30),"end");
+  assert.equal(issue(offset,6),"tickCount");
+  assert.equal(parse(convert,"１，０００ｍ"),1000);
+  assert.deepEqual(parse(reverse,"２キロメートル５６０メートル"),{km:2,m:560});
+  assert.equal(issue(reverse,parse(reverse,"1km1560m")),"group");
+  assert.equal(issue(reverse,parse(reverse,"2km500m")),"remainder");
+  assert.equal(issue(route,1150),"second");
+  assert.equal(issue(route,390),"exchange");
+});
+test("common math narration reads the new unit expressions", () => {
+  assert.equal(mathReading("１ｋｍ＝１，０００ｍ"),"1 キロメートル イコール 1000 メートル");
+  assert.equal(mathReading("2cm ＋ 3mm → □mm"),"2 センチメートル たす 3 ミリメートル から しかく ミリメートル");
+  assert.equal(mathReading("2km 560m"),"2 キロメートル 560 メートル");
+});

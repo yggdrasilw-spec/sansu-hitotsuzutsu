@@ -1,0 +1,94 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {stages} = require("../measure-length-data.js");
+
+module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touch,text,send,shot}) => {
+  const click = action => evalIn('document.getElementById("ml-'+action+'").click()');
+  const field = value => evalIn('(()=>{const input=document.querySelector("#ml-value");input.value='+
+    JSON.stringify(String(value))+';input.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  const has = selector => evalIn("Boolean(document.querySelector("+JSON.stringify(selector)+"))");
+  const draw = async (start,end) => {
+    await evalIn('document.querySelector("#ml-board").scrollIntoView({block:"center"})');
+    const points = await evalIn('(()=>{const r=document.querySelector("#ml-board svg").getBoundingClientRect();return '+
+      JSON.stringify([start,end])+'.map(i=>({x:r.left+(24+18*i)*r.width/264,y:r.top+52*r.height/96}));})()');
+    await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[points[0]]});
+    await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[points[1]]});
+    await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  };
+  const keyRight = async () => {
+    await send("Input.dispatchKeyEvent",{type:"keyDown",key:"ArrowRight",code:"ArrowRight",windowsVirtualKeyCode:39});
+    await send("Input.dispatchKeyEvent",{type:"keyUp",key:"ArrowRight",code:"ArrowRight",windowsVirtualKeyCode:39});
+  };
+  for (let i=0;i<stages.length;i++) {
+    const stage = stages[i];
+    await dimensions(i===5?1024:i===1?390:320,844,true);
+    const route = "#measure-length/"+(i+1);
+    await hash(route,"#ml-check");
+    assert.equal(await text("#stage-title"),stage.title);
+    assert.ok(await noOverflow(),route);
+    for (const [j,q] of stage.rows.entries()) {
+      if (stage.solo) assert.equal(await has("#ml-hint, #ml-trade, .ml-guide, .ml-example"),false);
+      if (i===0 && j===0) {
+        await touch("#ml-unit-3");
+        await touch("#ml-check");
+        assert.match(await text("#ml-status"),/身近な/);
+        await click("keyboard");
+        await field("ミリメートル");
+      } else if (q.kind==="align") {
+        if (j===0 && !stage.solo) {
+          await click("check");
+          assert.match(await text("#ml-status"),/手前/);
+          await draw(0,q.start);
+          assert.equal(await evalIn('Number(document.querySelector("#ml-cursor").value)'),q.start);
+          await click("reset");
+          await focus("#ml-cursor");
+          await keyRight();
+          assert.equal(await evalIn('Number(document.querySelector("#ml-cursor").value)'),1);
+          await hash("#measure-length","#stage-title");
+          await hash(route,"#ml-cursor");
+          assert.equal(await evalIn('Number(document.querySelector("#ml-cursor").value)'),1);
+        }
+        for (let v=await evalIn('Number(document.querySelector("#ml-cursor").value)');v<q.start;v++) await click("forward");
+        await shot("measure-zero-"+i);
+      } else if (q.kind==="unit") await click("unit-"+q.options.indexOf(q.correct));
+      else {
+        if (i===4 && j===0) {
+          await field(q.end*q.step);
+          await click("check");
+          assert.match(await text("#ml-status"),/左はし/);
+          await click("hint");
+          assert.match(await text("#ml-help"),/右はしの 数を 読めた/);
+          await click("more");
+          assert.match(await text("#ml-help"),/もどって なぞろう/);
+          await draw(q.start,q.end);
+          assert.equal(await has(".ml-trace"),true);
+          await click("more");
+          assert.equal(await has(".ml-example"),true);
+          await click("more");
+          assert.match(await text("#ml-help"),/17−6/);
+          await shot("measure-offset-help");
+          await click("hint");
+        }
+        if (i===5 && j===0) {
+          await touch("#ml-trade");
+          assert.match(await text(".ml-conversion"),/1000m/);
+          await click("untrade");
+          assert.match(await text(".ml-conversion"),/1km/);
+          for (const digit of "1000") await click("digit-"+digit);
+        } else {
+          await field(q.unit==="km-m" ? q.km+"ｋｍ"+q.m+"ｍ" : String(q.correct).replace(/[0-9]/g,n=>String.fromCharCode(n.charCodeAt(0)+0xfee0))+q.unit);
+        }
+      }
+      if (i===4 && j===0) {
+        await focus("#ml-value");
+        await enter();
+      } else await click("check");
+      await wait('Boolean(document.querySelector("#ml-next"))');
+      assert.ok(await noOverflow(),route+" question "+j);
+      if (i===7 && j===4) await shot("measure-independent");
+      await click("next");
+    }
+    assert.match(await text("#ml-prompt"),/おしまい/);
+  }
+  console.log("Measure length: 31 questions in 8 stages, touch and keyboard, H0–H4, resume, flexible input, and 8 independent checks.");
+};

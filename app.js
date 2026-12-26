@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const measureLength = /^#measure-length(?:\/(\d+))?$/.exec(location.hash);
+  if (measureLength) {
+    state.unit = null;
+    const stage = MeasureLengthLesson.route(app, measureLength[1] ? Number(measureLength[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("measure-length",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const weight = /^#weight(?:\/(\d+))?$/.exec(location.hash);
   if (weight) {
     state.unit = null;

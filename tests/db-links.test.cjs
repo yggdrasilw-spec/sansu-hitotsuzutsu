@@ -7,6 +7,7 @@ const { units: linkUnits, steps: catalog, exerciseSteps: steps, appUrl, dbUrl } 
 const triangle = require("../triangle-data.js");
 const circle = require("../circle-data.js");
 const weight = require("../weight-data.js");
+const measureLength = require("../measure-length-data.js");
 const ruler = require("../ruler-data.js");
 const strategy = require("../strategy-data.js");
 const time = require("../time-data.js");
@@ -174,6 +175,10 @@ test("every lesson step has exactly one stable link entry, including its current
   const weightRows = weight.stages.map(({title,topics},i) => ["weight/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("weight/")),weightRows);
   expected.push(...weightRows.map(row => row.slice(0,2)));
+  assert.equal(linkUnits["measure-length"], measureLength.title);
+  const measureRows = measureLength.stages.map(({title,topics},i) => ["measure-length/"+(i+1),title,...topics]);
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("measure-length/")),measureRows);
+  expected.push(...measureRows.map(row => row.slice(0,2)));
   expected.push(...strategy.stages.map(({title},i) => ["strategy/"+(i+1),title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("strategy/")).map(row => row.slice(2)),
     strategy.stages.map(({topics}) => topics));
