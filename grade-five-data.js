@@ -2,6 +2,7 @@
 
 const GradeFiveData = (() => {
   const geometry = typeof module !== "undefined" ? require("./grade-five-geometry-data.js") : GradeFiveGeometryData;
+  const measure = typeof module !== "undefined" ? require("./grade-five-measure-data.js") : GradeFiveMeasureData;
   const multiplyTopic = "tb-f5-dec-mul-meaning";
   const divideTopic = "tb-f5-dec-div-meaning";
   const referenceTopic = "tb-m-reference-unit";
@@ -12,6 +13,7 @@ const GradeFiveData = (() => {
 
   const hintSets = {
     ...geometry.prompts,
+    ...measure.hints,
     base: ["「何の 何倍」と 言っているかを 見よう。", "同じ 長さでも、どちらを 1とするかで 倍の 向きが 変わるよ。",
       "「赤の 何倍」なら、赤を 1とする。色が 替わっても 文の 読み方は 同じ。",
       "見本。青が 8 cm、緑が 4 cm。青は 緑の 何倍？ 緑が もと。緑を 1とすると 青は 2倍。"],
@@ -152,10 +154,12 @@ const GradeFiveData = (() => {
       ],angles,true),
     ]},
     ...geometry.courses,
+    ...measure.courses,
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
   function variant(course, stage, index, recovery) {
+    if (course === courses["unit-speed"] || course === courses["polygon-area"]) return measure.variant(stage,index,recovery);
     if (stage.create) return geometry.variant(stage,index,recovery);
     const spec = stage.specs[index];
     let seed = recovery === "practice" ? 23+index : 27+index;
@@ -169,7 +173,7 @@ const GradeFiveData = (() => {
 
   function parseNumber(value, unit) {
     const normalized = value.normalize("NFKC").trim();
-    const number = (unit === "cm" ? normalized.replace(/\s*cm$/i,"") :
+    const number = (measure.units[unit] ? normalized.replace(measure.units[unit],"") : unit === "cm" ? normalized.replace(/\s*cm$/i,"") :
       unit === "°" ? normalized.replace(/\s*[°度]$/,"") : unit === "つ" ? normalized.replace(/\s*つ$/,"") : normalized.replace(/\s*倍$/,"")).trim();
     return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(number) ? Number(number) : null;
   }

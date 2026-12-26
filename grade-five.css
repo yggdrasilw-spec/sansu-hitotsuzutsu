@@ -48,3 +48,19 @@
 @media (max-width: 380px) {
   .g5-orbit-buttons { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
+
+.g5-density-strip { display: flex; flex-wrap: wrap; gap: 0; }
+.g5-density-unit { box-sizing: border-box; width: 2.4rem; min-height: 2.4rem; border: 1px solid #496782; background: #edf6ff; display: grid; place-items: center; }
+.g5-density-dots { display: grid; grid-template-columns: repeat(3, 5px); gap: 2px; }
+.g5-density-dots i { width: 5px; height: 5px; border-radius: 50%; background: #25547b; }
+.g5-density-large { font-size: .75rem; }
+.g5-density-ellipsis { align-self: center; margin-inline-start: .2rem; }
+.g5-rate-table { border-collapse: collapse; margin-block: .6rem 1rem; }
+.g5-rate-table :is(th,td) { border: 1px solid #627993; padding: .35rem .65rem; text-align: center; }
+.g5-rate-table th { background: #eef5fc; }
+.g5-motion-marker { fill: #c9852e; stroke: #52351a; stroke-width: 1px; }
+.g5-measure-svg .g5-candidate-line { stroke: #326182; stroke-dasharray: 4 2; }
+.g5-measure-svg .g5-chosen-line { stroke: #174a83; stroke-width: 3.5; stroke-dasharray: 5 2; }
+
+
+.g5-density-unit.g5-focus-unit { outline: 2px dashed #84531c; outline-offset: -3px; }

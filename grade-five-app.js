@@ -139,6 +139,8 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
+  const manipulator = item => GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
+
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
       button("less","0.1倍 ちぢめる",state.scale===0?" disabled":"")+
@@ -148,7 +150,7 @@ const GradeFiveLesson = (() => {
       button("choice-"+i,mark,' data-mark="'+mark+'" aria-label="Aと '+mark+'を 結ぶ" aria-pressed="'+state.marks.includes(mark)+'"')).join("")+
       '</div><div class="written-tools">'+button("clear","線を すべて 消す",state.marks.length?"":" disabled")+
       button("check","たしかめる","","primary")+"</div>";
-    const extra = GradeFiveGeometry.controls(target,state.geometry || {},button);
+    const extra = manipulator(target).controls(target,state.geometry || {},button);
     if (target.control && extra) return extra;
     const needFold = target.kind==="fold" && !state.geometry?.triedFold;
     if (target.choices) return extra+ '<div class="written-tools">'+target.choices.map((label,i)=>
@@ -159,7 +161,8 @@ const GradeFiveLesson = (() => {
   function help(item) {
     if (solo() || state.passed) return "";
     const hints = hintSets[item.kind];
-    return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":"ヒントを見る",
+    const helpLabel = GradeFiveMeasure.isTask(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
+    return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
       ' aria-expanded="'+state.visible+'"')+'</div>'+
       (state.visible?'<div class="written-help" id="g5-help"><p>'+hints[state.help-1]+'</p>'+
       (state.help<4?button("more-hint","次の ヒント"):"")+"</div>":"");
@@ -176,6 +179,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.kind === "strips") return strips(model);
     if (["triangle","parallelogram","quad","polygon"].includes(model.kind)) return polygon(model);
     return GradeFiveGeometry.draw(model,state.geometry || {},state.visible?state.help:0);
@@ -229,6 +233,8 @@ const GradeFiveLesson = (() => {
     }
     if (state.recovery==="retry") {
       results.push({outcome:"supported",practice:true,retry:state.firstMiss?"retried":"independent"});
+    } else if (current().guided) {
+      results.push({outcome:"supported",intro:true});
     } else if (state.usedHelp || state.firstMiss) {
       state.offer=true;
       state.passed=false;
@@ -263,8 +269,8 @@ const GradeFiveLesson = (() => {
     const guessed=state.value ? parseNumber(state.value,item.unit) : null;
     const directional = issue==="factor" && guessed === item.model?.base / item.model?.compared ?
       "わる 順を たしかめよう。どちらを 1倍と していますか。" : "";
-    state.error=directional || messages[issue] || GradeFiveGeometry.warnings[issue] || "答えを たしかめよう。";
-    if (!solo() && issue !== "format") {
+    state.error=directional || messages[issue] || manipulator(item).warnings[issue] || "答えを たしかめよう。";
+    if (!solo() && issue !== "format" && !GradeFiveMeasure.isTask(item)) {
       state.help=Math.min(4,state.help+1);
       state.visible=true;
       state.usedHelp=true;
@@ -291,7 +297,7 @@ const GradeFiveLesson = (() => {
       return;
     }
     if (geometry!==undefined) {
-      state.geometry=GradeFiveGeometry.act(state.geometry || {},geometry,item.model);
+      state.geometry=manipulator(item).act(state.geometry || {},geometry,item.model);
       state.error="";
     } else if (mark!==undefined) {
       state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];
@@ -310,7 +316,7 @@ const GradeFiveLesson = (() => {
         case "g5-check":
           const correct = item.control==="scale" ? state.scale===item.answer :
             item.control==="split" ? item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark)) :
-            GradeFiveGeometry.check(item,state.geometry || {});
+            manipulator(item).check(item,state.geometry || {});
           if (correct) succeed();
           else fail(item.control);
           return;
@@ -319,6 +325,8 @@ const GradeFiveLesson = (() => {
     }
     save();
     const focus = {
+      "g5-measure-trace-a":state.geometry?.b===2?"g5-measure-trace-pick-a":"g5-measure-trace-b",
+      "g5-measure-trace-b":state.geometry?.b===2?(state.geometry?.a===1?"g5-measure-trace-pick-a":"g5-measure-trace-a"):pressed.id,
       "g5-more-hint":state.help===4?"g5-hint":pressed.id,
       "g5-more-scale":state.scale===12?"g5-less":pressed.id,
       "g5-less":state.scale===0?"g5-more-scale":pressed.id,
