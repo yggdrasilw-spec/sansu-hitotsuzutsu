@@ -1,0 +1,21 @@
+.long-scene{font-size:1.08rem;font-weight:700}
+.long-tape{width:min(100%,34rem);margin:.6rem auto;padding:0 1.4rem;box-sizing:border-box}
+.long-track{height:5.8rem;position:relative}
+.long-object{position:absolute;top:1rem;height:.8rem;background:#225773;border-radius:.15rem}
+.long-tick,.long-tick-label,.long-guide,.long-cell{position:absolute;left:var(--at)}
+.long-tick{top:2.15rem;height:.7rem;border-left:1px solid #344846}
+.long-tick.major{height:1.35rem;border-left:2px solid #344846}
+.long-tick-label{top:3.6rem;transform:translateX(-50%);font-size:.95rem;white-space:nowrap}
+.long-guide{top:.75rem;height:2.8rem;border-left:2px dashed #914a19}
+.long-cell{top:2.15rem;width:var(--step);height:.65rem;box-sizing:border-box}
+.long-cell.meter,.long-strip .meter{background:#a6d9cf;border:1px solid #2b655d}
+.long-cell.centimeter,.long-strip .centimeter{background:#eed39d;border:1px solid #805b21}
+.long-tape.reference .long-track{height:3.5rem}
+.long-tape.reference .long-cell{height:1rem}
+.long-readout,.long-pieces p{margin:.25rem 0}
+.long-pieces{width:min(100%,34rem);margin:.5rem auto;text-align:left}
+.long-pieces h4{margin:0 0 .2rem}
+.long-strip{display:flex;min-height:1.2rem;border-bottom:1px solid #71817e}
+.long-strip i{box-sizing:border-box;flex:0 0 var(--unit)}
+.long-strip .centimeter{flex-basis:calc(var(--unit) / 10)}
+.long-lesson [aria-pressed="true"]{color:#193c36;background:#deefe8;box-shadow:inset 0 0 0 2px #2b655d}
