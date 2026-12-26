@@ -13,3 +13,21 @@
 .borrow-lesson .carry-piece[aria-pressed="true"] { background: #fff1dc; border-color: #825315; }
 .borrow-lesson .borrow-equation-line { font-size: 1.18rem; margin: .3rem 0; }
 .borrow-model { margin: .45rem 0; }
+
+.bridge-target {
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px dashed #536c85;
+  border-radius: 8px;
+  background: #eef3f7;
+  color: #233c58;
+  font: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.bridge-source {
+  padding: 2px 6px;
+  border-bottom: 2px solid #536c85;
+}
+
+.bridge-preview .carry-cell .unit-glyph { filter: grayscale(1); }
