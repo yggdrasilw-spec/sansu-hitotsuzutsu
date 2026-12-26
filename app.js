@@ -173,6 +173,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const recordContext = /^#record-context(?:\/(\d+))?$/.exec(location.hash);
+  if (recordContext) {
+    state.unit = null;
+    const page = recordContext[1];
+    const stage = RecordContextLesson.route(app,page ? Number(page)-1 : undefined,speak,shouldFocus);
+    addDbReturn('record-context',stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const crossClassification = /^#cross-classification(?:\/(\d+))?$/.exec(location.hash);
   if (crossClassification) {
     state.unit = null;

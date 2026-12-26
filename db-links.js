@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "record-context": "記録を 分けて、表と 棒で くらべる",
     "cross-classification": "二つの 観点で 表を 作る",
     "graph-perspective": "分け方を えらんで 表と 図にする",
     "review-six": "6年生の まとめ",
@@ -945,6 +946,9 @@ const SansuDbLinks = (() => {
     ["cross-classification/1","札を 行と 列が 重なる ところに おく","tb-d4-two-criteria"],
     ["cross-classification/2","調べたいことに 合う 表を 作る","tb-d4-two-criteria"],
     ["cross-classification/3","別の 資料を 表に 整理して 答える","tb-d4-two-criteria"],
+    ["record-context/1","記録を 一つずつ 分けて 表にする","tb-d3-classify-table"],
+    ["record-context/2","調べたいことに 合う 表と 棒グラフを 使う","tb-d3-classify-table","tb-d3-bar-read"],
+    ["record-context/3","別の 記録から 自分で 根拠を たしかめる","tb-d3-classify-table","tb-d3-bar-read"],
   ];
 
   const catalog = [...steps, reviewEntry];
