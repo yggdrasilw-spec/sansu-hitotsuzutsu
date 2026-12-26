@@ -25,6 +25,20 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
     await hash("#make-ten/"+(index+1), id("prompt"));
     assert.equal(await text("#stage-title"), stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'), "a-complement");
+    if (!index) {
+      assert.equal(await count(id("try")), 1);
+      assert.equal(await count(id("value-0")), 0);
+      assert.equal(await count(id("check")), 0);
+      await touch(id("try"));
+      assert.equal(await count(id("begin")), 1);
+      assert.equal(await count(id("next")), 0);
+      assert.equal(await count(".make-ten-frame .make-ten-new"), 1);
+      await send("Page.reload");
+      await wait('document.readyState==="complete"&&!!document.querySelector("#early-tens-begin")');
+      await press("begin");
+      assert.equal(await count(id("check")), 1);
+      assert.equal(await count(id("try")), 0);
+    }
     for (const [position, q] of stage.rows.entries()) {
       await size();
       const part = 10-q.given;
@@ -63,6 +77,14 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
           assert.match(await text(id("feedback")), /0から 10/);
           await answer("１");
           assert.match(await text(id("feedback")), /もう かたほう/);
+          assert.equal(await count(cells), 0);
+          await press("hint");
+          assert.equal(await count(cells), 10);
+          assert.equal(await evalIn("document.activeElement.id"), "early-tens-aid");
+          await press("hint");
+          assert.equal(await count(cells), 0);
+          assert.equal(await evalIn('document.querySelector("#early-tens-value-0").value'), "1");
+          await press("hint");
           await press("more");
           await press("more");
           assert.equal(await count(cells), 10);

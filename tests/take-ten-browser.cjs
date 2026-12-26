@@ -23,6 +23,20 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
     await hash("#take-ten/"+(index+1), id("prompt"));
     assert.equal(await text("#stage-title"), stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'), "as-sub-ten");
+    if (!index) {
+      assert.equal(await count(id("try")), 1);
+      assert.equal(await count(id("value-0")), 0);
+      assert.equal(await count(id("check")), 0);
+      await press("try");
+      assert.equal(await count(id("begin")), 1);
+      assert.equal(await count(id("next")), 0);
+      assert.equal(await count(".take-ten-frame .take-ten-cross"), 1);
+      await send("Page.reload");
+      await wait('document.readyState==="complete"&&!!document.querySelector("#early-tens-begin")');
+      await touch(id("begin"));
+      assert.equal(await count(id("check")), 1);
+      assert.equal(await count(id("try")), 0);
+    }
     for (const [position, q] of stage.rows.entries()) {
       assert.ok(await noOverflow());
       const undersized = await evalIn('[...document.querySelectorAll(".early-tens-lesson button, .early-tens-inputs input")].filter(el => el.offsetHeight < 44 || el.offsetWidth < 44).map(el => [el.id, el.offsetWidth, el.offsetHeight])');
@@ -63,8 +77,13 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
             await answer(value);
             assert.match(await text(id("feedback")), feedback);
           }
-          await press("more");
           assert.equal(await count(frame), 0);
+          await press("hint");
+          assert.equal(await count(blocks), 10);
+          assert.equal(await evalIn("document.activeElement.id"), "early-tens-aid");
+          assert.equal(await count(frame+" [data-guide]"), 0);
+          await press("more");
+          assert.equal(await count(blocks), 10);
           await press("more");
           assert.equal(await count(blocks), 10);
           assert.equal(await count(frame+" [data-guide]"), 1);

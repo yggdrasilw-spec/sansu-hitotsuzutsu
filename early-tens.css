@@ -151,3 +151,11 @@
 .take-ten-frame .early-tens-token { width: 100%; touch-action: manipulation; }
 .take-ten-cross { color: #3e587a; font-size: 1.4rem; line-height: 1; }
 .early-tens-actions [aria-disabled="true"] { opacity: .55; cursor: default; }
+
+.ten-try {
+  width: 100%;
+  min-height: 44px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  touch-action: manipulation;
+}
