@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#triangle(?:\/|$)/.test(location.hash)) {
+    speak(TriangleLesson.spoken());
+    return;
+  }
   if (state.sound && /^#strategy(?:\/|$)/.test(location.hash)) {
     speak(StrategyLesson.spoken());
     return;
@@ -174,6 +178,8 @@ function home() {
     '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="box" href="#box"><span class="unit-icon" aria-hidden="true">▧</span><h3>'+BoxData.title+
     '</h3><p>2年生。はこを まわして、面や 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="triangle" href="#triangle"><span class="unit-icon" aria-hidden="true">△</span><h3>'+TriangleData.title+
+    '</h3><p>3年生。辺と 角を かさねて、三角形を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="strategy" href="#strategy"><span class="unit-icon" aria-hidden="true">＋</span><h3>'+StrategyData.title+
     '</h3><p>2年生。先に 使う 数を えらんで、何十を 作ろう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="time" href="#time"><span class="unit-icon" aria-hidden="true">◷</span><h3>'+TimeData.title+
@@ -228,6 +234,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const triangle = /^#triangle(?:\/(\d+))?$/.exec(location.hash);
+  if (triangle) {
+    state.unit = null;
+    const stage = TriangleLesson.route(app, triangle[1] ? Number(triangle[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("triangle",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const strategy = /^#strategy(?:\/(\d+))?$/.exec(location.hash);
   if (strategy) {
     state.unit = null;

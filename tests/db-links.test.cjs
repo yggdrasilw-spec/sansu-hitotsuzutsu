@@ -4,6 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { test } = require("node:test");
 const { units: linkUnits, steps: catalog, exerciseSteps: steps, appUrl, dbUrl } = require("../db-links.js");
+const triangle = require("../triangle-data.js");
 const ruler = require("../ruler-data.js");
 const strategy = require("../strategy-data.js");
 const time = require("../time-data.js");
@@ -39,6 +40,9 @@ const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lesson
 test("every lesson step has exactly one stable link entry, including its current title", () => {
   for (const [unit, { title }] of Object.entries(units)) assert.equal(linkUnits[unit], title);
   assert.equal(linkUnits.column, "たし算と ひき算の ひっ算");
+  assert.equal(linkUnits.triangle, triangle.title);
+  const triangleRows = triangle.stages.map(({title,topics},i) => ["triangle/"+(i+1), title, ...topics]);
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("triangle/")),triangleRows);
   const expected = Object.entries(units).flatMap(([unit, { stages }]) =>
     stages.map(([title], i) => [unit + "/" + (i + 1), title]));
   expected.push(...column.stages.map(({ title }, i) => ["column/" + (i + 1), title]));
@@ -159,6 +163,7 @@ test("every lesson step has exactly one stable link entry, including its current
   assert.deepEqual(steps.filter(([id]) => id.startsWith("time/")).map(row => row.slice(2)),
     time.stages.map(() => [time.topic]));
   assert.equal(linkUnits.strategy,strategy.title);
+  expected.push(...triangleRows.map(row => row.slice(0,2)));
   expected.push(...strategy.stages.map(({title},i) => ["strategy/"+(i+1),title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("strategy/")).map(row => row.slice(2)),
     strategy.stages.map(({topics}) => topics));
