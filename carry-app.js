@@ -1,0 +1,337 @@
+"use strict";
+
+const CarryLesson = (() => {
+  const { title, stages, parts, numberIssue } = CarryData;
+  const storage = "sansu-hitotsuzutsu-carry-v1";
+  const prompts = {
+    gap: "10まで あと いくつ？",
+    select: "あきの ぶんを えらぼう。",
+    ring: "うまった 10こを かこもう。",
+    move: "のこりを 10の となりへ。",
+    rest: "10に いれなかった ぶんは いくつ？",
+    total: "あわせて いくつ？",
+  };
+  const feedback = {
+    blank: "こたえを いれよう。",
+    filled: "うまっている ところで なく、あいている ぶんを かぞえよう。",
+    gap: "さいしょの かずに いくつ たすと 10に なるかな。",
+    short: "えらんだ ぶんでは、あきが のこるよ。",
+    extra: "えらんだ ぶんが、あきより おおいよ。",
+    left: "まだ はこんでいない ブロックが あるよ。",
+    taken: "それは 10に いれた ぶん。のこった ぶんを みよう。",
+    allB: "うしろの かずから、10に いれた ぶんを のぞこう。",
+    rest: "10に いれた ぶんと のこりで、うしろの かずに なるよ。",
+    onesOnly: "それは のこりの かず。かこんだ 10も あわせよう。",
+    tenOnly: "10に、のこりの ブロックも たそう。",
+    total: "10と のこりを、もういちど あわせよう。",
+    solo: "もういちど たしかめよう。",
+  };
+  const hints = {
+    gap: ["さいしょの かずを みよう。", "さいしょの かずと あきで 10に なるよ。", "1つめの あきから かぞえよう。"],
+    select: ["10の わくの あきを みよう。", "あき 1つに ブロック 1こを いれるよ。", "てんせんから あきを かぞえて、おなじ かずだけ えらぼう。"],
+    ring: ["わくの なかだけ みよう。", "わくが ぜんぶ うまると 10こだよ。", "わくを かこむ ボタンを おそう。"],
+    move: ["まだ みぎの はこに ある ブロックを みよう。", "わくの 10こを そのままにして、のこりだけ となりに おくよ。", "てんせんの ブロックから おして はこぼう。"],
+    rest: ["うしろの かずを ふたつに わけたよ。", "10に いれた ぶんと のこりを あわせると、もとの かずだよ。", "10に いれた ぶんを とって、のこりを かぞえよう。"],
+    total: ["10と、のこりの ふたつを みよう。", "かこんだ ブロックは 10こだよ。のこりも いっしょに かぞえるよ。", "10から はじめて、のこりを ひとつずつ たそう。"],
+  };
+  let panel, index, state, say, stroke, swallowClick;
+  const current = () => stages[index];
+  const row = () => current().rows[state.results.length];
+  const phase = () => current().phases[state.levels.length];
+  const solo = () => index === stages.length - 1;
+  const boardShown = () => index < 2;
+  const choice = () => index === 0 && phase() === "gap";
+  const showGuide = () => state.open && state.level === 3;
+  const guide = value => value ? " data-guide" : "";
+  const pressed = value => ' aria-pressed="'+Boolean(value)+'"';
+  const tile = '<span class="unit-glyph shape0" aria-hidden="true"></span>';
+  const button = (id, label, options = "", style = "quiet-button") =>
+    '<button type="button" id="carry-'+id+'" class="'+style+'"'+options+'>'+label+'</button>';
+
+  function fresh(results = [], keypad = false) {
+    return { results, keypad, levels: [], selected: [], moved: [], value: "", level: 0, open: false, issue: "" };
+  }
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+  }
+
+  function save() {
+    try { localStorage.setItem(storage, JSON.stringify({ ...load(), [index]: state })); } catch {}
+  }
+
+  function spoken() {
+    if (index === undefined) return title;
+    if (!row()) return "この れんしゅうは おわったよ。";
+    const { a, b } = parts(row());
+    return a+" たす "+b+"。"+(prompts[phase()] || "できたね。");
+  }
+
+  function frame(a, filled, ring) {
+    const cells = Array.from({ length: 10 }, (_, i) => {
+      if (i < a) return '<span class="carry-cell">'+tile+'</span>';
+      if (i < filled) return '<span class="carry-cell carry-second">'+tile+'</span>';
+      return '<span class="carry-cell" data-empty'+guide(showGuide() && i === a)+'></span>';
+    }).join("");
+    return '<div role="img" aria-label="10の わく。'+filled+'こ。あき '+(10-filled)+'こ" class="carry-grid carry-frame"'+
+      (ring ? ' data-ring' : '')+'>'+cells+'</div>';
+  }
+
+  function board(q, kind) {
+    const { a, b } = q;
+    const hasTransfer = state.levels.length > current().phases.indexOf("select");
+    const ring = state.levels.length > current().phases.indexOf("ring");
+    const available = Array.from({ length: b }, (_, i) => i);
+    const selectable = kind === "select" || kind === "move";
+    const movedIntoFrame = i => hasTransfer && state.selected.includes(i);
+    const firstRemaining = available.find(i => !movedIntoFrame(i) && !state.moved.includes(i));
+    const pieces = available.map(i => {
+      if (movedIntoFrame(i) || state.moved.includes(i)) {
+        return '<span class="carry-cell" data-moved aria-hidden="true">✓</span>';
+      }
+      if (!selectable) return '<span class="carry-cell" aria-hidden="true">'+tile+'</span>';
+      return button("piece-"+i, tile, ' data-piece="'+i+'" aria-label="'+(i+1)+'ばんめの ブロック"'+
+        (kind === "select" ? pressed(state.selected.includes(i)) : "")+
+        guide(showGuide() && kind === "move" && i === firstRemaining), "carry-piece");
+    }).join("");
+    const beside = state.moved.map(() => '<span class="carry-cell" aria-hidden="true">'+tile+'</span>').join("");
+    return '<div class="carry-board"><div class="carry-tray"><strong>'+(ring ? 'かこんだ 10' : '10の わく')+'</strong>'+
+      frame(a, hasTransfer ? 10 : a, ring)+
+      (ring ? '<strong>10の となり</strong><div class="carry-beside carry-second" role="img" aria-label="はこんだ ブロック '+state.moved.length+'こ"'+guide(showGuide() && kind === "total")+'>'+beside+'</div>' : '')+
+      '</div>'+(kind && kind !== "rest" && kind !== "total" ?
+        '<div class="carry-tray"><strong>あとからの ブロック</strong><div class="carry-grid carry-second">'+pieces+'</div></div>' :
+        '')+'</div>';
+  }
+
+  function equation({ a, b, gap, rest, total }, kind) {
+    const base = '<div class="carry-equation">'+a+' ＋ '+b+' ＝ '+(kind ? '？' : total)+'</div>';
+    if (index !== 2) return base;
+    if (kind === "gap") return base+'<p>'+a+' ＋ □ ＝ 10</p>';
+    if (kind === "rest") return base+'<p>'+b+' を '+gap+' と □ に わける</p>';
+    return base+'<p>'+b+' を '+gap+' と '+rest+' に わける。10 ＋ '+rest+' ＝ '+(kind ? '？' : total)+'</p>';
+  }
+
+  function help(q, kind) {
+    if (!state.open) return "";
+    const model = '<p>べつの れい。9 ＋ 4。</p><p>9の あきに 1こ。4を 1こ と 3こに わける。</p>'+
+      '<div class="carry-model">'+frame(9, 10, true)+'</div><p>10と のこりの 3こで、13。</p>';
+    let clue = hints[kind][state.level-1];
+    if (state.level === 1 && state.issue && state.issue !== "blank") clue = feedback[state.issue];
+    if (state.level === 3 && kind === "gap" && !boardShown()) clue = q.a+"から 1つずつ ふやして、10まで なんかいか かぞえよう。";
+    if (state.level === 3 && kind === "rest") clue = q.b+"から、10に いれた "+q.gap+"を とってみよう。";
+    return '<div id="carry-help" class="carry-help" tabindex="-1">'+
+      (state.level === 4 ? model : '<p>'+clue+'</p>')+
+      (state.level < 4 ? button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>';
+  }
+
+  function answer(q) {
+    const options = [...new Set([q.gap, q.a, q.gap+1])].sort((a, b) => a-b);
+    const values = choice() ?
+      '<div class="carry-choices" role="group" aria-label="こたえ">'+options.map(n =>
+        button("choice-"+n, n, ' data-choice="'+n+'"'+pressed(state.value === String(n)))).join("")+'</div>' :
+      '<label for="carry-value">こたえ</label><input id="carry-value" type="text" inputmode="numeric" autocomplete="off" value="'+state.value+'">'+
+      button("keypad", state.keypad ? "すうじボタンを とじる" : "すうじボタン", ' aria-expanded="'+state.keypad+'"')+
+      (state.keypad ? '<div class="carry-keys" role="group" aria-label="すうじボタン">'+
+        [1,2,3,4,5,6,7,8,9,0].map(n => button("digit-"+n, n, ' data-digit="'+n+'"')).join("")+
+        button("erase", "けす")+'</div>' : '');
+    return '<form class="carry-answer">'+values+'<button type="submit" id="carry-check" class="primary">たしかめる</button></form>';
+  }
+
+  function summary() {
+    const all = state.results.flat();
+    const alone = all.filter(level => level === 0).length;
+    const next = stages[index+1];
+    return '<h3 id="carry-prompt" tabindex="-1">れんしゅう おしまい</h3><p>ひとりで できた：'+alone+' / '+all.length+'</p>'+
+      '<p>ヒントや やりなおし：'+(all.length-alone)+'</p>'+
+      (next ? '<a class="back-link" href="#carry/'+(index+2)+'">'+next.title+'</a>' :
+        '<a class="back-link" href="#carry/2">ブロックで もういちど</a>')+
+      '<div class="carry-actions">'+button("restart", "はじめから")+'</div>';
+  }
+
+  function render(focus) {
+    const active = row();
+    const kind = phase();
+    let work = "";
+    if (active) {
+      const q = parts(active);
+      const action = kind === "select" ? '<div class="carry-actions">'+button("check", "わくに いれる", "", "primary")+
+        button("undo", "えらびなおす", state.selected.length ? "" : " disabled")+'</div>' :
+        kind === "ring" ? button("check", "10こを かこむ", guide(showGuide()), "primary") :
+        kind === "move" ? '<div class="carry-actions">'+button("check", "はこべた", "", "primary")+
+          button("undo", "ひとつ もどす", state.moved.length ? "" : " disabled")+'</div>' :
+        kind ? answer(q) : button("next", state.results.length+1 < current().rows.length ? "つぎの もんだい" : "きろくを みる", "", "primary");
+      work = '<small class="carry-progress">'+(state.results.length+1)+' / '+current().rows.length+' もん</small>'+
+        equation(q, kind)+'<h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+(prompts[kind] || "できたね。")+'</h3>'+
+        (kind === "select" ? '<small>おすか、なぞって えらぶ。</small>' : '')+
+        (kind === "move" ? '<small>ブロックを おすと うごくよ。</small>' : '')+
+        (boardShown() ? board(q, kind) : '')+
+        (kind === "select" ? '<p id="carry-selection" aria-live="polite">'+state.selected.length+'こ えらんだ</p>' : '')+
+        action+'<p id="carry-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
+        (kind && !solo() ? button("hint", state.open ? "ヒントを とじる" : "ヒント", ' aria-expanded="'+state.open+'"')+
+          help(q, kind) : '');
+    }
+    panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+current().title+'</h2>'+(active ? work : summary());
+    if (focus) {
+      const target = panel.querySelector("#"+focus) || panel.querySelector("#carry-prompt");
+      target?.focus({ preventScroll: true });
+      if (target && focus !== "stage-title") target.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function advance() {
+    state.levels.push(state.level);
+    Object.assign(state, { value: "", level: 0, open: false, issue: "" });
+    say(spoken());
+    return phase() ? "carry-prompt" : "carry-next";
+  }
+
+  function check() {
+    const q = parts(row());
+    const kind = phase();
+    if (!kind) return "carry-next";
+    let issue = "";
+    if (kind === "select" && state.selected.length !== q.gap) issue = state.selected.length < q.gap ? "short" : "extra";
+    if (kind === "move" && state.moved.length !== q.rest) issue = "left";
+    if (["gap", "rest", "total"].includes(kind)) issue = numberIssue(q, kind, state.value);
+    if (!issue) return advance();
+    state.issue = solo() && issue !== "blank" ? "solo" : issue;
+    if (issue !== "blank") state.level = Math.max(1, state.level);
+    return "carry-check";
+  }
+
+  function input(event) {
+    if (event.target.id !== "carry-value" || event.isComposing) return;
+    state.value = event.target.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, 2);
+    if (state.value !== event.target.value) event.target.value = state.value;
+    state.issue = "";
+    panel.querySelector("#carry-status").textContent = "";
+    save();
+  }
+
+  function click(event) {
+    const control = event.target.closest("button");
+    if (!control || (event.detail && swallowClick)) return;
+    let focus = control.id;
+    const action = control.id.slice(6);
+    if (control.hasAttribute("data-piece")) {
+      const n = Number(control.dataset.piece);
+      if (phase() === "move") {
+        state.moved.push(n);
+        const next = Array.from(panel.querySelectorAll("[data-piece]")).find(piece => piece !== control);
+        focus = next?.id || "carry-check";
+      } else {
+        state.selected = state.selected.includes(n) ? state.selected.filter(i => i !== n) : [...state.selected, n];
+      }
+      state.issue = "";
+    } else if (control.hasAttribute("data-choice")) {
+      state.value = control.dataset.choice;
+      state.issue = "";
+    } else if (control.hasAttribute("data-digit") || action === "erase") {
+      state.value = action === "erase" ? state.value.slice(0, -1) : (state.value+control.dataset.digit).slice(0, 2);
+      state.issue = "";
+    } else {
+      switch (action) {
+        case "keypad": state.keypad = !state.keypad; break;
+        case "undo":
+          if (phase() === "select") state.selected = [];
+          else state.moved.pop();
+          state.issue = "";
+          focus = panel.querySelector("[data-piece]")?.id || "carry-check";
+          break;
+        case "check":
+          if (control.type === "submit") return;
+          focus = check();
+          break;
+        case "hint":
+          state.open = !state.open;
+          state.level = Math.max(1, state.level);
+          if (state.open) focus = "carry-help";
+          break;
+        case "more": state.level = Math.min(4, state.level+1); focus = "carry-help"; break;
+        case "next":
+          state = fresh([...state.results, state.levels], state.keypad);
+          focus = "carry-prompt";
+          say(spoken());
+          break;
+        case "restart": state = fresh([], state.keypad); focus = "stage-title"; say(spoken()); break;
+        default: return;
+      }
+    }
+    save();
+    render(focus);
+  }
+
+  function pointer(event) {
+    if (event.type === "pointerdown") {
+      if (!event.isPrimary || event.button !== 0) return;
+      swallowClick = false;
+      const target = event.target.closest("[data-piece]");
+      if (phase() !== "select" || !target) return;
+      stroke = { target, id: event.pointerId, pieces: new Set() };
+      if (event.isTrusted) target.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (!stroke || event.pointerId !== stroke.id) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-piece]");
+    if (event.type === "pointermove") {
+      if (!target || !panel.contains(target) || (target === stroke.target && !stroke.pieces.size)) return;
+      for (const piece of [stroke.target, target]) {
+        stroke.pieces.add(Number(piece.dataset.piece));
+        piece.setAttribute("aria-pressed", "true");
+      }
+      panel.querySelector("#carry-selection").textContent = new Set([...state.selected, ...stroke.pieces]).size+"こ えらんだ";
+      return;
+    }
+    const { pieces, target: start } = stroke;
+    stroke = null;
+    swallowClick = pieces.size > 0;
+    if (!swallowClick) {
+      if (event.type === "pointerup" && event.pointerType === "touch" && target === start) {
+        swallowClick = true;
+        start.click();
+      }
+      return;
+    }
+    if (event.type === "pointerup") {
+      state.selected = [...new Set([...state.selected, ...pieces])];
+      state.issue = "";
+      save();
+    }
+    render("carry-prompt");
+  }
+
+  function route(app, stageIndex, speak, shouldFocus) {
+    index = stageIndex;
+    say = speak;
+    stroke = null;
+    swallowClick = false;
+    app.innerHTML = '<section class="lesson-panel carry-lesson" aria-label="'+title+'"></section>';
+    panel = app.firstElementChild;
+    const prior = load();
+    if (index === undefined) {
+      panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
+        '<ul class="group-menu">'+stages.map(({ title, rows }, i) =>
+          '<li><a href="#carry/'+(i+1)+'">'+title+'</a> <small>'+(prior[i]?.results.length || 0)+' / '+rows.length+'もん</small></li>').join("")+'</ul>';
+      if (shouldFocus) panel.querySelector("#stage-title").focus({ preventScroll: true });
+      return null;
+    }
+    index = Math.max(0, Math.min(stages.length-1, index));
+    state = prior[index] || fresh();
+    panel.addEventListener("click", click);
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) panel.addEventListener(type, pointer);
+    panel.addEventListener("input", input);
+    panel.addEventListener("compositionend", input);
+    panel.addEventListener("submit", event => {
+      event.preventDefault();
+      const focus = check();
+      save();
+      render(focus);
+    });
+    render(shouldFocus ? "stage-title" : "");
+    if (shouldFocus) say(spoken());
+    return index;
+  }
+
+  return { route, spoken };
+})();
