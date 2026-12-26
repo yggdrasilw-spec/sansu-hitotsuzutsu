@@ -23,6 +23,14 @@ const RectangleData = (() => {
   });
   // Indices follow the outline. Diagram positions and lengths use the same scale within each question.
   const outline = (a,b,turn = 0) => ({vertices:quad(a*10,b*10,turn), lengths:[a,b,a,b]});
+  const perimeterPractice = {
+    title:"辺を 1本ずつ たどる れんしゅう",
+    rows:[
+      {kind:"trace", ...outline(6,4)},
+      {kind:"trace", ...outline(4,4,22)},
+      {kind:"total", ...outline(8,3,12)},
+    ],
+  };
   const stages = [
     {title:"直角カードを あてる", rows:[
       {kind:"gauge", vertices:[[87,144],[198,144],[87,47]], turn:3},
@@ -113,7 +121,7 @@ const RectangleData = (() => {
     return state.marks.length === expected.length ? "" : "missing";
   }
 
-  return {title, topic, trial, shapes, stages, aligned, total, corners, matching, phases, prompts, notes, issueFor};
+  return {title, topic, trial, shapes, stages, perimeterPractice, aligned, total, corners, matching, phases, prompts, notes, issueFor};
 })();
 
 if (typeof module !== "undefined") module.exports = RectangleData;
