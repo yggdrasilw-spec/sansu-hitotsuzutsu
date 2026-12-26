@@ -8,7 +8,7 @@ const ThreeData = (() => {
     rows: rows.map(([start, first, second]) => ({ start, first, second })),
   });
   const stages = [
-    stage("ふやして、もういちど ふやす", ["s1-three-add", "tb-x1-picture-to-expression"], [[7, 1, 2], [1, 7, 1], [2, 1, 7]]),
+    stage("ふやして、もういちど ふやす", ["s1-three-add", "tb-x1-picture-to-expression"], [[7, 1, 2], [1, 7, 1], [1, 1, 8]]),
     stage("へらして、もういちど へらす", storyTopics, [[10, -4, -1], [8, -2, -4], [9, -5, -4]]),
     stage("つぎは ふえる？ へる？", storyTopics, [[8, -3, 2], [8, -3, -2], [4, 5, -2]]),
     stage("しきから じぶんで けいさん", ["s1-three-add", "tb-x1-picture-to-expression"], [[7, -2, 3], [3, 6, -4], [9, -2, -5]], false),
