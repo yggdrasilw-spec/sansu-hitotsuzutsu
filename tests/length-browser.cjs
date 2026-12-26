@@ -1,0 +1,127 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { stages } = require("../length-data.js");
+const { steps } = require("../db-links.js");
+
+module.exports = async function run({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot }) {
+  const press = action => click("#length-"+action);
+  const exists = selector => evalIn("!!document.querySelector("+JSON.stringify(selector)+")");
+  const saved = () => evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-length-v1"))');
+  const geometry = () => evalIn(`[...document.querySelectorAll(".length-strip")].map(e => {
+    const r=e.getBoundingClientRect();
+    return [r.left,r.right,r.width,r.height];
+  })`);
+  const bound = (x,y) => assert.ok(Math.abs(x-y)<.15,[x,y].join(" / "));
+  await dimensions(320,840,true);
+  assert.equal(await noOverflow(),true);
+  for (const [route] of steps) {
+    await hash("#"+route,"#stage-title");
+    assert.equal(await noOverflow(),true,route);
+  }
+  await hash("#length","#stage-title");
+  assert.equal(await evalIn('document.querySelectorAll(".group-menu a").length'),4);
+  for (const [index,stage] of stages.entries()) {
+    await hash("#length/"+(index+1),"#length-prompt");
+    for (const [number,q] of stage.rows.entries()) {
+      assert.equal(await noOverflow(),true);
+      const isSolo = index === 3;
+      assert.equal(await exists("#length-hint"),!isSolo);
+      if (isSolo) assert.equal(await exists(".length-guide"),false);
+      if (index === 0 && number === 0) {
+        await shot("01-align-320");
+        await press("check");
+        assert.match(await text("#length-status"),/ずれて/);
+        await press("hint");
+        assert.match(await text("#length-help"),/ずれて/);
+        await press("more");
+        await press("more");
+        await press("more");
+        assert.match(await text("#length-help"),/べつの れい/);
+        assert.equal((await saved())[index].hint,4);
+        await press("hint");
+        const before = (await geometry())[1];
+        await touch("#length-left");
+        assert.equal((await saved())[index].position,q.start-1);
+        bound((await geometry())[1][2],before[2]);
+        await send("Page.reload");
+        await wait('document.readyState==="complete"&&!!document.querySelector("#length-left")');
+        assert.equal((await saved())[index].position,q.start-1);
+        await focus("#length-left");
+        await enter();
+        assert.equal((await saved())[index].position,q.start-2);
+      }
+      if (q.kind === "copy") {
+        const before = (await geometry())[0];
+        await touch("#length-copy");
+        assert.equal((await saved())[index].copy,true);
+        const [original,copy] = await geometry();
+        bound(before[2],copy[2]);
+        bound(original[2],copy[2]);
+        if (number === 0) await shot("02-copy-320");
+      }
+      if (q.kind !== "measure") {
+        const current = (await saved())?.[index]?.position ?? q.start;
+        const [a,b] = q.sizes;
+        const right = index === 1 && number === 0;
+        const target = right ? q.fixed+b-a : q.fixed;
+        for(let step=0; step<Math.abs(target-current); step++) await press(target<current ? "left" : "right");
+        const bars = await geometry();
+        bound(bars.at(-2)[right?1:0],bars.at(-1)[right?1:0]);
+        await press("check");
+      } else {
+        for (const [i,count] of q.sizes.entries()) {
+          if (index === 2 && i === 0 && number === 0) {
+            await press("check");
+            assert.match(await text("#length-status"),/とどいて/);
+            for(let step=0; step<=count; step++) await press("add");
+            await press("check");
+            assert.match(await text("#length-status"),/はみでて/);
+            await press("remove");
+            await shot("03-measure-320");
+          } else {
+            for(let step=0; step<count; step++) await press("add");
+          }
+          const edge = await evalIn(`(() => {
+            const track=document.querySelectorAll(".length-track")[${i}];
+            return track.querySelector(".length-tile:last-child").getBoundingClientRect().right;
+          })()`);
+          bound(edge,(await geometry())[i][1]);
+          assert.equal(await noOverflow(),true);
+          await press("check");
+        }
+      }
+      assert.match(await text("#length-prompt"),/どちら/);
+      const [a,b] = q.sizes;
+      const answer = a === b ? "same" : a > b ? "a" : "b";
+      if (index === 0 && number === 2) {
+        await press("choice-a");
+        await press("check");
+        assert.match(await text("#length-status"),/はし/);
+      }
+      if (isSolo && number === 0) {
+        await shot("04-independent-320");
+        await press("choice-a");
+        await press("check");
+        assert.equal(await text("#length-status"),"もういちど たしかめよう。");
+        assert.equal(await exists("#length-hint"),false);
+      }
+      await touch("#length-choice-"+answer);
+      await focus("#length-check");
+      await enter();
+      assert.equal(await exists("#length-next"),true);
+      await press("next");
+    }
+    const result = (await saved())[index].results;
+    assert.equal(result.length,3);
+    assert.equal(result.flat().length,index === 2 ? 9 : index === 3 ? 7 : 6);
+    if (index === 0) assert.equal(result[0][0],4);
+    if (index === 3) assert.deepEqual(result,[[0,1],[0,0],[0,0,0]]);
+  }
+  await dimensions(1024,640,false);
+  await hash("#length/3","#length-restart");
+  await press("restart");
+  await shot("05-desktop");
+  assert.equal(await noOverflow(),true);
+  console.log("Length: 12 questions, 28 checks, 162 entry widths, touch, keyboard, scale, retry and reload.");
+};
