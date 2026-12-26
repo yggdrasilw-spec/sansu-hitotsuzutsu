@@ -97,3 +97,41 @@ test("area problems narrate square units, ares and hectares in Japanese", () => 
   const output=mathReading("2 ha は 何 a？ 1 m² は 何 cm²？");
   for (const unit of ["ヘクタール","アール","平方メートル","平方センチメートル"]) assert.ok(output.includes(unit));
 });
+
+test("the independent-stage worked example follows the current construction or conversion", () => {
+  const {workedExample} = require("../grade-four-data.js");
+  for (const course of Object.values(courses)) {
+    const stage = course.stages.at(-1);
+    for (const question of [...stage.questions,...stage.retries.flat()]) {
+      const example = workedExample(stage,question);
+      assert.notDeepEqual(example,question);
+      if (question.picture.kind === "convert") {
+        const {from,to,reverse,factor} = question.picture;
+        assert.ok(example.prompt.endsWith(reverse ? from+"？" : to+"？"));
+        assert.ok(example.reason.includes("1 "+from+"は "+factor+" "+to));
+      } else {
+        assert.equal(example.picture.kind,question.picture.kind);
+      }
+    }
+  }
+});
+
+test("construction diagrams keep the given line and selectable labels inside the viewBox", () => {
+  const fs = require("node:fs");
+  const vm = require("node:vm");
+  const source = fs.readFileSync(require.resolve("../grade-four-model.js"),"utf8");
+  const model = vm.runInNewContext(source+"\nGradeFourModel");
+  for (const stage of courses["parallel-shapes"].stages) {
+    for (const question of [...stage.questions,...stage.retries.flat(),stage.example]) {
+      if (question.picture.kind!=="draw") continue;
+      const svg = model.render(question,{choice:question.answer});
+      for (const [,x1,y1,x2,y2] of svg.matchAll(/class="(?:edge|trace)" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)) {
+        assert.ok([x1,x2].every(value=>Number(value)>=4 && Number(value)<=316));
+        assert.ok([y1,y2].every(value=>Number(value)>=4 && Number(value)<=221));
+      }
+      const labels = [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)"/g)];
+      assert.equal(labels.length,4);
+      assert.ok(labels.every(([,x,y])=>Number(x)>=8 && Number(x)<=312 && Number(y)>=14 && Number(y)<=221));
+    }
+  }
+});

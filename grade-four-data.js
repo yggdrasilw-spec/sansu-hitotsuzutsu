@@ -161,9 +161,27 @@ const GradeFourData = (() => {
     const [given,wanted,value,answer] = reverse ? [to,from,n*factor,n] : [from,to,n,n*factor];
     const edge = family === "field" ? "10こが たてに 10列に なる" :
       (factor === 10000 ? "100×100" : "1000×1000");
-    return number(value+" "+given+" は 何 "+wanted+"？",answer,wanted,{kind:"convert",from,to,factor,family},
+    return number(value+" "+given+" は 何 "+wanted+"？",answer,wanted,{kind:"convert",from,to,factor,family,reverse},
       "1 "+from+"に 何 "+to+"が 入るか たしかめよう。",
       "1 "+from+"は "+factor+" "+to+"。"+edge+"と 考え、"+(reverse ? "わります。" : "かけます。"));
+  }
+
+  function workedExample(stage, question) {
+    const picture = question.picture;
+    if (picture?.kind === "convert" && stage.solo) {
+      // Take one large square as the example, keeping the item's units and direction.
+      const {from,to,factor,reverse} = picture;
+      const given = reverse ? factor+" "+to : "1 "+from;
+      const wanted = reverse ? from : to;
+      const side = Math.sqrt(factor);
+      return {
+        prompt:given+" は 何 "+wanted+"？",
+        reason:"横に "+side+"こ、たてに "+side+"列。"+side+"×"+side+"＝"+factor+
+          " なので、1 "+from+"は "+factor+" "+to+"です。"+
+          (reverse ? factor+"÷"+factor+"＝1。答えは 1 "+from+"です。" : ""),
+      };
+    }
+    return stage.examples?.[picture?.kind] || stage.example;
   }
 
   function stage(title, topics, build) {
@@ -209,6 +227,10 @@ const GradeFourData = (() => {
     },
   };
   Object.values(courses).forEach(course => { course.stages.at(-1).solo = true; });
+  courses["parallel-shapes"].stages.at(-1).examples = {
+    draw:draw(9,true,true),
+    quad:quadrilateral(3,true,true),
+  };
 
   function issue(question, value) {
     if (value == null || String(value).trim()==="") return question.options ? "pick" : "blank";
@@ -218,6 +240,6 @@ const GradeFourData = (() => {
     return Number(digits.replaceAll(",",""))===question.answer ? "" : "wrong";
   }
 
-  return {courses,issue,cross,subtract,sides};
+  return {courses,issue,cross,subtract,sides,workedExample};
 })();
 if (typeof module === "object") module.exports = GradeFourData;

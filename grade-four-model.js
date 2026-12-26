@@ -8,8 +8,9 @@ const GradeFourModel = (() => {
   const polygon = (points,style) => '<polygon class="'+style+'" points="'+points.map(point).join(" ")+'"/>';
   const frame = body => '<svg class="g4-diagram" viewBox="0 0 320 225" aria-hidden="true">'+body+'</svg>';
   const length = ([x,y],[a,b]) => Math.hypot(a-x,b-y);
-  const geometryGrid = () => Array.from({length:11},(_,i) => line([40+i*24,14],[40+i*24,206],"grid")).join("")+
-    Array.from({length:9},(_,i)=>line([40,14+i*24],[280,14+i*24],"grid")).join("");
+  const geometryGrid = (map, columns, rows) =>
+    Array.from({length:2*columns+1},(_,i) => line(map([i-columns,-rows]),map([i-columns,rows]),"grid")).join("")+
+    Array.from({length:2*rows+1},(_,i) => line(map([-columns,i-rows]),map([columns,i-rows]),"grid")).join("");
   const dot = ([x,y]) => '<circle class="g4-point" cx="'+x+'" cy="'+y+'" r="4"/>';
   const between = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
   const translated = ([x,y],dx,dy) => [x+dx,y+dy];
@@ -18,10 +19,15 @@ const GradeFourModel = (() => {
     const {picture:p} = q;
     const coordinates = p.segments.flat().concat(p.endpoints || [],p.origin ? [p.origin] : []);
     const max = Math.max(5,...coordinates.flat().map(Math.abs));
-    const step = p.kind==="draw" ? 24 : Math.min(24,93/max);
+    const columns = Math.max(5,...coordinates.map(([x])=>Math.abs(x)));
+    const extentY = Math.max(1,...coordinates.map(([,y])=>Math.abs(y)));
+    const rows = Math.max(4,extentY);
+    // Scale both axes together so the given line, points and labels fit even on retries.
+    const step = p.kind==="draw" ? Math.min(24,140/columns,96/rows,86/extentY) : Math.min(24,93/max);
     const map = ([x,y]) => [160+x*step,110-y*step];
     const segments = p.segments.map(pair => pair.map(map));
-    let body = (p.kind==="draw" ? geometryGrid() : "") + segments.map(([a,b],i) => line(a,b,i ? "other" : "edge")).join("");
+    let body = (p.kind==="draw" ? geometryGrid(map,columns,rows) : "") +
+      segments.map(([a,b],i) => line(a,b,i ? "other" : "edge")).join("");
     if (p.kind === "draw") {
       const origin = map(p.origin);
       const positions = p.endpoints.map(map);

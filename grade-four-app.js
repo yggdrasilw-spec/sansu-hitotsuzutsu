@@ -1,7 +1,7 @@
 "use strict";
 
 const GradeFourLesson = (() => {
-  const {courses,issue} = GradeFourData;
+  const {courses,issue,workedExample} = GradeFourData;
   const {render:diagram,describe,tilePositions,aid} = GradeFourModel;
   let panel, id, course, stage, index, state, speak;
 
@@ -57,7 +57,7 @@ const GradeFourLesson = (() => {
         "べつの 例で、運動場なら 1 mずつ たてと 横に 区切った 正方形を 一つ分に できるよ。";
       return "<p>"+cue+"</p>";
     }
-    const sample=stage.example;
+    const sample=workedExample(stage,q);
     return '<p><strong>べつの 問題の 見本</strong></p><p>'+sample.prompt+'</p>'+
       diagram(sample,{tool:true,choice:sample.options ? sample.answer : null})+"<p>"+sample.reason+"</p>";
   }
