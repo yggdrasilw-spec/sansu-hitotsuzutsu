@@ -1,0 +1,293 @@
+"use strict";
+
+const NumbersPracticeLesson = (() => {
+  const data = NumbersPracticeData;
+  const written = WrittenInput.create("np-");
+  const {button} = written;
+  const key = "sansu-hitotsuzutsu-numbers-practice-v1";
+  let host, panel, state, record, stage, index, say;
+
+  const fresh = (results = [], retry = false) => ({
+    results,retry,selected:[],bundled:[],digits:["",""],value:"",keys:false,level:0,issue:"",wrong:false,
+  });
+  const row = () => stage.rows[state.results.length];
+  const current = () => row()[state.retry ? 2 : 0];
+  const grouping = () => stage.kind === "bundle" && current()-state.bundled.length >= 10;
+  const equation = () => stage.kind === "equation";
+  const isGuided = () => equation() && state.results.length === 0 && !state.retry;
+  const working = () => isGuided() && !state.worked;
+  const retryNeeded = () => !state.retry && (state.wrong || state.level || isGuided());
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+  }
+
+  function save() {
+    record[index] = state;
+    try { localStorage.setItem(key,JSON.stringify(record)); } catch {}
+  }
+
+  function prompt() {
+    if (state.correct) return "できたね。";
+    if (grouping()) return "10こを えらぼう。";
+    if (stage.kind === "bundle") return "ぜんぶで なんこ？";
+    if (stage.kind === "place") return "十と 一の らんに かこう。";
+    return working() ? "ばらは いくつ のこる？" : "しきを さいごまで かこう。";
+  }
+
+  function pile() {
+    const tokens = Array.from({length:current()},(_,i)=>i).filter(i=>!state.bundled.includes(i));
+    const tip = state.selected.length > 10 ? state.selected.at(-1) : tokens.find(i=>!state.selected.includes(i));
+    return (state.bundled.length ? passiveGroup(state.bundled.length/10,0) : "")+
+      '<div class="early-tens-pile np-pile" role="group" aria-label="ばらの つぶ">'+tokens.map(i=>{
+        const marked = state.selected.includes(i);
+        return button("dot-"+i,'<i class="dot" aria-hidden="true"></i>'+(marked ? '<small aria-hidden="true">✓</small>' : ""),
+          ' aria-label="'+(i+1)+'ばんめの つぶ" aria-pressed="'+marked+'"'+(state.level>=3 && i===tip && state.selected.length!==10 ? " data-guide" : ""),"early-tens-token");
+      }).join("")+'</div><p class="np-count" role="status">えらんだ つぶ '+state.selected.length+'こ</p>';
+  }
+
+  function example() {
+    const q = row()[1];
+    if (equation()) {
+      const [first,taken] = q;
+      const {tens,ones} = data.split(first);
+      return passiveGroup(tens,ones,0,0,taken)+'<p>'+first+'こから '+taken+'こ とると '+(first-taken)+'こ。</p>'+
+        '<p data-read-question>'+first+' − '+taken+' ＝ '+(first-taken)+'</p>';
+    }
+    const {tens,ones} = data.split(q);
+    return passiveGroup(tens,ones)+(stage.kind === "place" ?
+      '<p>たばが '+tens+'つ。十の くらいに '+tens+'。ばらが '+ones+'こ。一の くらいに '+ones+'。</p>' :
+      '<p>10こずつ まとめると、たばが '+tens+'つ、ばらが '+ones+'こ。あわせて '+q+'こ。</p>');
+  }
+
+  const equationHints = {
+    start:"はじめに あった かずを、しきの はじめに かこう。",
+    symbol:"へる ときの しるしを かんがえよう。",
+    taken:"しきの つぎの かずは、とった かずだよ。",
+    rest:"＝の あとには、のこった かずを かこう。",
+    format:"はじめの かず、とった かず、のこった かずを、しるしで つなごう。",
+  };
+
+  function help() {
+    const issue = state.issue;
+    if (issue === "blank") return "あいて いる らんに かこう。";
+    if (issue === "digit") return stage.kind === "place" ? "0から 9の すうじを 1つ かこう。" : "すうじで かこう。";
+    if (issue === "few") return "まだ 10こに ならないよ。もうすこし えらぼう。";
+    if (issue === "many") return "10こより おおいよ。おしなおすと もどるよ。";
+    if (!state.level) return "";
+    if (grouping()) return state.level === 1 ? "しるしを かぞえよう。" : "10こに なるまで、ひとつずつ しるしを つけよう。";
+    if (stage.kind === "place") {
+      return state.field === 1 ? (state.level === 1 ? "ばらを みよう。" : "ばらの かずは 一の らん。なければ 0。") :
+        (state.level === 1 ? "10の たばを みよう。" : "たばが いくつ あるか、十の らんに かこう。");
+    }
+    if (!equation()) return "たばを 10ずつ かぞえて、ばらを たそう。";
+    if (working()) return "10の たばは そのまま。とった ぶんを のぞいて、ばらを かぞえよう。";
+    return state.level===1 ? equationHints[issue] || "はじめの かずと、とった かずを みよう。" :
+      state.level===2 ? "とると へるよ。へる ときは − を つかうよ。" :
+      "たばは そのまま。ばらから とった かずを ひいて、のこった かずを かこう。";
+  }
+
+  function input(id,label,length) {
+    return '<label for="np-digit-'+id+'"'+(state.level>=3 && id===(state.field ?? 0) ? ' class="np-focus"' : "")+'>'+label+
+      '<input id="np-digit-'+id+'" type="text" inputmode="numeric" maxlength="'+length+'" autocomplete="off"></label>';
+  }
+
+  function response() {
+    if (grouping()) return button("bundle","10こを まとめる",'',"primary");
+    if (equation() && !working()) return written.form({...state,wrong:Boolean(state.issue)},{label:"しき",expression:true,symbols:["＋","−","＝"]});
+    const fields = stage.kind === "place" ?
+      input(0,"十の くらい",1)+input(1,"一の くらい",1) : input(0,working() ? "のこった ばら" : "ぜんぶ",2);
+    return '<form id="np-digits"><div class="early-tens-inputs'+(stage.kind==="place" ? ' np-places' : '')+'">'+fields+
+      '</div><button id="np-check" class="primary" type="submit">たしかめる</button></form>';
+  }
+
+  function nextLabel() {
+    return retryNeeded() ? "べつの もんだいで たしかめる" :
+      state.results.length+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい";
+  }
+
+  function exercise() {
+    const q = current();
+    let visual = "";
+    if (equation()) {
+      const [first,taken] = q;
+      const {tens,ones} = data.split(first);
+      visual = '<p class="np-story">'+first+'こ あります。'+taken+'こ とりました。</p>'+
+        (!state.correct && (isGuided() || state.level>=3) ? passiveGroup(tens,ones,0,0,taken) : "")+
+        (isGuided() && state.worked && !state.correct ? '<p class="np-instruction">のこった ばらは '+(ones-taken)+'こ。</p>' : "");
+    } else if (grouping() && !state.correct) visual = pile();
+    else {
+      const {tens,ones} = data.split(q);
+      if (stage.kind==="place") {
+        visual = state.retry && state.level<3 ? '<p data-read-question>10の たばが '+tens+'つ。ばらが '+ones+'こ。</p>' :
+          '<div class="np-places"><div><span>10の たば</span>'+passiveGroup(tens,0)+'</div><div><span>ばら</span>'+
+          (ones ? passiveGroup(0,ones) : '<p>なし</p>')+'</div></div>';
+      } else visual = passiveGroup(tens,ones);
+    }
+    const success = equation() ? q[0]+" − "+q[1]+" ＝ "+(q[0]-q[1]) :
+      (stage.kind==="place" ? data.split(q).tens+" と "+data.split(q).ones+" で " : "ぜんぶで ")+q+"。";
+    return '<h3 id="np-prompt" tabindex="-1">'+prompt()+'</h3>'+
+      (state.retry ? '<p class="np-instruction">べつの もんだい。</p>' : "")+visual+
+      (state.correct ? '<p id="np-status" data-kind="success">'+success+'</p>'+button("next",nextLabel(),'',"primary") :
+        response()+'<p id="np-help" class="result-slot" role="status">'+help()+'</p>'+
+        button("hint",state.open ? "みほんを とじる" : state.level>=3 ? "べつの みほん" : state.level ? "つぎの ヒント" : "ヒント",
+          ' aria-controls="np-help"')+
+        (state.open ? '<section class="np-example" aria-labelledby="np-example"><h4 id="np-example" tabindex="-1">べつの もんだいの みほん</h4>'+
+          example()+button("close","もんだいに もどる")+'</section>' : ""));
+  }
+
+  function finish() {
+    return '<div class="complete"><h3 id="np-prompt" tabindex="-1">'+stage.rows.length+'もん おわったね</h3>'+
+      [['firstIndependent','はじめに じぶんで できた'],['supported','てがかりで できた'],['retryIndependent','べつの もんだいで じぶんで できた']]
+        .map(([key,label])=>'<p>'+label+' '+state.results.filter(result=>result[key]).length+'もん</p>').join("")+
+      '<div class="action-row">'+button("again","もう いちど")+
+      '<a class="primary" href="#numbers/'+(index+2)+'">つぎの ステップ</a></div></div>';
+  }
+
+  function render(focus) {
+    const done = !row();
+    host.querySelector("#np-progress").textContent = Math.min(state.results.length+1,stage.rows.length)+" / "+stage.rows.length;
+    panel.innerHTML = done ? finish() : '<div class="question np-question">'+exercise()+'</div>';
+    for (const field of panel.querySelectorAll("[id^='np-digit-']")) field.value = state.digits[Number(field.id.at(-1))];
+    if (focus) panel.querySelector("#np-"+focus)?.focus();
+  }
+
+  function miss(issue, field=0) {
+    state.issue = issue;
+    state.field = field;
+    if (issue === "blank") return;
+    state.wrong = true;
+    if (issue !== "digit" && state.level<3) state.level++;
+  }
+
+  function grade() {
+    let issue, target;
+    if (equation() && !working()) {
+      issue = data.checkEquation(state.value,current());
+      target = "value";
+    } else {
+      const expected = stage.kind==="place" ? Object.values(data.split(current())) :
+        [working() ? current()[0]%10-current()[1] : current()];
+      for (const [i,value] of expected.entries()) {
+        issue = data.checkNumber(state.digits[i],value,stage.kind==="place" ? 1 : 2);
+        if (issue) {
+          miss(issue,i);
+          return "digit-"+i;
+        }
+      }
+      if (working()) {
+        state.worked = true;
+        state.issue = "";
+        return "prompt";
+      }
+    }
+    if (issue) {
+      miss(issue);
+      return target;
+    }
+    state.correct = true;
+    state.open = false;
+    return "next";
+  }
+
+  function advance() {
+    if (retryNeeded()) state = fresh(state.results,true);
+    else {
+      const result = {
+        firstIndependent:!state.retry && !state.wrong && !state.level,
+        supported:state.retry,
+        retryIndependent:state.retry && !state.wrong && !state.level,
+      };
+      ((record.history ??= {})[index] ??= [])[state.results.length] ??= result;
+      state = fresh([...state.results,result]);
+    }
+  }
+
+  function click(event) {
+    const control = event.target.closest("button[id^='np-']");
+    if (!control || control.type==="submit") return;
+    const [action,arg] = control.id.split("-").slice(1);
+    if (control.dataset.key || action==="erase") {
+      state.issue = "";
+      written.insert(panel,state,control.dataset.key || "",save);
+      return;
+    }
+    let focus = control.id.slice(3);
+    if (action==="dot") {
+      const id = Number(arg);
+      state.selected = state.selected.includes(id) ? state.selected.filter(i=>i!==id) : [...state.selected,id];
+      state.issue = "";
+    } else if (action==="bundle") {
+      const issue = data.bundleStatus(state.selected.length);
+      if (issue) miss(issue);
+      else {
+        state.bundled.push(...state.selected);
+        state.selected = [];
+        state.issue = "";
+        focus = grouping() ? "dot-"+Array.from({length:current()},(_,i)=>i).find(i=>!state.bundled.includes(i)) : "digit-0";
+      }
+    } else if (action==="hint" || action==="close") {
+      state.issue = "";
+      if (state.open) {
+        state.open = false;
+        focus = "hint";
+      } else {
+        state.level = Math.min(4,state.level+1);
+        state.open = state.level===4;
+        if (state.open) focus = "example";
+      }
+    } else if (action==="keys") state.keys = !state.keys;
+    else if (action==="next" || action==="again") {
+      if (action==="next") advance();
+      else state = fresh();
+      focus = "prompt";
+    } else return;
+    save();
+    render(focus);
+    if (focus==="prompt") say(host.querySelector("#np-prompt").textContent);
+  }
+
+  function route(element, requested, metadata, speak, focus) {
+    host = element;
+    index = requested;
+    const unit = metadata;
+    stage = data.lessons[index];
+    say = speak;
+    record = load();
+    state = record[index] || fresh();
+    host.innerHTML = '<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div>'+
+      '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+unit.stages[index][0]+
+      '</h2><div id="np-progress" class="progress"></div></div><div id="np-content"></div></section>'+
+      '<details class="steps"><summary>やる ところを えらぶ</summary><div class="step-list">'+
+      unit.stages.map(([title],i)=>'<a class="step-button" href="#numbers/'+(i+1)+'"'+
+        (index===i ? ' aria-current="step"' : "")+'>'+title+'</a>').join("")+'</div></details>';
+    panel = host.querySelector("#np-content");
+    panel.addEventListener("click",click);
+    panel.addEventListener("input",event=>{
+      const field = event.target;
+      if (field.id==="np-value") state.value = field.value;
+      else if (field.id.startsWith("np-digit-")) state.digits[Number(field.id.at(-1))] = field.value;
+      else return;
+      state.issue = "";
+      save();
+    });
+    panel.addEventListener("keydown",event=>{
+      if (event.key !== "Enter" || event.isComposing || event.target.id !== "np-digit-0" ||
+          stage.kind !== "place" || state.digits[1]) return;
+      event.preventDefault();
+      panel.querySelector("#np-digit-1").focus();
+    });
+    panel.addEventListener("submit",event=>{
+      event.preventDefault();
+      if (state.correct) return;
+      const focus = grade();
+      save();
+      render(focus);
+      if (focus==="prompt") say(prompt());
+    });
+    render(focus ? "prompt" : null);
+    if (focus) say(host.querySelector("#np-prompt").textContent);
+  }
+
+  return {route};
+})();

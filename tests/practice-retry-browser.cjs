@@ -9,8 +9,8 @@ async function checkNoOverflow(page) {
 }
 
 async function legacy(page) {
-  await page.goto(url+"#numbers/16");
-  await page.getByRole("button",{name:"36",exact:true}).tap();
+  await page.goto(url+"#numbers/15");
+  await page.getByRole("button",{name:"31",exact:true}).tap();
   await page.locator("#check").tap();
   assert.match(await page.locator("#feedback").textContent(),/ばら/);
   await page.locator("#check").tap();
@@ -18,16 +18,16 @@ async function legacy(page) {
   assert.equal(await page.locator(".recommended").count(),0);
   assert.equal(await page.locator("#legacy-example-help").count(),0);
   await page.getByRole("button",{name:"べつの れい"}).tap();
-  assert.match(await page.locator("#legacy-example-help").textContent(),/47 − 2 ＝ 45/);
+  assert.match(await page.locator("#legacy-example-help").textContent(),/45 − 5 ＝ 40/);
   await checkNoOverflow(page);
-  await page.getByRole("button",{name:"35",exact:true}).tap();
+  await page.getByRole("button",{name:"30",exact:true}).tap();
   await page.locator("#check").tap();
   await page.getByRole("button",{name:"べつの もんだいで たしかめる"}).tap();
   assert.equal(await page.locator("#legacy-example-help").count(),0);
-  await page.getByRole("button",{name:"55",exact:true}).tap();
+  await page.getByRole("button",{name:"50",exact:true}).tap();
   await page.locator("#check").tap();
   await page.locator("#next").tap();
-  const result=await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-v1")).practiceResults["numbers/16"][0]);
+  const result=await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-v1")).practiceResults["numbers/15"][0]);
   assert.deepEqual(result,{firstIndependent:false,supported:true,retryIndependent:true});
 }
 

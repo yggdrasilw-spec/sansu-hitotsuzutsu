@@ -42,7 +42,7 @@ const url = process.argv[2] || pathToFileURL(path.join(root,"index.html")).href;
         return {math,required};
       },route);
       assert.ok(result.math,route+" "+errors.join(", "));
-      if (route==="numbers/16") assert.match(result.math,/ひく.+イコール.+しかく/);
+      if (route==="numbers/16") assert.match(result.math,/37こ.*2こ とりました/);
       for (const [kind,equation,found] of result.required) {
         const category=kind||"(empty)";
         seen.add(category);
@@ -50,8 +50,8 @@ const url = process.argv[2] || pathToFileURL(path.join(root,"index.html")).href;
       }
     }
     const unknowns=[];
-    await p.goto(url+"#numbers/16");
-    for (const [a,b] of [[37,2],[69,4],[95,3]]) {
+    await p.goto(url+"#numbers/15");
+    for (const [a,b] of [[34,4],[58,8],[71,1]]) {
       await p.locator("#question").filter({hasText:new RegExp(a+"\\s*−\\s*"+b)}).waitFor();
       const utterance=await p.evaluate(()=>{
         window.lastSpeech="";

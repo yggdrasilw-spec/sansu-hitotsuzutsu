@@ -486,6 +486,16 @@ function routeLesson(shouldFocus) {
   const savedIndex = Number.isInteger(saved[state.unit]) ? saved[state.unit] : 0;
   const requested = match[2] ? Number(match[2])-1 : savedIndex;
   state.stage=Math.min(Math.max(requested,0),unit.stages.length-1);
+  if (NumbersPracticeData.lessons[state.stage]) {
+    const stage = state.stage;
+    state.unit = null;
+    saved.numbers = stage;
+    persist();
+    NumbersPracticeLesson.route(app,stage,unit,speak,shouldFocus);
+    addDbReturn("numbers",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   state.item=0;
   state.complete=false;
   state.results=[];

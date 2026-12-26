@@ -1,0 +1,18 @@
+.np-question .np-pile { grid-template-columns: repeat(5,minmax(44px,1fr)); max-width: 20rem; gap: 4px; }
+.np-question .np-pile .early-tens-token { min-width: 44px; min-height: 44px; }
+.np-question .np-pile .early-tens-token[data-guide] { outline: 2px dashed currentColor; outline-offset: -3px; }
+.np-question .np-count, .np-question .np-instruction, .np-question .np-story { margin: 8px auto; }
+.np-question .early-tens-inputs label.np-focus { border-bottom: 2px dashed #2455a4; }
+.np-question .early-tens-inputs input { min-width: 0; }
+.np-question .result-slot { min-height: 0; margin: 8px auto; }
+.np-question .result-slot:empty { padding: 0; }
+.np-question #np-hint { margin-top: 4px; }
+.np-question #np-status { font-size: 1.2rem; }
+.np-question .np-example { max-width: 32rem; border-top: 2px solid #a8bed9; margin: 12px auto 0; }
+.np-question .written-entry, .np-question .written-tools, .np-question .early-tens-inputs { justify-content: center; }
+.np-question .written-keys button { min-height: 44px; min-width: 44px; }
+.np-question .np-places { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 6px; max-width: 26rem; margin: 6px auto; }
+.np-places > div { background: #f3f7fb; border: 1px solid var(--line); border-radius: 10px; padding: 6px 2px; }
+.np-places .field { gap: 4px; padding: 4px 0; }
+.np-places input { justify-self: center; }
+.np-places .ten { column-gap: 2px; padding-inline: 3px; }
