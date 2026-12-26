@@ -14,6 +14,7 @@ const SansuLearningControls = (() => {
     capacity:CapacityLesson, carry:CarryLesson, "ten-bridge":BorrowLesson, borrow:BorrowLesson, remain:RemainLesson,
     length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
     box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson, "time-calc":TimeCalcLesson, multiply:MultiplyLesson, written:WrittenLesson, "written-multiply":WrittenMultiplyLesson, division:DivisionLesson,
+    "large-division":NumberStructureLesson, "large-number":NumberStructureLesson,
     "parallel-shapes":GradeFourLesson, "area-measure":GradeFourLesson,
     "division-remainder":RelationLesson, "unknown-equation":RelationLesson,
     "solid-space":GradeFourNextLesson, "division-column":GradeFourNextLesson,

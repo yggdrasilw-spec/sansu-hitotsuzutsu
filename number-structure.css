@@ -1,0 +1,30 @@
+.ns-lesson .ns-story { font-size: 1.15rem; line-height: 1.6; margin-bottom: .55rem; }
+.ns-lesson .ns-options, .ns-boxes { display: flex; flex-wrap: wrap; gap: .35rem; margin: .45rem 0; }
+.ns-lesson .ns-options button[aria-pressed="true"], .ns-marker[data-marked] { background: #dceff9; border: 2px solid #245577; }
+.ns-board { margin: .65rem 0; }
+.ns-board p { margin: .3rem 0; }
+.ns-lesson .ns-recipient { padding-inline: .5rem; }
+.ns-recipient { display: inline-block; border: 1px solid #7093ad; border-radius: .45rem; padding: .4rem; }
+.ns-strip { display: flex; width: 100%; }
+.ns-lesson .ns-marker { display: grid; place-items: center; padding: 0; min-width: 0; min-height: 2.75rem; touch-action: none; color: #123c55; }
+.ns-boxes .ns-marker { width: 2.75rem; }
+.ns-strip .ns-marker, .ns-intervals .ns-marker { width: 100%; border: 1px solid #68859a; border-radius: .1rem; }
+.ns-strip .ns-marker { flex: 1 1 0; }
+.ns-marker[data-guide] { outline: 2px dashed #875611; outline-offset: -3px; }
+.ns-place { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.ns-place caption { text-align: left; }
+.ns-place th, .ns-place td { border: 1px solid #82a2b5; padding: .2rem 0; overflow-wrap: anywhere; }
+.ns-place th { font-size: .78rem; background: #e8f2f9; }
+.ns-place .ns-split { border-left: 3px solid #365376; }
+.ns-axis { margin: .65rem 0; padding-inline: .45rem; }
+.ns-ticks { display: grid; grid-template-columns: repeat(var(--ticks),1fr); margin-inline: calc(-50% / var(--ticks)); min-height: 2.6rem; position: relative; color: #165478; }
+.ns-ticks::after { content: ""; position: absolute; inset: 1.65rem calc(50% / var(--ticks)) auto; border-top: 2px solid #416079; }
+.ns-ticks span { position: relative; text-align: center; line-height: 1; }
+.ns-ticks span::after { content: ""; position: absolute; height: .85rem; border-left: 2px solid #416079; left: 50%; top: 1.2rem; }
+.ns-endpoints { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
+.ns-intervals { display: grid; grid-template-columns: repeat(var(--ticks),minmax(0,1fr)); }
+.ns-lesson .written-entry input { width: min(13rem,100%); }
+.ns-fraction { display: inline-grid; min-width: 2rem; text-align: center; line-height: 1.2; font-weight: 700; vertical-align: middle; }
+.ns-fraction span:first-child { border-bottom: 2px solid #183d58; }
+.ns-bundle-hint { display: flex; flex-wrap: wrap; gap: .22rem; max-width: 18rem; }
+.ns-bundle-hint i { width: 1rem; height: .65rem; border: 1px solid #365d78; background: #cde6f5; border-radius: .15rem; }

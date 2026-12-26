@@ -218,6 +218,13 @@ test("every lesson step has exactly one stable link entry, including its current
   const timeRows = timeCalc.stages.map(({title,topics},i) => ["time-calc/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("time-calc/")),timeRows);
   expected.push(...timeRows.map(row => row.slice(0,2)));
+  const {courses: numberStructure} = require("../number-structure-data.js");
+  for (const [id, course] of Object.entries(numberStructure)) {
+    const rows = course.stages.map(({title,topics},i) => [id+"/"+(i+1),title,...topics]);
+    assert.equal(linkUnits[id],course.title);
+    assert.deepEqual(steps.filter(([route]) => route.startsWith(id+"/")),rows);
+    expected.push(...rows.map(row => row.slice(0,2)));
+  }
   expected.push(...measureRows.map(row => row.slice(0,2)));
   expected.push(...strategy.stages.map(({title},i) => ["strategy/"+(i+1),title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("strategy/")).map(row => row.slice(2)),

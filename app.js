@@ -98,6 +98,15 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const numberStructure = /^#(large-division|large-number)(?:\/(\d+))?$/.exec(location.hash);
+  if (numberStructure) {
+    state.unit = null;
+    const [, unit, step] = numberStructure;
+    const stage = NumberStructureLesson.route(app, unit, step ? Number(step)-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn(unit,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const storyPositioning = /^#column\/layout\/story(?:\/(\d+))?$/.exec(location.hash);
   if (storyPositioning) {
     state.unit = null;
