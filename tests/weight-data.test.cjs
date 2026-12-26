@@ -1,0 +1,58 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {test} = require("node:test");
+const {stages,choices,readAnswer,error} = require("../weight-data.js");
+
+test("weight stages introduce one task at a time before eight new independent problems",()=>{
+  assert.deepEqual(stages.map(stage=>stage.rows.length),[3,3,3,3,3,3,3,8]);
+  assert.equal(stages.filter(stage=>stage.solo).length,1);
+  assert.equal(new Set(stages.flatMap(stage=>stage.rows.map(row=>JSON.stringify(row)))).size,29);
+  for (const {rows} of stages) for (const row of rows) {
+    const {kind,step,mark,count,kg,grams,correct} = row;
+    if (["interval","read","set"].includes(kind)) {
+      assert.equal(count%4,0);
+      assert.ok(step>0 && mark>=0 && mark<=count);
+      assert.equal(correct,kind==="interval" ? step : step*mark);
+    }
+    if (["convert","mixed","add"].includes(kind)) {
+      if (kind==="add") {
+        const [a,b,c,d] = row.values;
+        assert.equal(correct,1000*(a+c)+b+d);
+      } else assert.equal(correct,1000*kg+grams);
+    }
+    const answer = ["mixed","add"].includes(kind) ? {total:correct,grams:correct%1000} : correct;
+    assert.equal(error(row,answer),"");
+    if (choices(row).length) assert.ok(choices(row)[correct]);
+  }
+});
+
+test("weight answers accept full width and Japanese units while requiring the requested unit",()=>{
+  const mixed = stages[5].rows[2];
+  const add = stages[6].rows[1];
+  const grams = stages[5].rows[1];
+  assert.deepEqual(readAnswer(mixed,"３ｋｇ　２７０ｇ"),{total:3270,grams:270});
+  assert.deepEqual(readAnswer(mixed,"3キログラム 270ぐらむ"),{total:3270,grams:270});
+  assert.deepEqual(readAnswer(add,"４kg"),{total:4000,grams:0});
+  assert.equal(readAnswer(mixed,"3270g"),null);
+  assert.equal(readAnswer(grams,"２４６０ ぐらむ"),2460);
+  assert.equal(readAnswer(grams,"2kg460g"),null);
+  assert.equal(readAnswer(grams,"-2460"),null);
+  assert.equal(readAnswer(stages[0].rows[0],"みぎ"),1);
+  assert.equal(readAnswer(stages[1].rows[0],"１グラム"),0);
+});
+
+test("weight mistakes identify intervals, skipped labels, needle motion and regrouping",()=>{
+  const one = stages[2].rows[0];
+  const read = stages[3].rows[0];
+  const set = stages[4].rows[0];
+  const add = stages[6].rows[2];
+  assert.equal(error(one,100),"labelGap");
+  assert.equal(error(one,5),"ticks");
+  assert.equal(error(read,50),"origin");
+  assert.equal(error(read,200),"labelOnly");
+  assert.equal(error(read,5),"ticks");
+  assert.equal(error(set,150),"short");
+  assert.equal(error(set,200),"past");
+  assert.equal(error(add,readAnswer(add,"2kg1340g")),"regroup");
+  assert.equal(error(add,readAnswer(add,"3kg340g")),"");
+});

@@ -1,0 +1,81 @@
+/* Keep the scale fixed when support opens below the answer. */
+.weight-board {
+  width:min(100%,24rem);
+  margin:0.5rem auto;
+  border:1px solid #b9c9d9;
+  border-radius:0.8rem;
+  background:#fff;
+}
+.weight-board[data-dial], .weight-lesson button[id^="weight-load-"] { touch-action:none; user-select:none; }
+.weight-board svg { display:block; width:100%; height:auto; }
+.weight-board line, .weight-board path {
+  stroke:#263e56;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  fill:none;
+}
+.weight-board .weight-face { fill:#f8fbff; stroke:#6985a0; stroke-width:2; }
+.weight-board .weight-track { stroke:#8297ab; stroke-width:1.5; }
+.weight-board .weight-major { stroke-width:3; }
+.weight-board .weight-needle { stroke:#982f2b; stroke-width:5; }
+.weight-board .weight-hub { fill:#263e56; }
+.weight-board .weight-guide, .weight-board .weight-reference { stroke:#81501b; stroke-dasharray:4 4; }
+.weight-board .weight-trace { stroke:#145ca1; stroke-width:4; }
+.weight-board .weight-anchor { fill:#fff; stroke:#145ca1; stroke-width:3; }
+.weight-board .weight-object { fill:#dfefff; stroke:#263e56; stroke-width:2; }
+.weight-board text {
+  fill:#21364d;
+  text-anchor:middle;
+  dominant-baseline:central;
+  font-size:15px;
+  font-weight:700;
+}
+.weight-board .weight-example-label { font-size:13px; }
+.weight-controls, .weight-pairs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.45rem;
+  align-items:center;
+  margin:0.5rem 0;
+}
+.weight-lesson button { min-height:44px; }
+.weight-controls button[aria-pressed="true"] { border-color:#135eab; background:#e3efff; color:#163a62; }
+.weight-lesson h2, .weight-lesson .carry-prompt, .weight-lesson p { line-height:1.35; }
+.weight-instruction { margin:0.35rem 0; }
+.weight-answer {
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  margin:0.5rem 0;
+}
+.weight-answer input { min-width:0; width:min(65%,13rem); min-height:44px; font:inherit; }
+.weight-pad {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:0.35rem;
+  width:min(100%,20rem);
+  margin-block:0.5rem;
+}
+.weight-pad button { min-width:0; padding-inline:0.1rem; }
+.weight-pad #weight-erase { grid-column:span 2; }
+.weight-exchange {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.45rem;
+  margin:0.5rem 0;
+}
+.weight-exchange > div, .weight-pairs > span:not([aria-hidden]) {
+  padding:0.4rem;
+  border:1px solid #8297ab;
+  border-radius:0.55rem;
+}
+.weight-exchange span { display:block; margin:0.25rem 0; font-size:1.35rem; }
+.weight-exchange strong { font-size:0.95rem; }
+.weight-exchange button { width:100%; padding-inline:0.2rem; }
+@media (forced-colors:active) {
+  .weight-board .weight-face, .weight-board .weight-object { fill:Canvas; stroke:CanvasText; }
+  .weight-board text, .weight-board .weight-hub { fill:CanvasText; }
+  .weight-board line, .weight-board path { stroke:CanvasText; }
+  .weight-board .weight-needle, .weight-board .weight-trace { stroke:Highlight; }
+}

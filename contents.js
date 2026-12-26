@@ -14,7 +14,7 @@ const SansuContents = (() => {
       ["時こく・長さ・かさ", "time ruler long-length water"],
       ["データと まとめ", "graph review"],
     ],
-    [["図形", "triangle circle"]],
+    [["図形", "triangle circle"], ["はかり方", "weight"]],
     [],
     [],
     [],

@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const weight = /^#weight(?:\/(\d+))?$/.exec(location.hash);
+  if (weight) {
+    state.unit = null;
+    const stage = WeightLesson.route(app, weight[1] ? Number(weight[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("weight",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const circle = /^#circle(?:\/(\d+))?$/.exec(location.hash);
   if (circle) {
     state.unit = null;
