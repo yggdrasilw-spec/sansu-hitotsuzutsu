@@ -1,0 +1,24 @@
+.hc-dial { display: grid; place-items: center; margin: 0 auto 8px; }
+.hc-dial .clock-widget { width: min(206px, 100%); }
+.hc-question .hc-instruction { line-height: 1.65; max-width: 34rem; margin: 6px auto 10px; }
+.hc-hands, .hc-positions, .hc-fields { display: grid; gap: 6px; max-width: 26rem; margin: 8px auto; }
+.hc-hands, .hc-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.hc-positions { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.hc-hands button, .hc-positions button, .hc-fields input {
+  border: 2px solid #a8bed9;
+  border-radius: 10px;
+  background: #fff;
+  color: #19385d;
+  min-height: 44px;
+  padding: 4px;
+  font: inherit;
+  font-weight: 700;
+}
+.hc-positions button { font-variant-numeric: tabular-nums; }
+.hc-question button[aria-pressed="true"] { border: 3px solid #2455a4; background: #e6efff; }
+.hc-fields label { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.hc-fields input { width: min(4rem, 64%); text-align: center; font-size: 1.35rem; }
+.hc-fields .hc-focus input { border: 3px solid #a95314; }
+.hc-question .result-slot { margin: 8px auto; min-height: 44px; }
+.hc-question [data-kind="success"] { color: #175945; background: #e6f5ee; }
+.hc-practice { margin-top: 8px; }

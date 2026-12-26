@@ -26,7 +26,7 @@ function hand(angle, length, color, width, opacity = 1) {
 }
 
 function clock(h,m,config={}) {
-  const { faceOnly=false, shortOnly=false, selected=null, showMinuteScale=false, clue=0, hourOffset=m/60, simple=false } = config;
+  const { faceOnly=false, shortOnly=false, selected=null, showMinuteScale=false, clue=0, hourOffset=m/60, simple=false, placed=null, focusHand=null } = config;
   const fragments = ['<svg class="clock-art" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="111" fill="#fff" stroke="#91afd6" stroke-width="3"/>'];
   for (let i=0;i<60;i++) {
     if (simple && i%5) continue;
@@ -40,9 +40,11 @@ function clock(h,m,config={}) {
     fragments.push('<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" fill="#19385d" font-family="Segoe UI,sans-serif" font-weight="700" font-size="19">'+i+'</text>');
   }
   if (!faceOnly) {
-    fragments.push(hand((h+hourOffset)*30,54,"#2155a9",clue===1?12:9));
-    if (!shortOnly) fragments.push(hand(m*6,89,"#a95314",clue>=2?8:5));
-    else if (selected!==null) fragments.push(hand(selected*6,89,"#a95314",5));
+    const [shortAngle,longAngle] = placed ? [placed[0] == null ? null : placed[0]*15,placed[1] == null ? null : placed[1]*30] : [(h+hourOffset)*30,m*6];
+    const short = shortAngle === null ? "" : hand(shortAngle,simple?43:54,"#2155a9",clue===1 || focusHand==="short"?12:9,focusHand==="long"?0.65:1);
+    const long = shortOnly ? (selected === null ? "" : hand(selected*6,89,"#a95314",5)) :
+      longAngle === null ? "" : hand(longAngle,simple?67:89,"#a95314",clue>=2 || focusHand==="long"?8:5,focusHand==="short"?0.65:1);
+    fragments.push(simple ? long+short : short+long);
     fragments.push('<circle cx="120" cy="120" r="5" fill="#17385e"/>');
   }
   fragments.push("</svg>");
@@ -421,7 +423,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const match = /^#(half|minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
+  const half = /^#half(?:\/(\d+))?$/.exec(location.hash);
+  if (half) {
+    state.unit = null;
+    const stage = HalfClockLesson.route(app, half[1] ? Number(half[1])-1 : undefined, speak, shouldFocus);
+    addDbReturn("half",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
+  const match = /^#(minutes|numbers)(?:\/(\d+))?$/.exec(location.hash);
   if (!match) {
     state.unit = null;
     SansuContents.render(app, SansuContents.selectedGrade(), null, shouldFocus);

@@ -51,8 +51,12 @@ test("every lesson step has exactly one stable link entry, including its current
   assert.equal(linkUnits.triangle, triangle.title);
   const triangleRows = triangle.stages.map(({title,topics},i) => ["triangle/"+(i+1), title, ...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("triangle/")),triangleRows);
-  const expected = Object.entries(units).flatMap(([unit, { stages }]) =>
-    stages.map(([title], i) => [unit + "/" + (i + 1), title]));
+  const half = require("../half-data.js");
+  assert.equal(linkUnits.half, "なんじ なんじはん");
+  const halfRows = half.stages.map(({title}, i) => ["half/" + (i + 1), title, "tb-me1-clock"]);
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("half/")),halfRows);
+  const expected = [...halfRows.map(([route,title]) => [route,title]), ...Object.entries(units).flatMap(([unit, { stages }]) =>
+    stages.map(([title], i) => [unit + "/" + (i + 1), title]))];
   expected.push(...column.stages.map(({ title }, i) => ["column/" + (i + 1), title]));
   for (const [unit, course] of Object.entries(place.courses)) {
     assert.equal(linkUnits[unit], course.title);

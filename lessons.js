@@ -138,13 +138,6 @@ function arithmetic(a,b,subtract,bundled = false) {
 }
 
 const units = {
-  half: { title:"なんじ なんじはん", description:"ちょうどと、はんを よもう。", icon:"clock", stages:[
-    ["なんじ？", i=>readClock([2,9,12][i],0,halfText,false)],
-    ["なんじはん？", i=>readClock([7,12,4][i],30,halfText,false)],
-    ["ながい はりを おこう", i=>placeHand([4,10,3][i],[30,0,30][i],true)],
-    ["とけいを えらぼう", i=>chooseClock([2,12,8][i],30)],
-    ["ちょうどと はん", i=>readClock([8,12,5][i],[0,30,0][i],halfText,false)]
-  ]},
   minutes: { title:"なんじ なんぷん", description:"5ふんずつ、1ぷんずつ。", icon:"minutes", stages:[
     ["ふんの めもり", i=>minuteRing([2,5,8][i])],
     ["おおきな めもり", i=>readClock([2,7,11][i],[10,35,50][i],timeText,true)],

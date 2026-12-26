@@ -21,7 +21,7 @@ const SansuLearningControls = (() => {
   const settings = document.querySelector("#audio-settings");
   const promptSelector = "h3[id$='-prompt'], #prompt, [id$='-prompt']";
   const supporting = "[id$='-story'], p[class$='-story'], p[class$='-instruction'], p[class$='-equation'], [data-read-question], .wm-model, .strategy-path, .column-horizontal, .column-story, .borrow-equation-line, .column-board > .visually-hidden, .carry-equation, .capacity-equation, .early-tens-equation, .prep-expression, .queue-equation, .water-equation, .place-comparison-expression, .combine-equation, .three-equation, .kuku-expression";
-  const hintSelector = "#feedback:not([data-kind='success']), [id$='-help'], [id$='-hint-text'], #diagram-support, #graph-support, #prep-support";
+  const hintSelector = "#feedback:not([data-kind='success']), [id$='-help']:not([data-kind='success']), [id$='-hint-text'], #diagram-support, #graph-support, #prep-support";
   let preferences, persist, route = "", selection = "";
   let pending = 0;
   let interaction;
