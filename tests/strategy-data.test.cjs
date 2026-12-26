@@ -55,3 +55,25 @@ test("reaching a ten, omitting the rest, and reversing subtraction are distinct 
   assert.equal(answerIssue(q,["40","12","40-12"],false,7),"number");
   assert.equal(answerIssue(q,["40","12","28"],false,7),"");
 });
+
+test("each independent strategy has two different practice problems with the same operation", () => {
+  const {stages,practiceRows,target,preferredPair,operationIssue,work} = require("../strategy-data.js");
+  const signature = q => [q.kind,...(q.kind==="pair"?[...q.numbers].sort((a,b)=>a-b):q.numbers)].join(":");
+  const original = new Set(stages.flatMap(s=>s.rows).map(signature));
+  const seen = new Set();
+  for (const source of stages.at(-1).rows) {
+    const rows = practiceRows(source);
+    assert.equal(rows.length,2);
+    for (const q of rows) {
+      assert.equal(q.kind,source.kind);
+      assert.equal(q.bridge,source.bridge);
+      assert.equal(q.tens,source.tens);
+      assert.ok(!original.has(signature(q))&&!seen.has(signature(q)));
+      seen.add(signature(q));
+      const choice = q.kind==="pair"?preferredPair(q):target(q);
+      assert.equal(operationIssue(q,choice),"");
+      const expected = q.kind==="sub"?q.numbers[0]-q.numbers[1]:q.numbers.reduce((a,b)=>a+b,0);
+      assert.equal(work(q,choice).end,expected);
+    }
+  }
+});

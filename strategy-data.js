@@ -33,6 +33,14 @@ const StrategyData = (() => {
       split(67,24,"sub",false),split(57,16,"add",true),split(82,17,"sub",true),
     ]},
   ];
+  function practiceRows(q) {
+    if (q.kind === "pair") return q.tens ? [pair([10,20,50],"",true),pair([20,7,50],"",true)] :
+      [pair([32,5,18]),pair([41,9,26])];
+    const numbers = q.kind === "sub" ? (q.bridge ? [[54,18],[72,16]] : [[68,23],[74,32]]) :
+      (q.bridge ? [[26,17],[48,15]] : [[34,25],[52,26]]);
+    return numbers.map(([a,b])=>split(a,b,q.kind,q.bridge));
+  }
+
   const sign = q => q.kind === "sub" ? "−" : "＋";
   const expression = q => q.numbers.join(" "+sign(q)+" ");
   const target = ({kind,numbers:[a,b],bridge}) => !bridge ? b-b%10 : kind === "sub" ? a%10 : 10-a%10;
@@ -93,7 +101,7 @@ const StrategyData = (() => {
     if (parsed[2] !== end) return q.kind === "sub" && parsed[2] === middle+rest ? "direction" : "end";
     return "";
   }
-  return {title,stages,sign,expression,target,preferredPair,instruction,spoken,work,operationIssue,labels,answerIssue,pairChoice};
+  return {title,stages,sign,expression,target,preferredPair,instruction,spoken,work,operationIssue,labels,answerIssue,pairChoice,practiceRows};
 })();
 
 if (typeof module !== "undefined") module.exports = StrategyData;

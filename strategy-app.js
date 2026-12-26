@@ -1,7 +1,7 @@
 "use strict";
 
 const StrategyLesson = (() => {
-  const {title,stages,sign,expression,target,preferredPair,instruction,work,operationIssue,labels,answerIssue} = StrategyData;
+  const {title,stages,sign,expression,target,preferredPair,instruction,work,operationIssue,labels,answerIssue,practiceRows} = StrategyData;
   const key = "sansu-hitotsuzutsu-strategy-v1";
   const notes = {
     choose:"先に たす 数を 二つ えらぼう。",
@@ -31,10 +31,42 @@ const StrategyLesson = (() => {
   const button = (id,label,primary = false,attrs = "") =>
     '<button type="button" id="strategy-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'" '+attrs+'>'+label+'</button>';
   const fieldId = i => "strategy-value-"+i;
+  const practiceKey = "sansu-hitotsuzutsu-strategy-extra-v1";
+  let extra;
+
+  function loadExtra() {
+    try { return JSON.parse(localStorage.getItem(practiceKey)); } catch { return null; }
+  }
+
+  function saveExtra() {
+    try { localStorage.setItem(practiceKey,JSON.stringify(extra)); } catch {}
+  }
+
+  function openPractice(source, previous = null) {
+    const original = stages[index].rows[source];
+    stage = {...stages[index], solo:false, title:"おなじ やりかたを れんしゅう", rows:practiceRows(original)};
+    state = previous || fresh([],state?.keys || false);
+    extra = {source,state};
+  }
+
+  function closePractice() {
+    extra.active = false;
+    saveExtra();
+    extra = null;
+    stage = stages[index];
+    state = load()[index] || fresh();
+  }
+
   function load() {
     try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
   }
   function save() {
+    if (extra) {
+      extra.state = state;
+      extra.active = true;
+      saveExtra();
+      return;
+    }
     try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
   }
   function fresh(results = [],keys = false) {
@@ -130,9 +162,11 @@ const StrategyLesson = (() => {
         '<p class="carry-status" id="strategy-status" role="status">'+(!state.hint ? notes[state.issue] || "" : "")+'</p>'+
         (!done && !stage.solo ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",false,'aria-expanded="'+!!state.hint+'"')+
           (state.hint ? '<div class="carry-help" id="strategy-help" tabindex="-1"><p>'+help(q)+'</p>'+
-            (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "");
+            (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "")+
+        (!done && stage.solo && state.wrong ? button("practice","べつの 2もんで れんしゅう") : "");
     }
-    panel.innerHTML = '<a class="back-link" href="#strategy">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    panel.innerHTML = '<a class="back-link" href="#strategy">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
+      (extra ? button("practice-close","もとの もんだいに もどる",state.results.length===stage.rows.length) : "")+body;
     panel.querySelectorAll(".strategy-fields input").forEach((input,i) => {
       input.value = state.values[i];
       input.toggleAttribute("data-target",state.keys && i === state.field);
@@ -235,6 +269,17 @@ const StrategyLesson = (() => {
         state = fresh([...state.results,{level:state.level,wrong:state.wrong}],state.keys);
         focus = "strategy-prompt";
         break;
+      case "practice": {
+        const source = state.results.length;
+        const previous = loadExtra();
+        openPractice(source,previous?.source===source ? previous.state : null);
+        focus = "strategy-prompt";
+        break;
+      }
+      case "practice-close":
+        closePractice();
+        focus = "strategy-check";
+        break;
       case "restart": state = fresh([],state.keys); focus = "strategy-prompt"; break;
       default: return;
     }
@@ -309,6 +354,7 @@ const StrategyLesson = (() => {
   function route(app,requested,speak,shouldFocus) {
     say = speak;
     stage = null;
+    extra = null;
     app.innerHTML = '<section class="lesson-panel carry-lesson ruler-lesson strategy-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
     const saved = load();
@@ -324,6 +370,8 @@ const StrategyLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = stages[index];
     state = saved[index] || fresh();
+    const previous = stage.solo && loadExtra();
+    if (previous?.active && previous.source === state.results.length && row()) openPractice(previous.source,previous.state);
     bindInputs();
     render(shouldFocus ? "stage-title" : "");
     if (shouldFocus) say(spoken());
