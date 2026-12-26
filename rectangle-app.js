@@ -1,7 +1,7 @@
 "use strict";
 
 const RectangleLesson = (() => {
-  const {title, topic, trial, shapes, stages, perimeterPractice, phases, prompts, notes, issueFor, aligned, total} = RectangleData;
+  const {title, topic, trial, shapes, stages, practiceFor, phases, prompts, notes, issueFor, aligned, total, corners} = RectangleData;
   const storage = "sansu-hitotsuzutsu-rectangle-v1";
   const names = ["ア","イ","ウ","エ"];
   const helpText = {
@@ -9,6 +9,7 @@ const RectangleLesson = (() => {
     corners:["かどに 集まる 2本の 辺を 見よう。","直角カードの 2本とも かさなった かどが 直角。","しるしを おすと、その かどに カードを あてて 見られるよ。"],
     edges:["太い 辺を 見よう。","辺を おすと、長さを 下へ うつせるよ。","左はしを そろえた おびの、右はしを くらべよう。"],
     trace:["●が 今 いる ところ。","●に つながる、まだ たどっていない 辺を おそう。","点線の 辺を おして、つぎの かどまで すすもう。"],
+    name:["辺は 3本かな、4本かな。","かどの しるしは 直角だよ。","辺が 4本なら、辺の 長さも くらべよう。"],
     total:["まわりは、ふちを ひとまわり した 長さ。","1本ずつ、辺の 長さを たしていこう。","図の 数を ●から じゅんに たそう。"],
   };
   const examples = {
@@ -16,11 +17,12 @@ const RectangleLesson = (() => {
     corners:"べつの れい。3つの かどの うち、カードが 合う かどは 1つ。",
     edges:"べつの れい。はしを そろえると、2本の おびは 同じ 長さ。",
     trace:"べつの れい。●から 3本を たどると、●に もどるよ。",
+    name:"べつの れい。辺が 3本で、直角が 1つ ある 形。",
     total:"べつの れい。辺が 3cm、4cm、5cm。3 + 4 + 5 で、まわりは 12cm。",
   };
   let panel, index, stage, state, say, original;
   const row = () => stage.rows[state.results.length];
-  const newProblem = () => original && row()?.kind === "total";
+  const newProblem = () => original && (row()?.kind === "total" || row()?.solo);
   const independent = () => stage.solo || newProblem();
   const phase = () => row() && phases(row())[state.levels.length];
   const fresh = (p, results = [], keys = false) => ({
@@ -67,7 +69,7 @@ const RectangleLesson = (() => {
     const trace = kind === "trace";
     const edges = kind === "edges";
     const edgeButtons = trace || edges;
-    const showWalk = trace || (original && (kind === "total" || !kind));
+    const showWalk = trace || (original && p.kind === "trace" && (kind === "total" || !kind));
     const guide = state.marks.length && state.marks.at(-1) === state.end ? vs.findIndex((_,i) => (i+1)%vs.length === state.end) : state.end;
     const canTrace = trace && state.marks.length < vs.length;
     const inspect = state.marks.at(-1);
@@ -80,8 +82,11 @@ const RectangleLesson = (() => {
       return segment(a,b,cls);
     });
     const showLengths = kind === "total" || trace;
+    const compare = kind === "name" && p.kind === "classify";
+    const right = compare ? corners(vs) : [];
+    const showSideLabels = showLengths || (compare && p.lengths);
     const center = vs.reduce(([x,y],[a,b]) => [x+a/vs.length,y+b/vs.length],[0,0]);
-    const lengths = showLengths ? vs.map((a,i) => {
+    const lengths = showSideLabels ? vs.map((a,i) => {
       const [mx,my] = midpoint(a,vs[(i+1)%vs.length]);
       const dx = center[0]-mx, dy = center[1]-my;
       const s = (trace ? 24 : 15)/Math.hypot(dx,dy);
@@ -92,7 +97,19 @@ const RectangleLesson = (() => {
     const point = kind === "gauge" ? '<circle class="rect-start" cx="'+vs[0][0]+'" cy="'+vs[0][1]+'" r="6"/>' : "";
     const overlay = kind === "gauge" && state.placed ? gauge(vs,0,state.turn) :
       kind === "corners" && pointHelp ? gauge(vs,inspect ?? 0,0) : "";
-    const picture = '<svg viewBox="0 0 280 208" aria-hidden="true">'+lines.join("")+overlay+dot+point+lengths+'</svg>';
+    const rightMarks = right.map(i => {
+      const a = vs[i];
+      const b = vs[(i+1)%vs.length];
+      const c = vs.at(i-1);
+      const inset = end => {
+        const ratio = 12/Math.hypot(end[0]-a[0],end[1]-a[1]);
+        return [a[0]+(end[0]-a[0])*ratio,a[1]+(end[1]-a[1])*ratio];
+      };
+      const near = inset(b), far = inset(c);
+      const corner = [near[0]+far[0]-a[0],near[1]+far[1]-a[1]];
+      return '<polyline class="rect-right-mark" points="'+[near,corner,far].map(pair=>pair.join(",")).join(" ")+'"/>';
+    }).join("");
+    const picture = '<svg viewBox="0 0 280 208" aria-hidden="true">'+lines.join("")+overlay+dot+point+lengths+rightMarks+'</svg>';
     const buttons = kind === "corners" ? vs.map((p,i) =>
       marker("point-"+i,"かど "+names[i],p,state.marks.includes(i),state.marks.includes(i) ? "✓" : names[i])) :
       edgeButtons ? vs.map((a,i) => {
@@ -102,8 +119,8 @@ const RectangleLesson = (() => {
         return marker("edge-"+i,"辺 "+names[i]+(showLengths ? "、"+p.lengths[i]+"cm" : ""),
           midpoint(a,b),selected,selected ? "✓" : names[i], canTrace && pointHelp && i === guide);
       }) : [];
-    const description = showLengths ? "辺の 長さは 順に "+p.lengths.join("、")+"cm" :
-      vs.length+"つの かどが ある 図";
+    const description = (showSideLabels ? "辺の 長さは 順に "+p.lengths.join("、")+"cm" :
+      vs.length+"つの かどが ある 図")+(compare ? "。直角は "+right.length+"つ" : "");
     return '<div class="rect-board" role="'+(buttons.length ? "group" : "img")+'" aria-label="'+description+'">'+
       picture+buttons.join("")+'</div>';
   }
@@ -120,9 +137,11 @@ const RectangleLesson = (() => {
   }
 
   function gaugeControls() {
-    return '<div class="rect-actions">'+button("place",state.placed ? "はずす" : "カードを おく",pressed(state.placed))+
+    const firstStep = row().kind === "classify" && !state.placed;
+    return '<div class="rect-actions">'+button("place",state.placed ? "はずす" : "カードを おく",pressed(state.placed),
+      firstStep ? "primary" : "quiet-button")+
       (state.placed ? button("turn","カードを まわす") : "")+'</div>'+
-      options({yes:"ぴったり 合う",no:"ずれている"});
+      (firstStep ? "" : options({yes:"ぴったり 合う",no:"ずれている"}));
   }
 
   function form() {
@@ -140,7 +159,7 @@ const RectangleLesson = (() => {
     const sample = state.hint === 4 ?
       (kind === "edges" ? bars(4,4) : '<svg viewBox="65 56 120 91" class="rect-example" aria-hidden="true">'+
         tri.map((p,i) => segment(p,tri[(i+1)%3],"rect-reference")).join("")+
-        (["gauge","corners"].includes(kind) ? gauge(tri,0,0) : '<circle class="rect-start" cx="90" cy="128" r="5"/>')+
+        (["gauge","corners","name"].includes(kind) ? gauge(tri,0,0) : '<circle class="rect-start" cx="90" cy="128" r="5"/>')+
         '</svg>') : "";
     return '<div class="carry-help" id="rect-help" tabindex="-1"><p>'+
       (state.hint === 4 ? examples[kind] : state.hint === 1 && notes[state.issue] || helpText[kind][state.hint-1])+
@@ -151,6 +170,12 @@ const RectangleLesson = (() => {
     if (!original || !state.marks.length) return "";
     const steps = state.marks.map(i => p.lengths[i]);
     return '<p>たどった 辺の 長さ '+steps.join(" + ")+' cm</p>';
+  }
+
+  function classify(p) {
+    const facts = p.kind === "classify" ? '<p>'+p.vertices.length+'本の 辺。直角は '+corners(p.vertices).length+'つ。'+
+      (p.lengths ? "辺の 長さも くらべよう。" : "")+'</p>' : "";
+    return facts+options(shapes)+checkButton();
   }
 
   function render(focus) {
@@ -166,13 +191,13 @@ const RectangleLesson = (() => {
         (state.results.at(-1).every(level => level === 0) ? "はじめの こたえで できたよ。" : "たしかめなおして できたよ。")+'</p>';
     } else {
       const actions = {
-        gauge:() => gaugeControls()+checkButton(),
+        gauge:() => gaugeControls()+(p.kind === "classify" && !state.placed ? "" : checkButton()),
         corners:checkButton,
         edges:() => bars(p.lengths[p.base],p.lengths[state.marks.at(-1)])+checkButton(),
         trace:() => '<div class="rect-actions">'+button("undo","ひとつ もどす",state.marks.length ? "" : " disabled")+
           checkButton()+'</div>'+walk(p),
         total:() => walk(p)+form(),
-        name:() => options(shapes)+checkButton(),
+        name:() => classify(p),
       };
       const verdict = p.lengths && (p.kind === "trace" || p.kind === "total") ? "まわりは "+total(p)+"cm。" : "できたね。";
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
@@ -187,7 +212,7 @@ const RectangleLesson = (() => {
           ' aria-expanded="'+!!state.hint+'"')+help(kind) : "");
     }
     const tools = original ? button("return","もとの もんだいに もどる") :
-      stage.solo && kind === "total" ? button("practice","べつの 形で れんしゅう",state.first?.correct === false ? "" : " hidden") : "";
+      stage.solo && (kind === "total" || kind === "name") ? button("practice","べつの 形で れんしゅう",state.first?.correct === false ? "" : " hidden") : "";
     panel.innerHTML = '<a class="back-link" href="#rectangle">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+tools;
     const input = panel.querySelector("#rect-value");
@@ -226,6 +251,7 @@ const RectangleLesson = (() => {
     }
     state.levels.push(state.level);
     Object.assign(state,{hint:0,level:0,issue:""});
+    if (kind === "gauge" && row().kind === "classify") state.choice = "";
     save();
     say(spoken());
     render(phase() ? "rect-prompt" : "rect-next");
@@ -304,7 +330,7 @@ const RectangleLesson = (() => {
           break;
         case "practice":
           original = state;
-          stage = perimeterPractice;
+          stage = practiceFor(stages[index].rows[original.results.length]);
           state = fresh(stage.rows[0],[],original.keys);
           focus = "rect-prompt";
           break;
@@ -355,7 +381,7 @@ const RectangleLesson = (() => {
     if (stage.solo && state.practice) {
       const {practice: savedPractice, ...savedOriginal} = state;
       original = savedOriginal;
-      stage = perimeterPractice;
+      stage = practiceFor(stages[index].rows[original.results.length]);
       state = savedPractice;
     }
     panel.addEventListener("click",click);

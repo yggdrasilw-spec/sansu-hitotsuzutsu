@@ -31,6 +31,31 @@ const RectangleData = (() => {
       {kind:"total", ...outline(8,3,12)},
     ],
   };
+  const quadCheck = (a,b,turn,answer) => ({
+    kind:"classify", vertices:quad(a*10,b*10,turn), lengths:[a,b,a,b], turn:0, answer,
+  });
+  const triangleCheck = (vertices,answer) => ({kind:"classify", vertices, turn:0, answer});
+  const rectangleCheck = quadCheck(7,4,10,"rectangle");
+  const squareCheck = quadCheck(5,5,-12,"square");
+  const rightCheck = triangleCheck([[80,135],[178,135],[80,65]],"triangle");
+  const skewCheck = triangleCheck([[80,144],[210,144],[149,52]],"other");
+  const shapeConfirm = {
+    rectangle:quadCheck(8,4,36,"rectangle"),
+    square:quadCheck(5,5,9,"square"),
+    triangle:triangleCheck([[125,93],[215,138],[89,165]],"triangle"),
+    other:triangleCheck([[81,133],[182,161],[136,49]],"other"),
+  };
+  const practiceFor = p => {
+    if (p.kind === "total") return perimeterPractice;
+    const isQuad = p.vertices.length === 4;
+    return {
+      title:"かどと 辺を くらべる れんしゅう",
+      rows:[
+        ...(isQuad ? [rectangleCheck,squareCheck] : [rightCheck,skewCheck]),
+        {...shapeConfirm[p.answer],kind:"name",solo:true},
+      ],
+    };
+  };
   const stages = [
     {title:"直角カードを あてる", rows:[
       {kind:"gauge", vertices:[[87,144],[198,144],[87,47]], turn:3},
@@ -64,7 +89,11 @@ const RectangleData = (() => {
   const aligned = turn => turn % 4 === 0;
   const total = p => p.lengths.reduce((sum,n) => sum+n,0);
   const matching = p => p.lengths.flatMap((n,i) => n === p.lengths[p.base] && i !== p.base ? [i] : []);
-  const phases = p => p.kind === "trace" ? ["trace","total"] : [p.kind];
+  const phases = p => {
+    if (p.kind === "trace") return ["trace","total"];
+    if (p.kind === "classify") return ["gauge","name"];
+    return [p.kind];
+  };
   const prompts = {
     gauge:"直角カードの 2本の 線が、図の 2本に ぴったり 合う？",
     corners:"直角の かどを ぜんぶ おそう。",
@@ -121,7 +150,7 @@ const RectangleData = (() => {
     return state.marks.length === expected.length ? "" : "missing";
   }
 
-  return {title, topic, trial, shapes, stages, perimeterPractice, aligned, total, corners, matching, phases, prompts, notes, issueFor};
+  return {title, topic, trial, shapes, stages, practiceFor, aligned, total, corners, matching, phases, prompts, notes, issueFor};
 })();
 
 if (typeof module !== "undefined") module.exports = RectangleData;
