@@ -172,7 +172,10 @@ const GradeFourNextModel = (() => {
     if(model.kind==="chunks") return chunks(model,completed,share);
     if(model.kind==="work") return work(model,current,completed)+(support ? visual(model,current,true,guess) : "");
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
-    return GradeFourMeasureModel.render(model,{current,completed,support,guess,solved});
+    const context={current,completed,support,guess,solved};
+    if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))
+      return GradeFourPairModel.render(model,context);
+    return GradeFourMeasureModel.render(model,context);
   }
 
   return {render,initial,visible,relationEndpoints};

@@ -20,6 +20,7 @@ const SansuLearningControls = (() => {
     "division-remainder":RelationLesson, "unknown-equation":RelationLesson,
     "solid-space":GradeFourNextLesson, "division-column":GradeFourNextLesson,
     "angle-size":GradeFourNextLesson, rounding:GradeFourNextLesson,
+    multiples:GradeFourNextLesson, "calculation-rules":GradeFourNextLesson,
     strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");

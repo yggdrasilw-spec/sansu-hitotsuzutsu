@@ -2,11 +2,13 @@
 
 const GradeFourNextLesson = (() => {
   const courses={"solid-space":GradeFourSolids,"division-column":GradeFourDivision,
-    "angle-size":GradeFourAngle,"rounding":GradeFourRounding};
+    "angle-size":GradeFourAngle,"rounding":GradeFourRounding,
+    "multiples":GradeFourMultiples,"calculation-rules":GradeFourCalculation};
   const {render:model,initial}=GradeFourNextModel;
   const prerequisite={
     "solid-space":["box","はこの形"],"division-column":["division","わり算"],
     "angle-size":["parallel-shapes","垂直、平行と四角形"],rounding:["place4","4けたの数"],
+    multiples:["division","わり算"],"calculation-rules":["strategy","計算のくふう"],
   };
   const phases=["quotient","multiply","subtract","drop"];
   let host,id,course,stage,index,state,narrate;
@@ -37,6 +39,10 @@ const GradeFourNextLesson = (() => {
     if (value==null || String(value).trim()==="") return "blank";
     if (step.options) return step.answer===value ? "" : "wrong";
     const normalized=String(value).normalize("NFKC").trim();
+    if(step.decimal){
+      if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) return "format";
+      return Number(normalized)===step.answer ? "" : "wrong";
+    }
     if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(normalized)) return "format";
     const actual=Number(normalized.replaceAll(",",""));
     if (actual===step.answer) return "";
@@ -55,7 +61,7 @@ const GradeFourNextLesson = (() => {
     let body='<p>'+promptHint(step)+'</p>';
     if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
-    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place"].includes(q.model.kind))
+    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
       const sample=stage.build(8);
@@ -86,7 +92,8 @@ const GradeFourNextLesson = (() => {
 
   function keypad() {
     return state.keys ? '<div class="g4next-keys" role="group" aria-label="数字ボタン">'+
-      [1,2,3,4,5,6,7,8,9,0].map(i=>button("key-"+i,i)).join("")+button("erase","けす")+"</div>" : "";
+      [1,2,3,4,5,6,7,8,9,0].map(i=>button("key-"+i,i)).join("")+
+      (current()?.decimal ? button("key-dot","小数点") : "")+button("erase","けす")+"</div>" : "";
   }
 
   function displayRange(step,value) {
@@ -99,13 +106,13 @@ const GradeFourNextLesson = (() => {
       return '<p class="g4next-guide">見本の 手を、指か キーで なぞろう。</p>'+
         button("trace","見本を なぞる　"+value,'aria-label="見本を なぞる '+value+'"',"primary");
     }
-    const slider=step.range ? '<label class="g4measure-slider">位置を 動かす <output id="g4next-range-value" '+
+    const slider=step.range ? '<label class="g4measure-slider">'+(step.range.label || "位置を 動かす")+' <output id="g4next-range-value" '+
       (state.hint>=2 ? "" : "hidden")+'>'+displayRange(step,state.answer)+'</output><input id="g4next-range" type="range" min="0" max="'+step.range.max+
       '" value="'+(state.answer??0)+'" aria-valuetext="'+displayRange(step,state.answer)+'"></label>' : "";
     return '<form class="g4next-form">'+(slider || (step.options ?
       '<div class="g4next-choices" role="group" aria-label="答えの 選択肢">'+step.options.map((name,i)=>
         button("option-"+i,name,'aria-pressed="'+shown(state.answer===i)+'"')).join("")+"</div>" :
-      '<label class="g4next-input">答え <input id="g4next-value" type="text" inputmode="numeric" autocomplete="off" maxlength="13"></label>'+
+      '<label class="g4next-input">答え <input id="g4next-value" type="text" inputmode="'+(step.decimal?"decimal":"numeric")+'" autocomplete="off" maxlength="13"></label>'+
       keypad()+button("keys",state.keys?"数字ボタンを とじる":"数字ボタン",'aria-expanded="'+shown(state.keys)+'"')))+
       '<button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
   }
@@ -204,7 +211,7 @@ const GradeFourNextLesson = (() => {
       const field=host.querySelector("#g4next-value");
       const pos=field.selectionEnd;
       const from=action==="erase" && field.selectionStart===pos ? Math.max(0,pos-1) : field.selectionStart;
-      if(action==="erase" || field.value.length-(pos-from)<field.maxLength) field.setRangeText(action==="erase"?"":action.slice(-1),from,pos,"end");
+      if(action==="erase" || field.value.length-(pos-from)<field.maxLength) field.setRangeText(action==="erase"?"":action==="key-dot"?".":action.slice(-1),from,pos,"end");
       state.answer=field.value;
       state.note="";
       save();

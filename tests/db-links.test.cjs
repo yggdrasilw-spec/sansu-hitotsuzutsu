@@ -254,7 +254,8 @@ test("every lesson step has exactly one stable link entry, including its current
     expected.push(...rows.map(row=>row.slice(0,2)));
   }
   const nextGradeFour = {"solid-space":require("../grade-four-solids.js"),"division-column":require("../grade-four-division.js"),
-    "angle-size":require("../grade-four-angle.js"),rounding:require("../grade-four-rounding.js")};
+    "angle-size":require("../grade-four-angle.js"),rounding:require("../grade-four-rounding.js"),
+    multiples:require("../grade-four-multiples.js"),"calculation-rules":require("../grade-four-calculation.js")};
   for (const [id, course] of Object.entries(nextGradeFour)) {
     assert.equal(linkUnits[id],course.title);
     const rows=course.stages.map(({title,topics},i)=>[id+"/"+(i+1),title,...topics]);
