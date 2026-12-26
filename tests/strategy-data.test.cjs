@@ -1,0 +1,57 @@
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {stages, target, preferredPair, pairChoice, operationIssue, answerIssue, work} = require("../strategy-data.js");
+
+test("each original exercise requires a valid method and preserves every amount", () => {
+  const expressions = new Set();
+  assert.equal(stages.length,7);
+  for (const stage of stages) {
+    for (const q of stage.rows) {
+      const identity = JSON.stringify([q.kind,[...q.numbers].sort((a,b) => a-b)]);
+      assert.ok(!expressions.has(identity));
+      expressions.add(identity);
+      const pair = q.kind === "pair";
+      const choice = pair ? preferredPair(q) : target(q);
+      assert.equal(operationIssue(q,choice),"");
+      const result = work(q,choice);
+      if (pair) {
+        assert.equal(result.middle%10,0);
+        assert.equal(result.end,q.numbers.reduce((a,b) => a+b));
+      } else {
+        assert.equal(result.rest+result.used,q.numbers[1]);
+        assert.equal(result.end,q.kind === "sub" ? q.numbers[0]-q.numbers[1] : q.numbers[0]+q.numbers[1]);
+        assert.equal(q.bridge ? result.middle%10 : result.used%10,0);
+      }
+      const fields = [result.middle,result.rest,result.end].map(String);
+      if (stage.solo) fields.unshift(pair ? result.first.join("＋") : String(choice));
+      assert.equal(answerIssue(q,fields,!!stage.solo,choice),"");
+      const fullWidth = fields.join("、").replace(/[0-9]/g,d => String.fromCharCode(d.charCodeAt(0)+0xfee0));
+      assert.equal(answerIssue(q,[fullWidth,...fields.slice(1).map(()=>"")],!!stage.solo,choice),"");
+      fields[fields.length-2] = String(result.rest+1);
+      assert.equal(answerIssue(q,fields,!!stage.solo,choice),"rest");
+    }
+  }
+  assert.equal(expressions.size,24);
+});
+
+test("different valid orders are accepted, skipped or repeated terms do not count", () => {
+  const q = stages[6].rows[1];
+  for (const [pair,middle,rest] of [["３０＋２０","５０","４０"],["40、30","70","20"],["20 40","60","30"]]) {
+    assert.equal(answerIssue(q,[pair,middle,rest,"90"],true,[]),"");
+  }
+  assert.deepEqual(pairChoice(q,"20＋20"),[]);
+  assert.equal(answerIssue(q,["20＋20","40","50","90"],true,[]),"method");
+  assert.equal(answerIssue(q,["","50","40","90"],true,[]),"blank");
+});
+
+test("reaching a ten, omitting the rest, and reversing subtraction are distinct errors", () => {
+  const q = stages[5].rows[0];
+  const done = work(q,7);
+  assert.equal(operationIssue(q,0),"divide");
+  assert.equal(operationIssue(q,8),"bridge");
+  assert.equal(answerIssue(q,["39","12","28"],false,7),"middle");
+  assert.equal(answerIssue(q,["40","19","28"],false,7),"rest");
+  assert.equal(answerIssue(q,["40","12",String(done.middle+done.rest)],false,7),"direction");
+  assert.equal(answerIssue(q,["40","12","40-12"],false,7),"number");
+  assert.equal(answerIssue(q,["40","12","28"],false,7),"");
+});

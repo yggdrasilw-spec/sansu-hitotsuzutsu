@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const { units: linkUnits, steps: catalog, exerciseSteps: steps, appUrl, dbUrl } = require("../db-links.js");
 const ruler = require("../ruler-data.js");
+const strategy = require("../strategy-data.js");
 const time = require("../time-data.js");
 const longLength = require("../long-length-data.js");
 const water = require("../water-data.js");
@@ -157,6 +158,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...time.stages.map(({title},i) => ["time/"+(i+1),title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("time/")).map(row => row.slice(2)),
     time.stages.map(() => [time.topic]));
+  assert.equal(linkUnits.strategy,strategy.title);
+  expected.push(...strategy.stages.map(({title},i) => ["strategy/"+(i+1),title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("strategy/")).map(row => row.slice(2)),
+    strategy.stages.map(({topics}) => topics));
   assert.deepEqual(steps.map(([route, title]) => [route, title]), expected);
 });
 

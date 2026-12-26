@@ -1,0 +1,333 @@
+"use strict";
+
+const StrategyLesson = (() => {
+  const {title,stages,sign,expression,target,preferredPair,instruction,work,operationIssue,labels,answerIssue} = StrategyData;
+  const key = "sansu-hitotsuzutsu-strategy-v1";
+  const notes = {
+    choose:"先に たす 数を 二つ えらぼう。",
+    tens:"一のくらいが 0の 数を 見つけよう。",
+    place:"後ろの 数を 見よう。十の まとまりだけを 先に 使うよ。",
+    make:"二つの 一のくらいを たして 10に なるかな？",
+    divide:"先に 使う 数と、あとで 使う 数の 二つに 分けよう。",
+    bridge:"はじめの 数に、えらんだ 分だけ たすか ひくと、何十に なるかな？",
+    blank:"□を ぜんぶ うめよう。",
+    number:"すうじで 入れよう。",
+    middle:"さいしょに 使う 数だけで 計算しよう。",
+    rest:"まだ 使って いない 数を 見よう。",
+    direction:"ひき算では、のこりの 分も ひこう。",
+    end:"さいしょの 計算に、まだ 使って いない 数を つなごう。",
+    retry:"もういちど たしかめよう。",
+  };
+  const examples = {
+    pair:"たとえば 18＋7＋12。18と12で30。まだ 使っていない 7を たして 37。",
+    tens:"たとえば 10＋9＋60。10と60で70。あとから 9を たして 79。",
+    split:"たとえば 63−25。25を20と5に 分ける。63−20は43、43−5は38。",
+    add:"たとえば 29＋13。13を1と12に 分ける。29＋1は30、30＋12は42。",
+    sub:"たとえば 54−16。16を4と12に 分ける。54−4は50、50−12は38。",
+  };
+  let panel, stage, index, state, say;
+  const row = () => stage && stage.rows[state.results.length];
+  const spoken = () => row() ? StrategyData.spoken(row()) : stage ? "れんしゅう おしまい。" : title;
+  const button = (id,label,primary = false,attrs = "") =>
+    '<button type="button" id="strategy-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'" '+attrs+'>'+label+'</button>';
+  const fieldId = i => "strategy-value-"+i;
+  function load() {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
+  }
+  function fresh(results = [],keys = false) {
+    const q = stage.rows[results.length];
+    return {results,keys,phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
+      undo:null,values:q ? labels(q,stage.solo).map(() => "") : [], field:0,hint:0,level:0,issue:"",wrong:false};
+  }
+  const progress = q => "のこり "+(q.numbers[1]-state.choice)+"。先に 使う 数 "+state.choice;
+  function splitStrip(q) {
+    const other = q.numbers[1]-state.choice;
+    const current = q.numbers[0]+(q.kind === "sub" ? -state.choice : state.choice);
+    return '<div class="strategy-strip" aria-hidden="true" style="--used:'+
+      (state.choice/q.numbers[1]*100)+'%"><span></span></div>'+
+      '<div class="strategy-parts"><strong>先に 使う '+state.choice+'</strong><strong>あとで 使う '+other+'</strong></div>'+
+      '<p class="strategy-path">'+q.numbers[0]+' '+sign(q)+' '+state.choice+' ＝ '+current+'</p>';
+  }
+  function model(q) {
+    const pair = q.kind === "pair";
+    const selected = state.choice;
+    const interactive = pair ?
+      '<p>数を 二つ なぞるか、おそう。</p><div id="strategy-tiles" class="strategy-tiles">'+q.numbers.map((n,i) =>
+        button("tile-"+i,n,false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"')).join("")+'</div>'+
+      '<p id="strategy-move">'+pairReadout(q)+'</p>' :
+      '<div id="strategy-move">'+splitStrip(q)+'</div><label class="strategy-range">線を なぞって 分けよう'+
+      '<input id="strategy-range" type="range" min="0" max="'+q.numbers[1]+'" value="'+selected+'" aria-valuetext="'+progress(q)+'"></label>'+
+      '<div class="strategy-actions">'+button("less","← 1 もどす")+button("more","1 うごかす →")+'</div>';
+    return '<div class="strategy-model">'+interactive+
+      button("undo","ひとつ もどす",false,'aria-disabled="'+(state.undo === null)+'"')+'</div>';
+  }
+  function pairReadout(q) {
+    const used = state.choice.map(i => q.numbers[i]);
+    const rest = q.numbers.filter((_,i) => !state.choice.includes(i));
+    return used.length ? '先に たす '+used.join(' ＋ ')+(used.length === 2 ? ' ＝ '+(used[0]+used[1]) : '')+
+      ' ／ あとで たす '+rest.join('、') : "えらんだ 数が ここに ならぶよ。";
+  }
+  function equations(q) {
+    const result = work(q,state.choice);
+    const first = result.first?.join(" ＋ ") || q.numbers[0]+" "+sign(q)+" "+result.used;
+    return '<p class="strategy-path">'+first+' ＝ □ <span>→</span> □ '+sign(q)+' □ ＝ □</p>';
+  }
+  function form(q) {
+    return '<form class="ruler-form">'+(stage.solo ? "" : equations(q))+
+      '<div class="strategy-fields">'+labels(q,stage.solo).map((label,i) =>
+        '<label><span>'+label+'</span><input id="'+fieldId(i)+'" type="text" '+(stage.solo && i === 0 && q.kind === "pair" ? "" : 'inputmode="numeric" ')+
+        'autocomplete="off" maxlength="36"></label>').join("")+'</div>'+
+      (state.keys ? '<div class="ruler-keys" aria-label="すうじボタン">'+
+        [1,2,3,4,5,6,7,8,9,0].map(n => button("digit-"+n,n)).join("")+
+        (stage.solo && q.kind === "pair" ? button("plus","＋") : "")+button("erase","けす")+'</div>' : "")+
+      '<button type="submit" class="primary" id="strategy-check">たしかめる</button>'+
+      button("keys",state.keys ? "すうじボタンを とじる" : "すうじボタン",false,'aria-expanded="'+state.keys+'"')+'</form>';
+  }
+  function help(q) {
+    const pair = q.kind === "pair";
+    const answer = state.phase === "answer";
+    if (state.hint === 1) return notes[state.issue] || (answer ? "先に 使った 数を 見よう。" : instruction(q));
+    if (state.hint === 2) return pair ? "数の 順を かえても、三つ とも 使うよ。先に たす 二つと、あとで たす 一つに 分けよう。" :
+      "二つに 分けても、合わせると 後ろの 数と 同じ。先に 使う 分と、あとで 使う 分を 見よう。";
+    if (state.hint === 3) return answer ? "太い わくの □から 入れよう。さいしょの 計算、まだ 使って いない 数、答えの じゅんだよ。" :
+      pair ? "太い わくの 二つを えらぼう。" : "太い わくの ボタンで「先に 使う 数」を "+target(q)+"に しよう。";
+    return examples[pair ? q.tens ? "tens" : "pair" : q.bridge ? q.kind : "split"];
+  }
+  function guide(q) {
+    panel.querySelectorAll("[data-guide]").forEach(el => el.removeAttribute("data-guide"));
+    if (state.hint !== 3) return;
+    let ids;
+    if (state.phase === "answer") {
+      const at = {rest:1,end:2,direction:2}[state.issue] || 0;
+      ids = [fieldId(at)];
+    } else if (q.kind === "pair") {
+      ids = preferredPair(q).map(i => "strategy-tile-"+i);
+    } else {
+      ids = ["strategy-"+(state.choice === target(q) ? "check" : state.choice < target(q) ? "more" : "less")];
+    }
+    ids.forEach(id => panel.querySelector("#"+id)?.setAttribute("data-guide",""));
+  }
+  function render(focus) {
+    const q = row();
+    let body;
+    if (!q) {
+      const independent = state.results.filter(result => !result.wrong && !result.level).length;
+      body = '<h3 id="strategy-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
+        independent+' / '+state.results.length+' もん。</p>'+button("restart","はじめから");
+    } else {
+      const done = state.phase === "done";
+      body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
+        '<h3 id="strategy-prompt" class="carry-prompt" tabindex="-1">'+expression(q)+'</h3>'+
+        (q.scene ? '<p>'+q.scene+'</p>' : '')+
+        (done ? '<p class="ruler-result" role="status">できたね。答えは '+(q.kind === "sub" ?
+          q.numbers[0]-q.numbers[1] : q.numbers.reduce((a,b) => a+b))+'。</p>'+
+          button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",true) :
+          '<p class="strategy-instruction">'+instruction(q)+'</p>'+
+          (state.phase === "work" ? model(q)+button("check","たしかめる",true) : form(q)))+
+        '<p class="carry-status" id="strategy-status" role="status">'+(!state.hint ? notes[state.issue] || "" : "")+'</p>'+
+        (!done && !stage.solo ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",false,'aria-expanded="'+!!state.hint+'"')+
+          (state.hint ? '<div class="carry-help" id="strategy-help" tabindex="-1"><p>'+help(q)+'</p>'+
+            (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "");
+    }
+    panel.innerHTML = '<a class="back-link" href="#strategy">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    panel.querySelectorAll(".strategy-fields input").forEach((input,i) => {
+      input.value = state.values[i];
+      input.toggleAttribute("data-target",state.keys && i === state.field);
+    });
+    if (q) guide(q);
+    if (focus) (panel.querySelector("#"+focus) || panel.querySelector("#strategy-prompt")).focus({preventScroll:focus !== "strategy-help"});
+  }
+  function refresh(q) {
+    const move = panel.querySelector("#strategy-move");
+    if (q.kind === "pair") {
+      panel.querySelectorAll("[data-tile]").forEach(el => el.setAttribute("aria-pressed",String(state.choice.includes(Number(el.dataset.tile)))));
+      move.textContent = pairReadout(q);
+    } else {
+      const range = panel.querySelector("#strategy-range");
+      range.value = state.choice;
+      range.setAttribute("aria-valuetext",progress(q));
+      move.innerHTML = splitStrip(q);
+    }
+    panel.querySelector("#strategy-undo").setAttribute("aria-disabled",String(state.undo === null));
+    panel.querySelector("#strategy-status").textContent = "";
+    const hint = panel.querySelector("#strategy-help p");
+    if (hint) hint.textContent = help(q);
+    guide(q);
+    save();
+  }
+  function change(choice,record = true) {
+    if (record) state.undo = state.choice;
+    state.choice = choice;
+    state.issue = "";
+    refresh(row());
+  }
+  function toggleTile(i) {
+    const current = state.choice;
+    return current.includes(i) ? current.filter(n => n !== i) : current.length === 2 ? [i] : [...current,i];
+  }
+  function judge() {
+    if (state.phase === "done") return;
+    const q = row();
+    const working = state.phase === "work";
+    const issue = working ? operationIssue(q,state.choice) : answerIssue(q,state.values,!!stage.solo,state.choice);
+    if (issue) {
+      state.wrong = true;
+      state.issue = stage.solo ? "retry" : issue;
+      if (!stage.solo) state.hint = 1;
+      state.level = Math.max(state.level,state.hint);
+      save();
+      render(stage.solo ? "strategy-check" : "strategy-help");
+      say(notes[state.issue]);
+      return;
+    }
+    Object.assign(state,{phase:working ? "answer" : "done",hint:0,issue:""});
+    save();
+    render(working ? fieldId(0) : "strategy-next");
+    say(working ? "さいしょの 計算から 入れよう。" : "できたね。");
+  }
+  function edit(input) {
+    state.values[Number(input.id.slice(-1))] = input.value;
+    panel.querySelector("#strategy-status").textContent = "";
+    save();
+  }
+  function digit(action) {
+    const input = panel.querySelector("#"+fieldId(state.field));
+    const erase = action === "erase";
+    const end = input.selectionEnd;
+    const start = erase && input.selectionStart === end ? Math.max(0,end-1) : input.selectionStart;
+    const value = erase ? "" : action === "plus" ? "＋" : action.slice(-1);
+    if (input.value.length-(end-start)+value.length > input.maxLength) return;
+    input.setRangeText(value,start,end,"end");
+    edit(input);
+  }
+  function click(event) {
+    const el = event.target.closest("button[id^=strategy-]");
+    if (!el || el.type === "submit") return;
+    const action = el.id.slice(9);
+    let focus = el.id;
+    if (action.startsWith("tile-")) { change(toggleTile(Number(el.dataset.tile))); return; }
+    if (action.startsWith("digit-") || action === "plus" || action === "erase") { digit(action); return; }
+    switch (action) {
+      case "check": judge(); return;
+      case "more":
+      case "less": {
+        const n = state.choice+(action === "more" ? 1 : -1);
+        if (n >= 0 && n <= row().numbers[1]) change(n);
+        return;
+      }
+      case "undo": {
+        if (state.undo === null) return;
+        const previous = state.undo;
+        state.undo = null;
+        change(previous,false);
+        return;
+      }
+      case "hint":
+        state.hint = state.hint ? 0 : 1;
+        if (state.hint) focus = "strategy-help";
+        break;
+      case "hint-more": state.hint++; focus = "strategy-help"; break;
+      case "keys": state.keys = !state.keys; break;
+      case "next":
+        state = fresh([...state.results,{level:state.level,wrong:state.wrong}],state.keys);
+        focus = "strategy-prompt";
+        break;
+      case "restart": state = fresh([],state.keys); focus = "strategy-prompt"; break;
+      default: return;
+    }
+    state.level = Math.max(state.level,state.hint);
+    save();
+    render(focus);
+    if (focus === "strategy-prompt") {
+      panel.querySelector("#strategy-prompt").scrollIntoView({block:"nearest"});
+      say(spoken());
+    }
+  }
+  function bindInputs() {
+    let trace;
+    let sliding = false;
+    let slid = false;
+    let suppressTileClick = false;
+    panel.addEventListener("pointerdown",event => {
+      if (event.target.id === "strategy-range") {
+        sliding = true;
+        slid = false;
+      }
+      const tile = event.target.closest("[data-tile]");
+      if (tile && event.isPrimary && event.button === 0) {
+        suppressTileClick = false;
+        trace = {id:event.pointerId,first:Number(tile.dataset.tile),last:null};
+        tile.setPointerCapture(event.pointerId);
+      }
+    });
+    panel.addEventListener("pointermove",event => {
+      if (trace?.id !== event.pointerId) return;
+      const tile = document.elementFromPoint(event.clientX,event.clientY)?.closest("[data-tile]");
+      if (!tile) return;
+      const end = Number(tile.dataset.tile);
+      if (end === trace.first || end === trace.last) return;
+      change([trace.first,end],trace.last === null);
+      trace.last = end;
+      suppressTileClick = true;
+    });
+    for (const type of ["pointerup","pointercancel","lostpointercapture"]) panel.addEventListener(type,event => {
+      if (event.target.id === "strategy-range") sliding = false;
+      if (trace?.id !== event.pointerId) return;
+      if (type === "pointercancel" && trace.last !== null) {
+        const previous = state.undo;
+        state.undo = null;
+        change(previous,false);
+      }
+      trace = null;
+    });
+    // A pointer click after a trace lands on the captured start tile. Keyboard clicks are unaffected.
+    panel.addEventListener("click",event => {
+      if (event.target.closest("[data-tile]") && event.detail && suppressTileClick) return;
+      click(event);
+    });
+    const onInput = event => {
+      const input = event.target;
+      if (input.id === "strategy-range") {
+        change(Number(input.value),!sliding || !slid);
+        if (sliding) slid = true;
+      } else if (input.matches(".strategy-fields input") && !event.isComposing) edit(input);
+    };
+    panel.addEventListener("input",onInput);
+    panel.addEventListener("compositionend",onInput);
+    panel.addEventListener("focusin",event => {
+      if (!event.target.matches(".strategy-fields input")) return;
+      state.field = Number(event.target.id.slice(-1));
+      panel.querySelector("[data-target]")?.removeAttribute("data-target");
+      if (state.keys) event.target.setAttribute("data-target","");
+      save();
+    });
+    panel.addEventListener("submit",event => { event.preventDefault(); judge(); });
+  }
+  function route(app,requested,speak,shouldFocus) {
+    say = speak;
+    stage = null;
+    app.innerHTML = '<section class="lesson-panel carry-lesson ruler-lesson strategy-lesson" aria-label="'+title+'"></section>';
+    panel = app.firstElementChild;
+    const saved = load();
+    if (requested === undefined) {
+      panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
+        '<ul class="group-menu">'+stages.map((s,i) => '<li><a href="#strategy/'+(i+1)+'">'+s.title+'</a> <small>'+
+          (saved[i]?.results.length || 0)+' / '+s.rows.length+'もん</small></li>').join("")+'</ul>'+
+        '<details><summary>おさらい</summary><p><a href="#make-ten">10を つくろう</a></p>'+
+        '<p><a href="#three">3つの かずの けいさん</a></p><p><a href="#review">2年生の まとめ</a></p></details>';
+      if (shouldFocus) panel.querySelector("#stage-title").focus({preventScroll:true});
+      return null;
+    }
+    index = Math.max(0,Math.min(stages.length-1,requested));
+    stage = stages[index];
+    state = saved[index] || fresh();
+    bindInputs();
+    render(shouldFocus ? "stage-title" : "");
+    if (shouldFocus) say(spoken());
+    return index;
+  }
+  return {route,spoken};
+})();

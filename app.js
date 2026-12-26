@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#strategy(?:\/|$)/.test(location.hash)) {
+    speak(StrategyLesson.spoken());
+    return;
+  }
   if (state.sound && /^#time(?:\/|$)/.test(location.hash)) {
     speak(TimeLesson.spoken());
     return;
@@ -170,6 +174,8 @@ function home() {
     '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="box" href="#box"><span class="unit-icon" aria-hidden="true">▧</span><h3>'+BoxData.title+
     '</h3><p>2年生。はこを まわして、面や 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="strategy" href="#strategy"><span class="unit-icon" aria-hidden="true">＋</span><h3>'+StrategyData.title+
+    '</h3><p>2年生。先に 使う 数を えらんで、何十を 作ろう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="time" href="#time"><span class="unit-icon" aria-hidden="true">◷</span><h3>'+TimeData.title+
     '</h3><p>2年生。とけいを うごかして、時こくと 時間を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="long-length" href="#long-length"><span class="unit-icon" aria-hidden="true">m</span><h3>'+LongLengthData.title+
@@ -222,6 +228,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const strategy = /^#strategy(?:\/(\d+))?$/.exec(location.hash);
+  if (strategy) {
+    state.unit = null;
+    const stage = StrategyLesson.route(app, strategy[1] ? Number(strategy[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("strategy",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const time = /^#time(?:\/(\d+))?$/.exec(location.hash);
   if (time) {
     state.unit = null;
