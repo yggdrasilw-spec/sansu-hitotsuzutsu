@@ -41,6 +41,10 @@ soundButton.addEventListener("click", () => {
     speak(GradeOneReview.spoken(gradeOneReview[1]));
     return;
   }
+  if (state.sound && /^#ruler(?:\/|$)/.test(location.hash)) {
+    speak(RulerLesson.spoken());
+    return;
+  }
   if (state.sound && /^#water(?:\/|$)/.test(location.hash)) {
     speak(WaterLesson.spoken());
     return;
@@ -158,6 +162,8 @@ function home() {
     '</h3><p>2年生。直角カードを あてて、かどや 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="box" href="#box"><span class="unit-icon" aria-hidden="true">▧</span><h3>'+BoxData.title+
     '</h3><p>2年生。はこを まわして、面や 辺を しらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="ruler" href="#ruler"><span class="unit-icon" aria-hidden="true">cm</span><h3>'+RulerData.title+
+    '</h3><p>2年生。ものさしを あてて、cmと mmで はかろう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="water" href="#water"><span class="unit-icon" aria-hidden="true">dL</span><h3>'+WaterData.title+
     '</h3><p>2年生。水を はかり、たんいを かえて 計算しよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card column-card" data-unit="column" href="#column"><span class="unit-icon" aria-hidden="true">＋ −</span><h3>たし算と ひき算の ひっ算</h3><p>2年生。くらいを そろえて 計算しよう。</p><span class="card-action">'+(ColumnLesson.resumeIndex()>0?"つづきから":"はじめる")+'</span></a>'+
@@ -204,6 +210,14 @@ function addDbReturn(unit, stageIndex) {
 function route(shouldFocus = true) {
   if (speakAvailable) speechSynthesis.cancel();
   GradeOneReview.updateReturn();
+  const ruler = /^#ruler(?:\/(\d+))?$/.exec(location.hash);
+  if (ruler) {
+    state.unit = null;
+    const stage = RulerLesson.route(app, ruler[1] ? Number(ruler[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("ruler", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const water = /^#water(?:\/(\d+))?$/.exec(location.hash);
   if (water) {
     state.unit = null;

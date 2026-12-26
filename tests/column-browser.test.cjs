@@ -66,8 +66,13 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===34');
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===35');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
+  if (process.env.QA_RULER_ONLY) {
+    await require("./ruler-browser.cjs")({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot});
+    assert.deepEqual(errors,[]);
+    return;
+  }
   if (process.env.QA_WATER_ONLY) {
     await require("./water-browser.cjs")({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot});
     assert.deepEqual(errors,[]);
