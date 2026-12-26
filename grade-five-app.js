@@ -131,15 +131,18 @@ const GradeFiveLesson = (() => {
 
   function answerForm(target) {
     const pad = state.keys ? '<div class="written-keys">'+[1,2,3,4,5,6,7,8,9,0,"."].map((key,i)=>
-      button("key-"+i,key,' data-key="'+key+'"'+(key==="."?' aria-label="小数点"':""))).join("")+button("erase","けす")+"</div>" : "";
+      button("key-"+i,key,' data-key="'+key+'"'+(key==="."?' aria-label="小数点"':""))).join("")+(target.unit==="分数"?button("key-slash","/",' data-key="/" aria-label="分数の スラッシュ"'):"")+
+      button("erase","けす")+"</div>" : "";
     return '<form id="g5-form" novalidate><label for="g5-value">答え（'+target.unit+'）</label>'+
-      '<div class="written-entry"><input type="text" inputmode="decimal" autocomplete="off" id="g5-value" maxlength="20" value="'+
+      '<div class="written-entry"><input type="text" inputmode="'+(target.unit==="分数"?"text":"decimal")+'" autocomplete="off" id="g5-value" maxlength="20" value="'+
       state.value.replace(/[&<>"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]))+'"'+
       (state.error?' aria-invalid="true" aria-describedby="g5-status"':"")+'><button class="primary" type="submit">たしかめる</button></div>'+
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
+  const manipulator = item => GradeFiveRatio.isTask(item) ? GradeFiveRatio :
+    GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
+  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -161,7 +164,7 @@ const GradeFiveLesson = (() => {
   function help(item) {
     if (solo() || state.passed) return "";
     const hints = hintSets[item.kind];
-    const helpLabel = GradeFiveMeasure.isTask(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
+    const helpLabel = onDemand(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
       ' aria-expanded="'+state.visible+'"')+'</div>'+
       (state.visible?'<div class="written-help" id="g5-help"><p>'+hints[state.help-1]+'</p>'+
@@ -179,6 +182,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.kind === "strips") return strips(model);
     if (["triangle","parallelogram","quad","polygon"].includes(model.kind)) return polygon(model);
@@ -269,8 +273,16 @@ const GradeFiveLesson = (() => {
     const guessed=state.value ? parseNumber(state.value,item.unit) : null;
     const directional = issue==="factor" && guessed === item.model?.base / item.model?.compared ?
       "わる 順を たしかめよう。どちらを 1倍と していますか。" : "";
-    state.error=directional || messages[issue] || manipulator(item).warnings[issue] || "答えを たしかめよう。";
-    if (!solo() && issue !== "format" && !GradeFiveMeasure.isTask(item)) {
+    const fractional = issue==="format" && item.unit==="分数" ? "分子 / 分母 の 形で 書こう。分母の 0は 使えません。" : "";
+    const percentUnit = item.unit==="%" && guessed===item.answer/100 ?
+      "小数の 値を 100倍して、%の 数に 直そう。" : "";
+    const decimalUnit = item.unit==="小数" && /[%％]/.test(state.value) ?
+      "%を はずすだけでは 値が 変わるよ。小数に 直そう。" : "";
+    const reversedFraction = item.unit==="分数" && state.value && item.answer[0]!==item.answer[1] &&
+      GradeFiveRatioData.fractionMatch(state.value,[item.answer[1],item.answer[0]]) ?
+      "分子は 上、分母は 下。スラッシュの 前と 後を たしかめよう。" : "";
+    state.error=fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings[issue] || "答えを たしかめよう。";
+    if (!solo() && issue !== "format" && !onDemand(item)) {
       state.help=Math.min(4,state.help+1);
       state.visible=true;
       state.usedHelp=true;
@@ -327,6 +339,9 @@ const GradeFiveLesson = (() => {
     const focus = {
       "g5-measure-trace-a":state.geometry?.b===2?"g5-measure-trace-pick-a":"g5-measure-trace-b",
       "g5-measure-trace-b":state.geometry?.b===2?(state.geometry?.a===1?"g5-measure-trace-pick-a":"g5-measure-trace-a"):pressed.id,
+      "g5-ratio-set-base":"g5-check",
+      "g5-ratio-trace-step":state.geometry?.steps===item?.answer?"g5-check":pressed.id,
+      "g5-ratio-trace-back":state.geometry?.steps===0?"g5-ratio-trace-step":pressed.id,
       "g5-more-hint":state.help===4?"g5-hint":pressed.id,
       "g5-more-scale":state.scale===12?"g5-less":pressed.id,
       "g5-less":state.scale===0?"g5-more-scale":pressed.id,
@@ -364,7 +379,15 @@ const GradeFiveLesson = (() => {
     panel.addEventListener("submit",event=>{
       event.preventDefault();
       const t=task(current());
-      const value=parseNumber(panel.querySelector("#g5-value").value,t.unit);
+      const raw=panel.querySelector("#g5-value").value;
+      if (t.unit==="分数") {
+        const exact=GradeFiveRatioData.fractionMatch(raw,t.answer);
+        if (exact===null) fail("format");
+        else if (!exact) fail(t.issue);
+        else succeed();
+        return;
+      }
+      const value=parseNumber(raw,t.unit);
       if (value===null) fail("format");
       else if (value!==t.answer) fail(t.issue);
       else succeed();

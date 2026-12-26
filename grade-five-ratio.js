@@ -1,0 +1,157 @@
+"use strict";
+
+const GradeFiveRatio = (() => {
+  const {texts}=typeof module!=="undefined" ? require("./grade-five-ratio-data.js") : GradeFiveRatioData;
+  const isTask=item=>Object.hasOwn(texts,item.kind);
+  const axis=(x,y,end)=>'<line class="g5-ratio-axis" x1="'+x+'" y1="'+y+'" x2="'+end+'" y2="'+y+'"/>';
+  const tick=(x,y,style="")=>'<line class="'+style+'" x1="'+x+'" y1="'+(y-6)+'" x2="'+x+'" y2="'+(y+6)+'"/>';
+  const label=(x,y,content)=>'<text x="'+x+'" y="'+y+'">'+content+'</text>';
+  const dot=(x,y,style="")=>'<circle class="'+style+'" cx="'+x+'" cy="'+y+'" r="5"/>';
+  const svg=(description,body,height)=>'<svg class="g5-geometry g5-ratio-svg" viewBox="0 0 290 '+height+
+    '" role="img" aria-label="'+description+'">'+body+'</svg>';
+  const box=(width,style)=>'<div class="g5-ratio-tape '+style+'" style="width:'+width+'%"></div>';
+
+  function tapes(model,state,hint) {
+    const largest=Math.max(model.unknown==="original"?0:model.base,model.unknown==="compared"?0:model.part);
+    const width=n=>n/largest*100;
+    const base=model.unknown==="original"?"□ cm":model.base+" cm";
+    const part=model.unknown==="compared"?"□ cm":model.part+" cm";
+    const isTrace=model.trace===true;
+    return '<div class="g5-ratio-tapes">'+
+      '<p>もとの 量　'+base+(state.base||!isTrace?"（1／100%）":"")+'</p>'+
+      (model.unknown==="original"?"":box(width(model.base),"g5-ratio-base"))+
+      '<p>くらべる 量　'+part+'</p>'+
+      (model.unknown==="compared"?"":box(width(model.part),"g5-ratio-part"))+
+      (hint>=2?'<p>両方の テープを 左の 0から くらべます。</p>':"")+
+      '</div>';
+  }
+
+  function roles(model,hint) {
+    const max=Math.max(model.older,model.newer);
+    return '<div class="g5-ratio-tapes"><p>前回　'+model.older+'本</p>'+box(model.older/max*100,"g5-ratio-part")+
+      '<p>今回　'+model.newer+'本</p>'+box(model.newer/max*100,"g5-ratio-part")+
+      (hint>=2?'<p>文で「もとに」と いっている 回の 右端を 1に します。</p>':"")+'</div>';
+  }
+
+  function ratioLine(model,state,hint) {
+    const x=v=>34+v*144;
+    const baseX=x(1), comparedX=x(model.p/100), end=x(1.5);
+    const available=[0,.5,1,1.5];
+    return svg("上の テープは "+model.part+" cm。下の 割合の 数直線で 1は "+model.base+" cmの 位置です。",
+      label(baseX,21,model.base+" cmが 1")+
+      '<line class="g5-ratio-line-part" x1="'+x(0)+'" y1="49" x2="'+comparedX+'" y2="49"/>'+
+      (hint>=2?'<line class="geo-guide" x1="'+baseX+'" y1="29" x2="'+baseX+'" y2="88"/>':"")+
+      axis(x(0),93,end)+model.ticks.map(value=>tick(x(value),93)).join("")+
+      available.map(value=>label(x(value),112,value)).join("")+
+      (state.pick===undefined?"":dot(x(state.pick),93,"geo-move-point")),129);
+  }
+
+  function fractionLine(model,state,hint) {
+    const limit=model.ticks.at(-1);
+    const x=i=>21+i/limit*248;
+    const major=model.ticks.filter(i=>i%model.d===0);
+    const selected=model.trace?state.steps:state.pick;
+    const highlight=hint>=2||model.trace;
+    return svg("0から "+limit/model.d+"までの 数直線。1を "+model.d+"つに 等分。"+
+      (selected===undefined?"":"0から "+selected+"区切り目に 点。"),
+      axis(x(0),66,x(limit))+
+      model.ticks.map(i=>tick(x(i),66,i%model.d===0?"g5-ratio-major":"")).join("")+
+      major.map(i=>label(x(i),89,i/model.d)).join("")+
+      (highlight?line(x(0),x(1),39,"g5-ratio-explain")+label((x(0)+x(1))/2,25,"1/"+model.d):"")+
+      (selected===undefined?"":dot(x(selected),66,"geo-move-point")),111);
+  }
+
+  function quotient(model,hint) {
+    if (hint<2) return "";
+    const count=Math.min(model.denominator,14);
+    return '<div class="g5-ratio-notes"><p>全部の 量　'+model.numerator+' L</p><p>'+
+      model.denominator+'人に 同じ 量ずつ 分ける</p><div class="g5-ratio-divide" aria-hidden="true">'+
+      "<span></span>".repeat(count)+'</div><p>わる 数は 下の 欄（分母）へ。</p></div>';
+  }
+
+  function notation(model,hint) {
+    if (hint<2) return "";
+    if (model.kind==="integer-fraction") {
+      return '<div class="g5-ratio-notes"><p>1つぶんには '+model.divisor+'区切り。'+
+        model.integer+'つぶんの 区切りを まとめて 数えよう。</p></div>';
+    }
+    if (model.kind==="compare") {
+      return '<div class="g5-ratio-notes"><p>左は '+(model.n*100)+' / '+(model.d*100)+
+        '、右は '+(model.decimal100*model.d)+' / '+(model.d*100)+'。</p><p>分母を そろえ、分子を くらべよう。</p></div>';
+    }
+    return '<div class="g5-ratio-notes"><p>'+(model.fromFraction?"分子を 分母で わると、小数の 値になります。":
+      "小数の けたを 見て、10や100の 分母で 表してみよう。")+'</p></div>';
+  }
+
+  function line(a,b,y,style) {
+    return '<line class="'+style+'" x1="'+a+'" y1="'+y+'" x2="'+b+'" y2="'+y+'"/>';
+  }
+
+  function draw(model,state,hint) {
+    switch(model.kind) {
+      case "tapes":return tapes(model,state,hint);
+      case "roles":return roles(model,hint);
+      case "ratio-line":return ratioLine(model,state,hint);
+      case "fraction-line":return fractionLine(model,state,hint);
+      case "quotient":return quotient(model,hint);
+      default:return notation(model,hint);
+    }
+  }
+
+  function controls(item,s,button) {
+    const tool=(id,text,attrs="")=>button("ratio-"+id,text,' data-geometry="'+id+'"'+attrs);
+    const check=attrs=>button("check","たしかめる",attrs,"primary");
+    if (item.control==="base-trace") {
+      return '<div class="written-tools">'+tool("set-base",s.base?"1に 合わせた":"全体を 1に 合わせる",
+        s.base?" disabled":"")+check(s.base?"":" disabled")+"</div>";
+    }
+    if (item.control==="fraction-trace") {
+      const completed=(s.steps||0)>=item.answer;
+      return '<div class="written-tools">'+tool("trace-step","1区切り 進む",completed?" disabled":"")+
+        tool("trace-back","1区切り もどす",s.steps?"":" disabled")+check(completed?"":" disabled")+'</div>';
+    }
+    if (item.control==="ratio-line" || item.control==="fraction-line") {
+      const ratio=item.control==="ratio-line";
+      const marks=item.model.ticks.map((value,i)=>tool("mark-"+i,ratio?value+"":value+"区切り",
+        ' aria-pressed="'+(s.pick===value)+'"')).join("");
+      return '<div class="g5-ratio-marks">'+marks+'</div><div class="written-tools">'+check(s.pick===undefined?" disabled":"")+'</div>';
+    }
+    return "";
+  }
+
+  function act(state,action,model) {
+    if (action==="set-base") return {...state,base:true};
+    if (action==="trace-step") return {...state,steps:Math.min(model.n,(state.steps||0)+1)};
+    if (action==="trace-back") return {...state,steps:Math.max(0,(state.steps||0)-1)};
+    if (action.startsWith("mark-")) return {...state,pick:model.ticks[Number(action.slice(5))]};
+    return state;
+  }
+
+  function check(item,s) {
+    switch(item.control) {
+      case "base-trace":return s.base===true;
+      case "fraction-trace":return s.steps===item.answer;
+      case "ratio-line":
+      case "fraction-line":return s.pick===item.answer;
+      default:return false;
+    }
+  }
+
+  const warnings={
+    "ratio-base":"もとに するのは どちらか、文に もどって 見よう。",
+    "ratio-line":"1の 位置と テープの 右はしを くらべよう。",
+    rate:"くらべる 量と もとの 量の、わる 順を 見よう。",
+    "percent-convert":"1と 100%は 同じ 大きさ。答えの 表し方を 見よう。",
+    compared:"もとの 量は 分かっています。割合は 小数で かけよう。",
+    original:"分かる長さは 何%ぶんかな。1に 当たる 長さへ もどそう。",
+    remaining:"聞かれたのは 減った 長さか、残った 長さかを 見よう。",
+    "fraction-line":"1を いくつに 分けたかと、0から いくつ 進むかを 見よう。",
+    "division-fraction":"わられる 数は 上、わる 数は 下。分数で 書こう。",
+    "integer-fraction":"分母だけ 区切って 1。整数ぶんの 区切りを 数えよう。",
+    "fraction-decimal":"分子を 分母で わろう。小数点の 位置も たしかめよう。",
+    "decimal-fraction":"小数の けたを 数え、同じ 大きさの 分数に しよう。",
+    "fraction-compare":"丸める前の 値を、同じ 分母で くらべよう。",
+  };
+  return {draw,controls,act,check,warnings,isTask};
+})();
+if (typeof module!=="undefined") module.exports=GradeFiveRatio;

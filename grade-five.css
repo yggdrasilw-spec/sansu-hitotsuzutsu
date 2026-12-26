@@ -64,3 +64,18 @@
 
 
 .g5-density-unit.g5-focus-unit { outline: 2px dashed #84531c; outline-offset: -3px; }
+
+.g5-ratio-tapes { margin-block: .5rem 1rem; }
+.g5-ratio-tapes p { margin: .65rem 0 .15rem; }
+.g5-ratio-tape { height: 1.35rem; box-sizing: border-box; border: 1px solid #294967; }
+.g5-ratio-base { background: #bacfe6; }
+.g5-ratio-part { background: repeating-linear-gradient(135deg,#b9dfd9 0 6px,#e3f4ef 6px 12px); border-style: double; }
+.g5-ratio-svg .g5-ratio-axis,.g5-ratio-svg .g5-ratio-major { stroke-width: 2.6; }
+.g5-ratio-svg .g5-ratio-line-part { stroke: #2f665f; stroke-width: 9; }
+.g5-ratio-svg .g5-ratio-explain { stroke: #865415; stroke-dasharray: 3 2; }
+.g5-ratio-marks { display: grid; grid-template-columns: repeat(auto-fit,minmax(4.4rem,1fr)); gap: .35rem; max-width: 34rem; }
+.g5-ratio-marks button { min-inline-size: 2.75rem; padding-inline: .15em; }
+.g5-ratio-notes { margin-block: .45rem; padding: .35rem .6rem; border: 1px solid #90a5ba; border-radius: .5rem; }
+.g5-ratio-notes p { margin: .3rem 0; }
+.g5-ratio-divide { display: flex; width: min(100%, 22rem); height: 1rem; }
+.g5-ratio-divide span { flex: 1 1 0; border: 1px solid #4f687f; background: #e4f1fc; }

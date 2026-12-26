@@ -4,6 +4,7 @@ const SansuLearningControls = (() => {
   const lessonFor = {
     "decimal-times":GradeFiveLesson, "shape-angles":GradeFiveLesson, congruence:GradeFiveLesson, "circle-perimeter":GradeFiveLesson,
     "unit-speed":GradeFiveLesson, "polygon-area":GradeFiveLesson,
+    "percentage-ratio":GradeFiveLesson, "number-representations":GradeFiveLesson,
     column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
     prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
     "fraction-multiply":FractionOperationsLesson, "fraction-divide":FractionOperationsLesson,
