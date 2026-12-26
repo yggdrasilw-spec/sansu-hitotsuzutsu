@@ -16,7 +16,7 @@ const GradeSixGeometryLesson = (() => {
   const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
   const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric]);
   const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board]);
-  const {mirror,targets} = geometry;
+  const {circleVariant,mirror,targets} = geometry;
   const clues = {
     constantAtZero:"x が 0 の行では、y を x で割ることができません。x が 0 でない行を見よう。",
     emptyPile:"玉が残っている容器から選ぼう。",
@@ -138,7 +138,13 @@ const GradeSixGeometryLesson = (() => {
   const key = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
   const unit = () => units[unitId];
   const stage = () => unit()?.stages[stageIndex];
-  const q = () => stage().rows[state.results.length];
+  const mode = () => state?.recovery?.mode;
+  const solo = () => stage().solo && mode()!=="practice";
+  const q = () => {
+    const original=stage().rows[state.results.length];
+    if (!original || !state.recovery?.round) return original;
+    return circleVariant(original,state.recovery.round,mode()==="practice",state.recovery.issue);
+  };
   const phase = () => q()?.phases[state.done.length];
   const done = () => state.results.length === stage().rows.length;
   const pointIndex = () => state.done.filter(entry=>entry.key==="point").length;
@@ -301,7 +307,7 @@ const GradeSixGeometryLesson = (() => {
       '</svg><figcaption>別の図で、二点を結ぶ破線の真ん中を確かめよう。</figcaption></figure>';
   }
   function model() {
-    if (!state.hint || stage().solo) return "";
+    if (!state.hint || solo()) return "";
     const a=q(), k=phase();
     const kind=unitId==="circle-area" ? (a.mode==="scale"?"scale":a.inner?"ring":"circle") :
       extension(a)?"":a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
@@ -362,16 +368,19 @@ const GradeSixGeometryLesson = (() => {
     const picture=adapter ? adapter.visuals.picture(a,k,context()) : unitId==="shape-symmetry" ? grid() :
       (["slice","move","base","height"].includes(k) || k==="area" && a.phases.includes("base")) ? sectorBoard() : a.mode==="scale"?"":circleDrawing();
     const error=state.error;
-    const message=error ? stage().solo && !["format","empty","ratioFormat","formValue","dimensions"].includes(error) ? "位置や求める量をもう一度確かめよう。" : (clues[error] || adapter?.visuals.support(a,k).examples[0]) :
+    const offer=mode()==="offer";
+    const message=error ? solo() && !offer && !["format","empty","ratioFormat","formValue","dimensions"].includes(error) ? "位置や求める量をもう一度確かめよう。" : (clues[error] || adapter?.visuals.support(a,k).examples[0]) :
       state.done.length ? "ここまで合っています。" : "";
-    return '<form id="g6-form" novalidate><p data-read-question>'+information()+'</p>'+
-      '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+controls()+
-      '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+
+    const attempt = offer ? state.draft.replace(/[&<>]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[char])) : "";
+    const actions=offer ? button("practice","練習する","","primary") :
       '<button id="g6-check" class="primary" type="submit" '+
       ((["fill","traceAxis"].includes(k) && value(k)<4 || ["layers","bundles"].includes(k) && value(k)<measurement.targets[k](a) || k==="caseDemo" && (state.caseDraft||[]).length<scaleCases.slots(a))?"disabled":"")+'>たしかめる</button>'+
-      (stage().solo?'<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>':button("hint","ヒント"))+
-      button("undo","今の操作を取り消す",state.pick||state.draft||state.amount!==null||state.caseDraft?.length||k==="balance"&&(state.statsPiles?.length||state.statsFrom!=null)?"":"disabled")+
-      '</div>'+model()+'</form>';
+      (solo()?'<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>':button("hint","ヒント"))+
+      button("undo","今の操作を取り消す",state.pick||state.draft||state.amount!==null||state.caseDraft?.length||k==="balance"&&(state.statsPiles?.length||state.statsFrom!=null)?"":"disabled");
+    return '<form id="g6-form" novalidate><p data-read-question>'+information()+'</p>'+
+      '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+(offer?"":controls())+
+      (attempt?'<p data-read-question>あなたの 答え　'+attempt+'</p>':"")+
+      '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+actions+'</div>'+model()+'</form>';
   }
   function solved() {
     const a=q();
@@ -397,18 +406,22 @@ const GradeSixGeometryLesson = (() => {
     const count=type=>state.results.filter(result=>result.type===type).length;
     return '<h3 id="g6-prompt" tabindex="-1">この練習はおわり</h3><p>初回に自分でできた問題 '+count("independent")+' 問</p>'+
       '<p>解き直してできた問題 '+count("retry")+' 問 ／ 支援を使ってできた問題 '+count("supported")+' 問</p>'+
+      (state.results.some(result=>result.retryIndependent) ?
+        '<p>別の 問題で 自分で できたのは '+state.results.filter(result=>result.retryIndependent).length+'問。</p>' : "")+
       '<div class="action-row">'+(unit().stages[stageIndex+1]?'<a class="back-link" href="#'+unitId+'/'+(stageIndex+2)+'">次の段階へ</a>':"")+
       button("restart","もう一度取り組む")+'</div>';
   }
   function render(focus) {
     const wasOpen=host.querySelector(".geo-coordinate-picker")?.open;
-    host.innerHTML='<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2><span class="progress">'+
+    const title=mode()==="practice" ? "ヒントつきの 練習" : stage().title;
+    host.innerHTML='<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+title+'</h2><span class="progress">'+
       (done()?stage().rows.length:state.results.length+1)+' / '+stage().rows.length+' 問</span></div>'+
       '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
+      (mode()==="retry"?'<p>新しい 問題を 自分で</p>':"")+
       (done()?completed():phase()?body():'<h3 id="g6-prompt" tabindex="-1">できました</h3>'+solved()+
         ((unitId==="shape-symmetry" || q().mode==="scale-plot") && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
         (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
-        button("next","次へ","","primary"));
+        button("next",mode()==="practice"?"新しい 問題へ":"次へ","","primary"));
     const picker=host.querySelector(".geo-coordinate-picker");
     if (picker) picker.open=Boolean(wasOpen);
     const input=host.querySelector("#g6-value");
@@ -417,13 +430,13 @@ const GradeSixGeometryLesson = (() => {
       if (state.error) input.setAttribute("aria-invalid","true");
     }
     const target=focus && host.querySelector("#"+focus);
-    if (target && !target.disabled) target.focus({preventScroll:true});
+    if (target && !target.disabled) target.focus({preventScroll:!["g6-practice","g6-prompt"].includes(focus)});
     else if (focus) host.querySelector("#g6-check")?.focus({preventScroll:true});
   }
 
   function attempt() {
     const k=phase();
-    if (!k) return;
+    if (!k || mode()==="offer") return;
     const answer=k==="caseDemo"?(state.caseDraft||[]):k==="caseList"?(state.caseRows||[]):
       k==="balance"?(state.statsPiles?.length?state.statsPiles:q().values):
       board.has(k)?value(k,k==="slice"?4:0):numeric.has(k)?state.draft:state.pick;
@@ -433,9 +446,10 @@ const GradeSixGeometryLesson = (() => {
       state.error=issue;
       if (!["format","empty","ratioFormat","formValue","dimensions"].includes(issue)) {
         state.misses.push({phase:k,issue});
+        if (unitId==="circle-area" && solo()) SansuPractice.miss(state,issue);
       }
       save();
-      render(numeric.has(k)?"g6-value":"g6-check");
+      render(mode()==="offer"?"g6-practice":numeric.has(k)?"g6-value":"g6-check");
       return;
     }
     state.done.push({key:k,value:answer,...(data===relationsStats?{index:state.done.length}:{})});
@@ -458,10 +472,22 @@ const GradeSixGeometryLesson = (() => {
     const trigger=event.target.closest("[data-geometry]");
     if (!trigger) return;
     const action=trigger.dataset.geometry;
+    if (action==="practice" || action==="next" && mode()==="practice") {
+      const recovery=SansuPractice.advance(state.recovery);
+      state={...fresh(),results:state.results,previous:state.previous,recovery};
+      if (action==="practice") {
+        state.hint=true;
+        state.level=1;
+        state.uses.push({phase:phase(),level:1});
+      }
+      save();
+      render("g6-prompt");
+      return;
+    }
     if (action==="next") {
-      const {results,uses,misses,previous} = state;
-      const type=uses.length?"supported":misses.length?"retry":"independent";
-      state={...fresh(),previous,results:[...results,{type,uses,misses,solo:stage().solo}]};
+      const {results,uses,misses,previous,recovery} = state;
+      const type=recovery||uses.length?"supported":misses.length?"retry":"independent";
+      state={...fresh(),previous,results:[...results,{type,uses,misses,solo:stage().solo,...SansuPractice.outcome(recovery)}]};
     } else if (action==="restart") {
       state={...fresh(),previous:state.results};
     } else if (action==="hint" || action==="more" || action==="close") {

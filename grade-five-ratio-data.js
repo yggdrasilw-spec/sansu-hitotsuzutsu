@@ -12,7 +12,7 @@ const GradeFiveRatioData = (() => {
       "全体の 左端が 0、右端が 1。右端の 1は 100%と 同じ。","見本。ノートの 全体を 1と決めると、全部の ページは 100%。"],
     "ratio-base":["「何を もとに」と 聞かれているか、文の 初めを 見よう。","基準は くらべる 相手。大きい方と 決まっているわけではない。",
       "もとにする 量を 1と 決めて、その 右端から くらべる。","見本。先月を もとに 今月を 比べるとき、先月の 量を 1とする。"],
-    "ratio-line":["上の 1と 下の 100%は 同じ 場所。","くらべる量の テープの 右端を、下の 割合の 目盛に そろえる。",
+    "ratio-line":["割合の 1と 100%は、数直線の 同じ 場所。","くらべる量の テープの 右端を、下の 割合の 目盛に そろえる。",
       "1を こえた 位置は 100%より 大きい。","見本。全体と 同じなら 1、半分なら 0.5、同じ長さと半分なら 1.5。"],
     "rate":["1に 当たる 量と、くらべる 量を さがそう。","くらべる 量が、もとの 何個分かを 調べる。",
       "くらべる 量 ÷ もとの 量。答えを %で 表すときは 100倍。","見本。40本を もとに 14本を 比べると 14÷40＝0.35、つまり35%。"],
@@ -149,9 +149,12 @@ const GradeFiveRatioData = (() => {
     ]},
   };
 
-  function variant(stage,index,recovery) {
+  function variant(stage,index,recovery,legacyRetry=false) {
     const [kind,seed]=stage.pairs[index];
-    return stage.create(kind,seed+(recovery==="practice"?18:43),recovery==="retry");
+    // Keep the answer notation and conversion direction stable while changing the numbers.
+    const sameNotation = kind==="percent-convert" || kind==="rate";
+    const offset = recovery==="practice" ? 18 : sameNotation && !legacyRetry ? 44 : 43;
+    return stage.create(kind,seed+offset,recovery==="retry");
   }
 
   function fractionMatch(raw,answer) {

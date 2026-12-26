@@ -169,12 +169,14 @@ const GradeFiveMeasure = (() => {
         ' aria-pressed="'+(s.pick===i)+'"')).join("")+check(s.pick===undefined?" disabled":"")+"</div>";
     }
     if (item.control==="motion") {
-      const late=(s.time||0)===item.model.seconds;
-      const actions=tool("time-back","1秒 もどす")+tool("time-next","1秒 進める");
+      const time=s.time||0;
+      const late=time===item.model.seconds;
+      const actions=tool("time-back","1秒 もどす",time===0?" disabled":"")+
+        tool("time-next","1秒 進める",late?" disabled":"");
       const choices=late?'<div class="written-tools">'+["A","B","同じ"].map(name=>tool("race-"+name,name,
         ' aria-pressed="'+(s.guess===name)+'"')).join("")+check(s.guess===undefined?" disabled":"")+"</div>":"";
-      return '<output>'+(s.time||0)+' 秒</output><div class="written-tools">'+actions+'</div>'+
-        (late?"<p>同じ 時間に 長く 進んだのは？</p>":"")+choices;
+      return '<output id="g5-measure-motion-time" tabindex="-1">'+time+' 秒</output><div class="written-tools">'+actions+'</div>'+
+        (late?'<p id="g5-measure-motion-question" tabindex="-1">同じ 時間に 長く 進んだのは？</p>':"")+choices;
     }
     if (item.control==="cut") {
       return '<div class="written-tools">'+tool("cut",s.cut?"切る前に もどす":"端を 切り取る")+

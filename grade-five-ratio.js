@@ -18,7 +18,7 @@ const GradeFiveRatio = (() => {
     const part=model.unknown==="compared"?"□ cm":model.part+" cm";
     const isTrace=model.trace===true;
     return '<div class="g5-ratio-tapes">'+
-      '<p>もとの 量　'+base+(state.base||!isTrace?"（1／100%）":"")+'</p>'+
+      '<p>もとの 量　'+base+(state.base||!isTrace?"（1＝100%）":"")+'</p>'+
       (model.unknown==="original"?"":box(width(model.base),"g5-ratio-base"))+
       '<p>くらべる 量　'+part+'</p>'+
       (model.unknown==="compared"?"":box(width(model.part),"g5-ratio-part"))+
@@ -37,13 +37,15 @@ const GradeFiveRatio = (() => {
     const x=v=>34+v*144;
     const baseX=x(1), comparedX=x(model.p/100), end=x(1.5);
     const available=[0,.5,1,1.5];
-    return svg("上の テープは "+model.part+" cm。下の 割合の 数直線で 1は "+model.base+" cmの 位置です。",
+    const description = "上の テープは "+model.part+" cm。下の 割合の 数直線で 1は "+model.base+" cmの 位置です。";
+    return svg(description+(hint?"1と 100%は 同じ 位置です。":""),
       label(baseX,21,model.base+" cmが 1")+
       '<line class="g5-ratio-line-part" x1="'+x(0)+'" y1="49" x2="'+comparedX+'" y2="49"/>'+
       (hint>=2?'<line class="geo-guide" x1="'+baseX+'" y1="29" x2="'+baseX+'" y2="88"/>':"")+
       axis(x(0),93,end)+model.ticks.map(value=>tick(x(value),93)).join("")+
       available.map(value=>label(x(value),112,value)).join("")+
-      (state.pick===undefined?"":dot(x(state.pick),93,"geo-move-point")),129);
+      (hint ? label(baseX,132,"100%") : "")+
+      (state.pick===undefined?"":dot(x(state.pick),93,"geo-move-point")),hint?144:129);
   }
 
   function fractionLine(model,state,hint) {

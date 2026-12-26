@@ -10,6 +10,21 @@ const GradeSixGeometryData = (() => {
   const portion = (r,den) => ({r,den,phases:["portion","area"],mode:"portion"});
   const ring = (r,inner) => ({r,inner,phases:["subtract","area"],mode:"ring"});
   const scale = (r,factor) => ({r,factor,phases:["factor"],mode:"scale"});
+  function circleVariant(original,round,practice,issue) {
+    const offset = 1+(2*(round-1)+Number(!practice))%8;
+    const r = original.r+offset;
+    let next;
+    if (original.mode==="scale") next=scale(r,2+(original.factor-2+offset)%9);
+    else if (original.mode==="ring") next=ring(r,original.inner+(offset%3));
+    else if (original.mode==="portion") next=portion(r,original.den);
+    else if (original.diameter) next=diameter(original.diameter+2*offset);
+    else {
+      const steps = issue==="perimeter" ? ["quantity","base","height","area"] : ["base","height","area"];
+      next=disk(r,8,steps);
+    }
+    return practice ? next : {...next,phases:original.phases};
+  }
+
   const axis = (kind,k) => ({kind,k});
   const plot = (line,points,phases) => ({mode:"grid",line,points,phases});
   const shape = points => ({mode:"shape",points,phases:["classify"]});
@@ -184,6 +199,6 @@ const GradeSixGeometryData = (() => {
     return value === expected ? "" : value === "" ? "empty" : key;
   }
 
-  return {units,prompts,choiceLabels,mirror,samePolygon,classify,targets,numeric,board,check};
+  return {circleVariant,units,prompts,choiceLabels,mirror,samePolygon,classify,targets,numeric,board,check};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixGeometryData;

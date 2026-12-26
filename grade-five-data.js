@@ -173,9 +173,9 @@ const GradeFiveData = (() => {
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
-  function variant(course, stage, index, recovery) {
+  function variant(course, stage, index, recovery, legacyRatioRetry = false) {
     if (course === courses["unit-speed"] || course === courses["polygon-area"]) return measure.variant(stage,index,recovery);
-    if (course === courses["percentage-ratio"] || course === courses["number-representations"]) return ratioData.variant(stage,index,recovery);
+    if (course === courses["percentage-ratio"] || course === courses["number-representations"]) return ratioData.variant(stage,index,recovery,legacyRatioRetry);
     if (course === courses["box-volume"] || course === courses["prisms-cylinders"]) return solids.variant(stage,index,recovery);
     if (course === courses["simple-proportion"]) return proportional.variant(stage,index,recovery);
     if (course === courses["part-graphs"] || course === courses["match-patterns"]) return graphPattern.variant(stage,index,recovery);

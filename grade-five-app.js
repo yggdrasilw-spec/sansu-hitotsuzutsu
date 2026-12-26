@@ -25,7 +25,9 @@ const GradeFiveLesson = (() => {
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
   });
   const stage = () => course.stages[index];
-  const current = () => state.recovery ? variant(course,stage(),state.results.length,state.recovery) : stage().rows[state.results.length];
+  const current = () => state.recovery ?
+    variant(course,stage(),state.results.length,state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) :
+    stage().rows[state.results.length];
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
   const routeFor = (at) => "#"+unit+"/"+(at+1);
 
@@ -304,7 +306,7 @@ const GradeFiveLesson = (() => {
   }
 
   function resetFor(recovery) {
-    state={...fresh(state.results,state.keys),recovery};
+    state={...fresh(state.results,state.keys),recovery,ratioRetryNotation:true};
     save();
     render("g5-prompt");
     say(spoken());
@@ -392,6 +394,8 @@ const GradeFiveLesson = (() => {
     }
     save();
     const focus = {
+      "g5-measure-time-next":state.geometry?.time===item?.model?.seconds?"g5-measure-motion-question":pressed.id,
+      "g5-measure-time-back":state.geometry?.time===0?"g5-measure-motion-time":pressed.id,
       "g5-measure-trace-a":state.geometry?.b===2?"g5-measure-trace-pick-a":"g5-measure-trace-b",
       "g5-measure-trace-b":state.geometry?.b===2?(state.geometry?.a===1?"g5-measure-trace-pick-a":"g5-measure-trace-a"):pressed.id,
       "g5-ratio-set-base":"g5-check",
