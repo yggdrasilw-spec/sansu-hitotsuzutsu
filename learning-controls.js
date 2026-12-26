@@ -8,6 +8,7 @@ const SansuLearningControls = (() => {
     "box-volume":GradeFiveLesson, "prisms-cylinders":GradeFiveLesson,
     "number-groups":GradeFiveLesson, average:GradeFiveLesson,
     "part-graphs":GradeFiveLesson, "match-patterns":GradeFiveLesson, "simple-proportion":GradeFiveLesson,
+    "decimal-structure":GradeFiveLesson, "decimal-multiplication":GradeFiveLesson,
     column:ColumnLesson, place:PlaceLesson, place4:PlaceLesson, diagram:DiagramLesson, graph:GraphLesson,
     prep:PrepLesson, review:ReviewLesson, fraction:FractionLesson, queue:QueueLesson, shape:ShapeLesson,
     "scale-drawings":GradeSixGeometryLesson, "counting-cases":GradeSixGeometryLesson,

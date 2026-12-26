@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "decimal-structure": "整数と小数",
+    "decimal-multiplication": "小数のかけ算",
     "decimal-multiply": "小数のかけ算",
     "decimal-divide": "小数のわり算",
     "decimal-place": "小数のしくみ（小数の表し方）",
@@ -877,6 +879,22 @@ const SansuDbLinks = (() => {
     ["decimal-divide/8","二けたの 整数で わる","s4-dec-div"],
     ["decimal-divide/9","かさの 場面から、わり算の 式を 作る","s4-dec-div"],
     ["decimal-divide/10","別の 場面で、自分で わり算を 使う","s4-dec-div"],
+    ["decimal-structure/1","数字を位取り表で動かす","s5-scale-tenth"],
+    ["decimal-structure/2","小数の数字が入る位を見つける","s5-scale-tenth"],
+    ["decimal-structure/3","数字が表す大きさを考える","s5-scale-tenth"],
+    ["decimal-structure/4","空いた位に0を入れて書く","s5-scale-tenth"],
+    ["decimal-structure/5","10倍・100倍・1000倍とその逆","s5-scale-tenth"],
+    ["decimal-structure/6","数字の位から変化の向きを読む","s5-scale-tenth"],
+    ["decimal-structure/7","小数点をそろえて比べる","s5-scale-tenth"],
+    ["decimal-structure/8","別の小数で位のきまりを確かめる","s5-scale-tenth"],
+    ["decimal-multiplication/1","整数にしてかけ、積の位を戻す","s5-dec-mul"],
+    ["decimal-multiplication/2","小数を整数に直す倍率","s5-dec-mul"],
+    ["decimal-multiplication/3","筆算で十の位の部分積を作る","s5-dec-mul"],
+    ["decimal-multiplication/4","積の小数点の位置を決める","s5-dec-mul"],
+    ["decimal-multiplication/5","積の大きさに見当をつける","tb-f5-dec-mul-meaning","s5-dec-mul"],
+    ["decimal-multiplication/6","分けてかけても積は同じ","tb-o5-dec-properties"],
+    ["decimal-multiplication/7","小数の積を計算する","s5-dec-mul"],
+    ["decimal-multiplication/8","別の計算でかけ算を確かめる","s5-dec-mul","tb-o5-dec-properties"],
   ];
 
   const catalog = [...steps, reviewEntry];

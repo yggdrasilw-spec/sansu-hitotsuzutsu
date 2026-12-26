@@ -8,6 +8,7 @@ const GradeFiveData = (() => {
   const numberGroups = typeof module !== "undefined" ? require("./grade-five-number-group-data.js") : GradeFiveNumberGroupData;
   const graphPattern = typeof module !== "undefined" ? require("./grade-five-graph-pattern-data.js") : GradeFiveGraphPatternData;
   const proportional = typeof module !== "undefined" ? require("./grade-five-proportion-extension-data.js") : GradeFiveProportionExtensionData;
+  const decimalStructure = typeof module !== "undefined" ? require("./grade-five-decimal-structure-data.js") : GradeFiveDecimalStructureData;
   const multiplyTopic = "tb-f5-dec-mul-meaning";
   const divideTopic = "tb-f5-dec-div-meaning";
   const referenceTopic = "tb-m-reference-unit";
@@ -24,6 +25,7 @@ const GradeFiveData = (() => {
     ...numberGroups.hints,
     ...graphPattern.hints,
     ...proportional.hints,
+    ...decimalStructure.hints,
     base: ["「何の 何倍」と 言っているかを 見よう。", "同じ 長さでも、どちらを 1とするかで 倍の 向きが 変わるよ。",
       "「赤の 何倍」なら、赤を 1とする。色が 替わっても 文の 読み方は 同じ。",
       "見本。青が 8 cm、緑が 4 cm。青は 緑の 何倍？ 緑が もと。緑を 1とすると 青は 2倍。"],
@@ -170,6 +172,7 @@ const GradeFiveData = (() => {
     ...numberGroups.courses,
     ...graphPattern.courses,
     ...proportional.courses,
+    ...decimalStructure.courses,
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
@@ -177,6 +180,7 @@ const GradeFiveData = (() => {
     if (course === courses["unit-speed"] || course === courses["polygon-area"]) return measure.variant(stage,index,recovery);
     if (course === courses["percentage-ratio"] || course === courses["number-representations"]) return ratioData.variant(stage,index,recovery,legacyRatioRetry);
     if (course === courses["box-volume"] || course === courses["prisms-cylinders"]) return solids.variant(stage,index,recovery);
+    if (course === courses["decimal-structure"] || course === courses["decimal-multiplication"]) return decimalStructure.variant(stage,index,recovery);
     if (course === courses["simple-proportion"]) return proportional.variant(stage,index,recovery);
     if (course === courses["part-graphs"] || course === courses["match-patterns"]) return graphPattern.variant(stage,index,recovery);
     if (course === courses["number-groups"] || course === courses.average) return numberGroups.variant(stage,index,recovery);
@@ -194,7 +198,7 @@ const GradeFiveData = (() => {
   function parseNumber(value, unit) {
     const normalized = value.normalize("NFKC").trim();
     const solidUnits = {"cm³":/(?:cm\^?3|立方センチメートル)$/i,
-      "m³":/(?:m\^?3|立方メートル)$/i, "mL":/(?:mL|ミリリットル)$/i, "こ":/[こ個]$/, "枚":/枚$/, "本":/本$/, "日":/日$/, "人":/人$/, "箱":/箱$/, "袋":/袋$/, "倍":/倍$/};
+      "m³":/(?:m\^?3|立方メートル)$/i, "mL":/(?:mL|ミリリットル)$/i, "こ":/[こ個]$/, "枚":/枚$/, "本":/本$/, "日":/日$/, "人":/人$/, "箱":/箱$/, "袋":/袋$/, "倍":/倍$/, "g":/(?:g|グラム)$/i};
     const number = (solidUnits[unit] ? normalized.replace(solidUnits[unit],"") :
       unit === "%" ? normalized.replace(/\s*%$/,"") :
       ["小数","整数"].includes(unit) ? normalized : measure.units[unit] ? normalized.replace(measure.units[unit],"") : unit === "cm" ? normalized.replace(/\s*cm$/i,"") :

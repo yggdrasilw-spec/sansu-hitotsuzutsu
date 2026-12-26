@@ -143,12 +143,13 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveProportionExtension.isTask(item) ? GradeFiveProportionExtension :
+  const manipulator = item => GradeFiveDecimalStructure.isTask(item) ? GradeFiveDecimalStructure :
+    GradeFiveProportionExtension.isTask(item) ? GradeFiveProportionExtension :
     GradeFiveGraphPattern.isTask(item) ? GradeFiveGraphPattern :
     GradeFiveNumberGroup.isTask(item) ? GradeFiveNumberGroup :
     GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
     GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
-  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item);
+  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item) || GradeFiveDecimalStructure.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -216,6 +217,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},state.visible?state.help:0);
@@ -258,7 +260,9 @@ const GradeFiveLesson = (() => {
         panel.querySelector('[data-geometry^="at-"]:not(:disabled), #g5-gp-add:not(:disabled), #g5-check:not(:disabled)') : null;
       const nextPackControl=focus.startsWith("g5-pr-") && target?.disabled ?
         panel.querySelector("#g5-pr-add-pack:not(:disabled), #g5-check:not(:disabled)") : null;
-      (nextCup || nextGraphControl || nextPackControl || target || panel.querySelector("#g5-prompt")).focus();
+      const nextDecimalControl=focus.startsWith("g5-dp-") && target?.disabled ?
+        panel.querySelector('[data-geometry^="grow-"]:not(:disabled), [data-geometry="restore"]:not(:disabled), #g5-check:not(:disabled)') : null;
+      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || target || panel.querySelector("#g5-prompt")).focus();
     }
   }
 
