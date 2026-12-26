@@ -4,7 +4,8 @@ const GradeFourNextLesson = (() => {
   const courses={"solid-space":GradeFourSolids,"division-column":GradeFourDivision,
     "angle-size":GradeFourAngle,"rounding":GradeFourRounding,
     "multiples":GradeFourMultiples,"calculation-rules":GradeFourCalculation,
-    "change-patterns":GradeFourChange,"large-numbers":GradeFourLarge,"line-graph":GradeFourLineGraph};
+    "change-patterns":GradeFourChange,"large-numbers":GradeFourLarge,"line-graph":GradeFourLineGraph,
+    "decimal-place":GradeFourDecimals.place,"grade-four-decimal-add-sub":GradeFourDecimals.arithmetic};
   const {render:model,initial}=GradeFourNextModel;
   const prerequisite={
     "solid-space":["box","はこの形"],"division-column":["division","わり算"],
@@ -12,6 +13,7 @@ const GradeFourNextLesson = (() => {
     multiples:["division","わり算"],"calculation-rules":["strategy","計算のくふう"],
     "change-patterns":["rectangle","長方形と 正方形"],"large-numbers":["place4","4けたの数"],
     "line-graph":["graph","グラフとひょう"],
+    "decimal-place":["place4","4けたの数"],"grade-four-decimal-add-sub":["decimal-place","小数のしくみ"],
   };
   const phases=["quotient","multiply","subtract","drop"];
   let host,id,course,stage,index,state,narrate;
@@ -42,6 +44,17 @@ const GradeFourNextLesson = (() => {
     if (value==null || String(value).trim()==="") return "blank";
     if (step.options) return step.answer===value ? "" : "wrong";
     const normalized=String(value).normalize("NFKC").trim();
+    if(step.milli){
+      const actual=GradeFourDecimals.parseMillis(normalized);
+      if(actual===null) return "format";
+      const expected=GradeFourDecimals.parseMillis(step.answer);
+      if(actual===expected) return "";
+      const [whole,fraction=""]=step.answer.split(".");
+      const omitted=[fraction.replaceAll("0",""),...Array.from(fraction,(_,i)=>fraction[i]==="0"?fraction.slice(0,i)+fraction.slice(i+1):fraction)];
+      if(fraction.includes("0")&&omitted.some(digits=>actual===GradeFourDecimals.parseMillis(whole+"."+digits))) return "decimal-zero";
+      if(actual===expected*10n||actual===expected*100n||actual===expected*1000n) return "decimal-point";
+      return "wrong";
+    }
     if(step.decimal){
       if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) return "format";
       return Number(normalized)===step.answer ? "" : "wrong";
@@ -59,6 +72,8 @@ const GradeFourNextLesson = (() => {
   }
 
   function promptHint(step) {
+    if(state.note==="decimal-zero") return "小数点の 右で、まとまりの ない 位も 0で 表します。位を 一つずつ 見直そう。";
+    if(state.note==="decimal-point") return "小数点の 位置を 見直そう。同じ 位が どこか、左から たしかめよう。";
     if(state.note==="high") return "商が 大きすぎるよ。わる数を かけると、いまの 数を こえるね。";
     if(state.note==="low") return "商が 小さすぎるよ。残った 分に、もう 一組 入るよ。";
     return step.clue;
@@ -69,7 +84,7 @@ const GradeFourNextLesson = (() => {
     let body='<p>'+promptHint(step)+'</p>';
     if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
-    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table"].includes(q.model.kind))
+    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
       const sample=stage.build(8);

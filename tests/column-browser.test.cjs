@@ -2,13 +2,24 @@
 const assert = require('node:assert/strict');
 const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
 const {spawn}=require('node:child_process');
-const root=path.resolve(__dirname,'..'), profile=fs.mkdtempSync(path.join(os.tmpdir(),'column-qa-'));
+const root=path.resolve(__dirname,'..');
 const appUrl=process.env.QA_APP_URL||require("node:url").pathToFileURL(process.env.QA_APP_PATH||path.join(root,"index.html")).href;
 const browser=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const bank=require('../column-data.js');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-let proc,ws;
-async function run(){
+let proc,ws,managedBrowser;
+async function openDevTools(onError){
+  if(process.env.PLAYWRIGHT_MODULE){
+    const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
+    const config=process.env.CHROME_BIN ? {executablePath:browser} : {channel:"chrome"};
+    managedBrowser=await chromium.launch(config);
+    const context=await managedBrowser.newContext();
+    const page=await context.newPage();
+    const session=await context.newCDPSession(page);
+    session.on("Runtime.exceptionThrown",onError);
+    return session.send.bind(session);
+  }
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'column-qa-'));
   proc=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe'],windowsHide:true});
   let startup = "", targets;
   proc.stderr.on("data", chunk => { startup = (startup + chunk).slice(-3000); });
@@ -23,17 +34,21 @@ async function run(){
   assert.ok(targets,'Chromium DevTools did not start: '+startup);
   ws=new WebSocket(targets.find(x=>x.type==='page').webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
-  let id=0; const pending=new Map(), errors=[];
+  let id=0; const pending=new Map();
   ws.addEventListener('message', ev=>{
     const m=JSON.parse(ev.data);
     if(m.id){const task=pending.get(m.id); if(!task)return;pending.delete(m.id);if(m.error)task.reject(new Error(m.error.message));else task.resolve(m.result);}
-    else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);
+    else if(m.method==='Runtime.exceptionThrown')onError(m.params);
   });
-  const send=(method,params={})=>new Promise((resolve,reject)=>{
+  return (method,params={})=>new Promise((resolve,reject)=>{
     const msg={id:++id,method,params};pending.set(id,{resolve,reject});
     ws.send(JSON.stringify(msg));
     setTimeout(()=>{if(pending.delete(msg.id))reject(new Error('Timeout '+method));},15000).unref();
   });
+}
+async function run(){
+  const errors=[];
+  const send=await openDevTools(({exceptionDetails})=>errors.push(exceptionDetails.exception?.description||exceptionDetails.text));
   await send('Runtime.enable');await send('Page.enable');
   const evalIn=async expression=>{
     const r=await send('Runtime.evaluate',{expression,returnByValue:true});
@@ -253,7 +268,7 @@ async function run(){
   }
   await hash("#grade/2","[data-unit=column] > summary");
   await click("[data-unit=column] > summary");
-  await click('[data-unit=column] a[href="#column/1"]');await wait('!!document.querySelector(".column-board")');
+  await click('[data-unit=column] a[href="#column/1"]');await wait('!!document.querySelector("[data-column-action=work-tile]")');
   assert.equal(await text('#stage-title'),bank.stages[0].title);
   await shot('01-desktop-initial');
   await dimensions(390,680,true);
@@ -422,4 +437,4 @@ async function run(){
   }
   console.log('Browser phases and legacy answers checked:',checked);
 }
-run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{if(ws)ws.close();if(proc)proc.kill();});
+run().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{if(ws)ws.close();if(proc)proc.kill();if(managedBrowser)await managedBrowser.close();});

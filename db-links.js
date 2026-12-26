@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "decimal-place": "小数のしくみ（小数の表し方）",
+    "grade-four-decimal-add-sub": "小数のたし算・ひき算",
     "day-span": "1日と 24時間",
     "case-repair": "場合の数の 記録を 直す",
     "g5-wari": "割合を 割・分・厘で表す",
@@ -832,6 +834,27 @@ const SansuDbLinks = (() => {
     ["day-span/3","別の場面で 日・時・分を たしかめる","s2-time"],
     ["case-repair/1","記録の 重なりや ぬけを 一つずつ直す","tb-d6-cases-systematic"],
     ["case-repair/2","別の記録を 自分で 直す","tb-d6-cases-systematic"],
+    ["decimal-place/1","1を 10に 分け、0.1ずつ ぬる","tb-f4-dec-relative"],
+    ["decimal-place/2","0.1を 分け、0.01ずつ ぬる","tb-f4-dec-relative"],
+    ["decimal-place/3","0.01を 分け、0.001ずつ ぬる","tb-f4-dec-relative"],
+    ["decimal-place/4","空いている 位に 0を 入れる","tb-f4-dec-relative"],
+    ["decimal-place/5","数字の 位と 0.001の いくつ分を 分ける","tb-f4-dec-relative"],
+    ["decimal-place/6","大きい まとまりを 小さい 10こに かえる","tb-f4-dec-relative"],
+    ["decimal-place/7","1目盛りを 調べて 小数を 読む","tb-f4-dec-relative"],
+    ["decimal-place/8","位を そろえて 小数の 大きさを くらべる","tb-f4-dec-relative"],
+    ["decimal-place/9","10倍と 10分の1で 数字を うつす","tb-f4-dec-times","tb-f4-dec-relative"],
+    ["decimal-place/10","長さ・かさ・重さを 小数で 表す","tb-f4-dec-relative"],
+    ["decimal-place/11","別の まとまりを 自分で 小数に する","tb-f4-dec-relative"],
+    ["grade-four-decimal-add-sub/1","小数点を そろえて、位を 合わせる","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/2","同じ 位どうしを たす","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/3","10こを まとめて 左どなりへ うつす","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/4","同じ 位どうしを ひく","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/5","一つ 左の 位から 10こに かえて ひく","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/6","0の 位を とおって、右の 位へ うつす","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/7","答えの 末尾の 0を たしかめる","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/8","百分の一と 千分の一までの 数を 計算する","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/9","整数に なる 組を 作って、3つ たす","tb-f4-dec-addsub"],
+    ["grade-four-decimal-add-sub/10","場面に 合う 計算を 自分で 選ぶ","tb-f4-dec-addsub"],
   ];
 
   const catalog = [...steps, reviewEntry];
