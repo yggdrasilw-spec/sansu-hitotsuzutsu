@@ -1,0 +1,75 @@
+.g4measure-art {
+  display: block;
+  width: min(100%, 520px);
+  height: auto;
+  margin: .55rem auto;
+  border: 1px solid #b9cce0;
+  border-radius: .7rem;
+  background: #f9fbff;
+}
+.g4measure-art text {
+  fill: #153557;
+  font: 650 11px system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: #f9fbff;
+  stroke-width: 1.4px;
+}
+.g4measure-art .g4measure-scale { fill: none; stroke: #496f97; stroke-width: 1.5px; }
+.g4measure-art .g4measure-tick { stroke: #557693; stroke-width: .8px; }
+.g4measure-art .major { stroke-width: 1.3px; }
+.g4measure-art .outer { fill: #154b7d; font-size: 8.2px; }
+.g4measure-art .inner { fill: #60386b; font-size: 8px; }
+.g4measure-art .full-output { font-size: 8px; }
+.g4measure-art .guide-label { fill: #713d09; font-size: 9px; font-weight: 800; }
+.g4measure-art .base { stroke: #174578; stroke-width: 3px; }
+.g4measure-art .ray { stroke: #62418f; stroke-width: 3px; }
+.g4measure-art .center { fill: #162f50; }
+.g4measure-art .candidate, .g4measure-art .tool-center { fill: #fff; stroke: #70468d; stroke-width: 1.7px; }
+.g4measure-art .angle-arc, .g4measure-art .angle-arrow { fill: none; stroke: #276346; stroke-width: 2px; }
+.g4measure-art .dashed, .g4measure-art .guide-ray { stroke-dasharray: 5 4; }
+.g4measure-art .guide-ray { fill: none; stroke: #996019; stroke-width: 2.6px; }
+.g4measure-art .triangle-a { fill: #d0e2f9; fill-opacity: .6; stroke: #174578; stroke-width: 2px; }
+.g4measure-art .triangle-b { fill: #f1ddf9; fill-opacity: .55; stroke: #76428c; stroke-width: 2px; }
+.g4measure-art .g4measure-axis { stroke: #496f97; stroke-width: 1.5px; }
+.g4measure-art .point-mark, .g4measure-art .closed { fill: #2a614e; stroke: white; }
+.g4measure-art .open { fill: #fff; stroke: #2a614e; stroke-width: 2px; }
+.g4measure-art .span, .g4measure-art .pointer { stroke: #2a614e; stroke-width: 3px; }
+.g4measure-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  max-width: 32rem;
+  font-weight: 650;
+}
+.g4measure-slider output {
+  padding: .22rem .52rem;
+  background: #e6f0fc;
+  border-radius: .35rem;
+  color: #234b7b;
+}
+.g4measure-slider input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: #285b9a;
+}
+.g4measure-digits, .g4measure-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-block: .6rem;
+}
+.g4measure-digits span, .g4measure-pair span {
+  padding: .34rem .4rem;
+  border: 1px solid #a5bbd7;
+  border-radius: .38rem;
+  background: #f6faff;
+}
+.g4measure-digits span { min-width: 2rem; text-align: center; }
+.g4measure-digits span small { display: block; font-size: .7rem; }
+.g4measure-digits span b { font-size: 1.25rem; }
+.g4measure-digits .g4measure-keep { border-color: #3a5a9a; outline: 1px solid #3a5a9a; }
+.g4measure-digits .g4measure-look { border: 2px dashed #815610; padding: calc(.34rem - 1px) calc(.4rem - 1px); }
+.g4measure-pair .g4measure-replace { background: #eaf4ed; }

@@ -171,7 +171,8 @@ const GradeFourNextModel = (() => {
     if(model.kind==="position") return coordinates(model,support);
     if(model.kind==="chunks") return chunks(model,completed,share);
     if(model.kind==="work") return work(model,current,completed)+(support ? visual(model,current,true,guess) : "");
-    return visual(model,current,support,guess);
+    if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
+    return GradeFourMeasureModel.render(model,{current,completed,support,guess,solved});
   }
 
   return {render,initial,visible,relationEndpoints};
