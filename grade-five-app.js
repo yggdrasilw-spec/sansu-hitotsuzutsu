@@ -9,6 +9,7 @@ const GradeFiveLesson = (() => {
   const add = ([x,y],[dx,dy]) => [x+dx,y+dy];
   const vector = (angle, distance) => [Math.cos(degrees(angle))*distance,Math.sin(degrees(angle))*distance];
   const pointText = (point) => point.map(value=>value.toFixed(2)).join(",");
+  const escapeText = text => text.replace(/[&<>"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]));
   let panel, course, index, state, say, unit;
 
   function read() {
@@ -20,7 +21,7 @@ const GradeFiveLesson = (() => {
   }
 
   const fresh = (results = [], keys = false) => ({
-    results,keys,value:"",phase:0,help:0,visible:false,error:"",marks:[],scale:0,
+    results,keys,value:"",phase:0,help:0,visible:false,error:"",marks:[],scale:0,anglePieces:0,
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
   });
   const stage = () => course.stages[index];
@@ -161,6 +162,33 @@ const GradeFiveLesson = (() => {
     return answerForm(target);
   }
 
+  function assembleAngles(model) {
+    const {a,b} = model;
+    const angles = [a,b,180-a-b];
+    const labels = [a+"°",b+"°","□"];
+    const count = state.anglePieces || 0;
+    const center = [124,89];
+    let start = 180;
+    const pieces = angles.slice(0,count).map((angle,i)=>{
+      const end = start-angle;
+      const first = add(center,vector(-start,64));
+      const last = add(center,vector(-end,64));
+      const [x,y] = add(center,vector(-(start+end)/2,44));
+      start=end;
+      return '<path class="g5-angle-piece" d="M'+pointText(center)+' L'+pointText(first)+
+        ' A64,64 0 0 1 '+pointText(last)+' Z"/><text x="'+x+'" y="'+y+
+        '" text-anchor="middle" dominant-baseline="central">'+labels[i]+'</text>';
+    }).join("");
+    const description = count===3 ? "ならべた 3つの 角で、一直線の 180°。" : "ならべた 角 "+count+" / 3つ";
+    const arranged = labels.slice(0,count).map(label=>label==="□"?"もとめる 角":label);
+    const diagramLabel = arranged.length ? "左から "+arranged.join("、")+"を ならべた 図" : "角を 左から ならべる 線";
+    return '<div class="g5-angle-assembly"><svg class="g5-polygon" viewBox="0 0 248 104" role="img" aria-label="'+diagramLabel+'">'+
+      '<line x1="42" y1="89" x2="206" y2="89"/>'+pieces+'</svg>'+
+      '<p role="status" data-read-question>'+description+'</p><div class="written-tools">'+
+      (count<3 ? button("add-angle","角を 一つ ならべる") : "")+
+      (count?button("reset-angles","角を もどす"):"")+"</div></div>";
+  }
+
   function help(item) {
     if (solo() || state.passed) return "";
     const hints = hintSets[item.kind];
@@ -168,6 +196,7 @@ const GradeFiveLesson = (() => {
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
       ' aria-expanded="'+state.visible+'"')+'</div>'+
       (state.visible?'<div class="written-help" id="g5-help"><p>'+hints[state.help-1]+'</p>'+
+      (item.kind==="tri" && state.help>=2 ? assembleAngles(item.model) : "")+
       (state.help<4?button("more-hint","次の ヒント"):"")+"</div>":"");
   }
 
@@ -197,13 +226,15 @@ const GradeFiveLesson = (() => {
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
-      '<h3 id="g5-prompt" tabindex="-1">'+(state.offer?"ここで 練習してから、別の 問題へ。":t.prompt)+'</h3>'+
+      '<h3 id="g5-prompt" tabindex="-1">'+t.prompt+'</h3>'+
       (showModel?drawModel(item.model):"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
       (active?controls(t):"")+
+      (state.offer && state.attempt ? '<p id="g5-attempt" data-read-question>'+escapeText(state.attempt)+'</p>' : "")+
       '<p id="g5-status" role="status" tabindex="-1"'+(state.passed?' data-kind="success"':"")+'>'+
       (state.passed?"できました。":state.error)+'</p>'+
-      (state.offer?button("practice","支援つきの 練習へ","","primary"):state.passed?
+      (state.offer?'<p id="g5-practice-note">ここで 練習してから、別の 問題へ。</p>'+
+        button("practice","支援つきの 練習へ",' aria-describedby="g5-practice-note"',"primary"):state.passed?
         button("next",state.recovery==="practice"?"別の 問題へ":"次へ","","primary"):help(item));
   }
 
@@ -264,7 +295,7 @@ const GradeFiveLesson = (() => {
     say(spoken());
   }
 
-  function fail(issue) {
+  function fail(issue,attempt) {
     state.firstMiss=true;
     const messages = {format:"数字で 書こう。全角の 数字も 使えます。",
       equation:"何を 求めるかを 読み直そう。",scale:"いまの 倍と、問題の 倍を 見くらべよう。",
@@ -290,7 +321,10 @@ const GradeFiveLesson = (() => {
       state.visible=true;
       state.usedHelp=true;
     }
-    if (stage().solo && !state.recovery && issue !== "format") state.offer=true;
+    if (stage().solo && !state.recovery && issue !== "format") {
+      state.offer=true;
+      state.attempt=attempt || (state.value ? "入力した 答え　"+state.value.trim() : "");
+    }
     save();
     render(state.offer?"g5-practice":panel.querySelector("#g5-value")?"g5-value":"g5-status");
     say(state.error);
@@ -303,8 +337,9 @@ const GradeFiveLesson = (() => {
     const item=state.done?null:current();
     if (choice!==undefined) {
       const t=task(item);
-      if (t.choices[Number(choice)]===t.answer) succeed();
-      else fail(t.issue);
+      const selected=t.choices[Number(choice)];
+      if (selected===t.answer) succeed();
+      else fail(t.issue,(t.issue==="equation"?"えらんだ 式　":"えらんだ 答え　")+selected);
       return;
     }
     if (key!==undefined || pressed.id==="g5-erase") {
@@ -325,6 +360,8 @@ const GradeFiveLesson = (() => {
         case "g5-keys": state.keys=!state.keys; break;
         case "g5-hint": state.visible=!state.visible; state.help ||= 1; state.usedHelp=true; break;
         case "g5-more-hint": state.help++; break;
+        case "g5-add-angle": state.anglePieces=(state.anglePieces || 0)+1; break;
+        case "g5-reset-angles": state.anglePieces=0; break;
         case "g5-more-scale": state.scale++; state.error=""; break;
         case "g5-less": state.scale--; state.error=""; break;
         case "g5-clear": state.marks=[]; state.error=""; break;
@@ -354,6 +391,8 @@ const GradeFiveLesson = (() => {
       "g5-solid-unfold":"g5-solid-fold",
       "g5-solid-fold":"g5-solid-shape-0",
       "g5-more-hint":state.help===4?"g5-hint":pressed.id,
+      "g5-add-angle":state.anglePieces===3?"g5-reset-angles":pressed.id,
+      "g5-reset-angles":"g5-add-angle",
       "g5-more-scale":state.scale===12?"g5-less":pressed.id,
       "g5-less":state.scale===0?"g5-more-scale":pressed.id,
       "g5-clear":"g5-choice-0",
