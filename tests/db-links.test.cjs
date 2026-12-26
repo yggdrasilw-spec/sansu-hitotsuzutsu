@@ -197,8 +197,8 @@ test("every lesson step has exactly one stable link entry, including its current
   const divisionRows = division.stages.map(({title,topics},i) => ["division/"+(i+1),title,...topics]);
   assert.deepEqual(steps.filter(([id]) => id.startsWith("division/")),divisionRows);
   expected.push(...divisionRows.map(row => row.slice(0,2)));
-  const {courses} = require("../relation-data.js");
-  for (const [id,course] of Object.entries(courses)) {
+  const {courses: relationCourses} = require("../relation-data.js");
+  for (const [id,course] of Object.entries(relationCourses)) {
     assert.equal(linkUnits[id],course.title);
     const rows = course.stages.map(({title,topics},i)=>[id+"/"+(i+1),title,...topics]);
     assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),rows);
@@ -222,12 +222,14 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...strategy.stages.map(({title},i) => ["strategy/"+(i+1),title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("strategy/")).map(row => row.slice(2)),
     strategy.stages.map(({topics}) => topics));
+  const laterGradeFive = [];
   const {courses} = require("../grade-five-data.js");
   for (const [id,course] of Object.entries(courses)) {
     assert.equal(linkUnits[id], course.title);
     const rows = course.stages.map(({title,topics},i) => [id+"/"+(i+1),title,...topics]);
     assert.deepEqual(steps.filter(([route]) => route.startsWith(id+"/")), rows);
-    expected.push(...rows.map(row=>row.slice(0,2)));
+    const order = ["congruence","circle-perimeter"].includes(id) ? laterGradeFive : expected;
+    order.push(...rows.map(row=>row.slice(0,2)));
   }
   const {courses: gradeFour} = require("../grade-four-data.js");
   for (const [id, course] of Object.entries(gradeFour)) {
@@ -236,6 +238,7 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.deepEqual(steps.filter(([route]) => route.startsWith(id + "/")), rows);
     expected.push(...rows.map(row => row.slice(0, 2)));
   }
+  expected.push(...laterGradeFive);
   const fractionOps = require("../fraction-operations-data.js");
   for (const [id,course] of Object.entries(fractionOps.units)) {
     assert.equal(linkUnits[id], course.title);
