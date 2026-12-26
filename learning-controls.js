@@ -9,7 +9,7 @@ const SansuLearningControls = (() => {
     capacity:CapacityLesson, carry:CarryLesson, "ten-bridge":BorrowLesson, borrow:BorrowLesson, remain:RemainLesson,
     length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
     box:BoxLesson, water:WaterLesson, ruler:RulerLesson, "long-length":LongLengthLesson, time:TimeLesson,
-    strategy:StrategyLesson, triangle:TriangleLesson, "review-one":GradeOneReview,
+    strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");
   const bar = document.querySelector("#learning-audio");

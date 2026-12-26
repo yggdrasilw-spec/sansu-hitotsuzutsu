@@ -1,0 +1,74 @@
+/* The diagram stays in place when support opens below the answer. */
+.circle-board {
+  width:min(100%, 24rem);
+  margin:0.5rem auto;
+  border:1px solid #b9c9d9;
+  border-radius:0.8rem;
+  background:#fff;
+  overflow:hidden;
+}
+.circle-board[data-gesture] { touch-action:none; }
+.circle-board svg { display:block; width:100%; height:auto; }
+.circle-board line,
+.circle-board ellipse,
+.circle-board path {
+  stroke:#284663;
+  stroke-width:3;
+  stroke-linecap:round;
+  fill:none;
+}
+.circle-board circle { fill:#284663; }
+.circle-board .circle-outline { fill:#f8fbff; stroke:#627e9a; stroke-width:2; }
+.circle-board .circle-active { stroke:#135eab; stroke-width:5; }
+.circle-board circle.circle-active { fill:#135eab; }
+.circle-board .circle-drawn { stroke:#135eab; stroke-width:4; }
+.circle-board .circle-guide { stroke:#93500f; stroke-width:3; stroke-dasharray:5 4; }
+.circle-board .circle-picked { fill:#fff; stroke:#135eab; stroke-width:4; }
+.circle-board .circle-center { fill:#284663; stroke:#fff; stroke-width:1.5; }
+.circle-board .circle-target { fill:#fff; stroke:#93500f; stroke-width:2; }
+.circle-board .circle-ball { fill:url(#circle-ball-light); stroke:#426486; stroke-width:2; }
+.circle-board .circle-slice { fill:#fff3d1; stroke:#93500f; stroke-width:2; }
+.circle-board text {
+  fill:#203b56;
+  stroke:#fff;
+  stroke-width:3px;
+  paint-order:stroke;
+  text-anchor:middle;
+  dominant-baseline:central;
+  font-size:15px;
+  font-weight:700;
+}
+.circle-board .circle-small { font-size:13px; }
+.circle-options, .circle-controls {
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.45rem;
+  align-items:center;
+  margin:0.5rem 0;
+}
+.circle-controls:empty { display:none; }
+.circle-lesson button { min-height:44px; }
+.circle-options button { min-width:3.25rem; }
+.circle-options button[aria-pressed="true"] { border-color:#135eab; background:#e3efff; color:#163a62; }
+.circle-lesson h2, .circle-lesson .carry-prompt, .circle-lesson p { line-height:1.35; }
+.circle-instruction { margin:0.35rem 0; }
+.circle-drawing-progress { font-weight:700; }
+.circle-answer {
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  margin:0.5rem 0;
+}
+.circle-answer input { min-width:0; width: min(60%, 10rem); min-height:44px; font:inherit; }
+.circle-numberpad {
+  display:grid;
+  grid-template-columns:repeat(5, minmax(0,1fr));
+  gap:0.35rem;
+  width:min(100%,20rem);
+  margin-block:0.5rem;
+}
+.circle-numberpad button { min-width:0; padding-inline:0.1rem; }
+@media (forced-colors:active) {
+  .circle-board .circle-active, .circle-board .circle-drawn, .circle-board .circle-picked { stroke:Highlight; }
+  .circle-board .circle-guide { stroke:LinkText; }
+}

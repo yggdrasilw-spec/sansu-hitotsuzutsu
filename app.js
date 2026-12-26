@@ -101,6 +101,14 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const circle = /^#circle(?:\/(\d+))?$/.exec(location.hash);
+  if (circle) {
+    state.unit = null;
+    const stage = CircleLesson.route(app, circle[1] ? Number(circle[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("circle",stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const triangle = /^#triangle(?:\/(\d+))?$/.exec(location.hash);
   if (triangle) {
     state.unit = null;
