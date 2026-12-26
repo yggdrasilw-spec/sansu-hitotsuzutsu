@@ -36,7 +36,7 @@ soundButton.addEventListener("click", () => {
   saved.sound = state.sound;
   persist();
   updateSound();
-  if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#borrow(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten|take-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
+  if (state.sound) speak(/^#sugoroku(?:\/|$)/.test(location.hash) ? SugorokuLesson.spoken() : /^#solid(?:\/|$)/.test(location.hash) ? SolidLesson.spoken() : /^#length(?:\/|$)/.test(location.hash) ? LengthLesson.spoken() : /^#remain(?:\/|$)/.test(location.hash) ? RemainLesson.spoken() : /^#(?:borrow|ten-bridge)(?:\/|$)/.test(location.hash) ? BorrowLesson.spoken() : /^#carry(?:\/|$)/.test(location.hash) ? CarryLesson.spoken() : /^#capacity(?:\/|$)/.test(location.hash) ? CapacityLesson.spoken() : /^#three(?:\/|$)/.test(location.hash) ? ThreeLesson.spoken() : /^#(?:early-tens|make-ten|take-ten)(?:\/|$)/.test(location.hash) ? EarlyTensLesson.spoken() : /^#sort(?:\/|$)/.test(location.hash) ? SortLesson.spoken() : /^#combine(?:\/|$)/.test(location.hash) ? CombineLesson.spoken() : /^#ordinal(?:\/|$)/.test(location.hash) ? OrdinalLesson.spoken() : /^#group(?:\/|$)/.test(location.hash) ? GroupLesson.spoken() : /^#shape(?:\/|$)/.test(location.hash) ? ShapeLesson.spoken() : /^#queue(?:\/|$)/.test(location.hash) ? QueueLesson.spoken() : /^#fraction(?:\/|$)/.test(location.hash) ? FractionLesson.spoken() : /^#review(?:\/|$)/.test(location.hash) ? ReviewLesson.spoken() : /^#prep(?:\/|$)/.test(location.hash) ? PrepLesson.spoken() : /^#graph(?:\/|$)/.test(location.hash) ? (GraphLesson.spoken() || "おとを オンにしたよ。") : /^#diagram(?:\/|$)/.test(location.hash) ? (DiagramLesson.spoken() || "おとを オンにしたよ。") : /^#place4?(?:\/|$)/.test(location.hash) ? (PlaceLesson.spoken() || "おとを オンにしたよ。") : ColumnLesson.active() ? (ColumnLesson.spoken() || "おとを オンにしたよ。") : state.unit && !state.complete ? question().prompt : "おとを オンにしたよ。");
   else if (speakAvailable) speechSynthesis.cancel();
 });
 
@@ -117,6 +117,8 @@ function home() {
     '</h3><p>1年生。みずを うつして、かさを くらべよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="carry" href="#carry"><span class="unit-icon" aria-hidden="true">10 ＋</span><h3>'+CarryData.title+
     '</h3><p>1年生。ブロックで 10を つくり、のこりを たそう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
+    '<a class="unit-card" data-unit="ten-bridge" href="#ten-bridge"><span class="unit-icon" aria-hidden="true">− ＋</span><h3>'+BorrowData.bridge.title+
+    '</h3><p>1年生。10から ひいた のこりを、たしざんへ はこぼう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="borrow" href="#borrow"><span class="unit-icon" aria-hidden="true">10 −</span><h3>'+BorrowData.title+
     '</h3><p>1年生。10の たばを ほどいて、のこった ブロックを あわせよう。</p><span class="card-action">れんしゅうを えらぶ</span></a>'+
     '<a class="unit-card" data-unit="remain" href="#remain"><span class="unit-icon" aria-hidden="true">○ −</span><h3>'+RemainData.title+
@@ -213,11 +215,12 @@ function route(shouldFocus = true) {
     if (stage !== null) addDbReturn("remain", stage);
     return;
   }
-  const borrow = /^#borrow(?:\/(\d+))?$/.exec(location.hash);
+  const borrow = /^#(borrow|ten-bridge)(?:\/(\d+))?$/.exec(location.hash);
   if (borrow) {
     state.unit = null;
-    const stage = BorrowLesson.route(app, borrow[1] ? Number(borrow[1])-1 : undefined, speak, shouldFocus);
-    if (stage !== null) addDbReturn("borrow", stage);
+    const [, unit, number] = borrow;
+    const stage = BorrowLesson.route(app, number ? Number(number)-1 : undefined, speak, shouldFocus, unit);
+    if (stage !== null) addDbReturn(unit, stage);
     return;
   }
   const carry = /^#carry(?:\/(\d+))?$/.exec(location.hash);

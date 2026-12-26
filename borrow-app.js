@@ -1,12 +1,12 @@
 "use strict";
 
 const BorrowLesson = (() => {
-  const { title, stages, parts, numberIssue } = BorrowData;
-  const storage = "sansu-hitotsuzutsu-borrow-v1";
+  const { parts, numberIssue } = BorrowData;
   const prompts = {
     open: "どちらを ほどく？",
     take: "10の わくから ブロックを えらぼう。",
     rest: "わくに なんこ のこった？",
+    carry: "のこった かずを、たしざんの □へ はこぼう。",
     join: "わくの のこりに、もとの ばらを あわせよう。",
     ones: "はじめの かずは、10と いくつ？",
     total: "のこりは ぜんぶで いくつ？",
@@ -20,6 +20,7 @@ const BorrowLesson = (() => {
     combined: "もとの ばらは あとで たすよ。いまは 10から ひいた のこり。",
     rest: "10から ひいて、まだ ある ぶんを かぞえよう。",
     discard: "とった ぶんは もどさないよ。もとの ばらを みよう。",
+    carryRemoved: "それは とった かず。わくに のこった かずを おそう。",
     ten: "10の たばが ひとつ。そとに ばらが なんこ あるかな。",
     split: "10と ばらを あわせると、はじめの かずだよ。",
     forgetOnes: "10から のこった ぶんに、もとの ばらも あわせよう。",
@@ -32,11 +33,13 @@ const BorrowLesson = (() => {
     open: ["たばと ばらを みくらべよう。", "ばらだけでは たりない ときは、たばを ばらに するよ。", "10の たばを おして、ばらに しよう。"],
     take: ["しきの ひく かずを みよう。", "ひく かずと おなじ かずだけ、10の わくから えらぶよ。", "わくの ひとつから はじめよう。えらんだ かずを しきと くらべてね。"],
     rest: ["わくの なかを みよう。", "×は とった ところ。ブロックの ある ところを かぞえるよ。", "のこっている ひとつから かぞえよう。"],
+    carry: ["10から ひいた しきの こたえを みよう。", "×の かずは つかわないよ。わくに のこった かずを たすよ。", "「のこった」の かずを おそう。たしざんの □に はいるよ。"],
     join: ["のこった ブロックを みよう。", "10から のこった ぶんと、もとの ばらが あるよ。", "「もとの ばら」を おして、わくの となりへ。"],
     ones: ["はじめの かずを みよう。", "10の たばと、ばらに わけられるよ。", "10の つぎから、はじめの かずまで いくつ すすむかな。"],
     total: ["のこった ふたつの ぶんを みよう。", "10から のこった ぶんと、はじめから あった ばらを たすよ。", "10から のこった かずから、ばらの ぶんだけ ひとつずつ すすもう。"],
   };
-  let panel, index, state, say, stroke, suppressClick;
+  let panel, index, state, say, stroke, suppressClick, title, stages, storage, unit;
+  const bridge = () => unit === "ten-bridge";
   const row = () => stages[index].rows[state.results.length];
   const phase = () => stages[index].phases[state.levels.length];
   const solo = () => index === stages.length - 1;
@@ -57,12 +60,19 @@ const BorrowLesson = (() => {
     try { localStorage.setItem(storage, JSON.stringify({ ...load(), [index]: state })); } catch {}
   }
 
+  function instruction(kind) {
+    if (!kind) return "できたね。";
+    if (bridge() && !solo() && kind === "rest") return "×の ない ブロックを かぞえよう。";
+    if (bridge() && solo()) return { rest: "10から ひいた こたえは？", carry: "たしざんの はじめの かずは？", total: "たしざんの こたえは？" }[kind];
+    return solo() ? "こたえを いれよう。" : prompts[kind];
+  }
+
   function spoken() {
     if (index === undefined) return title;
     if (!row()) return "この れんしゅうは おわったよ。";
     const { a, b } = parts(row());
     const kind = phase();
-    return a+" ひく "+b+"。"+(kind === "take" ? b+"こ えらぼう。" : prompts[kind] || "できたね。");
+    return a+" ひく "+b+"。"+(kind === "take" ? b+"こ えらぼう。" : bridge() ? instruction(kind) : prompts[kind] || "できたね。");
   }
 
   const cell = (content = tile, attrs = "") => '<span class="carry-cell"'+attrs+'>'+content+'</span>';
@@ -101,9 +111,26 @@ const BorrowLesson = (() => {
       (kind === "join" ? button("discard", "とった ぶんを もどす") : "");
   }
 
+  function bridgeBoard(q, kind) {
+    const cells = Array.from({ length: 10 }, (_, i) => i < q.b
+      ? cell("×", ' data-cut role="img" aria-label="とった あと"')
+      : cell(tile, ' role="img" aria-label="のこった ブロック"'+guide(guided() && kind === "rest" && i === q.b))).join("");
+    return '<div class="carry-board"><div class="borrow-group"><h4>10の わく</h4>'+frame(cells)+'</div>'+
+      '<div class="borrow-group carry-second"><h4>はじめから あった ばら</h4><div class="carry-grid">'+pile(q.ones)+'</div></div></div>'+
+      (kind === "carry" ? '<div class="carry-actions">'+
+        button("carry-rest", "のこった "+q.rest, guide(guided()), "primary")+
+        button("carry-cut", "とった "+q.b)+'</div>' : "");
+  }
+
   function equation(q, kind) {
     const { a, b, ones, rest, total } = q;
     const main = '<div class="carry-equation">'+a+' − '+b+' ＝ '+(kind ? '？' : total)+'</div>';
+    if (bridge()) {
+      const first = kind === "rest" ? "□" : rest;
+      const carried = kind === "rest" || kind === "carry" ? "□" : rest;
+      return main+'<p class="borrow-equation-line">10 − '+b+' ＝ '+first+'</p>'+
+        (kind === "rest" ? "" : '<p class="borrow-equation-line">'+carried+' ＋ '+ones+' ＝ '+(kind ? "□" : total)+'</p>');
+    }
     if (solo()) return main;
     if (kind === "open") return main;
     if (kind === "take") return main+'<p class="borrow-equation-line">'+b+'こ とる</p>';
@@ -126,6 +153,7 @@ const BorrowLesson = (() => {
   function help(kind, q) {
     if (!state.open) return "";
     let clue = state.hint === 1 && state.issue && state.issue !== "blank" ? feedback[state.issue] : hints[kind][state.hint-1];
+    if (bridge() && kind === "rest" && state.hint === 3) clue = "わくの はじめの ブロックから かぞえよう。×は とばすよ。";
     if (state.hint === 3 && kind === "rest" && index === 2) clue = "10から ひく かずの ぶんだけ、ひとつずつ もどってみよう。";
     if (state.hint === 3 && kind === "take" && takeCount() >= q.b) clue = "えらんだ かずと、しきの ひく かずを くらべよう。";
     return '<div id="borrow-help" class="carry-help" tabindex="-1">'+
@@ -134,7 +162,7 @@ const BorrowLesson = (() => {
   }
 
   function numberForm(q, kind) {
-    const choices = index === 0 && kind === "rest";
+    const choices = !bridge() && index === 0 && kind === "rest";
     const options = [...new Set([q.rest, q.b, q.total])].sort((a, b) => a - b);
     const entry = choices ?
       '<div class="carry-choices" role="group" aria-label="こたえ">'+options.map(n =>
@@ -152,8 +180,8 @@ const BorrowLesson = (() => {
     const next = stages[index+1];
     return '<h3 id="borrow-prompt" tabindex="-1">れんしゅう おしまい</h3><p>ひとりで できた：'+alone+' / '+levels.length+'</p>'+
       '<p>ヒントや やりなおし：'+(levels.length-alone)+'</p>'+
-      (next ? '<a class="back-link" href="#borrow/'+(index+2)+'">'+next.title+'</a>' :
-        '<a class="back-link" href="#borrow/2">ブロックで もういちど</a>')+
+      (next ? '<a class="back-link" href="#'+unit+'/'+(index+2)+'">'+next.title+'</a>' :
+        '<a class="back-link" href="#'+unit+'/'+(bridge() ? 1 : 2)+'">ブロックで もういちど</a>')+
       '<div class="carry-actions">'+button("restart", "はじめから")+'</div>';
   }
 
@@ -167,15 +195,15 @@ const BorrowLesson = (() => {
         '<p id="borrow-selection" aria-live="polite">'+takeCount()+'こ えらんだ</p><div class="carry-actions">'+
         button("check", "えらんだ ぶんを とる", "", "primary")+
         button("undo", "えらびなおす", takeCount() ? "" : " disabled")+'</div>' :
-        kind && !["open","join"].includes(kind) ? numberForm(q, kind) :
+        kind && !["open","join"].includes(kind) && !(bridge() && !solo() && kind === "carry") ? numberForm(q, kind) :
         !kind ? button("next", state.results.length+1 === stages[index].rows.length ? "きろくを みる" : "つぎの もんだい", "", "primary") : "";
       work = () => '<small class="carry-progress">'+(state.results.length+1)+' / '+stages[index].rows.length+' もん</small>'+
-        equation(q, kind)+'<h3 id="borrow-prompt" class="carry-prompt" tabindex="-1">'+(solo() && kind ? "こたえを いれよう。" : prompts[kind] || "できたね。")+'</h3>'+
-        (taking ? '<small>おすか、なぞって えらぶ。</small>' : "")+(index < 2 ? board(q, kind) : "")+action+
+        equation(q, kind)+'<h3 id="borrow-prompt" class="carry-prompt" tabindex="-1">'+instruction(kind)+'</h3>'+
+        (taking ? '<small>おすか、なぞって えらぶ。</small>' : "")+(bridge() ? (solo() ? "" : bridgeBoard(q, kind)) : (index < 2 ? board(q, kind) : ""))+action+
         '<p id="borrow-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
         (kind && !solo() ? button("hint", state.open ? "ヒントを とじる" : "ヒント", ' aria-expanded="'+state.open+'"')+help(kind, q) : "");
     }
-    panel.innerHTML = '<a class="back-link" href="#borrow">れんしゅうを えらぶ</a>'+
+    panel.innerHTML = '<a class="back-link" href="#'+unit+'">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stages[index].title+'</h2>'+work();
     if (focus) {
       const target = panel.querySelector("#"+focus) || panel.querySelector("#borrow-prompt");
@@ -231,9 +259,11 @@ const BorrowLesson = (() => {
       state.issue = "";
     } else {
       switch (action) {
+        case "carry-rest":
         case "bundle":
         case "join": focus = advance(); break;
         case "loose": focus = fail("source", focus); break;
+        case "carry-cut": focus = fail("carryRemoved", focus); break;
         case "discard": focus = fail("discard", focus); break;
         case "undo": state.selected = []; state.issue = ""; focus = "borrow-piece-0"; break;
         case "keypad": state.keypad = !state.keypad; break;
@@ -304,7 +334,10 @@ const BorrowLesson = (() => {
     render(target.id);
   }
 
-  function route(app, stageIndex, speak, shouldFocus) {
+  function route(app, stageIndex, speak, shouldFocus, routeUnit = "borrow") {
+    unit = routeUnit;
+    ({title, stages} = bridge() ? BorrowData.bridge : BorrowData);
+    storage = "sansu-hitotsuzutsu-"+unit+"-v1";
     index = stageIndex;
     say = speak;
     stroke = null;
@@ -315,7 +348,7 @@ const BorrowLesson = (() => {
     if (index === undefined) {
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
         '<ul class="group-menu">'+stages.map(({ title, rows }, i) =>
-          '<li><a href="#borrow/'+(i+1)+'">'+title+'</a> <small>'+(prior[i]?.results.length || 0)+' / '+rows.length+'もん</small></li>').join("")+'</ul>';
+          '<li><a href="#'+unit+'/'+(i+1)+'">'+title+'</a> <small>'+(prior[i]?.results.length || 0)+' / '+rows.length+'もん</small></li>').join("")+'</ul>';
       if (shouldFocus) panel.querySelector("#stage-title").focus({ preventScroll: true });
       return null;
     }

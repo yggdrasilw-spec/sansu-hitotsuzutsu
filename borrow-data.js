@@ -13,6 +13,16 @@ const BorrowData = (() => {
       phases: ["total"], topics: ["as-sub-transfer"] },
   ];
 
+  const bridge = {
+    title: "10から ひいて たす",
+    stages: [
+      { title: "のこりを たしざんへ はこぶ", rows: [[11,3],[14,8],[16,7]],
+        phases: ["rest","carry","total"], topics: ["as-sub-transfer"] },
+      { title: "しきだけで ひいて たす", rows: [[12,9],[13,6],[15,9]],
+        phases: ["rest","carry","total"], topics: ["as-sub-transfer"] },
+    ],
+  };
+
   function parts([a, b]) {
     const ones = a - 10;
     const rest = 10 - b;
@@ -22,9 +32,9 @@ const BorrowData = (() => {
   function numberIssue(q, phase, value) {
     if (!/^\d{1,2}$/.test(value)) return "blank";
     const n = Number(value);
-    if (n === q[phase]) return "";
+    if (n === q[phase === "carry" ? "rest" : phase]) return "";
     if (phase === "ones") return n === 10 ? "ten" : "split";
-    if (phase === "rest") {
+    if (phase === "rest" || phase === "carry") {
       if (n === q.b) return "removed";
       if (n === q.total) return "combined";
       return "rest";
@@ -35,7 +45,7 @@ const BorrowData = (() => {
     return "total";
   }
 
-  return { title, stages, parts, numberIssue };
+  return { title, stages, bridge, parts, numberIssue };
 })();
 
 if (typeof module === "object") module.exports = BorrowData;

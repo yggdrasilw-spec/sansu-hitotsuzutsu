@@ -66,7 +66,7 @@ async function run(){
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await dimensions(1366,768);
-  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===28');
+  await navigate('#home');await wait('document.querySelectorAll(".unit-card").length===29');
   assert.equal(await evalIn('document.querySelectorAll("[data-edu-feedback]").length'),process.env.QA_APP_PATH?0:1);
   if (process.env.QA_SUGOROKU_ONLY) {
     await require("./sugoroku-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
@@ -85,6 +85,11 @@ async function run(){
   }
   if (process.env.QA_REMAIN_ONLY) {
     await require("./remain-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    assert.deepEqual(errors, []);
+    return;
+  }
+  if (process.env.QA_TEN_BRIDGE_ONLY) {
+    await require("./ten-bridge-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot });
     assert.deepEqual(errors, []);
     return;
   }

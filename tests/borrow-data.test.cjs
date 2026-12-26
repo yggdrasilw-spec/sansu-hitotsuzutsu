@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { stages, parts, numberIssue } = require("../borrow-data.js");
+const { stages, bridge, parts, numberIssue } = require("../borrow-data.js");
 
 test("borrow practice and independent questions are distinct crossing-ten problems", () => {
   const rows = stages.flatMap(stage => stage.rows);
@@ -40,4 +40,31 @@ test("errors distinguish taken blocks, both leftover groups and addition", () =>
   assert.equal(numberIssue(q, "total", "6"), "forgetOnes");
   assert.equal(numberIssue(q, "total", "2"), "forgetRest");
   assert.equal(numberIssue(q, "total", "16"), "added");
+});
+
+test("the ten bridge adds an explicit carry step with fresh problems", () => {
+  const remain = require("../remain-data.js");
+  const three = require("../three-data.js");
+  const { takeTen } = require("../early-tens-data.js");
+  const used = new Set(stages.flatMap(s => s.rows).concat(
+    remain.stages.flatMap(s => s.rows.map(row => row.slice(0, 2))),
+    takeTen.stages.flatMap(s => s.rows.map(({ start, change }) => [start, change])),
+  ).map(String));
+  const mixed = new Set(three.stages.flatMap(s => s.rows.map(q => String([q.start, q.first, q.second]))));
+  for (const stage of bridge.stages) {
+    assert.deepEqual(stage.phases, ["rest", "carry", "total"]);
+    for (const row of stage.rows) {
+      assert.ok(!used.has(String(row)));
+      used.add(String(row));
+      const q = parts(row);
+      assert.ok(q.a > 10 && q.b > q.ones && q.b < 10);
+      assert.ok(!mixed.has(String([10, -q.b, q.ones])));
+      assert.equal(q.total, q.a - q.b);
+      for (let n = 0; n <= 19; n++) {
+        assert.equal(!numberIssue(q, "carry", String(n)), n === q.rest);
+      }
+    }
+  }
+  assert.equal(numberIssue(parts([11, 3]), "carry", "3"), "removed");
+  assert.equal(numberIssue(parts([11, 3]), "carry", "7"), "");
 });
