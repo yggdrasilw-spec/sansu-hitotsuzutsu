@@ -1,5 +1,6 @@
 /* Keep the objects, the destination and the result in view together. */
 .group-lesson { max-width: 39rem; margin: 0 auto; }
+.group-lesson button { touch-action: manipulation; }
 .group-lesson h3 { line-height: 1.5; margin: .6rem 0; }
 .group-label { margin: .4rem 0 .2rem; font-weight: 650; }
 .group-label .group-symbol { width: 1.15rem; height: 1.15rem; vertical-align: -.15rem; margin-right: .35rem; }
@@ -71,6 +72,9 @@ button.group-tile:hover { border-color: #146554; }
 .group-fruit-varied .group-tile:nth-child(even) .group-fruit { transform: translateY(4px); }
 .group-fruit-varied .group-tile:nth-child(3n) .group-fruit { transform: translateY(-4px); }
 .group-operation[data-action-cue], .group-status[data-action-cue] { color: #155649; font-weight: 800; }
+.group-enclosure-pad { position: relative; display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; border: 1px solid #a1bcb4; border-radius: .55rem; }
+.group-enclosure-pad > svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.group-enclosure-pad [hidden] { display: none; }
 .group-selected { outline: 2px solid #1b5447; outline-offset: -2px; background: #e1f3eb; }
 .group-slot .group-guide, .group-guide { outline: 2px dashed #865d26; outline-offset: -3px; }
 .group-lesson button:focus-visible { outline: 3px solid #84520b; outline-offset: -1px; }

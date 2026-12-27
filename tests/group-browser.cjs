@@ -80,6 +80,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await shot("group-empty-320");
         }
       } else if (kind === "parts") {
+        await tap("enclosure-mode");
         if (j === 0) {
           await tap("pick-0"); await tap("check");
           assert.match(await text(id("feedback")),/たりない/);

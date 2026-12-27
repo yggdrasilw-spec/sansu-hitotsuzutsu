@@ -32,7 +32,7 @@ const GroupData = (() => {
   function prompt(kind, row, phase) {
     if (phase === phases(kind)) return "できたよ。";
     if (phase === 0 && kind === "parts") {
-      return row[1]+"こを おして、てんせんで かこもう。";
+      return row[1]+"こを かこもう。";
     }
     if (phase === 0 && kind === "count" && row === 0) {
       return "おさらに なにか あるかな。たしかめよう。";

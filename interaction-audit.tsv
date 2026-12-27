@@ -144,7 +144,7 @@ grade	route	first-control	visible-input-modes	title
 1	group/1	tap	tap	ひとつに しるしを ひとつ
 1	group/2	tap	tap	かたちで なかまわけ
 1	group/3	tap	tap	かぞえて すうじを いれる
-1	group/4	tap	tap	ぜんぶと のこり
+1	group/4	trace	action	ぜんぶと のこり
 1	group/5	tap	tap	くみを つくって くらべる
 1	group/6	type	type	かずの ならびを つなぐ
 1	ordinal/1	action	action	ひだり・みぎから なんばんめ

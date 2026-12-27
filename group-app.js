@@ -37,6 +37,9 @@ const GroupLesson = (() => {
     zero: "おさらに ものが あるか、もういちど みよう。",
     tooFew: "かこんだ ものが たりないよ。わくの そとから えらぼう。",
     tooMany: "かこんだ ものが おおいよ。わくの なかの ものを おすと もどるよ。",
+    openLoop: "せんの はじめへ もどって、わを とじよう。",
+    emptyLoop: "えが なかに はいる ように、えの まわりを かこもう。",
+    undoLoop: "かこんだ えが おおいよ。「ひとつ もどす」を おして、かこみなおそう。",
     inside: "その かずは わくの なかだね。こんどは わくの そとを みよう。",
     whole: "その かずは ぜんぶの かずだね。わくの そとだけを みよう。",
     remaining: "わくの そとを ひとつずつ かぞえよう。",
@@ -90,6 +93,27 @@ const GroupLesson = (() => {
   const locked = (kind,i,highlight = false) => '<span class="group-tile group-still'+(highlight ? " group-guide" : "")+'" role="img" aria-label="'+symbolNames[kind]+'">'+picture(kind,variant(i))+'</span>';
   const guide = () => state.open && state.level === 3;
   const repeat = (length,make) => Array.from({length},(_,i) => make(i)).join("");
+  const drawing = () => stage().kind === "parts" && state.phase === 0 && state.enclosureMode !== "tap";
+
+  function partExample() {
+    return '<figure class="group-mark-example"><figcaption>みほん。まわりに せんを かいて、はじめの ところへ もどる。'+
+      'なかに はいった えに しるしが つくよ。</figcaption><svg viewBox="0 0 170 62" width="170" height="62" aria-hidden="true">'+
+      '<circle cx="30" cy="31" r="10" fill="#387540"/><circle cx="67" cy="31" r="10" fill="#387540"/>'+
+      '<circle cx="137" cy="31" r="10" fill="#387540"/><path d="M88 31c0 23-78 27-78 0s78-23 78 0Z" fill="none" stroke="#185966" stroke-width="3"/>'+
+      '<path d="m94 27-6 4-4-7" fill="none" stroke="#185966" stroke-width="3"/></svg></figure>';
+  }
+
+  function enclosureBoard(n) {
+    return '<p data-action-cue="trace">えの まわりに せんを かこう。</p>'+
+      '<div class="group-enclosure-pad">'+repeat(n,i=>{
+        const selected = state.selected.includes(i);
+        return '<span class="group-tile group-still'+(selected ? " group-selected" : "")+'" data-enclose-object="'+i+
+          '" role="img" aria-label="'+(i+1)+'ばんめの かい'+(selected?'、かこんだ':'')+'">'+picture("shell",variant(i))+
+          '<span class="group-tick" aria-hidden="true"'+(selected ? '' : ' hidden')+'>✓</span></span>';
+      })+'<svg id="group-enclosure-pad" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">'+
+      '<polyline fill="none" stroke="#185966" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '</svg></div><p id="group-enclosure-count" role="status">かこんだ え '+state.selected.length+'こ</p>';
+  }
 
   function markExample() {
     return '<figure class="group-mark-example"><figcaption>みほん。みかん 1こに ○を ひとつ。'+
@@ -177,6 +201,7 @@ const GroupLesson = (() => {
   }
 
   function partsBoard([n,withFrame,side]) {
+    if (drawing()) return enclosureBoard(n);
     const firstOutside = Array.from({length:n},(_,i)=>i).find(i=>!state.selected.includes(i));
     const pictures = inside => repeat(n,i => {
       if (state.selected.includes(i) !== inside) return "";
@@ -291,9 +316,11 @@ const GroupLesson = (() => {
     const { kind, title: heading, rows } = stage();
     const self = state.outcomes.filter(levels=>levels.every(level=>level===0)).length;
     const number = kind === "order" || state.phase > 0 && kind !== "mark" && kind !== "compare";
-    const canUndo = state.pending !== null || state.pairs.length > 0;
+    const canUndo = state.pending !== null || state.pairs.length > 0 || Boolean(state.enclosureUndo?.length);
+    const mode = kind === "parts" && state.phase === 0 ? '<p>いまの つかいかた：'+(drawing() ? "せんで かこむ" : "おして えらぶ（てだすけ）")+"</p>"+
+      button("enclosure-mode",drawing() ? "おして えらぶ（てだすけ）" : "せんで かこむ","quiet-button") : "";
     const actions = live() ? button("check","たしかめる","primary")+
-      (canUndo && state.phase === 0 ? button("undo","ひとつ もどす","quiet-button") : "")+
+      ((canUndo || drawing()) && state.phase === 0 ? button("undo","ひとつ もどす","quiet-button",canUndo?"":"disabled") : "")+
       button("hint",state.open?"ヒントを とじる":"ヒント","quiet-button",'aria-expanded="'+state.open+'" aria-controls="group-help"') :
       button("next","つぎへ","primary");
     panel.innerHTML = '<a class="back-link" href="#group">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+heading+'</h2>'+
@@ -303,11 +330,33 @@ const GroupLesson = (() => {
         '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3>'+
         (firstOperation() && !state.open ? (kind === "mark" ?
           (state.pending === null && !state.pairs.length ? markExample() : "") :
-          '<aside class="group-starter" aria-label="みほん">'+example(kind)+'</aside>') : "")+boards[kind](row())+
+          drawing() ? partExample() : '<aside class="group-starter" aria-label="みほん">'+example(kind)+'</aside>') : "")+mode+boards[kind](row())+
         (kind === "compare" && state.phase > 0 ? relationBoard() : number ? numberBoard() : "")+
         '<p id="group-feedback" class="group-status" tabindex="-1" role="status">'+(feedback[state.issue] || "")+'</p>'+
         '<div class="group-actions">'+actions+'</div>'+
         (live()?'<div id="group-help" tabindex="-1"'+(state.open?"":" hidden")+'>'+(state.open?hint(kind):"")+'</div>':""));
+    const pad = panel.querySelector("#group-enclosure-pad");
+    if (pad) {
+      const objects = panel.querySelectorAll("[data-enclose-object]");
+      EnclosureInput.attach(pad,objects,ids=>{
+        state.issue = ids === null ? "openLoop" : ids.length === 0 ? "emptyLoop" : "";
+        const next = ids?.filter(id=>!state.selected.includes(id)) || [];
+        if (next.length) {
+          (state.enclosureUndo ||= []).push([...state.selected]);
+          state.selected.push(...next);
+          for (const id of next) {
+            const object = objects[id];
+            object.classList.add("group-selected");
+            object.setAttribute("aria-label",object.getAttribute("aria-label")+"、かこんだ");
+            object.querySelector(".group-tick").hidden = false;
+          }
+          panel.querySelector("#group-enclosure-count").textContent = "かこんだ え "+state.selected.length+"こ";
+          panel.querySelector("#group-undo").disabled = false;
+        }
+        panel.querySelector("#group-feedback").textContent = feedback[state.issue] || "";
+        save();
+      });
+    }
     if (target) {
       const fallback = panel.querySelector(".group-tile[data-group]:not([data-group^=return]), #group-check");
       (panel.querySelector(target) || fallback)?.focus({preventScroll:true});
@@ -357,6 +406,10 @@ const GroupLesson = (() => {
     if (!["hint","more","demo","check"].includes(action)) state.issue = "";
     switch (action) {
       case "pick":
+        if (kind === "parts") {
+          (state.enclosureUndo ||= []).push([...state.selected]);
+          state.enclosureAssist = true;
+        }
         if (kind === "sort") {
           state.pending = state.pending === n ? null : n;
         } else if (state.selected.includes(n)) {
@@ -392,11 +445,14 @@ const GroupLesson = (() => {
       case "erase": enterDigits(state.digits.slice(0,-1)); break;
       case "relation": state.value = [1,0,-1][n]; break;
       case "undo":
-        if (state.pending !== null) state.pending = null;
+        if (kind === "parts") state.selected = state.enclosureUndo?.pop() || state.selected;
+        else if (state.pending !== null) state.pending = null;
         else state.pairs.pop();
         break;
+      case "enclosure": state.enclosureMode = drawing() ? "tap" : "draw"; break;
       case "check": {
         state.issue = check(kind,row(),state);
+        if (drawing() && state.issue === "tooMany") state.issue = "undoLoop";
         if (state.issue) {
           if (state.issue !== "blank") {
             state.level = Math.max(1,state.level);
@@ -406,7 +462,8 @@ const GroupLesson = (() => {
           announce = true;
           break;
         }
-        state.levels.push(firstOperation() ? Math.max(1,state.level) : state.level);
+        const assisted = firstOperation() || (kind === "parts" && state.phase === 0 && state.enclosureAssist);
+        state.levels.push(assisted ? Math.max(1,state.level) : state.level);
         state.phase++;
         Object.assign(state,{level:0, open:false, demo:0, pending:null});
         if (live()) Object.assign(state,{digits:"",value:null});
@@ -441,6 +498,24 @@ const GroupLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,index));
     state = load()[index] || fresh();
     panel.addEventListener("click",handle);
+    let checkTouch;
+    panel.addEventListener("touchstart",event=>{
+      const target = drawing() && event.target.closest("#group-check");
+      if (!target || event.touches.length !== 1) { checkTouch = null; return; }
+      const [touch] = event.touches;
+      checkTouch = {target,x:touch.clientX,y:touch.clientY,scroll:window.scrollY};
+    },{passive:true});
+    panel.addEventListener("touchcancel",()=>{checkTouch = null;});
+    panel.addEventListener("touchend",event=>{
+      const start = checkTouch;
+      checkTouch = null;
+      if (!start || !event.cancelable || event.changedTouches.length !== 1 || event.touches.length) return;
+      const [touch] = event.changedTouches;
+      if (Math.hypot(touch.clientX-start.x,touch.clientY-start.y) > 12 || window.scrollY !== start.scroll ||
+          !start.target.contains(document.elementFromPoint(touch.clientX,touch.clientY))) return;
+      event.preventDefault();
+      handle(event);
+    },{passive:false});
     panel.addEventListener("input",event=>{
       if (event.target.id !== "group-number-input") return;
       enterDigits(event.target.value);

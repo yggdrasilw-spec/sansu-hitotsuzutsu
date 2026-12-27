@@ -136,16 +136,47 @@ async function verifyChanges(page, activate) {
   assert.match(await page.locator(".group-lesson").innerText(), /じぶんで 2もん.*てだすけあり 1もん/);
 }
 
-async function verifyClassification(page, activate) {
+async function drawAround(page, targetIndex, {touch,closed = true,cancel = false,pen = false}) {
+  await page.locator("#group-enclosure-pad").scrollIntoViewIfNeeded();
+  const {x,y,width,height} = await page.locator('[data-enclose-object="'+targetIndex+'"]').boundingBox();
+  const left = x+3, right = x+width-3, top = y+3, bottom = y+height-3;
+  const points = [[left,top],[right,top],[right,bottom],[left,bottom]];
+  if (closed) points.push([left,top]);
+  if (touch || pen) {
+    const session = await page.context().newCDPSession(page);
+    try {
+      if (touch) {
+        for (const [i,[x,y]] of points.entries()) await session.send("Input.dispatchTouchEvent", {
+          type:i ? "touchMove" : "touchStart",touchPoints:[{x,y}],
+        });
+        await session.send("Input.dispatchTouchEvent",{type:cancel ? "touchCancel" : "touchEnd",touchPoints:[]});
+      } else {
+        for (const [i,[x,y]] of points.entries()) await session.send("Input.dispatchMouseEvent",{
+          type:i ? "mouseMoved" : "mousePressed",x,y,button:"left",buttons:1,pointerType:"pen",clickCount:1,
+        });
+        await session.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:left,y:top,button:"left",pointerType:"pen",clickCount:1});
+      }
+    } finally { await session.detach(); }
+  } else {
+    await page.mouse.move(...points[0]);
+    await page.mouse.down();
+    for (const [x,y] of points.slice(1)) await page.mouse.move(x,y,{steps:2});
+    await page.mouse.up();
+  }
+}
+
+async function verifyClassification(page, activate, touch) {
   const act = selector => activate(page.locator(selector));
   const groupStages = await page.evaluate(() => GroupData.stages);
   for (const [index,{kind,rows}] of groupStages.entries()) {
     if (!index) continue;
     const route = "group/"+(index+1);
     await go(page, route);
-    assert.ok(await page.locator(".group-starter").isVisible(), route);
-    await act("#group-demo");
-    await act("#group-demo");
+    assert.ok(await page.locator(kind === "parts" ? ".group-mark-example" : ".group-starter").isVisible(), route);
+    if (kind !== "parts") {
+      await act("#group-demo");
+      await act("#group-demo");
+    }
     if (kind === "count") {
       assert.match(await page.locator(".group-starter").innerText(), /はなは 2こ/);
       await page.reload();
@@ -159,9 +190,29 @@ async function verifyClassification(page, activate) {
           await act("#group-bin-"+bin);
         }
       }
-      if (kind === "count" || kind === "parts") {
-        const pick = kind === "count" ? row : row[1];
-        for (let i=0;i<pick;i++) await act("#group-pick-"+i);
+      if (kind === "count") for (let i=0;i<row;i++) await act("#group-pick-"+i);
+      if (kind === "parts") {
+        if (!question) {
+          await drawAround(page,0,{touch,closed:false});
+          assert.match(await page.locator("#group-feedback").innerText(),/わを とじよう/);
+          if (touch) {
+            await drawAround(page,0,{touch,cancel:true});
+            assert.equal(await page.locator(".group-enclosure-pad .group-selected").count(),0);
+          }
+          await drawAround(page,0,{touch,pen:!touch});
+          assert.equal(await page.locator(".group-enclosure-pad .group-selected").count(),1);
+          await page.reload();
+          assert.equal(await page.locator(".group-enclosure-pad .group-selected").count(),1);
+          await act("#group-undo");
+          assert.equal(await page.locator(".group-enclosure-pad .group-selected").count(),0);
+          await page.locator("#group-enclosure-mode").press("Enter");
+          await act("#group-pick-0");
+          await act("#group-undo");
+          await page.locator("#group-enclosure-mode").press("Enter");
+        }
+        assert.equal(await page.locator(".group-mark-example").count(),question ? 0 : 1);
+        for (let i=0;i<row[1];i++) await drawAround(page,i,{touch});
+        assert.equal(await page.locator(".group-enclosure-pad .group-selected").count(),row[1]);
       }
       if (kind === "compare") {
         for (let i=0;i<Math.min(...row.slice(0,2));i++) {
@@ -170,6 +221,11 @@ async function verifyClassification(page, activate) {
         }
       }
       if (kind !== "order") await act("#group-check");
+      if (kind !== "order") {
+        await page.waitForFunction(index=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-group-v1"))[index].phase===1,index);
+        const state = await page.evaluate(index=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-group-v1"))[index],index);
+        assert.equal(state.phase,1,route+" question "+(question+1)+": "+JSON.stringify(state));
+      }
       const answers = await page.evaluate(({kind,row}) => Array.from({length:GroupData.phases(kind)-(kind==="order"?0:1)},
         (_,i)=>GroupData.answer(kind,row,kind==="order"?0:i+1)),{kind,row});
       for (const answer of answers) {
@@ -287,7 +343,7 @@ async function audit() {
         await page.goto(root + "#grade/1");
         await page.locator("#contents-grade").waitFor();
         await verifyChanges(page, control => touch ? control.tap() : control.press("Enter"));
-        await verifyClassification(page, control => touch ? control.tap() : control.press("Enter"));
+        await verifyClassification(page, control => touch ? control.tap() : control.press("Enter"),touch);
         console.log(width+"px: 11 interaction regressions");
       } finally {
         await interactionContext.close();
