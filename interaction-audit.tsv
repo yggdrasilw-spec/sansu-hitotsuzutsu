@@ -16,12 +16,12 @@ grade	route	first-control	visible-input-modes	title
 3	g3-substitute/1	action	action	□に 数を 入れて 式を たしかめる
 3	g3-motif/1	action	action	円と 三角形を 組み合わせて もようを 作る
 4	g4-fraction-build/1	type	type	単位分数を かえて 同じ 大きさを 作る
-2	g2-sort-groups/1	type	type	形で 分けて、くみで 数える
-2	g2-inverse-parts/1	type	type	図を うごかして たし算と ひき算
+2	g2-sort-groups/1	action	action	形で 分けて、くみで 数える
+2	g2-inverse-parts/1	action	action	図を うごかして たし算と ひき算
 2	g2-number-range/1	action	action	二つの 条件で 数を 分ける
-2	g2-group-count/1	type	type	くみの 大きさを 変えて 数える
-2	g2-hundreds-rest/1	type	type	百の まとまりと ばらを 合わせる
-2	make-units/1	type	type	じぶんで くみを 作って 数える
+2	g2-group-count/1	action	action	くみの 大きさを 変えて 数える
+2	g2-hundreds-rest/1	action	action	百の まとまりと ばらを 合わせる
+2	make-units/1	action	action	じぶんで くみを 作って 数える
 2	choose-operation/1	action	action	お話に 合う 計算を えらぶ
 3	grade-three-operations/1	action	action	二つの 変化を あとから もどす
 3	grade-three-operations/2	action	action	増える・減る 矢印を 式に する
@@ -113,9 +113,9 @@ grade	route	first-control	visible-input-modes	title
 2	graph/6	action	action	多い・少ない・同じを くらべよう
 2	graph/7	action	action	ちがいと あわせた 数
 2	graph/8	move	move | tap	絵から グラフまで まとめよう
-2	prep/1	choose	choose	横の 式から 一のくらいを
-2	prep/2	choose	choose	10こを 十の たばに
-2	prep/3	choose	choose	たばと ばらから 答えへ
+2	prep/1	action	action	横の 式から 一のくらいを
+2	prep/2	action	action	10こを 十の たばに
+2	prep/3	action	action	たばと ばらから 答えへ
 2	review/1	choose	choose	ばらを まとめて 式に
 2	review/2	choose	choose	図の □から 式に
 2	review/3	choose	choose	へんを しるして 形を 見分ける
@@ -915,8 +915,8 @@ grade	route	first-control	visible-input-modes	title
 3	paired-bars/3	tap	tap	別の 図の 棒を 選び、数を くらべる
 2	g2-factor-pairs/1	action	action	同じ 数に なる まとまりを 作る
 2	g2-factor-pairs/2	action	action	ちがう かけ算を 自分で 二つ 作る
-2	g2-equal-jumps/1	tap	tap	同じ はばで くりかえし 進む
-2	g2-add-estimate/1	tap	tap	たし算の こたえの 見当
+2	g2-equal-jumps/1	action	action	同じ はばで くりかえし 進む
+2	g2-add-estimate/1	action	action	たし算の こたえの 見当
 2	g2-tiling/1	tap	tap	正方形を すき間なく 置く
 2	g2-tiling/2	tap	tap	長方形を 回して しきつめる
 2	g2-tiling/3	tap	tap	別の わくを 自分で うめる
