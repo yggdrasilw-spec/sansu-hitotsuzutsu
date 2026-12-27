@@ -74,11 +74,22 @@ const WaterLesson = (() => {
     if (q.kind === "change") return format(q.left)+" を "+q.fields.map(i => units[i]).join("と ")+"で あらわそう。";
     return q.scene+" "+(q.sign === "+" ? "水を うつそう。" : "使う ぶんを くみ出そう。");
   }
-  const showDemo = () => index<2 && !state.results.length && state.phase==="try" &&
+  // Separate examples reuse the same moves as the exercises.
+  const modelDemos = [
+    {left:[1,3,0], exchange:"openL", fields:[0,1], action:"exchange",
+      intro:"1Lぶんを 1dLの ますに わけて みよう。", result:"1Lは 10この 1dLに。はじめの 3こは そのまま。"},
+    {left:[2,1,0], right:[0,1,0], sign:"+", fields:[0,1], action:1,
+      intro:"1dLを dLの ますに うつそう。", result:"dLが 1こ ふえたね。Lの ますは そのまま。"},
+    {left:[0,12,0], exchange:"pack", fields:[0,1], action:"exchange",
+      intro:"1dLを 10こ まとめよう。", result:"10こぶんは 1Lに。2この 1dLは そのまま。"},
+  ];
+  const demoSteps = [3,1,2,2,2];
+  const showDemo = () => index<demoSteps.length && !state.results.length && state.phase==="try" &&
     !state.poured && state.choice===null && !state.hint && !state.level &&
-    (state.demo ?? 0)<(index===0 ? 3 : 1);
+    !state.history?.length && (state.demo ?? 0)<demoSteps[index];
   const demoText = () => index===0 ? ["水の はしまで、1dLずつ 入れて みよう。","1つぶん 入ったね。もう1つ 入れよう。","水の はしが そろったね。2dLだよ。"][state.demo ?? 0] :
-    "入れものの 大きさで、つかう たんいが かわるよ。";
+    index===1 ? "入れものの 大きさで、つかう たんいが かわるよ。" :
+    modelDemos[index-2][state.demo ? "result" : "intro"];
   const spoken = () => !stage ? title : showDemo() ? demoText() : row() ? prompt(row()) : "れんしゅう おしまい。";
   const guide = (action,focus) => action === focus ? ' data-guide' : '';
 
@@ -128,10 +139,21 @@ const WaterLesson = (() => {
   }
   function demo() {
     const progress=state.demo ?? 0;
-    const measureDemo=index===0;
-    const display=measureDemo ? '<div class="water-gauges">'+gauge("はかる 水",2,true)+gauge("じぶんの ます",progress,true)+'</div>' : unitExamples();
+    let display, action="れんしゅうへ";
+    if (index===0) {
+      display='<div class="water-gauges">'+gauge("はかる 水",2,true)+gauge("じぶんの ます",progress,true)+'</div>';
+      if (progress<2) action="1dL いれる";
+    } else if (index===1) display=unitExamples();
+    else {
+      const sample=modelDemos[index-2];
+      const after=move(sample,initial(sample),sample.action).tank;
+      const extra=sample.right ? tray("うつす 水",sample.right,[1]) : "";
+      display='<div class="water-model-demo">'+tray("はじめの 水",sample.left,sample.fields)+
+        (progress ? tray("うつした あとの 水",after,sample.fields) : extra)+'</div>';
+      if (!progress) action=sample.exchange ? exchangeLabels[sample.exchange] : "1dL うつす";
+    }
     return '<small>べつの お手本</small><h3 id="water-prompt" class="carry-prompt" tabindex="-1">'+demoText()+'</h3>'+
-      display+button("demo",measureDemo && progress<2 ? "1dL いれる" : "れんしゅうへ","","primary");
+      display+button("demo",action,"","primary");
   }
   function example(q) {
     if (q.kind === "measure") return gauge("べつの れい。2dL",2);

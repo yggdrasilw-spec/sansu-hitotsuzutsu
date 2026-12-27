@@ -44,6 +44,17 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       assert.equal(await evalIn('document.querySelectorAll("[data-answer-kind][data-lesson-target=choose]").length'),3);
       assert.match(await text("#lesson-action-note"),/えらぶ/);
       await dimensions(320,720,true);
+    } else if(i>=2 && i<=4) {
+      await hash("#water/"+(i+1),"#water-demo");
+      const amounts = () => evalIn('Array.from(document.querySelectorAll(".water-model-demo section:last-child .visually-hidden"), el=>el.textContent)');
+      if(i===3) await key("#water-demo"); else await touch("#water-demo");
+      assert.deepEqual(await amounts(),[["0L","13dL"],["2L","2dL"],["1L","2dL"]][i-2]);
+      await send("Page.reload");
+      await wait('document.readyState === "complete" && !!document.querySelector("#water-demo")');
+      assert.deepEqual(await amounts(),[["0L","13dL"],["2L","2dL"],["1L","2dL"]][i-2]);
+      await key("#water-demo");
+      await wait('!!document.querySelector("#water-check")');
+      assert.ok(await noOverflow());
     } else if(i) await hash("#water/"+(i+1),"#water-check");
     for (const [j,q] of stage.rows.entries()) {
       const answer = answers[i][j];
@@ -53,6 +64,15 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         if (!j) {
           await value(0,165); await check(); await issue(/もう一度/);
           await shot("water-independent-1024");
+          await key("#water-practice");
+          await touch("#water-exchange"); await check();
+          await value(0,1020); await check(); await key("#water-retry");
+          assert.ok(await evalIn('!document.querySelector("#water-hint, .water-model-demo, .water-tray")'));
+          await value(0,2470); await check();
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#water-return")');
+          await key("#water-return");
+          assert.equal(await evalIn('document.querySelector("#water-value-0").value'),"165");
         }
       } else if (q.kind === "measure") {
         if (!j) {
@@ -130,6 +150,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     assert.match(await text("#water-prompt"),/おしまい/);
   }
   assert.match(await text(".water-lesson"),/じぶんで できた ところ 2 \/ 3/);
+  assert.match(await text(".water-lesson"),/べつの 問題で はじめの こたえで できたのは 1問/);
   assert.equal(judged,30);
   console.log("Water: 18 questions, 30 checks, H0–H4, 320/390/1024px, touch, keys and resume");
 };

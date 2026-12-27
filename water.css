@@ -39,3 +39,7 @@
 .water-unit-examples .cup::before { inset-inline:0; transform:skewX(-30deg); background:#d7eaf0; }
 .water-unit-examples .bottle { width:1.9rem; height:2.25rem; border-radius:.5rem .5rem .16rem .16rem; }
 .water-unit-examples .bottle::before { inset-inline:32%; border-radius:.1rem .1rem 0 0; background:#315467; }
+
+.water-model-demo { display:grid; gap:.4rem; max-width:30rem; margin:.65rem auto; }
+.water-model-demo .water-tray { margin:0; }
+.water-model-demo .water-tray:last-child:not(:first-child) { border-color:#315467; }
