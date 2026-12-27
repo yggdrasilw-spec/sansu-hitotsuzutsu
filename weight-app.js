@@ -26,6 +26,7 @@ const WeightLesson = (() => {
     mixed:"1000gずつ まとめて、のこった gも 書こう。",
     add:"kgどうし、gどうしを 合わせよう。",
     relation:"単位を 見て、何こ 集めるか、何こに 分けるかを たしかめよう。",
+    traceFirst:"目盛りの あいだを 先に たどろう。",
     retry:"答えを もう一度 たしかめよう。",
   };
   const hints = {
@@ -55,13 +56,31 @@ const WeightLesson = (() => {
     results, keyboard, text:"", answer:null, issue:"", hint:0, level:0, done:false,
     loaded:0, mark:0, moved:false, trace:null, traded:0, joined:false, retried:false,
   });
-  let panel, stage, index, state, say, gesture;
-  const row = () => stage?.rows[state.results.length];
+  let panel, stage, index, state, say, gesture, original;
+  const practiceRows = p => {
+    if (p?.kind === "interval") return [
+      {...p,step:10,correct:10},{...p,step:35,correct:35},
+    ];
+    if (p?.kind === "read") return [
+      {...p,step:20,mark:6,correct:120},{...p,step:25,mark:14,correct:350},
+    ];
+    return null;
+  };
+  const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
+    stage?.rows[state.results.length];
+  const solo = () => stage.solo && (!original || state.results.length > 0);
+  const eligible = p => stage.solo && !original && Boolean(practiceRows(p));
+  const span = p => p.kind === "interval" ? [0,4] : [Math.floor(p.mark/4)*4,p.mark];
+  const hasTrace = p => {
+    const [start,end] = span(p);
+    return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
+  };
   const load = () => {
     try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
   };
   const save = () => {
-    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
+    const snapshot = original ? {...original,practiceOpen:true,practiceDraft:state} : state;
+    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:snapshot})); } catch {}
   };
   const button = (id,label,attrs="",cls="quiet-button") =>
     '<button type="button" class="'+cls+'" id="weight-'+id+'"'+attrs+'>'+label+'</button>';
@@ -142,7 +161,7 @@ const WeightLesson = (() => {
   }
 
   function balance(p) {
-    const loaded = stage.solo ? 3 : state.loaded;
+    const loaded = solo() ? 3 : state.loaded;
     const tilt = loaded===3 ? [18,-18,0][p.correct] : loaded===1 ? 18 : loaded===2 ? -18 : 0;
     const height = [60+tilt,60-tilt];
     const art = '<path d="M135 129H185 M160 58V128 M90 '+height[0]+' L230 '+height[1]+'"/>'+
@@ -176,19 +195,19 @@ const WeightLesson = (() => {
   function picture(p) {
     if (dialKind(p)) {
       const mark = p.kind==="set" ? state.mark : p.mark;
-      const gestureName = !state.done && (p.kind==="set" || !stage.solo) ? ' data-dial="true"' : "";
+      const gestureName = !state.done && (p.kind==="set" || !solo()) ? ' data-dial="true"' : "";
       return '<div class="weight-board"'+gestureName+'>'+dial(p,mark,state.trace,state.hint>=2)+'</div>';
     }
     if (p.kind==="balance") {
-      const tools = stage.solo || state.done ? "" : '<div class="weight-controls">'+[p.left,p.right].map((label,i) =>
+      const tools = solo() || state.done ? "" : '<div class="weight-controls">'+[p.left,p.right].map((label,i) =>
         button("load-"+i,names[i]+" "+(state.loaded & (1<<i) ? "のせた（おろす）" : "のせる"),pressed(Boolean(state.loaded & (1<<i))))).join("")+'</div>';
       return '<div class="weight-board">'+balance(p)+'</div>'+tools;
     }
-    return !stage.solo && !state.done && ["convert","mixed","add"].includes(p.kind) ? exchange(p) : "";
+    return !solo() && !state.done && ["convert","mixed","add"].includes(p.kind) ? exchange(p) : "";
   }
 
   function dialTools(p) {
-    if (!dialKind(p) || stage.solo && p.kind!=="set") return "";
+    if (!dialKind(p) || solo() && p.kind!=="set") return "";
     if (p.kind==="set") {
       return '<div class="weight-controls">'+button("back","針を もどす",disabled(state.mark===0))+
         button("forward","針を 進める",disabled(state.mark===p.count))+
@@ -199,7 +218,7 @@ const WeightLesson = (() => {
   }
 
   function help(p) {
-    if (stage.solo || state.done) return "";
+    if (solo() || state.done) return "";
     const detail = state.hint ? '<div id="weight-help" class="carry-help" tabindex="-1"><p>'+
       (state.hint===1 && errors[state.issue] || hints[p.kind][state.hint-1])+'</p>'+
       (state.hint===4 && p.kind==="read" ?
@@ -228,19 +247,26 @@ const WeightLesson = (() => {
       const pad = numeric(p) ? '<div class="weight-pad" role="group" aria-label="入力ボタン">'+
         Array.from({length:10},(_,i) => button("digit-"+((i+1)%10),String((i+1)%10))).join("")+
         (mixed(p) ? button("digit-kg","kg")+button("digit-g","g") : "")+button("erase","一字けす")+'</div>' : "";
-      body = '<small class="carry-progress">'+(progress+1)+' / '+stage.rows.length+' もん</small>'+
+      const reason = original && !solo() && original.firstCheck?.issue ?
+        '<p>'+errors[original.firstCheck.issue]+'</p>' : "";
+      body = '<small class="carry-progress">'+(progress+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
+        (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
         '<h3 class="carry-prompt" id="weight-prompt" tabindex="-1">'+(done ? "できたね。" : prompt(p))+'</h3>'+
         (done && p.kind==="relation" ? '<p>'+choices(p)[p.correct]+' です。</p>' : "")+
-        (!done && instructions[p.kind] && (!stage.solo || p.kind==="set") ?
-          '<p class="weight-instruction">'+instructions[p.kind]+'</p>' : "")+picture(p)+
-        (done ? button("next",progress+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary") :
+        (!done && instructions[p.kind] && (!solo() || p.kind==="set") ?
+          '<p class="weight-instruction">'+instructions[p.kind]+'</p>' : "")+reason+picture(p)+
+        (done ? (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","","primary")) :
+          button("next",progress+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary")) :
           dialTools(p)+(options ? '<div class="weight-controls" role="group" aria-label="答えを えらぶ">'+options+'</div>'+
           button("keyboard",state.keyboard ? "文字入力を とじる" : "文字で 答える",' aria-expanded="'+state.keyboard+'"') : "")+
           field+format+pad+'<div class="weight-controls">'+button("check","たしかめる","","primary")+
           (p.kind==="set" ? "" : button("undo","答えを けす",disabled(state.answer===null && !state.text)))+'</div>')+
         '<p id="weight-status" class="carry-status" role="status">'+(errors[state.issue] || "")+'</p>'+help(p);
     }
-    panel.innerHTML = '<a class="back-link" href="#weight">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    const extra = original ? button("return","もとの もんだいに もどる") :
+      eligible(p) && !state.done && state.firstCheck?.issue ? button("practice",state.practiceDraft ?
+        "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
+    panel.innerHTML = '<a class="back-link" href="#weight">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
     const input = panel.querySelector("#weight-value");
     if (input) input.value = state.text;
     if (focus) {
@@ -255,25 +281,31 @@ const WeightLesson = (() => {
     if (!p || state.done) return;
     const typed = numeric(p) || state.keyboard ? state.text.trim() : "";
     const selected = p.kind==="set" ? state.mark*p.step : typed ? readAnswer(p,typed) : state.answer;
-    const issue = p.kind==="balance" && !stage.solo && state.loaded!==3 ? "load" :
+    const issue = original && !solo() && !hasTrace(p) ? "traceFirst" :
+      p.kind==="balance" && !solo() && state.loaded!==3 ? "load" :
       p.kind==="set" && !state.moved ? "move" : typed && selected===null ? "format" : error(p,selected);
+    const access = ["blank","format","load","move","traceFirst"].includes(issue);
+    if (!access) {
+      if (eligible(p)) state.firstCheck ??= {text:state.text,issue};
+      else if (original && solo()) state.independentFirst ??= {text:state.text,issue};
+    }
     if (issue) {
-      const access = ["blank","format","load","move"].includes(issue);
       if (!access) {
         state.retried = true;
-        if (!stage.solo) state.level = Math.max(state.level,1);
+        if (!solo()) state.level = Math.max(state.level,1);
       }
-      state.issue = stage.solo && !access ? "retry" : issue;
+      state.issue = solo() && !access ? "retry" : issue;
       panel.querySelector("#weight-status").textContent = errors[state.issue];
       if (state.hint===1) panel.querySelector("#weight-help p").textContent = errors[state.issue];
       save();
+      if (eligible(p) && state.firstCheck?.issue && !panel.querySelector("#weight-practice")) render("weight-practice");
       say(errors[state.issue]);
       return;
     }
     Object.assign(state,{answer:selected,done:true,issue:""});
     save();
     say(spoken());
-    render("weight-next");
+    render(original ? (solo() ? "weight-return" : "weight-retry") : "weight-next");
   }
 
   function click(event) {
@@ -288,6 +320,25 @@ const WeightLesson = (() => {
     else if (action.startsWith("digit-")) state.text = (state.text+action.slice(6)).slice(0,22);
     else switch (action) {
       case "check": check(); return;
+      case "practice": {
+        const {practiceDraft,...saved} = state;
+        original = saved;
+        state = practiceDraft || {...fresh([],saved.keyboard),hint:2,level:2};
+        focus = "weight-prompt";
+        say(spoken());
+        break;
+      }
+      case "retry":
+        state = fresh([{level:state.level,retried:state.retried}],state.keyboard);
+        focus = "weight-prompt";
+        say(spoken());
+        break;
+      case "return":
+        state = {...original,practiceOpen:false,practiceDraft:state};
+        original = null;
+        focus = "weight-prompt";
+        say(spoken());
+        break;
       case "erase": state.text = state.text.replace(/kg$|.$/,""); break;
       case "undo": Object.assign(state,{answer:null,text:""}); focus = numeric(p) ? "weight-value" : "weight-choose-0"; break;
       case "keyboard":
@@ -297,13 +348,12 @@ const WeightLesson = (() => {
       case "back": case "forward":
         state.mark += action==="forward" ? 1 : -1;
         state.moved = true;
-        if (!stage.solo && state.hint>=2) state.trace = [0,state.mark];
+        if (!solo() && state.hint>=2) state.trace = [0,state.mark];
         if (state.mark===p.count) focus = "weight-back";
         if (state.mark===0) focus = "weight-forward";
         break;
       case "trace": {
-        const start = p.kind==="read" ? Math.floor(p.mark/4)*4 : 0;
-        const end = p.kind==="read" ? p.mark : 4;
+        const [start,end] = span(p);
         const current = state.trace?.[0]===start ? state.trace[1] : start;
         state.trace = [start,current>=end ? start : current+1];
         break;
@@ -320,7 +370,15 @@ const WeightLesson = (() => {
         state.level = Math.max(state.level,state.hint);
         if (state.hint) focus = "weight-help";
         break;
-      case "next": state = fresh([...state.results,{level:state.level,retried:state.retried}],state.keyboard); focus = "weight-prompt"; say(spoken()); break;
+      case "next": {
+        const record = {level:state.level,retried:state.retried};
+        if (state.firstCheck) record.firstCheck = state.firstCheck;
+        if (state.practiceDraft?.independentFirst) record.independentFirst = state.practiceDraft.independentFirst;
+        state = fresh([...state.results,record],state.keyboard);
+        focus = "weight-prompt";
+        say(spoken());
+        break;
+      }
       case "restart": state = fresh([],state.keyboard); focus = "weight-prompt"; say(spoken()); break;
       default: return;
     }
@@ -405,6 +463,7 @@ const WeightLesson = (() => {
   function route(app,requested,speak,shouldFocus) {
     say = speak;
     gesture = null;
+    original = null;
     const saved = load();
     app.innerHTML = '<section class="lesson-panel carry-lesson weight-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
@@ -419,6 +478,11 @@ const WeightLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = stages[index];
     state = saved[index] || fresh();
+    if (stage.solo && state.practiceOpen && state.practiceDraft && practiceRows(stage.rows[state.results.length])) {
+      const {practiceDraft,...resume} = state;
+      original = resume;
+      state = practiceDraft;
+    }
     panel.addEventListener("click",click);
     panel.addEventListener("input",input);
     panel.addEventListener("compositionend",input);

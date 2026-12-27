@@ -19,6 +19,7 @@ const MeasureLengthLesson = (() => {
     group:"1000mの まとまりは、1kmに 入れかえよう。",
     second:"はじめの 道のりは 出たね。あとの 道のりも 合わせよう。",
     sum:"二つの 道のりを mに そろえて 合わせよう。",
+    traceFirst:"目盛りの あいだを 先に たどろう。",
     retry:"もういちど たしかめよう。",
   };
   const help = {
@@ -44,10 +45,22 @@ const MeasureLengthLesson = (() => {
     second:"道の 図で 二つ目の 区間を 見よう。はじめの 区間に たすよ。",
   };
 
-  let panel, stage, index, state, say, gesture;
-  const row = () => stage?.rows[state.results.length];
+  let panel, stage, index, state, say, gesture, original;
+  const practiceRows = p => {
+    if (p?.kind !== "offset") return null;
+    return [{...p,step:10,start:2,end:6,correct:40},{...p,step:25,start:3,end:10,correct:175}];
+  };
+  const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
+    stage?.rows[state.results.length];
+  const solo = () => stage.solo && (!original || state.results.length > 0);
+  const eligible = p => stage.solo && !original && Boolean(practiceRows(p));
+  const span = p => [p.start,p.end];
+  const hasTrace = p => {
+    const [start,end] = span(p);
+    return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
+  };
   const scale = q => Number.isInteger(q.count);
-  const tools = q => scale(q) && (!stage.solo || q.kind === "align");
+  const tools = q => scale(q) && (!solo() || q.kind === "align");
   const fresh = (results = [], keyboard = false) => ({
     results, keyboard, text:"", selected:null, cursor:0, anchor:null, trace:null,
     traded:0, hint:0, level:0, retried:false, issue:"", done:false,
@@ -56,7 +69,8 @@ const MeasureLengthLesson = (() => {
     try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(storage, JSON.stringify({...load(),[index]:state})); } catch {}
+    const snapshot = original ? {...original,practiceOpen:true,practiceDraft:state} : state;
+    try { localStorage.setItem(storage, JSON.stringify({...load(),[index]:snapshot})); } catch {}
   }
   const button = (action,label,attrs = "",primary = false) =>
     '<button type="button" id="ml-'+action+'" class="'+(primary ? "primary" : "quiet-button")+'"'+attrs+'>'+label+'</button>';
@@ -95,13 +109,13 @@ const MeasureLengthLesson = (() => {
       "ものさし。大きい 目盛りの 数は "+[0,4,8,12].map(i=>i*q.step).join("、")+"cm。"+
       (interval ? "数字と 次の 数字の あいだに 同じ 幅が 4こ。" :
         "帯の 左はしは 0から "+q.start+"区間、右はしは "+q.end+"区間の 位置。");
-    const guide = state.hint>=1 && !stage.solo;
+    const guide = state.hint>=1 && !solo();
     if (trace && !align) label += " なぞった 区間は "+Math.abs(trace[1]-trace[0])+"こ。";
     return '<svg viewBox="0 0 264 96" role="img" aria-label="'+label+'">'+
       (!interval ? '<rect class="ml-strip" x="'+x(q.start)+'" y="13" width="'+(x(q.end)-x(q.start))+'" height="15" rx="3" />' : "")+
       '<rect class="ml-tape" x="'+(x(shift)-8)+'" y="47" width="'+(x(q.count)-x(shift)+16)+'" height="41" rx="5" />'+
-      (!stage.solo && state.hint>=2 && interval ? segment(q.start,q.end,"ml-range") : "")+
-      (!stage.solo && state.hint>=3 && !align ? segment(q.start,q.start+1,"ml-example") : "")+
+      (!solo() && state.hint>=2 && interval ? segment(q.start,q.end,"ml-range") : "")+
+      (!solo() && state.hint>=3 && !align ? segment(q.start,q.start+1,"ml-example") : "")+
       (trace && !align ? segment(...trace,"ml-trace") : "")+
       '<g class="ml-ticks">'+visibleTicks+'</g><text class="ml-cm" x="250" y="42">cm</text>'+
       (guide && (!interval || state.hint>=2) ? mark(q.start,"ml-guide") : "")+
@@ -124,7 +138,7 @@ const MeasureLengthLesson = (() => {
   }
 
   function exchangeBoard(q) {
-    if (stage.solo) return "";
+    if (solo()) return "";
     const fromMeters = q.unit === "km-m";
     const chunks = Array.from({length:q.km},(_,i) =>
       '<span class="ml-chunk">'+((fromMeters ? i<state.traded : i>=state.traded) ? "1km" : "1000m")+'</span>').join("");
@@ -161,18 +175,25 @@ const MeasureLengthLesson = (() => {
       const pad = numeric && !state.done ? '<div class="ml-pad" role="group" aria-label="入力ボタン">'+
         Array.from({length:10},(_,i)=>button("digit-"+((i+1)%10),String((i+1)%10))).join("")+
         (q.unit==="km-m" ? button("digit-km","km")+button("digit-m","m") : "")+button("erase","一字けす")+'</div>' : "";
-      const instruction = scale(q) && q.kind!=="align" && !stage.solo && !state.done ?
+      const instruction = scale(q) && q.kind!=="align" && !solo() && !state.done ?
         '<p class="ml-instruction">図を なぞれるよ。ボタンや 矢じるしキーでも 目盛りを たどれるよ。</p>' : "";
-      body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
-        '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">'+prompt(q)+'</h3>'+instruction+
+      const reason = original && !solo() && original.firstCheck?.issue ?
+        '<p>'+errors[original.firstCheck.issue]+'</p>' : "";
+      body = '<small class="carry-progress">'+(state.results.length+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
+        (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
+        '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">'+prompt(q)+'</h3>'+instruction+reason+
         (scale(q) ? scaleBoard(q) : ["route","convert"].includes(q.kind) ? exchangeBoard(q) : "")+
-        (state.done ? button("next",state.results.length+1===stage.rows.length?"きろくを みる":"つぎの もんだい","",true) :
+        (state.done ? (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","",true)) :
+          button("next",state.results.length+1===stage.rows.length?"きろくを みる":"つぎの もんだい","",true)) :
           options+field+pad+'<div class="ml-controls">'+button("check","たしかめる","",true)+
           (q.kind==="align" ? button("reset","0を もとの 位置へ") : button("undo","答えを けす"))+
-          (!stage.solo ? button("hint",state.hint?"ヒントを とじる":"ヒント",' aria-expanded="'+Boolean(state.hint)+'"') : "")+
+          (!solo() ? button("hint",state.hint?"ヒントを とじる":"ヒント",' aria-expanded="'+Boolean(state.hint)+'"') : "")+
           '</div><p id="ml-status" role="status">'+(errors[state.issue]||"")+'</p>'+helpPanel(q));
     }
-    panel.innerHTML = '<a class="back-link" href="#'+id+'">長さの もくじへ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    const extra = original ? button("return","もとの もんだいに もどる") :
+      eligible(q) && !state.done && state.firstCheck?.issue ? button("practice",state.practiceDraft ?
+        "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
+    panel.innerHTML = '<a class="back-link" href="#'+id+'">長さの もくじへ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
     const field = panel.querySelector("#ml-value");
     if (field) field.value = state.text;
     const target = focus ? panel.querySelector("#"+focus) : null;
@@ -182,18 +203,24 @@ const MeasureLengthLesson = (() => {
 
   function check() {
     const q = row();
+    if (!q || state.done) return;
     const answer = q.kind==="align" ? state.cursor : state.selected ?? parse(q,state.text);
-    const result = issue(q,answer);
+    const result = original && !solo() && !hasTrace(q) ? "traceFirst" : issue(q,answer);
+    const access = ["blank","unit","traceFirst"].includes(result);
+    if (!access) {
+      if (eligible(q)) state.firstCheck ??= {text:state.text,issue:result};
+      else if (original && solo()) state.independentFirst ??= {text:state.text,issue:result};
+    }
     if (result) {
-      const access = result==="blank" || result==="unit";
       if (!access) {
         state.retried = true;
-        if (!stage.solo) state.level = Math.max(state.level,1);
+        if (!solo()) state.level = Math.max(state.level,1);
       }
-      state.issue = stage.solo && !access ? "retry" : result;
+      state.issue = solo() && !access ? "retry" : result;
       panel.querySelector("#ml-status").textContent = errors[state.issue];
       if (state.hint===1) panel.querySelector("#ml-help p").textContent = errors[state.issue];
       save();
+      if (eligible(q) && state.firstCheck?.issue && !panel.querySelector("#ml-practice")) render("ml-practice");
       say(errors[state.issue]);
       return;
     }
@@ -201,7 +228,7 @@ const MeasureLengthLesson = (() => {
     state.issue = "";
     save();
     say(spoken());
-    render("ml-next");
+    render(original ? (solo() ? "ml-return" : "ml-retry") : "ml-next");
   }
 
   const max = q => q.kind==="align" ? q.count-2 : q.count;
@@ -221,6 +248,26 @@ const MeasureLengthLesson = (() => {
       state.issue = "";
     } else switch (action) {
       case "check": check(); return;
+      case "practice": {
+        const {practiceDraft,...saved} = state;
+        original = saved;
+        state = practiceDraft || {...fresh([],saved.keyboard),hint:2,level:2};
+          if (!practiceDraft) state.cursor = row().start;
+        focus = "ml-prompt";
+        say(spoken());
+        break;
+      }
+      case "retry":
+        state = fresh([{level:state.level,retried:state.retried}],state.keyboard);
+        focus = "ml-prompt";
+        say(spoken());
+        break;
+      case "return":
+        state = {...original,practiceOpen:false,practiceDraft:state};
+        original = null;
+        focus = "ml-prompt";
+        say(spoken());
+        break;
       case "back": case "forward": position(q,state.cursor+(action==="back"?-1:1)); break;
       case "anchor": state.anchor = state.cursor; state.trace = [state.cursor,state.cursor]; focus = "ml-cursor"; break;
       case "clear": Object.assign(state,{anchor:null,trace:null}); focus = "ml-anchor"; break;
@@ -238,7 +285,15 @@ const MeasureLengthLesson = (() => {
         state.level = Math.max(state.level,state.hint);
         if (state.hint) focus = "ml-help";
         break;
-      case "next": state = fresh([...state.results,{level:state.level,retried:state.retried}],state.keyboard); focus = "ml-prompt"; say(spoken()); break;
+      case "next": {
+        const record = {level:state.level,retried:state.retried};
+        if (state.firstCheck) record.firstCheck = state.firstCheck;
+        if (state.practiceDraft?.independentFirst) record.independentFirst = state.practiceDraft.independentFirst;
+        state = fresh([...state.results,record],state.keyboard);
+        focus = "ml-prompt";
+        say(spoken());
+        break;
+      }
       case "restart": state = fresh([],state.keyboard); focus = "ml-prompt"; say(spoken()); break;
       default: return;
     }
@@ -299,6 +354,7 @@ const MeasureLengthLesson = (() => {
   function route(app, requested, speak, shouldFocus) {
     say = speak;
     gesture = null;
+    original = null;
     const saved = load();
     app.innerHTML = '<section class="lesson-panel carry-lesson ml-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
@@ -313,6 +369,11 @@ const MeasureLengthLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = stages[index];
     state = saved[index] || fresh();
+    if (stage.solo && state.practiceOpen && state.practiceDraft && practiceRows(stage.rows[state.results.length])) {
+      const {practiceDraft,...resume} = state;
+      original = resume;
+      state = practiceDraft;
+    }
     panel.addEventListener("click",click);
     panel.addEventListener("input",input);
     panel.addEventListener("compositionend",input);
