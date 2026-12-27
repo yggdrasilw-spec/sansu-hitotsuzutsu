@@ -65,6 +65,16 @@ const GroupLesson = (() => {
     '<button type="button" id="group-'+id+'" data-group="'+id+'" class="'+css+'" '+attrs+'>'+label+'</button>';
   const picture = (kind,variant = "") => '<span aria-hidden="true" class="group-symbol '+kind+' '+variant+'"></span>';
   const symbolNames = { circle:"まる", triangle:"さんかく", shell:"かい", bolt:"いなずま", star:"ほし", leaf:"はっぱ", dot:"しるし" };
+  const fruits = {
+    apple: ["りんご", '<path fill="#c54036" d="M16 10c-8-6-15 2-10 13 3 7 7 6 10 5 4 1 8 2 11-5 5-11-2-19-11-13Z"/><path fill="none" stroke="#604332" stroke-width="2" d="M16 11V5"/><path fill="#3e762f" d="M17 8c0-6 5-7 9-6-1 5-4 6-9 6Z"/>'],
+    banana: ["バナナ", '<path fill="#f1cd52" stroke="#835e23" stroke-width="1.7" d="M4 18c6 5 18 1 21-11l3-2 2 3c1 13-11 24-22 19-4-2-6-6-4-9Z"/><path fill="none" stroke="#9a6f25" d="M7 23c8 4 19-2 21-13"/>'],
+    berry: ["いちご", '<path fill="#bf3750" d="M5 11c6-2 17-2 23 0 2 7-6 16-12 19C10 27 2 18 5 11Z"/><path fill="#397542" d="m6 7 8 2 2-5 3 5 8-2-5 6-6-2-5 2Z"/><path stroke="#fff4c5" stroke-width="1.4" stroke-linecap="round" d="m11 16 1 1m6-2 1 1m4 3-1 1m-7 3 1 1"/>'],
+    orange: ["みかん", '<path fill="#da7426" d="M4 17C4 4 27 3 29 15c2 8-4 14-12 14S4 25 4 17Z"/><path fill="#387540" d="M16 9c1-7 6-7 12-5-2 5-7 6-12 5Z"/>'],
+  };
+  const mixedFruit = ["apple","banana","berry","banana","apple","berry","apple"];
+  const fruitVariation = [33,27,23,30];
+  const fruitIcon = (id, size) => '<svg class="group-fruit" aria-hidden="true" width="'+size+'" height="'+size+
+    '" viewBox="0 0 32 32">'+fruits[id][1]+'</svg>';
   const variant = i => i%3 === 1 ? "group-small" : i%3 === 2 ? "group-muted" : "";
 
   function tile(id,kind,i,tag = "",classes = "") {
@@ -82,21 +92,24 @@ const GroupLesson = (() => {
   const repeat = (length,make) => Array.from({length},(_,i) => make(i)).join("");
 
   function markExample() {
-    return '<figure class="group-mark-example"><figcaption>みほん。はっぱを おしてから、○を おす。'+
-      'どちらにも おなじ しるしが つくよ。</figcaption>'+
-      '<div class="group-mark-sequence" aria-hidden="true"><span class="group-mark-step">'+picture("leaf")+
-      '<span class="group-dot"></span></span><span>→</span><span class="group-mark-step group-mark-linked">'+
-      '<span class="group-mark-badge">'+picture("leaf")+'<small>1</small></span>'+
-      '<span class="group-dot group-filled">1</span></span></div></figure>';
+    return '<figure class="group-mark-example"><figcaption>みほん。みかん 1こに ○を ひとつ。'+
+      'もう 1こにも ○を ひとつ。みかんは 2こ。</figcaption>'+
+      '<div class="group-mark-sequence" aria-hidden="true">'+repeat(2,i =>
+        '<span class="group-mark-step group-mark-linked"><span class="group-mark-badge">'+fruitIcon("orange",29)+
+        '<small>'+(i+1)+'</small></span><span>→</span><span class="group-dot group-filled">'+(i+1)+'</span></span>')+
+      '</div></figure>';
   }
 
   function markBoard(n) {
+    const variation = Math.min(state.outcomes.length,2);
     const missing = Array.from({length:n},(_,i)=>i).find(i=>!state.pairs.some(([a])=>a===i));
     const pieces = repeat(n,i => {
       const pair = state.pairs.find(([a])=>a===i);
       const pending = state.pending === i;
-      const label = (i+1)+"ばんめの かい"+(pair ? "、くみ "+(state.pairs.indexOf(pair)+1) : "");
-      const content = picture("shell",variant(i))+(pair ? '<small aria-hidden="true">'+(state.pairs.indexOf(pair)+1)+'</small>' : "");
+      const id = variation === 2 ? mixedFruit[i] : "apple";
+      const label = (i+1)+"ばんめの "+fruits[id][0]+(pair ? "、くみ "+(state.pairs.indexOf(pair)+1) : "");
+      const content = fruitIcon(id,variation ? fruitVariation[i%fruitVariation.length] : 32)+
+        (pair ? '<small aria-hidden="true">'+(state.pairs.indexOf(pair)+1)+'</small>' : "");
       if (!live()) return '<span class="group-tile group-still" role="img" aria-label="'+label+'">'+content+'</span>';
       return button("left-"+i,content,
         "group-tile"+(pending ? " group-selected" : "")+(guide() && missing === i ? " group-guide" : ""),
@@ -115,11 +128,14 @@ const GroupLesson = (() => {
     const readyToCheck = live() && state.pairs.length === n && !readyForMark;
     const cue = (active, label) => '<p class="group-label group-operation"'+
       (active ? ' data-action-cue="tap"' : '')+'>'+label+'</p>';
-    return cue(live() && !readyForMark && !readyToCheck,"かいを ひとつ おす")+slot("かい",pieces)+
+    const intro = variation === 1 ? '<p>おおきい りんごも、ちいさい りんごも、1こ。</p>' :
+      variation === 2 ? '<p>りんごも バナナも いちごも、くだもの。くだものを 1こずつ かぞえよう。</p>' : "";
+    return intro+cue(live() && !readyForMark && !readyToCheck,"くだものを ひとつ おす")+
+      slot("くだもの",pieces,"group-fruit-row"+(variation === 2 ? " group-fruit-varied" : ""))+
       cue(live() && readyForMark,"したの ○を ひとつ おす")+slot("ぬる まる",marks)+
       '<p class="group-status" role="status"'+(readyToCheck ? ' data-action-cue="action"' : '')+'>'+
-      (state.phase > 0 ? "かいと ○が ひとつずつ くみに なったね。" : readyForMark ? "したの ○を おそう。" :
-        readyToCheck ? "ぜんぶ くみに なったよ。「たしかめる」を おそう。" : "かいを ひとつ えらぼう。")+'</p>';
+      (state.phase > 0 ? "くだものは "+n+"こ。1こに ○が ひとつずつ ついたね。" : readyForMark ? "したの ○を おそう。" :
+        readyToCheck ? "ぜんぶ くみに なったよ。「たしかめる」を おそう。" : "くだものを ひとつ えらぼう。")+'</p>';
   }
 
   function sortBoard(pattern) {
@@ -241,10 +257,16 @@ const GroupLesson = (() => {
       diagram = slot("かずの ならび",'<span class="group-order-cell">3</span><span class="group-order-cell">'+
         (step===2?"4":"□")+'</span><span class="group-order-cell">5</span>',"group-order");
       message = ["3の つぎを かんがえよう。","3から ひとつ ふえる かずだよ。","3、4、5。4を いれると つながったね。"][step];
+    } else if (kind === "count") {
+      diagram = slot("かぞえる え",repeat(2,i=>'<span class="group-tile group-still" role="img" aria-label="はな'+
+        (i<step ? '、しるし '+(i+1) : '、しるし なし')+'">'+picture("flower")+
+        (i<step ? '<small>'+(i+1)+'</small>' : '')+'</span>'));
+      message = ["はなを ひとつずつ おそう。","1こに しるしが ついたよ。","しるしが 2つ。はなは 2こだね。数の わくに 2を いれよう。"][step];
     } else {
-      diagram = slot("え",sample("leaf",2))+slot("ぬる まる",repeat(3,i=>'<span class="group-tile group-still" role="img" aria-label="'+
+      diagram = slot("くだもの",repeat(2,()=>'<span class="group-tile group-still" role="img" aria-label="みかん">'+
+        fruitIcon("orange",29)+'</span>'))+slot("ぬる まる",repeat(3,i=>'<span class="group-tile group-still" role="img" aria-label="'+
         (i<step ? "ぬった まる" : "あいている まる")+'"><span class="group-dot'+(i<step?" group-filled":"")+'"></span></span>'));
-      message = ["はっぱに ひとつずつ ○を ぬろう。まだ ぬった ○は ないよ。","はっぱ ひとつに ○ ひとつ。","はっぱ 2こと ぬった ○ 2こ。おなじ かずだね。"][step];
+      message = ["みかんに ひとつずつ ○を ぬろう。","みかん 1こに ○が ひとつ。","くだもの 2こと ぬった ○ 2こ。おなじ かずだね。"][step];
     }
     return '<p>べつの れい</p><div class="group-example" aria-live="polite">'+diagram+'<p>'+message+'</p></div>'+
       button("demo",step===2?"はじめから みる":"つぎの てを みる","quiet-button");
@@ -263,6 +285,7 @@ const GroupLesson = (() => {
   }
 
   const boards = {mark:markBoard, sort:sortBoard, count:countBoard, parts:partsBoard, compare:compareBoard, order:orderBoard};
+  const firstOperation = () => !state.outcomes.length && state.phase === 0;
 
   function render(target) {
     const { kind, title: heading, rows } = stage();
@@ -278,8 +301,9 @@ const GroupLesson = (() => {
         (state.outcomes.length-self)+'もん</p>'+(stages[index+1]?'<a href="#group/'+(index+2)+'">つぎの れんしゅうへ</a>':"") :
         '<p class="group-label">'+(state.outcomes.length+1)+' / '+rows.length+'もん</p>'+
         '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3>'+
-        (kind === "mark" && !state.outcomes.length && state.phase === 0 && state.pending === null &&
-          !state.pairs.length && !state.open ? markExample() : "")+boards[kind](row())+
+        (firstOperation() && !state.open ? (kind === "mark" ?
+          (state.pending === null && !state.pairs.length ? markExample() : "") :
+          '<aside class="group-starter" aria-label="みほん">'+example(kind)+'</aside>') : "")+boards[kind](row())+
         (kind === "compare" && state.phase > 0 ? relationBoard() : number ? numberBoard() : "")+
         '<p id="group-feedback" class="group-status" tabindex="-1" role="status">'+(feedback[state.issue] || "")+'</p>'+
         '<div class="group-actions">'+actions+'</div>'+
@@ -382,7 +406,7 @@ const GroupLesson = (() => {
           announce = true;
           break;
         }
-        state.levels.push(kind === "mark" && !state.outcomes.length ? Math.max(1,state.level) : state.level);
+        state.levels.push(firstOperation() ? Math.max(1,state.level) : state.level);
         state.phase++;
         Object.assign(state,{level:0, open:false, demo:0, pending:null});
         if (live()) Object.assign(state,{digits:"",value:null});

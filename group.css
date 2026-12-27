@@ -41,6 +41,7 @@ button.group-tile:hover { border-color: #146554; }
 .group-small { transform: scale(.72); }
 .group-muted { background: #846136; }
 .group-symbol.circle { border-radius: 50%; }
+.group-symbol.flower { clip-path: polygon(50% 5%, 61% 29%, 88% 18%, 81% 45%, 97% 62%, 69% 65%, 65% 93%, 47% 75%, 21% 93%, 24% 66%, 4% 51%, 31% 41%, 28% 15%, 48% 29%); }
 .group-symbol.triangle { clip-path: polygon(50% 0, 100% 96%, 0 96%); }
 .group-symbol.shell { clip-path: polygon(2% 47%, 16% 20%, 38% 4%, 61% 4%, 84% 20%, 98% 47%, 76% 70%, 69% 93%, 31% 93%, 24% 70%); }
 .group-symbol.bolt { clip-path: polygon(48% 0, 88% 0, 64% 39%, 88% 39%, 26% 100%, 39% 55%, 14% 55%); }
@@ -57,11 +58,19 @@ button.group-tile:hover { border-color: #146554; }
 }
 .group-dot.group-filled { background: #206459; color: white; }
 .group-mark-example { margin: .65rem 0; padding: .55rem .65rem; background: #f4faf8; border: 1px solid #c1cdc9; border-radius: .55rem; }
+.group-starter { margin: .5rem 0; padding: .5rem; background: #f4faf8; border: 1px solid #c1cdc9; border-radius: .55rem; }
+.group-starter > p:first-child { margin-top: 0; font-weight: 700; }
 .group-mark-sequence, .group-mark-step { display: flex; align-items: center; gap: .45rem; }
-.group-mark-sequence { margin-top: .3rem; }
+.group-mark-sequence { margin-top: .3rem; flex-wrap: wrap; }
 .group-mark-step { padding: .2rem .3rem; }
 .group-mark-linked { border: 2px solid #206459; border-radius: .45rem; }
 .group-mark-badge { display: inline-flex; align-items: center; gap: .1rem; font-weight: 800; }
+.group-fruit-row { gap: .4rem; }
+.group-fruit-row .group-tile { min-height: 48px; flex-basis: 48px; }
+.group-fruit { display: block; flex: none; }
+.group-fruit-varied .group-tile:nth-child(even) .group-fruit { transform: translateY(4px); }
+.group-fruit-varied .group-tile:nth-child(3n) .group-fruit { transform: translateY(-4px); }
+.group-operation[data-action-cue], .group-status[data-action-cue] { color: #155649; font-weight: 800; }
 .group-selected { outline: 2px solid #1b5447; outline-offset: -2px; background: #e1f3eb; }
 .group-slot .group-guide, .group-guide { outline: 2px dashed #865d26; outline-offset: -3px; }
 .group-lesson button:focus-visible { outline: 3px solid #84520b; outline-offset: -1px; }

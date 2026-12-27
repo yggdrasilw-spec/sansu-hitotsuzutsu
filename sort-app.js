@@ -36,6 +36,7 @@ const SortLesson = (() => {
   const row = () => stage()?.rows[state.outcomes.length];
   const phase = () => stage()?.phases[state.levels.length];
   const moving = () => ["sort", "align"].includes(phase());
+  const firstModel = () => index < 2 && !state.outcomes.length && moving();
   const name = (q, kind) => pictures[q.kinds[kind]];
   const mark = '<small aria-hidden="true">✓</small>';
   const choiceLabel = (q, value) => value === 0 ? "おなじ" : name(q, value === 1 ? 0 : 1);
@@ -123,9 +124,12 @@ const SortLesson = (() => {
 
   function board(q) {
     const example = partial(q);
-    return pictureSource(q, example)+'<div class="sort-lanes">'+q.kinds.map((_, kind) =>
+    const action = stage().compact && moving() ? '<p class="sort-local-cue" data-action-cue="'+
+      (state.picked === null && !state.spots.includes(null) ? 'action">「たしかめる」を おそう。' : state.picked === null ?
+        'tap">もとの えを 1まい おそう。' : 'choose">おきたい れつの ボタンを おそう。')+'</p>' : "";
+    return action+pictureSource(q, example)+'<div class="sort-lanes">'+q.kinds.map((_, kind) =>
       '<div class="sort-lane" role="group"'+label(name(q, kind)+"の れつ")+'><span class="sort-label">'+name(q, kind)+'</span>'+
-      (moving() && stage().compact ? button("lane-"+kind, "ここに おく", "quiet-button sort-fill",
+      (moving() && stage().compact ? button("lane-"+kind, name(q, kind)+"の れつに おく", "quiet-button sort-fill",
         label(name(q, kind)+"の れつに おく")+guide(example.kind === kind)) : "")+
       '<div class="sort-track">'+Array.from({ length: size }, (_, slot) => spotControl(q, kind, slot, example)).join("")+
       '</div></div>').join("")+'</div>';
@@ -174,6 +178,7 @@ const SortLesson = (() => {
   }
 
   function demo() {
+    if (firstModel()) return starterExample();
     const messages = [
       "□と △を わけよう。□は □の れつへ うごかすよ。",
       "せんの となりから、すきまを あけずに ならべよう。",
@@ -184,6 +189,25 @@ const SortLesson = (() => {
       button("demo", state.demo === 2 ? "はじめから みる" : "つぎの てを みる", "quiet-button");
   }
 
+  function starterExample() {
+    const step = state.demo;
+    const align = phase() === "align";
+    const sample = {kinds:["flower","key"]};
+    const picture = kind => '<span class="sort-example-cell">'+icon(sample,kind)+'</span>';
+    const cells = (slots,kind) => '<span class="sort-example-row"><span>'+name(sample,kind)+'</span><span class="sort-example-lane">'+
+      slots.map(filled=>filled ? picture(kind) : '<span class="sort-example-cell sort-slot-empty"></span>').join("")+'</span></span>';
+    const after = align ? cells([[0,1,1],[1,0,1],[1,1,0]][step],0) :
+      cells(step ? [1,0,0] : [0,0,0],0)+cells(step===2 ? [1,0,0] : [0,0,0],1);
+    const message = align ? ["はなが せんから はなれて いるよ。ひとつずつ あきへ うつすよ。",
+      "1まい うつしたよ。つぎは、あいている となりへ。","はしから、あきが ないか たどろう。"][step] :
+      ["はなを おして、はなの れつに おくよ。","はなが はなの れつに はいったよ。つぎは かぎ。",
+        "かぎも かぎの れつに はいったね。"][step];
+    const source = align ? "" : '<span class="sort-example-source">'+
+      (step ? "" : picture(0))+(step<2 ? picture(1) : "")+'</span>';
+    return '<div class="sort-example" aria-live="polite"><p>'+message+'</p><div aria-hidden="true">'+source+after+
+      '</div>'+button("demo",step===2?"はじめから みる":"つぎの てを みる","quiet-button")+'</div>';
+  }
+
   function render(focus) {
     const q = row();
     const levels = state.outcomes.flat();
@@ -192,7 +216,8 @@ const SortLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#sort">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
       '<h3 id="sort-prompt" tabindex="-1">'+spoken()+'</h3>'+
-      (q ? board(q)+response(q)+'<p id="sort-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
+      (q ? (firstModel() && !state.open ? '<aside class="sort-starter" aria-label="みほん"><p>べつの れい</p>'+starterExample()+'</aside>' : "")+
+        board(q)+response(q)+'<p id="sort-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
         (phase() ? '<div class="sort-actions">'+button("check", "たしかめる", "primary")+
           button("hint", state.open ? "ヒントを とじる" : "ヒント", "quiet-button",
             'aria-expanded="'+state.open+'" aria-controls="sort-help"')+'</div><aside id="sort-help" tabindex="-1"'+
@@ -232,7 +257,7 @@ const SortLesson = (() => {
       speak(feedback[state.issue]);
       return "sort-feedback";
     }
-    state.levels.push(state.level);
+    state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
     Object.assign(state, { picked: null, level: 0, open: false, demo: 0 });
     speak(spoken());
     return "sort-prompt";

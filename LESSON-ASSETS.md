@@ -1,0 +1,14 @@
+# 算数ステップと教材で使う見本・図の接続メモ
+
+概念IDは `db-links.js` の既存ID。算数ステップ側の `docs/visual-renderer.js` には、問題文の記号をりんごや四角の静止画にする表示がある。今回の出発点はそのまま使える場面を残し、ものを選ぶ・移す・対応づける見本だけを教材側で足すこと。算数ステップからは、該当の練習ルートを開けば現在の実装を使える。
+
+| 練習ルート・概念ID | 入力と出力 | 実装と依存 |
+| --- | --- | --- |
+| `#group/1` · `s1-count-visual` / `s1-match-visual` | 一意な位置の果物と空の丸をひとつずつ選び、組に同じ番号を表示。同じりんご→大小のりんご→種類・配置の違う果物と進む。種類やSVGの表示幅は採点に使わない。見本は同じ大きさのみかん2個。 | `group-app.js` の `markBoard` / `markExample` / `fruitIcon`。果物はインラインSVG、見た目は `group.css`。組の配列と判定は既存の `group-data.js`。 |
+| `#group/2–6` · `tb-d1-picture` / `s1-count-visual` / `as-sub-basic` / `a-complement` / `s1-compare-visual` / `s1-match-visual` / `s1-order` | `kind` と見本の段番号 `0–2` から、形の分類、印による計数、全体と残り、ペア比較、数の順序を別々に表示。本問の行は見本に渡さない。 | `group-app.js` の `example` と `group.css`。段の状態・結果は呼び出し元の教材が持つ。 |
+| `#sort/1–2` · `tb-d1-picture` / `s1-match-visual` | 種類ラベル、カードの種類、列と場所を対応づける。始点合わせでは同じ長さの並びの空きへ移す。図は選択状態と並べた位置を表示。 | `sort-app.js` の `starterExample` / `board`、`sort.css`、`sort-data.js` の枠と判定。既存の図アイコンを共用。本問の図と見本は別データ。 |
+| `#capacity/1` · `tb-me1-capacity-compare` | 元の容器・移す先と水の量から、移す前後と水面を表示。同じ量を保持する。 | `capacity-app.js` と `capacity.css`、容器寸法・水面計算は `capacity-data.js`。 |
+| `#measure-tiles/1` · `tb-me1-arbitrary-unit` | 帯の始点・長さ、こまの長さ、各こまの始点を受け取り、同じ尺度で重なり・隙間をSVGに描く。 | `foundation-operations.js` の `stripDiagram` と `foundation-operations.css`。操作と採点は既存の練習が担当。 |
+| `#sugoroku/1–3` · `s1-order` / `a-basic` | 開始位置、移動数、現在位置から盤を表示。0マスはその場で確認。 | `sugoroku-app.js` と `sugoroku.css`。数列と採点は `sugoroku-data.js`。 |
+
+現時点のHTML描画は各練習コントローラ内にあり、JavaScriptの公開APIは設けていない。埋め込みが必要になった場合は、まず図だけを既存の表示モデルから切り出せる。現在の練習状態、判定、支援履歴の保存はそれぞれの呼び出し元で管理する。見本を最初から表示した問題は支援ありで記録し、次の別問題は見本なしで判定する。診断の自力記録には見本付き練習の結果を転記しない。

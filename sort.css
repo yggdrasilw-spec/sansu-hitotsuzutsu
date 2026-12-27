@@ -39,5 +39,14 @@
 .sort-choices .option { min-height: 44px; }
 .sort-choices [aria-pressed="true"] { border-color: #185966; background: #e1f3ef; }
 .sort-demo-tokens { display: flex; gap: .6rem; margin-block: .4rem; font-size: 1.4rem; }
+.sort-starter { background: #f4faf8; border: 1px solid #b9cbc6; border-radius: .55rem; padding: .5rem; }
+.sort-starter p { margin: .2rem 0 .4rem; }
+.sort-starter > p { font-weight: 700; }
+.sort-example-source, .sort-example-lane { display: flex; gap: .2rem; margin: .25rem 0; }
+.sort-example-row { display: grid; grid-template-columns: 3em auto; align-items: center; }
+.sort-example-lane { border-inline-start: 3px solid var(--ink); padding-inline-start: .2rem; }
+.sort-example-cell { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #748489; border-radius: .3rem; }
+.sort-example-cell.sort-slot-empty { border-style: dashed; }
+.sort-example button { min-height: 44px; }
 #sort-feedback:empty { margin: 0; }
 #sort-help:not([hidden]) { border-inline-start: 3px solid #a9c7c4; padding-inline-start: .6rem; }

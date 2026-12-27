@@ -111,10 +111,17 @@ async function verifyChanges(page, activate) {
   assert.match(await page.locator("[data-stage-complete]").innerText(), /2 \/ 2/);
 
   await go(page, "group/1");
-  assert.match(await page.locator(".group-mark-example figcaption").innerText(), /はっぱ.*○/);
+  assert.match(await page.locator(".group-mark-example figcaption").innerText(), /みかん 1こに.*もう 1こ/);
   await act("#group-right-2");
   assert.match(await page.locator("#group-feedback").innerText(), /えと くみに/);
   for (const [question,size] of [4,7,5].entries()) {
+    const fruits = page.locator('.group-fruit-row button');
+    assert.equal(await fruits.count(),size);
+    assert.deepEqual(new Set(await fruits.evaluateAll(nodes=>nodes.map(node=>node.getAttribute("aria-label").split("ばんめの ")[1]))),
+      new Set(question===2 ? ["りんご","バナナ","いちご"] : ["りんご"]));
+    const sizes = new Set(await fruits.locator("svg").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("width"))));
+    assert.equal(sizes.size===1,question===0);
+    assert.equal(await page.locator(".group-fruit-varied").count(),question===2 ? 1 : 0);
     for (let object = 0; object < size; object++) {
       await act("#group-left-"+object);
       assert.match(await page.locator("[data-action-cue]").innerText(), /○を/);
@@ -127,6 +134,95 @@ async function verifyChanges(page, activate) {
     assert.equal(await page.locator(".group-mark-example").count(), 0);
   }
   assert.match(await page.locator(".group-lesson").innerText(), /じぶんで 2もん.*てだすけあり 1もん/);
+}
+
+async function verifyClassification(page, activate) {
+  const act = selector => activate(page.locator(selector));
+  const groupStages = await page.evaluate(() => GroupData.stages);
+  for (const [index,{kind,rows}] of groupStages.entries()) {
+    if (!index) continue;
+    const route = "group/"+(index+1);
+    await go(page, route);
+    assert.ok(await page.locator(".group-starter").isVisible(), route);
+    await act("#group-demo");
+    await act("#group-demo");
+    if (kind === "count") {
+      assert.match(await page.locator(".group-starter").innerText(), /はなは 2こ/);
+      await page.reload();
+      assert.match(await page.locator(".group-starter").innerText(), /はなは 2こ/);
+    }
+    for (const [question,row] of rows.entries()) {
+      if (question) assert.equal(await page.locator(".group-starter").count(),0,route);
+      if (kind === "sort") {
+        for (const [i,bin] of [...row].entries()) {
+          await act("#group-pick-"+i);
+          await act("#group-bin-"+bin);
+        }
+      }
+      if (kind === "count" || kind === "parts") {
+        const pick = kind === "count" ? row : row[1];
+        for (let i=0;i<pick;i++) await act("#group-pick-"+i);
+      }
+      if (kind === "compare") {
+        for (let i=0;i<Math.min(...row.slice(0,2));i++) {
+          await act("#group-left-"+i);
+          await act("#group-right-"+i);
+        }
+      }
+      if (kind !== "order") await act("#group-check");
+      const answers = await page.evaluate(({kind,row}) => Array.from({length:GroupData.phases(kind)-(kind==="order"?0:1)},
+        (_,i)=>GroupData.answer(kind,row,kind==="order"?0:i+1)),{kind,row});
+      for (const answer of answers) {
+        if (kind === "compare") await act("#group-relation-"+(1-answer));
+        else await page.locator("#group-number-input").fill(String(answer));
+        await act("#group-check");
+      }
+      await act("#group-next");
+    }
+    assert.match(await page.locator(".group-lesson").innerText(),new RegExp("じぶんで "+(rows.length-1)+"もん.*てだすけあり 1もん"));
+  }
+  for (const index of [0,1]) {
+    await go(page,"sort/"+(index+1));
+    const rows = await page.evaluate(index=>SortData.stages[index].rows,index);
+    assert.ok(await page.locator(".sort-starter").isVisible());
+    await act("#sort-demo");
+    if (index === 1) {
+      assert.match(await page.locator(".sort-starter").innerText(), /1まい うつした/);
+      await page.reload();
+      assert.match(await page.locator(".sort-starter").innerText(), /1まい うつした/);
+    }
+    for (const [question,row] of rows.entries()) {
+      if (question) assert.equal(await page.locator(".sort-starter").count(),0);
+      if (index === 0) {
+        for (const [card,kind] of row.cards.entries()) {
+          await act("#sort-card-"+card);
+          assert.match(await page.locator("[data-action-cue]").innerText(),/れつの ボタン/);
+          await act("#sort-lane-"+kind);
+        }
+      } else {
+        const spots = await page.evaluate(row=>SortData.initial(row),row);
+        for (const kind of row.kinds.keys()) {
+          const left = kind*5;
+          const end = left+row.cards.filter(card=>card===kind).length;
+          for (let to=left;to<end;to++) {
+            if (spots.includes(to)) continue;
+            const card = spots.findIndex((spot,i)=>row.cards[i]===kind && spot>=end);
+            assert.ok(card>=0);
+            await act("#sort-spot-"+spots[card]);
+            await act("#sort-spot-"+to);
+            spots[card]=to;
+          }
+        }
+      }
+      await act("#sort-check");
+      for (const kind of row.kinds.keys()) {
+        await page.locator("#sort-count-"+kind).fill(String(row.cards.filter(card=>card===kind).length));
+      }
+      await act("#sort-check");
+      await act("#sort-next");
+    }
+    assert.match(await page.locator(".sort-lesson").innerText(),/じぶんで 2もん.*てだすけあり 1もん/);
+  }
 }
 
 async function audit() {
@@ -191,7 +287,8 @@ async function audit() {
         await page.goto(root + "#grade/1");
         await page.locator("#contents-grade").waitFor();
         await verifyChanges(page, control => touch ? control.tap() : control.press("Enter"));
-        console.log(width+"px: 4 interaction regressions");
+        await verifyClassification(page, control => touch ? control.tap() : control.press("Enter"));
+        console.log(width+"px: 11 interaction regressions");
       } finally {
         await interactionContext.close();
       }

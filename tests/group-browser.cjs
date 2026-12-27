@@ -52,7 +52,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
           await tap("demo"); await tap("demo");
           await reload();
-          assert.match(await text(id("help")),/はっぱ 2こ/);
+          assert.match(await text(id("help")),/くだもの 2こ/);
           assert.equal(await evalIn('getComputedStyle(document.querySelector(".group-example")).animationName'),"none");
           await hit("hint");
         }
