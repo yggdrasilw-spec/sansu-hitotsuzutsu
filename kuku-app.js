@@ -73,7 +73,7 @@ const KukuLesson = (() => {
   function closePractice() {
     practice.active = false;
     store(practiceStorage,practice);
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = load()[index] || fresh();
   }
 
@@ -311,7 +311,7 @@ const KukuLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
     if (rowStage()) {
       practice = load(practiceStorage)[index];

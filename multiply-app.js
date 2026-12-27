@@ -307,7 +307,7 @@ const MultiplyLesson = (() => {
       return null;
     }
     index = requested;
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
     fieldIndex = 0;
     panel.addEventListener("click",act);

@@ -516,7 +516,7 @@ const WeightLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
     if (stage.solo && state.practiceOpen && state.practiceDraft && practiceRows(stage.rows[state.results.length])) {
       const {practiceDraft,...resume} = state;

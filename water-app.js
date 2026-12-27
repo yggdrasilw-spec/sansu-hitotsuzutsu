@@ -333,7 +333,7 @@ const WaterLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh(stage.rows[0]);
     if (stage.solo && state.practiceActive && state.practiceDraft && practiceRows(stage.rows[state.results.length])) {
       const {practiceDraft,...resume} = state;

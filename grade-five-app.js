@@ -24,14 +24,14 @@ const GradeFiveLesson = (() => {
     results,keys,value:"",phase:0,help:0,visible:false,error:"",marks:[],scale:0,anglePieces:0,
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
   });
-  const stage = () => course.stages[index];
+  const stage = () => LessonRuns.order(course.stages[index]);
   function current() {
     const row=state.results.length;
     const original=stage().rows[row];
     if (state.recovery==="practice" && original?.kind==="volume-unit" && !state.volumePractice) {
-      return GradeFiveSolidData.variant(stage(),row,state.recovery,true);
+      return GradeFiveSolidData.variant(stage(),LessonRuns.sourceIndex(row,stage().rows.length),state.recovery,true);
     }
-    return state.recovery ? variant(course,stage(),row,state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) : original;
+    return state.recovery ? variant(course,stage(),LessonRuns.sourceIndex(row,stage().rows.length),state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) : original;
   }
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
   const routeFor = (at) => "#"+unit+"/"+(at+1);

@@ -19,7 +19,7 @@ const DaySpanLesson=(()=>{
     let book={};
     try {book=JSON.parse(LessonRuns.storage.getItem(key))||{};} catch {}
     const index=Math.max(0,Math.min(stages.length-1,requested??book.resume??0));
-    const stage=stages[index];
+    const stage=LessonRuns.order(stages[index]);
     book.resume=index;
     book.stages??={};
     const saved=book.stages[index]??={item:0,results:[]};

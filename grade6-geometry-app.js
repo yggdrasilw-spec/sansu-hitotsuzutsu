@@ -162,12 +162,13 @@ const GradeSixGeometryLesson = (() => {
   let host,unitId,stageIndex,state;
   const key = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
   const unit = () => units[unitId];
-  const stage = () => unit()?.stages[stageIndex];
+  const stage = () => LessonRuns.order(unit()?.stages[stageIndex]);
+  const actualStages = () => unit().stages.map((entry,i)=>i===stageIndex?stage():entry);
   const mode = () => state?.recovery?.mode;
   const solo = () => stage().solo && mode()!=="practice";
   const originalQuestion = () => stage().rows[state.results.length];
-  const circleSeen = () => circleHistory(unit().stages,read(key()),stageIndex,state);
-  const ratioSeen = () => SansuPractice.lessonHistory(unit().stages,read(key()),stageIndex,state,measurement.ratioIdentity,
+  const circleSeen = () => circleHistory(actualStages(),read(key()),stageIndex,state);
+  const ratioSeen = () => SansuPractice.lessonHistory(actualStages(),read(key()),stageIndex,state,measurement.ratioIdentity,
     (_stage,original,offset)=>measurement.ratioRecovery(original,offset),measurement.ratioOffsets);
   const ratioAt = offset => measurement.ratioIdentity(measurement.ratioRecovery(originalQuestion(),offset));
   const ratioNext = () => SansuPractice.advance(state.recovery,ratioAt,ratioSeen(),measurement.ratioOffsets);

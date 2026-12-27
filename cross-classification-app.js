@@ -41,7 +41,7 @@ const CrossClassificationLesson=(()=>{
     try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
     const stages=data.stages;
     const index=Math.min(stages.length-1,Math.max(0,requested??book.resume??0));
-    const stage=stages[index], guided=!stage.independent;
+    const stage=LessonRuns.order(stages[index]), guided=!stage.independent;
     book.resume=index;
     book.stages??={};
     const state=book.stages[index]??={item:0,results:[]};

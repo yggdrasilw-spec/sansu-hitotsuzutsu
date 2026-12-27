@@ -308,7 +308,7 @@ const SugorokuLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
     if (row() && phase() === "move" && state.position === null) state.position = row()[0];
     panel.addEventListener("click",click);

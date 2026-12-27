@@ -183,5 +183,5 @@ const SansuContents = (() => {
     }
   }
 
-  return { gradeOf, gradeHash, hashFor, selectedGrade, rememberGrade, rememberStage, nextStage, render };
+  return { legacyStages, gradeOf, gradeHash, hashFor, selectedGrade, rememberGrade, rememberStage, nextStage, render };
 })();

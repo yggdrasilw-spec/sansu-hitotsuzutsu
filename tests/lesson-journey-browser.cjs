@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
+const replay = require("../replay-practice");
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {steps, exerciseSteps, appUrl, dbUrl} = require("../db-links");
 const pairs = require("../paired-bars-data");
@@ -231,6 +232,103 @@ async function allRoutes(page) {
   }
 }
 
+async function variantJourney(browser) {
+  const representative = ["group/2","group/6","day-span/3","record-context/3","rounding/14","average/8","fraction-multiply/8","fraction-divide/8"];
+  const applicable = exerciseSteps.filter(([route])=>replay.modeFor(route));
+  const selected = process.env.QA_REPLAY_SWEEP === "1" ? applicable : applicable.filter(([route])=>representative.includes(route));
+  const seed = Object.fromEntries(selected.map(([route])=>["sansu-runs-v1:"+route,
+    {first:"complete",repeats:[{id:1,sameOrder:false,practice:replay.makePlan(route,1)}]}]));
+  const session = await openContext(browser,{width:390,height:844},true,seed);
+  const {page,context} = session;
+  await context.addInitScript(()=>{
+    window.readings = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text=text; } };
+    Object.defineProperty(speechSynthesis,"getVoices",{value:()=>[{lang:"ja-JP",localService:true}]});
+    Object.defineProperty(speechSynthesis,"speak",{value:value=>{window.readings.push(value.text); value.onend();}});
+  });
+  const next = async route => {
+    const url=base+"?run="+encodeURIComponent(route+"~1")+"#"+route;
+    await page.goto(url,{waitUntil:"domcontentloaded"});
+    await ready(page,"#lesson-repeat-label");
+    assert.equal(new URL(page.url()).searchParams.get("run"),route+"~1");
+  };
+  try {
+    for (const [route,title] of selected) {
+      await go(page,route);
+      await ready(page,"#stage-title");
+      const view = () => page.locator(".lesson-panel").first().innerHTML();
+      const original = await view();
+      await next(route);
+      assert.equal(await text(page,"#stage-title"),title,route);
+      assert.equal(await text(page,"#lesson-repeat-label"),replay.label(replay.modeFor(route)),route);
+      if (route==="day-span/3") assert.equal(await view(),original,route); // A day is still exactly 24 hours.
+      else if (representative.includes(route)) assert.notEqual(await view(),original,route);
+      await fits(page);
+    }
+
+    console.log(selected.length+" replay route entries rendered at 390px.");
+    await next("group/6");
+    assert.equal(await page.locator(".group-order").getAttribute("data-read-text"),"2、3、□、5、6");
+    await hit(page.locator("#read-aloud"),true);
+    assert.match(await page.evaluate(()=>window.readings.at(-1)),/2.*3.*しかく.*5.*6/);
+    await page.locator("#group-number-input").fill("4");
+    await page.reload({waitUntil:"domcontentloaded"});
+    assert.equal(await page.locator("#group-number-input").inputValue(),"4");
+    await hit(page.locator("#group-check"),true);
+    await ready(page,"#group-next");
+    await fits(page);
+    await shot(page,"replay-grade1-same-skill");
+    for (const value of ["5","4"]) {
+      await hit(page.locator("#group-next"),true);
+      await page.locator("#group-number-input").fill(value);
+      await hit(page.locator("#group-check"),true);
+      await ready(page,"#group-next");
+    }
+    await hit(page.locator("#group-next"),true);
+    await hit(page.locator(".attempt-same"),true);
+    await page.waitForURL(url=>url.searchParams.get("run")==="group/6~2");
+    assert.equal(await page.locator(".group-order").getAttribute("data-read-text"),"1、2、□、4、5");
+
+    await next("day-span/3");
+    await page.locator("#day-value-0").fill("1");
+    await page.locator("#day-value-1").fill("0");
+    await page.locator("#day-value-2").fill("0");
+    await hit(page.locator("#day-check"),true);
+    await hit(page.locator("#day-next"),true);
+    assert.match(await text(page,"#day-prompt"),/11時40分.*50分/);
+    await page.locator("#day-value-0").selectOption("1");
+    await page.locator("#day-value-1").fill("0");
+    await page.locator("#day-value-2").fill("30");
+    await hit(page.locator("#day-check"),true);
+    await ready(page,"#day-next");
+
+    await next("rounding/14");
+    await hit(page.locator("#g4next-option-0"),true);
+    await hit(page.locator("#g4next-check"),true);
+    assert.match(await text(page,"#g4next-prompt"),/できた/);
+
+    await next("average/8");
+    await hit(page.locator("#read-aloud"),true);
+    assert.match(await page.evaluate(()=>window.readings.at(-1)),/9.*11.*10/);
+    await hit(page.getByRole("button",{name:"30 ÷ 3",exact:true}),true);
+    await page.locator("#g5-value").fill("10");
+    await hit(page.locator("#g5-form button[type=submit]"),true);
+    await ready(page,"#g5-next");
+
+    await next("fraction-multiply/8");
+    await hit(page.locator("#read-aloud"),true);
+    assert.match(await page.evaluate(()=>window.readings.at(-1)),/11ぶんの7.*かける.*9ぶんの4/);
+    await page.locator("#fo-value").fill("28/99");
+    await hit(page.locator("#fo-check"),true);
+    await ready(page,"#fo-next");
+    await ready(page,".learning-success");
+    await fits(page);
+    await shot(page,"replay-grade6-check");
+    assert.deepEqual(session.errors,[]);
+    assert.deepEqual(session.externallyWritten,[]);
+    console.log(selected.length+" replay routes rendered; six-grade fixtures and variant grading, speech, persistence and success affordance checked.");
+  } finally { await context.close(); }
+}
 async function publicRoundTrip(page) {
   for (const [route,topic] of [["paired-bars/3",steps.find(([id])=>id==="paired-bars/3")[2]],["half/1","tb-me1-clock"],["fraction-multiply/1",steps.find(([id])=>id==="fraction-multiply/1")[2]]]) {
     const back = dbUrl(route,topic);
@@ -300,6 +398,7 @@ async function publicRoundTrip(page) {
     await ready(touch.page,"#group-prompt");
     await fits(touch.page);
     await shot(touch.page,"grade-one-390");
+    await variantJourney(browser);
     if (release) await publicRoundTrip(wide.page);
     for (const session of [touch,desktop,wide]) {
       assert.deepEqual(session.errors,[]);

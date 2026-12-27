@@ -64,11 +64,11 @@ const FractionOperationsLesson = (() => {
   let panel, unitId, index, state;
   const unit = () => units[unitId];
   const storageKey = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
-  const stage = () => unit()?.stages[index];
+  const stage = () => LessonRuns.order(unit()?.stages[index]);
   const mode = () => state?.recovery?.mode;
   const identify = ([a,b,c,d]) => reduced([a,b])+unit().operator+reduced([c,d]);
   const keyAt = offset => identify(recoveryRow(stage().rows[state.results.length],offset));
-  const seenQuestions = () => SansuPractice.lessonHistory(unit().stages,read(),index,state,identify,
+  const seenQuestions = () => SansuPractice.lessonHistory(unit().stages.map((entry,i)=>i===index?stage():entry),read(),index,state,identify,
     (_stage,original,offset)=>recoveryRow(original,offset));
   const nextRecovery = () => SansuPractice.advance(state.recovery,keyAt,seenQuestions());
   const solo = () => stage().solo && mode()!=="practice";

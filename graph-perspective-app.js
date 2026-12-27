@@ -40,7 +40,7 @@ const GraphPerspectiveLesson=(()=>{
     let book={};
     try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
     const index=Math.max(0,Math.min(data.stages.length-1,requested??book.resume??0));
-    const stage=data.stages[index], guided=!stage.independent;
+    const stage=LessonRuns.order(data.stages[index]), guided=!stage.independent;
     book.resume=index;
     book.stages??={};
     const saved=book.stages[index]??={item:0,round:0,results:[]};

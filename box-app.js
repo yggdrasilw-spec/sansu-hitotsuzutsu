@@ -376,7 +376,7 @@ const BoxLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh(stage.rows[0]);
     panel.addEventListener("click",click);
     const onInput = event => {

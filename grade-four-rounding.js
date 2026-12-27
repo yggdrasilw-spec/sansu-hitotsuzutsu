@@ -33,11 +33,11 @@ const GradeFourRounding = (() => {
     ]};
   }
 
-  function placeTask(seed,mode) {
+  function placeTask(seed,mode,offset=0) {
     const u=mode==="tens" ? 10 : mode==="carry" ? 1000 :
       mode==="upper" ? 1000 : 100*10**(seed%2);
     const placeCount=mode==="upper" ? 2 : 0;
-    const q=mode==="upper" ? 10+seed*4 : mode==="carry" ? 19+10*seed : 2+seed*3;
+    const q=mode==="upper" ? 10+seed*4+offset : mode==="carry" ? 19+10*seed : 2+seed*3;
     const r=mode==="tens" ? values[seed%10]%10 :
       mode==="carry" ? Math.round((51+seed*4)*u/100) : Math.round(values[seed%10]*u/100);
     const n=q*u+r;
@@ -61,9 +61,9 @@ const GradeFourRounding = (() => {
     return {model,steps};
   }
 
-  function interval(n,judge){
+  function interval(n,judge,offset=0){
     const unit=n%2 ? 10 : 100;
-    const result=(17+n*3)*unit;
+    const result=(17+n*3+offset)*unit;
     const [low,high]=between(result,unit);
     const start=low-unit/2;
     const target=([low-1,low,high-1,high,low+1][n%5]);
@@ -84,8 +84,8 @@ const GradeFourRounding = (() => {
     ]};
   }
 
-  function buy(n){
-    const prices=[243+17*n,318+13*n];
+  function buy(n,offset=0){
+    const prices=[243+17*n+offset,318+13*n];
     const u=100;
     const m={kind:"round-buy",prices,u};
     const amounts=prices.map(p=>rounding(p,u,"ceil"));
@@ -140,7 +140,9 @@ const GradeFourRounding = (() => {
     stage("丸めてから 差を 見積もる",[round],n=>arithmetic(n,"-")),
     stage("丸めてから 何組かの 見当を つける",[round],n=>arithmetic(n,"/")),
     {...stage("自分で がい数を 使い分ける",[round,bounds,purpose],mixed,true),
-      example:(seed,level)=>mixed(seed%3+(level===3?9:12))},
+      example:(seed,level)=>mixed(seed%3+(level===3?9:12)),
+      replayBuild:(seed,[placeOffset,priceOffset,boundOffset]) => seed===1 ? interval(seed+10,true,boundOffset) :
+        seed===2 ? buy(seed+10,priceOffset) : placeTask(seed+10,"upper",placeOffset)},
   ];
   return {title,stages,rounding,between,digit,place};
 })();

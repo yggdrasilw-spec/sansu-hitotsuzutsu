@@ -36,7 +36,7 @@ const GradeFourNextLesson = (() => {
     mode,results,keys,before,move:0,answer:null,hint:0,used:0,wrong:false,note:"",
     folded:0,view:0,share:0,applied:false
   });
-  const seed=()=> state.mode==="guide" ? 0 : state.mode==="retry" ? state.results.length+4 : state.results.length+1;
+  const seed=()=> LessonRuns.seed(state.mode==="guide" ? 0 : state.mode==="retry" ? state.results.length+4 : state.results.length+1);
   const active=()=> state.mode==="end" ? null : stage.build(seed());
   const button=(action,label,attrs="",kind="quiet-button")=>
     '<button type="button" id="g4next-'+action+'" class="'+kind+'" '+attrs+'>'+label+'</button>';
@@ -315,7 +315,7 @@ const GradeFourNextLesson = (() => {
         '<details><summary>おさらい</summary><p><a href="#'+prerequisite[id][0]+'">'+prerequisite[id][1]+"</a></p></details>";
     } else {
       index=Math.max(0,Math.min(course.stages.length-1,requested));
-      stage=course.stages[index];
+      stage=LessonRuns.order(course.stages[index]);
       if(saved[index]) state=saved[index];
       else fresh(stage.solo?"work":"guide");
       render();

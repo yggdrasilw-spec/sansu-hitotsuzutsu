@@ -43,7 +43,7 @@ const StrategyLesson = (() => {
   }
 
   function openPractice(source, previous = null) {
-    const original = stages[index].rows[source];
+    const original = LessonRuns.order(stages[index]).rows[source];
     stage = {...stages[index], solo:false, title:"おなじ やりかたを れんしゅう", rows:practiceRows(original)};
     state = previous || fresh([],state?.keys || false);
     extra = {source,state};
@@ -53,7 +53,7 @@ const StrategyLesson = (() => {
     extra.active = false;
     saveExtra();
     extra = null;
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = load()[index] || fresh();
   }
 
@@ -368,7 +368,7 @@ const StrategyLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
     const previous = stage.solo && loadExtra();
     if (previous?.active && previous.source === state.results.length && row()) openPractice(previous.source,previous.state);

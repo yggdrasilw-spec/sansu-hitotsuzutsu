@@ -281,12 +281,12 @@ const RulerLesson = (() => {
       case "hint-more": state.hint++; focus = "ruler-help"; break;
       case "practice":
         original = state;
-        stage = practiceFor(stages[index].rows[original.results.length]);
+        stage = practiceFor(LessonRuns.order(stages[index]).rows[original.results.length]);
         state = fresh(stage.rows[0],[],original.keys);
         focus = "ruler-prompt";
         break;
       case "return":
-        stage = stages[index];
+        stage = LessonRuns.order(stages[index]);
         state = original;
         original = null;
         focus = "ruler-prompt";
@@ -327,7 +327,7 @@ const RulerLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh(stage.rows[0]);
     // A completed three-question record already points at the newly appended questions.
     const current = row();
@@ -337,7 +337,7 @@ const RulerLesson = (() => {
     if (stage.solo && state.practice) {
       const {practice: savedPractice, ...savedOriginal} = state;
       original = savedOriginal;
-      stage = practiceFor(stages[index].rows[original.results.length]);
+      stage = practiceFor(LessonRuns.order(stages[index]).rows[original.results.length]);
       state = savedPractice;
     }
     panel.addEventListener("click",click);

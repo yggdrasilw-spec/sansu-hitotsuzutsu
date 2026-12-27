@@ -5,7 +5,6 @@ const LessonRuns = (() => {
   const simpleRoute = /^[a-z][a-z0-9-]*(?:\/[a-z0-9-]+)*$/;
   const finishedHeading = /^(?:できたこと|(?:(?:この\s*(?:練習|れんしゅう|カード)は?|\d+\s*もん|れんしゅう|ステップ|べつの もんだい|作図)\s*)?(?:おしまい|おわり(?:です)?|おわった(?:ね|よ)?))[。！!]?$/;
   const specialResults = "#g4review-restart, #g5-checkup-results";
-  const variedRoutes = new Set(["half/5","triangle/7","paired-bars/3","compare-conditions/3","case-repair/2"]);
   const input = new URL(location.href).searchParams.get("run");
   const [scopeRoute, scopeId, extra] = input?.split("~") || [];
   const scope = !extra && simpleRoute.test(scopeRoute || "") && /^[1-9]\d*$/.test(scopeId || "") &&
@@ -64,7 +63,7 @@ const LessonRuns = (() => {
     if (!simpleRoute.test(route)) return false;
     const record = history(route);
     const id = (record.repeats.at(-1)?.id || 0)+1;
-    if (!commit(prefix+route,{...record,first:"complete",repeats:[...record.repeats,{id,unit,sameOrder}]})) return false;
+    if (!commit(prefix+route,{...record,first:"complete",repeats:[...record.repeats,{id,unit,sameOrder,practice:sameOrder?null:ReplayPractice.makePlan(route,id)}]})) return false;
     location.assign(address(route,id,true));
     return true;
   }
@@ -94,15 +93,16 @@ const LessonRuns = (() => {
   function attempt() {
     return scope && history(scope.route).repeats.find(item => item.id === scope.id);
   }
-  const isVaried = () => scope && variedRoutes.has(scope.route) && attempt()?.sameOrder === false;
-
-  // Independent sets keep every existing question and its scoring logic.
-  // Keep the rotation fixed across reloads and leave guided sequences in order.
+  const plan = scope ? ReplayPractice.planFor(scope.route,attempt()) : null;
+  const variants = new WeakMap();
   function order(stage) {
-    if (!isVaried() || stage.rows.length < 2) return stage;
-    const offset = 1 + (scope.id - 1) % (stage.rows.length - 1);
-    return {...stage,rows:[...stage.rows.slice(offset),...stage.rows.slice(0,offset)]};
+    if (!plan || !stage) return stage;
+    if (!variants.has(stage)) variants.set(stage,ReplayPractice.apply(scope.route,stage,plan));
+    return variants.get(stage);
   }
+  const sourceIndex = (index,count) => ReplayPractice.sourceIndex(index,count,plan);
+  const seed = value => ReplayPractice.practiceSeed(value,plan);
+  const variationLabel = () => ReplayPractice.label(plan?.mode);
 
   function hasFinished(host) {
     if (host.querySelector(".complete, [data-stage-complete], "+specialResults)) return true;
@@ -168,13 +168,13 @@ const LessonRuns = (() => {
           initial.textContent = "初回の きろく";
           finish.append(initial);
         }
-        if (variedRoutes.has(route)) {
+        if (ReplayPractice.modeFor(route)) {
           const same = document.createElement("button");
           same.type = "button";
           same.className = "quiet-button attempt-same";
           same.dataset.newRun = route;
           same.dataset.sameOrder = "true";
-          same.textContent = "同じ順で";
+          same.textContent = /order$/.test(ReplayPractice.modeFor(route)) ? "同じ順で" : "同じ もんだい";
           finish.append(same);
         }
         const result = host.querySelector(".complete, [data-stage-complete], #g5-checkup-results");
@@ -228,5 +228,5 @@ const LessonRuns = (() => {
     };
   }
 
-  return {storage,status,start,followRoute,attach,order,isVaried,hasFinished,ordinal:scope?.id || 0};
+  return {storage,status,start,followRoute,attach,order,sourceIndex,seed,variationLabel,hasFinished,ordinal:scope?.id || 0};
 })();

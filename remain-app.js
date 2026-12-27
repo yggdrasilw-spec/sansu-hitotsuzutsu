@@ -267,7 +267,7 @@ const RemainLesson = (() => {
       return null;
     }
     stageIndex = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[stageIndex];
+    stage = LessonRuns.order(stages[stageIndex]);
     state = saved[stageIndex] || fresh();
     panel.addEventListener("click",click);
     const onInput = event => {

@@ -8,7 +8,7 @@ const GroupLesson = (() => {
     pending: null, pairs: [], bins: [], selected: [], value: null, digits: "",
   });
   let panel, index, state, speak;
-  const stage = () => stages[index];
+  const stage = () => LessonRuns.order(stages[index]);
   const done = () => state.outcomes.length === stage().rows.length;
   const row = () => stage().rows[state.outcomes.length];
   const spoken = () => index === undefined ? "れんしゅうを えらぼう。" : done() ?
@@ -72,8 +72,8 @@ const GroupLesson = (() => {
     return button(id,picture(kind,variant(i)),"group-tile "+classes,'aria-label="'+label+'"');
   }
 
-  function slot(label,body,css = "") {
-    return '<div class="group-slot '+css+'" role="group" aria-label="'+label+'">'+body+'</div>';
+  function slot(label,body,css = "",data = "") {
+    return '<div class="group-slot '+css+'" role="group" aria-label="'+label+'" '+data+'>'+body+'</div>';
   }
 
   const empty = '<span class="group-empty" aria-hidden="true"></span>';
@@ -189,9 +189,10 @@ const GroupLesson = (() => {
   }
 
   function orderBoard([begin,gap]) {
+    const spoken = Array.from({length:5},(_,i)=>i===gap ? "□" : begin+i).join("、");
     return slot("ひだりから ふえる かずの ならび",repeat(5,i=>'<span class="group-order-cell'+
       (guide() && Math.abs(gap-i)===1 ? " group-guide" : "")+'">'+
-      (gap===i ? live() ? '<span role="img" aria-label="あいている ところ">□</span>' : state.digits : begin+i)+'</span>'),"group-order");
+      (gap===i ? live() ? '<span role="img" aria-label="あいている ところ">□</span>' : state.digits : begin+i)+'</span>'),"group-order",'data-read-question data-read-text="'+spoken+'"');
   }
 
   function relationBoard() {
