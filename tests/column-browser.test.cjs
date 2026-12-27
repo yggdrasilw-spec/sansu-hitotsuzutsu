@@ -1,7 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
-const {spawn}=require('node:child_process');
+const {execFile,spawn}=require('node:child_process');
+const runBrowser=require('node:util').promisify(execFile);
 const root=path.resolve(__dirname,'..');
 const appUrl=process.env.QA_APP_URL||require("node:url").pathToFileURL(process.env.QA_APP_PATH||path.join(root,"index.html")).href;
 const browser=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -388,19 +389,28 @@ async function run(){
     }
     if(s===0){assert.match(await text('.complete p'),/じぶんで：3もん　てだすけあり：2もん/);await shot('03-summary');}
   }
-  for(const [unit,count] of [['half',5],['minutes',5],['numbers',17]]) {
-    for(let stage=1;stage<=count;stage++) {
-      await hash('#'+unit+'/'+stage,'#question');
-      await wait('document.querySelector(".step-button[aria-current=step]")?.dataset.stage==='+JSON.stringify(String(stage-1)));
-      assert.ok(await evalIn('document.querySelector("#progress").textContent.includes("1 / 3")'));
-      for(let i=0;i<3;i++){
-        const okay=await evalIn('(()=>{const q=question(); return sortedOptions(q).findIndex(o=>o.value===q.correct);})()');
-        assert.ok(okay>=0);
-        await evalIn('document.querySelector("[data-choice=\\\"'+okay+'\\\"]").click();document.querySelector("#check").click();document.querySelector("#next").click();');
-        checked++;
-      }
-      assert.match(await text('#prompt'),/3もん/);
+  // Each interactive replacement now has its own end-to-end browser checks.
+  const {lessons: interactiveNumbers}=require("../numbers-practice-data.js");
+  for (const script of ["half-browser.cjs","minute-browser.cjs","numbers-practice-browser.cjs"]) {
+    try {
+      const {stdout}=await runBrowser(process.execPath,[path.join(__dirname,script),appUrl],{windowsHide:true});
+      console.log(stdout.trim());
+    } catch (error) {
+      throw new Error(script+" failed: "+(error.stderr||error.message),{cause:error});
     }
+  }
+  for(let stage=1;stage<=17;stage++) {
+    if (Object.hasOwn(interactiveNumbers,stage-1)) continue;
+    await hash('#numbers/'+stage,'#question');
+    await wait('document.querySelector(".step-button[aria-current=step]")?.dataset.stage==='+JSON.stringify(String(stage-1)));
+    assert.ok(await evalIn('document.querySelector("#progress").textContent.includes("1 / 3")'));
+    for(let i=0;i<3;i++){
+      const okay=await evalIn('(()=>{const q=question(); return sortedOptions(q).findIndex(o=>o.value===q.correct);})()');
+      assert.ok(okay>=0);
+      await evalIn('document.querySelector("[data-choice=\\\"'+okay+'\\\"]").click();document.querySelector("#check").click();document.querySelector("#next").click();');
+      checked++;
+    }
+    assert.match(await text('#prompt'),/3もん/);
   }
   assert.deepEqual(errors,[]);
   if (process.env.QA_DB_ROUNDTRIP) for (const [step, topic] of [
