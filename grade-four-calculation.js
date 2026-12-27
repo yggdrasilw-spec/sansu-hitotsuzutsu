@@ -203,7 +203,7 @@ const GradeFourCalculation = (() => {
     stage("たす・ひくが ならぶ 式を 左から 進める",[orderTopic],n=>equalRank(n,false)),
     stage("かける・わるが ならぶ 式を 左から 進める",[orderTopic],n=>equalRank(n,true)),
     stage("4つの 数の 式を 一手ずつ 短く する",[orderTopic],nested),
-    stage("一箱分を かっこに 入れて 場面を 式に する",[orderTopic],story),
+    stage("一箱分を かっこに 入れて 場面を 式に する",[orderTopic,"tb-x-all-model"],story),
     stage("たす 順を 入れかえて 100を 作る",[property],n=>properties(n,"add")),
     stage("小数の まとまりで 10を 作る",[property],n=>properties(n,"decimal")),
     stage("かける 順を 工夫して 100を 作る",[property],n=>properties(n,"multiply")),

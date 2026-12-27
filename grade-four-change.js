@@ -102,7 +102,7 @@ const GradeFourChange = (() => {
   const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
   const stages=[
     stage("長方形を 動かして、たてと 横を 表に する",[pair,covary],n=>task("rect",n,"build")),
-    stage("長方形の 横が どのように へるか",[covary,feature],n=>task("rect",n,"difference")),
+    stage("長方形の 横が どのように へるか",[covary,feature,"tb-m-covariation"],n=>task("rect",n,"difference")),
     stage("三角形を つないで、外まわりを 表に する",[pair,covary],n=>task("triangles",n,"build")),
     stage("正方形を つなぐ とき、外の 辺と 内の 辺を 分ける",[covary,feature],n=>task("strip",n,"build")),
     stage("階だんを 1だん ふやした ときの 長さ",[covary,feature],n=>task("stairs",n,"difference")),

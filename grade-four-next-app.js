@@ -7,7 +7,8 @@ const GradeFourNextLesson = (() => {
     "change-patterns":GradeFourChange,"large-numbers":GradeFourLarge,"line-graph":GradeFourLineGraph,
     "decimal-place":GradeFourDecimals.place,"grade-four-decimal-add-sub":GradeFourDecimals.arithmetic,
     "decimal-multiply":GradeFourDecimalOperations.multiply,"decimal-divide":GradeFourDecimalOperations.divide,
-    "fraction-meaning":GradeFourFractions.meaning,"fraction-add-sub":GradeFourFractions.arithmetic};
+    "fraction-meaning":GradeFourFractions.meaning,"fraction-add-sub":GradeFourFractions.arithmetic,
+    "concept-bridges":GradeFourConceptBridges};
   const {render:model,initial}=GradeFourNextModel;
   const prerequisite={
     "solid-space":["box","はこの形"],"division-column":["division","わり算"],
@@ -18,6 +19,7 @@ const GradeFourNextLesson = (() => {
     "decimal-place":["place4","4けたの数"],"grade-four-decimal-add-sub":["decimal-place","小数のしくみ"],
     "decimal-multiply":["decimal-place","小数のしくみ"],"decimal-divide":["decimal-multiply","小数のかけ算"],
     "fraction-meaning":["fraction","分数"],"fraction-add-sub":["fraction-meaning","分数とは"],
+    "concept-bridges":["area-measure","面積の はかり方と 表し方"],
   };
   const phases=["quotient","multiply","subtract","drop"];
   let host,id,course,stage,index,state,narrate;
@@ -95,7 +97,7 @@ const GradeFourNextLesson = (() => {
     let body='<p>'+promptHint(step)+'</p>';
     if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
-    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc"].includes(q.model.kind))
+    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc","g4bridge-grid","g4bridge-symbols","g4bridge-check"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
       const sample=stage.build(8);

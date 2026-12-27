@@ -212,7 +212,7 @@ const GradeFourData = (() => {
       stages:[
         stage("1 cm²の 正方形で 面積を はかる",[squareUnit], gridCount),
         stage("三角形を 合わせて 正方形の 数で はかる",[squareUnit],halfCells),
-        stage("長方形の マスを 列ごとに 数える",[rectangle],n=>areaRectangle(n,"rows")),
+        stage("長方形の マスを 列ごとに 数える",[rectangle,"tb-x4-formula"],n=>areaRectangle(n,"rows")),
         stage("正方形の 1辺から 面積を もとめる",[rectangle],n=>areaRectangle(n,"square")),
         stage("面積から 長方形の 1辺を もとめる",[rectangle],n=>areaRectangle(n,"inverse")),
         stage("L字を 長方形に 分ける 線を 引く",[rectangle],n=>composite(n,"seam")),
