@@ -46,9 +46,29 @@ const GradeFourConceptBridgeModel=(()=>{
       '<p>出した 答えは、1ふくろ '+model.proposed+'まいです。</p>'+visual+comparison,support?hint:"");
   }
 
+  function assemble(model,context){
+    const {completed=[],support=false,current}=context;
+    const step=kind=>completed.find(s=>s.kind===kind);
+    const tokens=Array.from({length:3},(_,i)=>{
+      const chosen=step("assembly-"+i);
+      return chosen?chosen.options[chosen.answer]:"▢";
+    });
+    const legend=model.labels.map((name,i)=>'<div><strong>'+model.marks[i]+'</strong> '+name+'</div>').join("");
+    const computing=Boolean(step("assembly-2"));
+    const numbers=computing?model.values.map((value,i)=>model.marks[i]+"に 入れる 数は "+value).join("。")+"。":"";
+    const line=computing?[step("replace-0")?.answer??tokens[0],tokens[1],step("replace-1")?.answer??tokens[2]].join(" "):"";
+    return '<div class="g4bridge-panel"><p data-read-question>'+model.question+'を もとめます。</p>'+
+      (model.solo&&!support?'<p data-read-question>'+model.labels.map((name,i)=>name+"を "+model.marks[i]+"と します。").join("")+'</p>':
+        '<div class="g4bridge-bags">'+legend+'</div>')+
+      (current?.kind==="assembly-0"&&!model.solo?'<p>文に 出てくる 順に、量の しるしと 計算の 記号を 置こう。</p>':"")+
+      '<p aria-label="作った 式">'+tokens.join(" ")+'</p>'+
+      (computing?'<p data-read-question>'+numbers+'</p><p aria-label="数を 入れた 式">'+line+'</p>':"")+'</div>';
+  }
+
   function render(model,context){
     if(model.kind==="g4bridge-grid") return rectangles(model,context);
     if(model.kind==="g4bridge-symbols") return symbols(model,context);
+    if(model.kind==="g4bridge-assemble") return assemble(model,context);
     return check(model,context);
   }
   return {render};

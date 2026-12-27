@@ -5,7 +5,7 @@ const assert=require("node:assert/strict");
 const course=require("../grade-four-concept-bridges.js");
 const registry=require("../db-links.js");
 
-test("all three practice stages use fresh situations for first work, retry and examples",()=>{
+test("all practice stages use fresh situations for first work, retry and examples",()=>{
   for(const stage of course.stages){
     const seen=new Set();
     for(const seed of [0,1,2,3,4,5,6,8,9]){
@@ -78,4 +78,22 @@ test("the eight canonical DB topics have an exact intended practice route",()=>{
       assert.equal(new URL(registry.appUrl(route,topic)).hash,"#"+route);
     }
   }
+});
+
+test("builds a sequence of two symbols and an operator, substitutes each value and solves new cases",()=>{
+  const guided=course.stages[3],solo=course.stages[4];
+  const prior=new Set(Array.from({length:10},(_,i)=>guided.build(i).model.values.join("/")));
+  const cases=[1,2,3,4,5,6].map(seed=>solo.build(seed));
+  assert.ok(solo.solo);
+  for(const {model,steps} of cases){
+    const chosen=steps.slice(0,3).map(step=>step.options[step.answer]);
+    const [a,b]=model.values;
+    const expected={"＋":a+b,"−":a-b,"×":a*b};
+    assert.deepEqual([chosen[0],chosen[2]],model.marks);
+    assert.equal(new Set(steps[1].options).size,5);
+    assert.deepEqual(steps.slice(3,5).map(step=>step.answer),[a,b]);
+    assert.equal(steps.at(-1).answer,expected[chosen[1]]);
+    assert.ok(!prior.has(model.values.join("/")));
+  }
+  assert.deepEqual(new Set(cases.map(({steps})=>steps[1].options[steps[1].answer])),new Set(["＋","−","×"]));
 });

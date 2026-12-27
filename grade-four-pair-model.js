@@ -52,6 +52,21 @@ const GradeFourPairModel = (() => {
       scale+"</div>";
   }
 
+  function growth(m,ctx){
+    const {current,completed=[],guess,support=false}=ctx;
+    return '<div class="g4pair-collection">'+m.pairs.map(({base,compared},i)=>{
+      const moved=i===0 && current?.kind==="pair-tenths"?guess??0:null;
+      const max=base*2;
+      const marks=moved!=null || support?Array.from({length:9},(_,j)=>(j+1)*base/10):[];
+      const rate=rule("growth-"+i,completed)?.answer;
+      return '<section><h4>'+["ア","イ"][i]+'</h4>'+
+        bar("もとの 長さ "+base+" cm",base,max,marks,true)+
+        bar("のびた あとの 長さ "+compared+" cm",compared,max,[],false)+
+        (moved==null?"":bar("動かす 帯 "+moved+"目もり",moved*base/10,max,[],true))+
+        (rate==null?"":"<p>"+compared+" ÷ "+base+" ＝ "+rate+"倍</p>")+"</section>";
+    }).join("")+"</div>";
+  }
+
   function pairs(m,ctx){
     const max=Math.max(m.left,m.right)+m.difference;
     return '<div class="g4pair-collection">'+[m.left,m.right].map((n,i)=>{
@@ -122,6 +137,7 @@ const GradeFourPairModel = (() => {
     switch(m.kind){
       case "multiply-bars":return bars(m,ctx);
       case "multiply-decimal":return decimalBars(m,ctx);
+      case "multiply-growth":return growth(m,ctx);
       case "multiply-pairs":return pairs(m,ctx);
       case "multiply-chain":return chain(m,ctx);
       case "calc-order":return ordered(m,ctx);

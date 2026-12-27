@@ -163,6 +163,31 @@ const GradeFourMultiples = (() => {
     return {model,steps};
   }
 
+  function compareGrowth(n,solo=false){
+    const bank=solo?[[13,13],[12,16],[19,15],[14,14],[13,18],[17,12],[11,11],[16,19]]:
+      [[14,16],[17,12],[15,15],[19,13],[11,16],[16,16],[12,15],[18,13]];
+    const tenths=bank[n%bank.length];
+    const bases=[(3+n+(solo?15:0))*10,(6+n+(solo?20:0))*10];
+    const pairs=bases.map((base,i)=>({base,compared:base/10*tenths[i],tenths:tenths[i]}));
+    const [a,b]=pairs;
+    const model={kind:"multiply-growth",pairs,solo};
+    const steps=solo?[]:[
+      {...num("pair-tenths","アの のびた あとの 帯と、下の 帯の 右はしを そろえよう。",a.tenths,
+        "もとの 帯を 10こに 分けた 1こ分ずつ 動かせるよ。",a.tenths+"目もりで そろいました。"),
+        range:{max:20,initial:0,unit:"目もり",label:"アの 帯を のばす"}},
+    ];
+    steps.push(...pairs.map(({base,compared,tenths},i)=>({...num("growth-"+i,
+      ["ア","イ"][i]+"の のびた あとの 長さは、もとの 何倍？",tenths/10,
+      "のびた あとの 長さを、その 帯の もとの 長さで わろう。",
+      compared+"÷"+base+"＝"+tenths/10+"倍。"),decimal:true})));
+    const winner=a.tenths===b.tenths?2:a.tenths>b.tenths?0:1;
+    steps.push(choose("growth-result","のびた あとの 長さを、もとの 長さの 何倍かで くらべよう。",
+      ["アの 倍が 大きい","イの 倍が 大きい","同じ 倍"],winner,
+      "アと イで もとの 長さは ちがうよ。それぞれの 何倍かを くらべよう。",
+      "アは "+a.tenths/10+"倍。イは "+b.tenths/10+"倍。"+["アの 方が 大きいです。","イの 方が 大きいです。","同じ 倍です。"][winner]));
+    return {model,steps};
+  }
+
   const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
   const stages=[
     stage("もとに する 一つ分の 帯を えらぶ",[baseTopic,relatedTopic],selectBase),
@@ -177,6 +202,8 @@ const GradeFourMultiples = (() => {
       n=>n%3===1 ? findRate(n+14) : n%3===2 ? unknownBase(n+14) : repeated(n+14),true),
     stage("帯を 10こに 分けて 小数の 倍を 表す",[baseTopic,ratioTopic],decimalRate),
     stage("別の 長さを くらべて 小数の 倍を 求める",[baseTopic,ratioTopic],n=>decimalRate(n,true),true),
+    stage("二つの 帯を、それぞれ もとの 何倍かで くらべる",[baseTopic,ratioTopic,diffTopic],compareGrowth),
+    stage("別の 二組を、それぞれの 倍で くらべる",[baseTopic,ratioTopic,diffTopic],n=>compareGrowth(n,true),true),
   ];
   return {title:"倍の見方",stages,values};
 })();

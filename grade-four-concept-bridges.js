@@ -47,6 +47,30 @@ const GradeFourConceptBridges=(()=>{
     ]};
   }
 
+  function assemble(seed,solo=false){
+    const n=seed+(solo?12:0);
+    const variants=[
+      {labels:["赤い タイル","青い タイル"],unit:"まい",op:"＋",question:"赤と 青を 合わせた 数",apply:(a,b)=>a+b},
+      {labels:["はじめの カード","わたした カード"],unit:"まい",op:"−",question:"わたした あとに のこる 数",apply:(a,b)=>a-b},
+      {labels:["1ふくろの 木の実","ふくろの 数"],unit:"こ",op:"×",question:"木の実の 全部の 数",apply:(a,b)=>a*b},
+    ];
+    const {labels,unit,op,question,apply}=variants[n%variants.length];
+    const values=[8+n,2+n%6];
+    const marks=n%2?["△","□"]:["□","△"];
+    const expression=[marks[0],op,marks[1]];
+    const bank=["□","△","＋","−","×"];
+    const steps=expression.map((token,i)=>choice("assembly-"+i,
+      i===1?"二つの 量を つなぐ 記号は？":(i===0?labels[0]:labels[1])+"を 表す しるしは？",
+      bank,token,n+i,i===1?"何を もとめるかを 読み、量を 合わせるか、分けるか、何つ分か 考えよう。":
+        "文と 図で、その 量に ついた しるしを 見よう。",token+"を 置きます。"));
+    steps.push(...marks.map((mark,i)=>answer("replace-"+i,mark+"を 数に 置きかえよう。",values[i],
+      labels[i]+"の 数を 見よう。",mark+"に "+values[i]+"を 入れました。")));
+    const result=apply(...values);
+    steps.push(answer("expression-value",question+"は いくつ？",result,
+      "しるしに 入れた 数を、作った 式の 記号で 計算しよう。",values.join(" "+op+" ")+" ＝ "+result+" "+unit+"。"));
+    return {model:{kind:"g4bridge-assemble",marks,labels,values,question,solo},steps};
+  }
+
   function check(seed){
     const quotient=23+seed*3,group=3+seed%5,total=quotient*group;
     const estimate=Math.round(quotient/10)*10;
@@ -73,13 +97,15 @@ const GradeFourConceptBridges=(()=>{
     ]};
   }
 
-  const stage=(title,topics,build)=>({title,topics,build});
+  const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
   return {
     title:"式の 理由と 答えの たしかめ",
     stages:[
       stage("長方形を 変えても 使える 面積の 式",["tb-x4-formula-generalize","tb-x-all-communicate"],rectangle),
       stage("○と △を 使って 数の 関係を 式にする",["tb-x4-symbol-expression"],symbols),
       stage("見積もりと かけ算で わり算の 答えを たしかめる",["tb-m-reasonableness","tb-x-all-reflect"],check),
+      stage("□と △を 並べ、式に 数を 入れる",["tb-x4-symbol-expression"],assemble),
+      stage("別の 場面で 式を 作り、数を 入れて 答える",["tb-x4-symbol-expression"],n=>assemble(n,true),true),
     ],
   };
 })();

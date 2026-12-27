@@ -27,6 +27,12 @@ test("the base, comparison and rate relations are consistent in every authored b
           assert.ok(step.answer<=step.range.max);
         }
       }
+    } else if(m.kind==="multiply-growth"){
+      const ratios=m.pairs.map(pair=>pair.compared/pair.base);
+      assert.deepEqual(steps.filter(step=>/^growth-[01]$/.test(step.kind)).map(step=>step.answer),ratios);
+      assert.equal(steps.at(-1).answer,ratios[0]===ratios[1]?2:ratios[0]>ratios[1]?0:1);
+      assert.equal(steps.length,stage.solo?3:4);
+      if(!stage.solo) assert.equal(steps[0].answer,ratios[0]*10);
     } else if(m.kind==="multiply-decimal"){
       const comparison=m.amounts[1-m.basis];
       assert.equal(m.amounts[m.basis],m.base);
@@ -138,4 +144,14 @@ test("decimal multiple checks cover both sides of one without reusing guided num
   assert.ok(answers.some(n=>n<1) && answers.some(n=>n>1));
   assert.equal(new Set(answers).size,answers.length);
   for(let n=1;n<=6;n++) assert.ok(!prior.has(story(solo,n)));
+});
+
+test("comparison transfer has both directions and ties with different base lengths",()=>{
+  const guided=multiples.stages[11],solo=multiples.stages[12];
+  const keys=stage=>Array.from({length:10},(_,i)=>JSON.stringify(stage.build(i).model.pairs));
+  const used=new Set(keys(guided));
+  for(const item of keys(solo))assert.ok(!used.has(item));
+  const checks=[1,2,3].map(i=>solo.build(i));
+  assert.deepEqual(new Set(checks.map(q=>q.steps.at(-1).answer)),new Set([0,1,2]));
+  assert.ok(checks.every(({model})=>model.pairs[0].base!==model.pairs[1].base));
 });
