@@ -207,6 +207,39 @@ async function main(){
     await entry.waitFor();
     assert.notEqual(await page.locator("#g4review-prompt").textContent(),"279 ÷ 13 の 商は いくつですか。");
 
+    await showWork("line-graph/13");
+    const relation=graph.stages[12].build(1);
+    const [follow,gain,rule,verify]=relation.steps;
+    const activePoint=page.locator(".g4line-chart .preview-point");
+    const firstPoint=await activePoint.getAttribute("cx");
+    await button("range").tap();
+    await button("range").press("Home");
+    for(let i=0;i<follow.answer;i++) await button("range").press("ArrowRight");
+    assert.notEqual(await activePoint.getAttribute("cx"),firstPoint);
+    await button("check").tap();
+    await button("value").fill(String(gain.answer));
+    await button("value").press("Enter");
+    assert.equal(await page.locator(".g4line-chart .reading-pair").count(),0);
+    await button("option-"+((rule.answer+1)%rule.options.length)).tap();
+    await button("check").tap();
+    await button("hint").tap();
+    await button("more").tap();
+    assert.equal(await page.locator(".g4line-chart .reading-pair").count(),1);
+    await save("line-graph-relation-hint-320");
+    await button("more").tap();
+    await button("more").tap();
+    assert.match(await button("help").innerText(),/べつの 問題の 見本/);
+    await button("hint").tap();
+    await button("option-"+rule.answer).tap();
+    await button("check").tap();
+    await button("value").fill(String(verify.answer));
+    await button("value").press("Enter");
+    await button("next").tap();
+    await solve(graph.stages[12].build(4));
+    await button("next").tap();
+    const relationRecord=await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-line-graph-v1"))[12].results[0]);
+    assert.deepEqual(relationRecord,{first:{kind:"supported",level:4,wrong:true},retry:{kind:"independent",level:0,wrong:false}});
+
     const trips=routes.flatMap(([route,title,...topics])=>topics.map(topic=>[route,title,topic]));
     for(const [route,title,topic] of trips){
       await page.goto(trialHome,{waitUntil:"domcontentloaded"});

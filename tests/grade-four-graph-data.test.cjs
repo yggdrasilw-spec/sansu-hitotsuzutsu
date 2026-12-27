@@ -10,8 +10,8 @@ const graphic=fs.readFileSync(path.join(__dirname,"../grade-four-graph-model.js"
 const review=vm.runInNewContext(graphic+"\n"+data+"\nGradeFourReviewData",{GradeFourLineGraph:require("../grade-four-line-graph.js")});
 const view=vm.runInNewContext(graphic+"\nGradeFourGraphModel");
 
-test("the 12 graph stages offer distinct guided, independent, and recovery records",()=>{
-  assert.equal(stages.length,12);
+test("the 13 graph stages offer distinct guided, independent, and recovery records",()=>{
+  assert.equal(stages.length,13);
   let full=0;
   for(const stage of stages){
     const seeds=Array.from({length:10},(_,i)=>stage.build(i));
@@ -28,7 +28,7 @@ test("the 12 graph stages offer distinct guided, independent, and recovery recor
       if(seed>=1&&seed<=3)full++;
     }
   }
-  assert.equal(full,36);
+  assert.equal(full,39);
 });
 
 test("coordinates, intervals, two series and classification totals match independent calculations",()=>{
@@ -64,6 +64,27 @@ test("coordinates, intervals, two series and classification totals match indepen
         "g4-row-total":m.cells[row*2]+m.cells[row*2+1],"g4-column-total":m.cells[col]+m.cells[col+2] };
       steps.forEach(s=>assert.equal(s.answer,totals[s.kind],stage.title));
     }
+  }
+});
+
+test("only one rule fits all plotted points, even when two rules fit the same point",()=>{
+  const stage=stages[12];
+  assert.ok(exerciseSteps.some(([route,title,topic])=>route==="line-graph/13"&&title===stage.title&&topic==="tb-r4-linegraph-relation"));
+  for(let seed=0;seed<10;seed++){
+    const {model,steps}=stage.build(seed);
+    const [follow,gain,rule,verify]=steps;
+    const evaluate=(choice,x)=>{
+      const [start,delta]=choice.match(/\d+/g).map(Number);
+      return start+delta*x;
+    };
+    const fits=rule.options.filter(choice=>model.values.every((v,x)=>v===evaluate(choice,x)));
+    assert.deepEqual(fits,[rule.options[rule.answer]]);
+    assert.equal(rule.options.filter(choice=>evaluate(choice,1)===model.values[1]).length,2);
+    assert.equal(gain.answer,model.values[1]-model.values[0]);
+    assert.equal(verify.answer,evaluate(fits[0],3));
+    assert.notEqual(follow.range.initial,follow.answer);
+    assert.doesNotMatch(view.render(model,{current:rule}),/class="reading-pair"/);
+    assert.match(view.render(model,{current:rule,support:true}),/class="reading-pair"/);
   }
 });
 

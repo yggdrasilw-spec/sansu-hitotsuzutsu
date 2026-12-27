@@ -979,6 +979,7 @@ const SansuDbLinks = (() => {
     ["compare-conditions/1","記録から 同じ条件のものを えらぶ","tb-d6-stat-choice","tb-d6-critical"],
     ["compare-conditions/2","条件を そろえ、発表を 見直す","tb-d6-stat-choice","tb-d6-critical"],
     ["compare-conditions/3","別の記録で 根拠と 結論を たしかめる","tb-d6-stat-choice","tb-d6-critical"],
+    ["line-graph/13","折れ線の 点を たどって、全部に 合う 式を 選ぶ","tb-r4-linegraph-relation"],
   ];
 
   const reviewSixEntry = ["review-six/1", "6年生の まとめ",

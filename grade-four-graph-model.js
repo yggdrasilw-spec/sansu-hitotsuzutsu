@@ -22,6 +22,7 @@ const GradeFourGraphModel = (() => {
 
   function graph(m,ctx) {
     const current=ctx.current;
+    const relation=m.mode==="relation";
     const drawing=m.mode==="point"||m.mode==="draw";
     const pickedScale=selected(ctx,"g4-scale")?.answer ?? (current?.kind==="g4-scale" ? ctx.guess : 0);
     const tick=pickedScale ? m.alternate : m.tick;
@@ -34,28 +35,34 @@ const GradeFourGraphModel = (() => {
     const joined=drawing ? completed.filter(step=>step.kind==="g4-connect").map(step=>step.column) : [0,1,2];
     const pairs=ctx.support && m.comparePeriods ? [0,1,2] :
       (ctx.support && ["g4-direction","g4-difference"].includes(current?.kind) ? [m.section] : []);
-    const keyColumn=current?.column ?? (ctx.support && ["g4-read","g4-series","g4-dual-difference"].includes(current?.kind) ? m.marked : null);
+    const following=current?.kind==="g4-relation-follow";
+    const keyColumn=following ? (ctx.guess??(ctx.guide?current.answer:0)) : current?.column ??
+      (ctx.support && current?.kind==="g4-relation-verify" ? 3 :
+        ctx.support && ["g4-read","g4-series","g4-dual-difference"].includes(current?.kind) ? m.marked : null);
+    const inspectGain=ctx.support && ["g4-relation-gain","g4-relation-rule"].includes(current?.kind);
+    const gainGuide=inspectGain ? line(a(0),[x(1),a(0)[1]],"guide-column")+
+      line([x(1),a(0)[1]],a(1),"reading-pair") : "";
     const vertical=keyColumn==null ? "" : line([x(keyColumn),y(m.low)],[x(keyColumn),35],"guide-column");
     const grid=Array.from({length:m.max+1},(_,i)=>{
       const value=m.low+i*tick;
       return line([53,y(value)],[302,y(value)],"grid")+
-        (i%2===0 || (m.low&&i===0) ? text([46,y(value)+4],value,"axis-value") : "");
+        (relation || i%2===0 || (m.low&&i===0) ? text([46,y(value)+4],value,"axis-value") : "");
     }).join("");
     const scaleHint=ctx.support&&current?.kind==="g4-tick" ?
       line([61,y(m.low)],[61,y(m.low+tick)],"reading-pair")+
       line([56,y(m.low)],[67,y(m.low)],"chart-axis")+
       line([56,y(m.low+tick)],[67,y(m.low+tick)],"chart-axis") : "";
     const cutHint=ctx.support&&current?.kind==="g4-baseline" ? line([57,y(m.low)],[83,y(m.low)],"reading-pair") : "";
-    const chart=grid+vertical+scaleHint+cutHint+
+    const chart=grid+vertical+scaleHint+cutHint+gainGuide+
       m.days.map((day,i)=>line([x(i),35],[x(i),179],"grid-vertical")+text([x(i),207],day,"day-label")).join("")+
       line([53,35],[53,m.low?184:179],"chart-axis")+line([53,179],[302,179],"chart-axis")+
-      text([27,23],"こ","unit-label")+
+      text([27,23],relation?"まい":"こ","unit-label")+
       (m.low ? '<path class="axis-cut" d="M47 188 L51 184 L55 190 L59 186"/><path class="axis-cut" d="M47 193 L51 189 L55 195 L59 191"/>' +
         line([53,195],[53,200],"chart-axis")+text([46,201],0,"axis-value") : "")+
       pairs.map(i=>line(a(i),a(i+1),"reading-pair")).join("")+
       joined.map(i=>line(a(i),a(i+1),"series-a")).join("")+
       (m.second ? [0,1,2].map(i=>line(b(i),b(i+1),"series-b")).join("") : "")+
-      placed.map(i=>point(a(i),"series-a-point")).join("")+
+      placed.map(i=>point(a(i),following&&i===keyColumn?"preview-point":"series-a-point")).join("")+
       (m.second ? [0,1,2,3].map(i=>triangle(b(i))).join("") : "");
     const connect=current?.kind==="g4-connect" && ctx.guess!=null ?
       line(a(current.column),a(current.endpoints[ctx.guess]),"preview-link") : "";
@@ -68,10 +75,10 @@ const GradeFourGraphModel = (() => {
     }).join("") : "";
     const assist=m.low ? " たての 0と "+m.low+"の 間は 省略されています。" : "";
     const chartReading=drawing ? placed.map(i=>m.days[i]+" "+m.values[i]+"こ").join("、") :
-      m.days.map((name,i)=>name+" "+(m.second?"A "+m.values[i]+"こ、B "+m.second[i]:m.values[i])+"こ").join("、");
+      m.days.map((name,i)=>name+" "+(m.second?"A "+m.values[i]+"こ、B "+m.second[i]:m.values[i])+(relation?"まい":"こ")).join("、");
     return note(m.title)+(drawing||m.mode==="readback"?record(m,ctx):"")+
       (m.second?'<p class="g4line-key"><span>● A（実線）</span><span>▲ B（破線）</span></p>':"")+
-      '<svg class="g4line-chart" viewBox="0 0 320 216" role="img" aria-label="よう日ごとの 数の グラフ。'+assist+
+      '<svg class="g4line-chart" viewBox="0 0 320 216" role="img" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
       (chartReading?" "+chartReading:"まだ 点が ありません。")+'">'+chart+connect+preview+hit+'</svg>'+
       (m.low?note("切れ目は、0から "+m.low+"までの 途中の 目盛りを 省いている しるしです。"):"");
   }

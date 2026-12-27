@@ -172,6 +172,32 @@ const GradeFourLineGraph = (() => {
       options,valid,"同じ ものを、時間を 追って はかった 記ろくを さがそう。","時間ごとの 同じ ものの 変化は 折れ線で 表せます。")]);
   }
 
+  function relation(seed){
+    const tick=1+seed%5;
+    const initial=tick*(1+Math.floor(seed/5)%2);
+    const values=Array.from({length:4},(_,i)=>initial+tick*i);
+    const model={kind:"g4-line-chart",mode:"relation",low:0,tick,max:6,values,section:0,
+      days:["0回","1回","2回","3回"],title:"カードを しまった後の ぜんぶの 枚数"};
+    const formula=(start,gain)=>start+" ＋ "+gain+" × 回数";
+    const rules=[formula(initial,tick),formula(initial-tick,2*tick),formula(0,tick)];
+    const correct=rules[0];
+    const offset=seed%rules.length;
+    const options=rules.slice(offset).concat(rules.slice(0,offset));
+    return question(model,[
+      slider("g4-relation-follow","横の 目盛りを 動かして、2回の 点まで たどろう。",2,
+        {min:0,max:3,initial:0,step:1,label:"点を たどる",unit:"回",show:true},
+        "下の 2回を 見つけて、点まで 上に たどろう。","2回の 点を 見つけました。"),
+      answer("g4-relation-gain","0回から 1回で、何まい ふえましたか。",tick,
+        "1回の 点の 高さと、0回の 点の 高さの 差を 見よう。",values[1]+" − "+values[0]+" ＝ "+tick+"まい。"),
+      choose("g4-relation-rule","ぜんぶの 枚数は、どの 回数でも どの 式で 求められますか。",
+        options,options.indexOf(correct),"0回の 高さは はじめの 数。1回で ふえる 数を、回数分 たします。",
+        "はじめの "+initial+"まいに、1回に ふえる "+tick+"まいを 回数分 たす式です。"),
+      answer("g4-relation-verify","回数に 3を 入れ、3回の 点と 同じ 数に なるか たしかめよう。何まい？",
+        values[3],"式で 求めたら、横の 3回から 点へ、点から 左の 目盛りへ たどろう。",
+        initial+" ＋ "+tick+" × 3 ＝ "+values[3]+"まい。3回の 点と 同じです。")
+    ]);
+  }
+
   const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
   const title="折れ線グラフと 表";
   const stages=[
@@ -186,7 +212,8 @@ const GradeFourLineGraph = (() => {
     stage("2本の 折れ線を 見分けて くらべる",["tb-d4-multiseries"],twoLines),
     stage("2つの 条件から 表の ますを 選ぶ",[tableTopic],seed=>classify(seed,false)),
     stage("表の 行と 列の 合計を 求める",[tableTopic],seed=>classify(seed,true)),
-    stage("折れ線で 表す 記ろくを 自分で 選ぶ",["tb-r4-linegraph-relation"],purpose,true)
+    stage("折れ線で 表す 記ろくを 自分で 選ぶ",["tb-r4-linegraph-relation"],purpose,true),
+    stage("折れ線の 点を たどって、全部に 合う 式を 選ぶ",["tb-r4-linegraph-relation"],relation)
   ];
   return {title,stages,series};
 })();
