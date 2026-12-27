@@ -365,10 +365,15 @@ const RectangleLesson = (() => {
     panel = app.firstElementChild;
     stage = null;
     original = null;
+    if (requested === stages.length) {
+      RectangleGridLesson.route(panel, say, shouldFocus);
+      return requested;
+    }
     if (requested === undefined) {
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
         '<ul class="group-menu">'+stages.map((s,i) => '<li><a href="#rectangle/'+(i+1)+'">'+s.title+'</a> <small>'+
-          (saved[i]?.results.length || 0)+' / '+s.rows.length+'もん</small></li>').join("")+'</ul>'+
+          (saved[i]?.results.length || 0)+' / '+s.rows.length+'もん</small></li>').join("")+
+        '<li><a href="#rectangle/'+(stages.length+1)+'">'+RectangleGridLesson.title+'</a></li></ul>'+
         '<details><summary>もっと れんしゅう（さんすうステップ）</summary>'+
         '<p><a class="back-link" href="'+trial+'?topic='+topic+'">形の 名前</a></p>'+
         '<p><a class="back-link" href="'+trial+'">方眼に かく（図形をかいて確かめる）</a></p></details>';

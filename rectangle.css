@@ -26,3 +26,24 @@
 .rect-bars div:first-child i { background: #d6e5ec; border-color: #324655; }
 .rect-example { width: 120px; height: 90px; display: block; }
 .rect-lesson summary { min-height: 44px; padding: .5rem 0; cursor: pointer; }
+
+.rect-grid-board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 18rem); margin: .6rem auto; }
+.rect-grid-board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rect-grid-board line { vector-effect: non-scaling-stroke; }
+.rect-grid-board .grid-rule { stroke: #aebbbb; stroke-width: 1; }
+.rect-grid-board .grid-edge { stroke: #196557; stroke-width: 4; stroke-linecap: round; }
+.rect-grid-board .grid-ghost { stroke: #667979; stroke-width: 4; stroke-dasharray: 5 4; }
+.rect-grid-board .grid-right { stroke: #1b6256; stroke-width: 2; }
+.rect-grid-board .grid-preview { stroke: #285c95; stroke-width: 2; stroke-dasharray: 3 3; }
+.rect-grid-board .grid-point { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: .3rem; background: transparent; touch-action: manipulation; }
+.rect-grid-board.grid-tracing .grid-preview:not(.grid-trace-preview) { visibility: hidden; }
+.rect-grid-board .grid-point[data-end]:enabled { touch-action: none; cursor: crosshair; }
+.rect-grid-trace-instruction { font-size: .95rem; }
+.rect-grid-board .grid-point span { display: block; box-sizing: border-box; width: 9px; height: 9px; border: 1px solid #587373; border-radius: 50%; background: #fff; }
+.rect-grid-board .grid-point[data-start] span { width: 14px; height: 14px; background: #193c46; }
+.rect-grid-board .grid-point[data-end] span { width: 16px; height: 16px; border: 2px solid #193c46; box-shadow: 0 0 0 2px #fff; }
+.rect-grid-board .grid-point[aria-pressed="true"] span, .rect-grid-board .grid-point[data-hint] span { width: 21px; height: 21px; border: 3px solid #245c99; }
+.rect-grid-board .grid-point[data-hint] span { border-color: #657979; border-style: dashed; }
+.rect-grid-board .grid-point:focus-visible { outline: 2px solid #1d5487; outline-offset: -4px; }
+.rect-grid-board .grid-point:disabled { opacity: 1; }
+.rect-grid-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

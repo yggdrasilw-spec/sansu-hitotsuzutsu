@@ -158,6 +158,8 @@ test("every lesson step has exactly one stable link entry, including its current
     kuku.stages.map(({topics}) => topics));
   assert.equal(linkUnits.rectangle, rectangle.title);
   expected.push(...rectangle.stages.map(({title}, i) => ["rectangle/" + (i + 1), title]));
+  const rectangleGrid = require("../rectangle-grid.js");
+  expected.push(["rectangle/" + (rectangle.stages.length + 1), rectangleGrid.title]);
   assert.ok(steps.filter(([id]) => id.startsWith("rectangle/")).every(row => row.length === 3 && row[2] === rectangle.topic));
   assert.equal(linkUnits.box, box.title);
   expected.push(...box.stages.map(({title}, i) => ["box/" + (i + 1), title]));

@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const {stages, corners, matching, total} = require("../rectangle-data.js");
 
-module.exports = async ({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot}) => {
+module.exports = async ({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot, point}) => {
   const key = async selector => { await focus(selector); await enter(); };
   const check = () => key("#rect-check");
   const submit = async value => {
@@ -16,7 +16,7 @@ module.exports = async ({hash, wait, evalIn, dimensions, noOverflow, focus, ente
   await dimensions(320,720,true);
   await evalIn('location.hash = "#rectangle"');
   await wait('location.hash === "#rectangle" && !!document.querySelector(".rect-lesson details")');
-  assert.equal(await evalIn('document.querySelectorAll(".rect-lesson .group-menu li").length'),5);
+  assert.equal(await evalIn('document.querySelectorAll(".rect-lesson .group-menu li").length'),6);
   await key('.rect-lesson summary');
   assert.match(await text(".rect-lesson details"),/方眼に かく/);
   assert.ok(await noOverflow());
@@ -104,4 +104,25 @@ module.exports = async ({hash, wait, evalIn, dimensions, noOverflow, focus, ente
   }
   assert.equal(judged,20);
   console.log("Rectangle: 17 questions, 20 checks, 320/390/1024 px, H0–H4, keyboard, touch and resume");
+
+  await dimensions(320,780,true);
+  await hash("#rectangle/6","#rect-grid-point-1-2");
+  await touch("#rect-grid-point-1-2");
+  await key("#rect-grid-place");
+  await evalIn('document.querySelector(".rect-grid-board").scrollIntoView({block:"center"})');
+  const from = await point("#rect-grid-point-1-2");
+  const to = await point("#rect-grid-point-3-2");
+  await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[from]});
+  for (const fraction of [.25,.5,.75,1]) {
+    const x = from.x+(to.x-from.x)*fraction;
+    await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x,y:from.y}]});
+  }
+  assert.equal(await evalIn('document.querySelectorAll(".grid-trace-preview").length'),1);
+  await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  assert.equal(await evalIn('document.querySelectorAll(".grid-trace-preview").length'),0);
+  assert.equal(await evalIn('document.querySelector(".grid-edge").getAttribute("x2")'),"3.5");
+  await key("#rect-grid-check");
+  assert.match(await text("#rect-grid-status"),/できた/);
+  assert.ok(await noOverflow());
+  console.log("Rectangle grid: first edge traced by touch at 320 px");
 };

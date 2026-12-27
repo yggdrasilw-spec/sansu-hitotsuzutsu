@@ -326,6 +326,7 @@ const SansuDbLinks = (() => {
     ["rectangle/3","同じ 長さの 辺を さがす","tb-g2-rect-square-righttri"],
     ["rectangle/4","まわりを たどって はかる","tb-g2-rect-square-righttri"],
     ["rectangle/5","じぶんで たしかめよう","tb-g2-rect-square-righttri"],
+    ["rectangle/6","方眼に 辺を かく","tb-g2-rect-square-righttri"],
     ["box/1","面に しるしを つける","tb-g2-box-shape"],
     ["box/2","辺を 1本ずつ たどる","tb-g2-box-shape"],
     ["box/3","ちょう点を ひとつずつ おす","tb-g2-box-shape"],
