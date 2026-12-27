@@ -390,6 +390,8 @@ const SansuDbLinks = (() => {
     ["weight/6","kgと gを 入れかえる","s3-weight","tb-me3-metric-prefix"],
     ["weight/7","二つの 重さを 合わせる","s3-weight"],
     ["weight/8","じぶんで たしかめよう","tb-me3-weight-measure","s3-weight"],
+    ["weight/9","重さの 見当を つけ、はかりを えらんで はかる","tb-me3-weight-measure"],
+    ["weight/10","別の 品物の 重さを 見当から 自分で はかる","tb-me3-weight-measure"],
     ["division/1","同じ数ずつ 配る","b-share","tb-n1-equal-share"],
     ["division/2","同じ大きさの 組を かこむ","b-group"],
     ["division/3","配った 図から 式へ","b-share","b-basic"],

@@ -33,13 +33,19 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   let checks = 0;
   for (const [s,stage] of stages.entries()) {
     await dimensions(s===4 ? 390 : s===6 ? 1024 : 320,844,s!==4);
-    await hash("#weight/"+(s+1),"#weight-check");
+    await hash("#weight/"+(s+1),stage.rows[0].plan?"#weight-plan-0":"#weight-check");
     assert.equal(await text("#stage-title"),stage.title);
     for (const [q,p] of stage.rows.entries()) {
+      if (p.plan) {
+        await focus("#weight-plan-"+p.plan.estimate);
+        await enter();
+        await touch("#weight-plan-"+p.plan.tool);
+        await touch("#weight-weigh");
+      }
       if (stage.solo) {
         assert.equal(await visible("hint"),false);
         assert.equal(await visible("trade"),false);
-        assert.equal(await visible("trace"),false);
+        assert.equal(await visible("trace"),Boolean(p.plan));
       }
       if (p.kind==="balance" && !stage.solo) {
         if (q===0) {
@@ -67,7 +73,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         await shot("weight-interval-320");
         await click("hint");
       }
-      if (p.kind==="read" && q===0) {
+      if (p.kind==="read" && q===0 && !p.plan) {
         await click("trace");
         await input("50g");
         await click("check");
@@ -140,6 +146,6 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     assert.equal((await saved(s)).results.length,stage.rows.length);
     if (stage.solo) assert.ok((await saved(s)).results.every(({level,retried})=>level===0 && !retried));
   }
-  assert.equal(checks,35);
-  console.log("35 weight questions: touch trace, mouse needle, keys, 320/390/1024 widths, replay, H0–H4, exchange and independent results.");
+  assert.equal(checks,41);
+  console.log("41 weight questions: touch trace, mouse needle, keys, 320/390/1024 widths, replay, H0–H4, exchange and independent results.");
 };

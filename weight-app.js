@@ -8,6 +8,8 @@ const WeightLesson = (() => {
     blank:"答えを 入れてから たしかめよう。",
     format:"数字と 単位の 書き方を たしかめよう。",
     load:"二つの 品物を 皿に のせよう。",
+    estimateRange:"手に 持った とき、分かっている 重さの 物と くらべよう。",
+    chooseScale:"品物を のせられる 最大の 重さと、目盛りの 細かさを たしかめよう。",
     move:"針を 動かしてから たしかめよう。",
     balance:"てんびんで 下がった 皿の 品物が 重いよ。同じ 高さなら 同じ 重さだよ。",
     estimate:"手に 持った ときの 重さを 思いうかべよう。1kgは 1gの 1000こ分だよ。",
@@ -58,6 +60,7 @@ const WeightLesson = (() => {
   });
   let panel, stage, index, state, say, gesture, original;
   const practiceRows = p => {
+    if (p?.plan) return null;
     if (p?.kind === "interval") return [
       {...p,step:10,correct:10},{...p,step:35,correct:35},
     ];
@@ -92,7 +95,12 @@ const WeightLesson = (() => {
     const angle = (150+i*240/count)*Math.PI/180;
     return [160+r*Math.cos(angle),124+r*Math.sin(angle)];
   };
+  const setup = p => p?.plan ? state.setup??0 : 3;
   const prompt = p => {
+    const phase=setup(p);
+    if (phase===0) return p.plan.item+"の 重さは どれくらい？";
+    if (phase===1) return "その 重さを はかれる、いちばん 目盛りの 細かい はかりは？";
+    if (phase===2) return "針が 0を さしているね。"+p.plan.item+"を のせよう。";
     switch (p.kind) {
       case "balance": return p.left+"と "+p.right+"。どちらが 重いかな。";
       case "estimate": return p.item+"の 重さに いちばん 近いのは どれかな。";
@@ -195,7 +203,7 @@ const WeightLesson = (() => {
   function picture(p) {
     if (dialKind(p)) {
       const mark = p.kind==="set" ? state.mark : p.mark;
-      const gestureName = !state.done && (p.kind==="set" || !solo()) ? ' data-dial="true"' : "";
+      const gestureName = !state.done && (p.kind==="set" || !solo() || p.plan) ? ' data-dial="true"' : "";
       return '<div class="weight-board"'+gestureName+'>'+dial(p,mark,state.trace,state.hint>=2)+'</div>';
     }
     if (p.kind==="balance") {
@@ -207,7 +215,7 @@ const WeightLesson = (() => {
   }
 
   function dialTools(p) {
-    if (!dialKind(p) || solo() && p.kind!=="set") return "";
+    if (!dialKind(p) || solo() && p.kind!=="set" && !p.plan) return "";
     if (p.kind==="set") {
       return '<div class="weight-controls">'+button("back","針を もどす",disabled(state.mark===0))+
         button("forward","針を 進める",disabled(state.mark===p.count))+
@@ -227,6 +235,19 @@ const WeightLesson = (() => {
     return button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+Boolean(state.hint)+'"')+detail;
   }
 
+  function setupTask(p,progress) {
+    const phase=setup(p);
+    const options=phase===0?WeightData.estimates:[...WeightData.scales.map(scale=>scale.label),"ものさし"];
+    const order=options.map((_,i)=>(i+p.plan.order+phase)%options.length);
+    const controls=phase===2 ?
+      '<div class="weight-board">'+dial(p,0,null)+'</div>'+button("weigh","品物を 皿に のせる","","primary") :
+      '<div class="weight-controls">'+order.map(i=>button("plan-"+i,options[i])).join("")+'</div>';
+    const context=phase===1 ? '<p>'+p.plan.item+'　見当 '+WeightData.estimates[p.plan.estimate]+'</p>' : "";
+    return '<small class="carry-progress">'+(progress+1)+' / '+stage.rows.length+' もん</small>'+
+      '<h3 class="carry-prompt" id="weight-prompt" tabindex="-1">'+prompt(p)+'</h3>'+context+controls+
+      '<p id="weight-status" class="carry-status" role="status">'+(errors[state.issue]||"")+'</p>';
+  }
+
   function render(focus) {
     const p = row();
     const progress = state.results.length;
@@ -236,7 +257,8 @@ const WeightLesson = (() => {
       body = '<h3 id="weight-prompt" tabindex="-1">れんしゅう おしまい</h3><p>一人で できた 問題 '+
         state.results.filter(result=>result.level===0).length+' / '+progress+'</p><p>はじめの 答えで できた 問題 '+
         state.results.filter(result=>!result.retried).length+' / '+progress+'</p>'+button("restart","はじめから");
-    } else {
+    } else if (setup(p)<3) body=setupTask(p,progress);
+    else {
       const options = choices(p).map((label,i) => button("choose-"+i,(state.answer===i ? "✓ " : "")+names[i]+" "+label,pressed(state.answer===i))).join("");
       const field = numeric(p) || state.keyboard && options ?
         '<label class="weight-answer" for="weight-value">'+(numeric(p) ? "答え" : "文字で 答える")+
@@ -254,7 +276,8 @@ const WeightLesson = (() => {
         '<h3 class="carry-prompt" id="weight-prompt" tabindex="-1">'+(done ? "できたね。" : prompt(p))+'</h3>'+
         (done && p.kind==="relation" ? '<p>'+choices(p)[p.correct]+' です。</p>' : "")+
         (!done && instructions[p.kind] && (!solo() || p.kind==="set") ?
-          '<p class="weight-instruction">'+instructions[p.kind]+'</p>' : "")+reason+picture(p)+
+          '<p class="weight-instruction">'+instructions[p.kind]+'</p>' : "")+reason+
+        (p.plan?'<p>'+p.plan.item+'　'+WeightData.scales[p.plan.tool].label+'</p>':"")+picture(p)+
         (done ? (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","","primary")) :
           button("next",progress+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary")) :
           dialTools(p)+(options ? '<div class="weight-controls" role="group" aria-label="答えを えらぶ">'+options+'</div>'+
@@ -314,6 +337,23 @@ const WeightLesson = (() => {
     const action = node.id.slice(7);
     let focus = node.id;
     const p = row();
+    if (setup(p)<3 && (action.startsWith("plan-") || action==="weigh")) {
+      const phase=setup(p);
+      const correct=phase===0?p.plan.estimate:p.plan.tool;
+      const ok=phase===2 ? action==="weigh" : action==="plan-"+correct;
+      if (ok) {
+        state.setup=phase+1;
+        state.issue="";
+      } else {
+        state.retried=true;
+        if (!solo()) state.level=Math.max(state.level,1);
+        state.issue=solo()?"retry":phase===0?"estimateRange":"chooseScale";
+      }
+      save();
+      render(ok?"weight-prompt":node.id);
+      say(state.issue?errors[state.issue]:spoken());
+      return;
+    }
     if (!["check","hint","more"].includes(action)) state.issue = "";
     if (action.startsWith("load-")) state.loaded ^= 1<<Number(action.slice(5));
     else if (action.startsWith("choose-")) Object.assign(state,{answer:Number(action.slice(7)),text:""});

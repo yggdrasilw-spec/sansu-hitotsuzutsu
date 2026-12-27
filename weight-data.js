@@ -9,6 +9,16 @@ const WeightData = (() => {
   const dial = (kind, step, mark, count = 12) => ({
     kind, step, mark, count, correct:kind==="interval" ? step : step*mark,
   });
+  const scales=[
+    {step:25,count:16,label:"400gまで・1目盛り25g"},
+    {step:250,count:16,label:"4kgまで・1目盛り250g"},
+  ];
+  const estimates=["400gより かるい","400gから 4kgまで","4kgより 重い"];
+  const planned = (item,tool,mark,order) => {
+    const {step,count}=scales[tool];
+    const reading=dial("read",step,mark,count);
+    return {...reading,plan:{item,tool,estimate:reading.correct<400?0:1,order}};
+  };
   const convert = (kg, grams, mixed = false) => ({
     kind:mixed ? "mixed" : "convert", kg, grams, correct:kg*1000+grams,
   });
@@ -50,6 +60,16 @@ const WeightData = (() => {
       relation("荷物の 重さが 3000kg あります。","tで 表した カードは どれ？",["30t","300t","3t"],2),
       relation("道のりが 4000m あります。","kmで 表した カードは どれ？",["40km","4km","400km"],1),
       relation("同じ 長さの 1mmの 印を ならべます。","1mに なるのは どれ？",["1000こ","100こ","10こ"],0),
+    ]},
+    {title:"重さの 見当を つけ、はかりを えらんで はかる",topics:[measure],rows:[
+      planned("小さな 紙の 箱",0,3,0),
+      planned("水が 入った やかん",1,7,1),
+      planned("小さな ねん土の 玉",0,7,2),
+    ]},
+    {title:"別の 品物の 重さを 見当から 自分で はかる",topics:[measure],solo:true,rows:[
+      planned("木の しゃもじ",0,5,2),
+      planned("野菜が つまった かご",1,11,1),
+      planned("手のひらに のる 小さな 石",0,9,0),
     ]},
   ];
 
@@ -111,6 +131,6 @@ const WeightData = (() => {
     }
   }
 
-  return {title,stages,choices,dialKind,numeric,mixed,readAnswer,error};
+  return {title,stages,choices,dialKind,numeric,mixed,readAnswer,error,scales,estimates};
 })();
 if (typeof module !== "undefined") module.exports = WeightData;

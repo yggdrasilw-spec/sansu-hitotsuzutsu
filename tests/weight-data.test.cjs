@@ -4,9 +4,9 @@ const {test} = require("node:test");
 const {stages,choices,readAnswer,error} = require("../weight-data.js");
 
 test("weight stages introduce one task at a time before eleven independent problems",()=>{
-  assert.deepEqual(stages.map(stage=>stage.rows.length),[3,3,3,3,3,6,3,11]);
-  assert.equal(stages.filter(stage=>stage.solo).length,1);
-  assert.equal(new Set(stages.flatMap(stage=>stage.rows.map(row=>JSON.stringify(row)))).size,35);
+  assert.deepEqual(stages.slice(0,8).map(stage=>stage.rows.length),[3,3,3,3,3,6,3,11]);
+  assert.equal(stages.filter(stage=>stage.solo).length,2);
+  assert.equal(new Set(stages.flatMap(stage=>stage.rows.map(row=>JSON.stringify(row)))).size,41);
   for (const {rows} of stages) for (const row of rows) {
     const {kind,step,mark,count,kg,grams,correct} = row;
     if (["interval","read","set"].includes(kind)) {
@@ -66,5 +66,21 @@ test("unit relationships use 1000 and independently reverse the conversion",()=>
   for(const row of guided.concat(independent)){
     assert.equal(error(row,row.correct),"");
     assert.equal(error(row,(row.correct+1)%3),"relation");
+  }
+});
+
+test("weighing plans use the finest suitable scale and fresh estimates",()=>{
+  const {scales}=require("../weight-data.js");
+  const [practice,solo]=stages.slice(8);
+  assert.ok(solo.solo);
+  const prior=new Set(stages.slice(0,8).flatMap(stage=>stage.rows.filter(row=>row.kind==="read").map(row=>row.correct)));
+  const used=new Set();
+  for (const {rows} of [practice,solo]) for (const row of rows) {
+    const expected=scales.findIndex(scale=>row.correct<=scale.count*scale.step);
+    assert.equal(row.plan.tool,expected);
+    assert.equal(row.plan.estimate,row.correct<400?0:1);
+    assert.equal(row.step,scales[expected].step);
+    assert.ok(!prior.has(row.correct) && !used.has(row.correct));
+    used.add(row.correct);
   }
 });
