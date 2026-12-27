@@ -105,6 +105,9 @@ const SansuContents = (() => {
       '<nav class="contents-grades" aria-label="学年を えらぶ">'+grades.map((entries, index) =>
         '<a href="'+gradeHash(index + 1)+'"'+(index + 1 === grade ? ' aria-current="page"' : '')+'><strong>'+
         (index + 1)+'年生</strong>'+(!entries.length ? '<small>じゅんび中</small>' : '')+'</a>').join("")+'</nav>'+
+      '<nav class="contents-connections" aria-label="さんすうステップ">'+
+      '<a href="https://yggdrasilw-spec.github.io/shogakusansu-trial/">算数ステップの 入口</a>'+
+      '<a href="https://yggdrasilw-spec.github.io/shogakusansu-trial/checkup/">総チェックを はじめる</a></nav>'+
       '<div class="contents-body"><h2 tabindex="-1" id="contents-grade">'+grade+'年生の さんすう</h2>'+
       (groups.length ? resume+groups.map(([title, entries]) =>
         '<section class="contents-group"><h3>'+title+'</h3>'+entries.split(" ").map(unitRow).join("")+'</section>').join("")+

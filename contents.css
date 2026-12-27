@@ -46,3 +46,6 @@
   .site-header .brand-mark { width: 31px; height: 31px; flex: 0 0 31px; }
   .audio-settings > summary { padding-inline: 8px; font-size: .88rem; white-space: nowrap; }
 }
+
+.contents-connections{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
+.contents-connections a{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px}

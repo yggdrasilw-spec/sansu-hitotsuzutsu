@@ -77,6 +77,14 @@ function addDbReturn(unit, stageIndex) {
   link.className = "back-link";
   link.href = url;
   link.textContent = "さんすうステップの この内容へ";
+  const via = new URLSearchParams(location.search).get("via");
+  if (via === "checkup" || via === "map") {
+    const note = document.createElement("p");
+    note.textContent = via === "checkup" ?
+      "れんしゅうの あと、もとの 総チェックの タブへ。" :
+      "れんしゅうの あと、もとの 学びのマップの タブへ。";
+    footer.append(note);
+  }
   footer.append(link);
   app.append(footer);
 }
