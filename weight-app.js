@@ -25,9 +25,14 @@ const WeightLesson = (() => {
     convert:"kgを gに 入れかえてから、もとの gと 合わせよう。",
     mixed:"1000gずつ まとめて、のこった gも 書こう。",
     add:"kgどうし、gどうしを 合わせよう。",
+    relation:"単位を 見て、何こ 集めるか、何こに 分けるかを たしかめよう。",
     retry:"答えを もう一度 たしかめよう。",
   };
   const hints = {
+    relation:["もとの 単位と、答えの 単位を 見くらべよう。",
+      "キロは もとの 単位を 1000こ 集めた 大きさ。ミリは もとの 単位を 1000こに 分けた 一つ分。",
+      "1tは 1000kg。kgから tに 直すときは、1000kgの まとまりを 数えよう。",
+      "別の 例。5tは 1000kgが 5こで 5000kg。"],
     balance:["てんびんの 二つの 皿の 高さを 見よう。","二つを のせて、皿と 横の 点線の 高さを くらべよう。",
       "片方の 皿が 下がれば、その 皿の 品物が 重いよ。横に そろえば 同じ 重さだよ。","別の 例。右の 皿が 下がったら、右の 品物が 重いね。"],
     estimate:["どれくらい 手に 重さを 感じるか 思いうかべよう。","1Lの 水は およそ 1kg。小さな 紙の かけらなら 1gより かるいよ。",
@@ -72,6 +77,7 @@ const WeightLesson = (() => {
     switch (p.kind) {
       case "balance": return p.left+"と "+p.right+"。どちらが 重いかな。";
       case "estimate": return p.item+"の 重さに いちばん 近いのは どれかな。";
+      case "relation": return p.context+" "+p.prompt;
       case "interval": return "はかりの 一目盛りは 何gかな。";
       case "read": return "針が さしているのは 何gかな。";
       case "set": return "針を 動かして "+p.correct+"gを 表そう。";
@@ -224,6 +230,7 @@ const WeightLesson = (() => {
         (mixed(p) ? button("digit-kg","kg")+button("digit-g","g") : "")+button("erase","一字けす")+'</div>' : "";
       body = '<small class="carry-progress">'+(progress+1)+' / '+stage.rows.length+' もん</small>'+
         '<h3 class="carry-prompt" id="weight-prompt" tabindex="-1">'+(done ? "できたね。" : prompt(p))+'</h3>'+
+        (done && p.kind==="relation" ? '<p>'+choices(p)[p.correct]+' です。</p>' : "")+
         (!done && instructions[p.kind] && (!stage.solo || p.kind==="set") ?
           '<p class="weight-instruction">'+instructions[p.kind]+'</p>' : "")+picture(p)+
         (done ? button("next",progress+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary") :

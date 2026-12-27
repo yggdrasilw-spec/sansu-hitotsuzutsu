@@ -3,10 +3,10 @@ const assert = require("node:assert/strict");
 const {test} = require("node:test");
 const {stages,choices,readAnswer,error} = require("../weight-data.js");
 
-test("weight stages introduce one task at a time before eight new independent problems",()=>{
-  assert.deepEqual(stages.map(stage=>stage.rows.length),[3,3,3,3,3,3,3,8]);
+test("weight stages introduce one task at a time before eleven independent problems",()=>{
+  assert.deepEqual(stages.map(stage=>stage.rows.length),[3,3,3,3,3,6,3,11]);
   assert.equal(stages.filter(stage=>stage.solo).length,1);
-  assert.equal(new Set(stages.flatMap(stage=>stage.rows.map(row=>JSON.stringify(row)))).size,29);
+  assert.equal(new Set(stages.flatMap(stage=>stage.rows.map(row=>JSON.stringify(row)))).size,35);
   for (const {rows} of stages) for (const row of rows) {
     const {kind,step,mark,count,kg,grams,correct} = row;
     if (["interval","read","set"].includes(kind)) {
@@ -55,4 +55,16 @@ test("weight mistakes identify intervals, skipped labels, needle motion and regr
   assert.equal(error(set,200),"past");
   assert.equal(error(add,readAnswer(add,"2kg1340g")),"regroup");
   assert.equal(error(add,readAnswer(add,"3kg340g")),"");
+});
+
+test("unit relationships use 1000 and independently reverse the conversion",()=>{
+  const guided=stages[5].rows.slice(3), independent=stages[7].rows.slice(8);
+  assert.deepEqual(guided.map(row=>choices(row)[row.correct]),["1000kg","1000こ","1000こに 分けた 一つ"]);
+  assert.deepEqual(independent.map(row=>choices(row)[row.correct]),["3t","4km","1000こ"]);
+  assert.equal(readAnswer(guided[0],"１０００ｋｇ"),guided[0].correct);
+  assert.equal(readAnswer(independent[0],"３ｔ"),independent[0].correct);
+  for(const row of guided.concat(independent)){
+    assert.equal(error(row,row.correct),"");
+    assert.equal(error(row,(row.correct+1)%3),"relation");
+  }
 });

@@ -93,3 +93,25 @@ test("lesson banks separate the modeled operation, original work and transfer by
     }
   }
 });
+
+test("position tasks require all three directions and distinguish points above the same floor location",()=>{
+  const labels=["横（右）","たて（奥）","高さ（上）"];
+  const publishedAxes=new Set();
+  for (const stages of [solids.stages[7],solids.stages[8]]) for(let n=0;n<10;n++){
+    const {model,steps}=stages.build(n);
+    if(model.kind!=="position")continue;
+    assert.equal(steps.length,4);
+    const directions=steps.slice(0,3);
+    assert.deepEqual(directions.map(step=>step.axis).sort(),[0,1,2]);
+    for(const step of directions){
+      assert.equal(step.answer,model.amounts[step.axis]);
+      assert.ok(step.prompt.includes(labels[step.axis]));
+      assert.ok(!step.why.includes("三つの 数"));
+      publishedAxes.add(step.axis);
+    }
+    const final=steps[3];
+    assert.equal(final.options[final.answer],"高さが "+model.amounts[2]+"の 点");
+    assert.notEqual(final.options[0],final.options[1]);
+  }
+  assert.equal(publishedAxes.size,3);
+});

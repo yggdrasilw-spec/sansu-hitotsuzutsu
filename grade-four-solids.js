@@ -148,10 +148,22 @@ const GradeFourSolids = (() => {
     const index=(n+1)%3;
     const amounts=[x,y,z];
     const labels=["横（右）","たて（奥）","高さ（上）"];
+    const order=[index,(index+1)%3,(index+2)%3];
+    const distances=order.map(axis=>({
+      ...edit("原点から 印まで、"+labels[axis]+"に いくつ 進む？",amounts[axis],
+        "その 向きに 進む 線と、軸の 目盛りの 間を くらべよう。",
+        labels[axis]+"に "+amounts[axis]+" 進みます。"),
+      axis,
+    }));
+    const otherHeight=z===7?z-1:z+1;
+    const correct=n%2;
+    const heights=correct?[otherHeight,z]:[z,otherHeight];
     return task({kind:"position",n,amounts,index},[
-      edit("原点から 印まで、"+labels[index]+"に いくつ 進む？",amounts[index],
-        "原点から 矢印の 方向に、点に つながる ところまで 目盛りを 数えよう。",
-        "横に "+x+"、たてに "+y+"、高さに "+z+" 進むと 印の 点に 着きます。"),
+      ...distances,
+      choice("横が "+x+"、たてが "+y+" です。印の 点は どちら？",
+        heights.map(value=>"高さが "+value+"の 点"),correct,
+        "横と たてが 同じでも、上へ 進んだ 数が ちがうと、点の 位置は ちがうよ。",
+        "横 "+x+"、たて "+y+"、高さ "+z+"。三つの 数で 点の 位置が 決まります。"),
     ]);
   }
 

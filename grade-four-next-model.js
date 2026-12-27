@@ -92,9 +92,14 @@ const GradeFourNextModel = (() => {
     const points=[[0,0,0],[x,0,0],[x,y,0],[x,y,z]];
     const segment=points.slice(1).map((p,i)=>line(at(points[i]),at(p),
       support && i===model.index ? "g4next-trace" : "g4next-relation")).join("");
-    // The vertical projection follows the count on the fixed height axis.
+    const offsets=[[0,4],[3,3],[4,0]];
+    const marks=model.amounts.map((length,axis)=>Array.from({length},(_,i)=>{
+      const point=points[axis].map((value,j)=>value+(axis===j?i+1:0));
+      const [a,b]=at(point),[dx,dy]=offsets[axis];
+      return line([a-dx,b-dy],[a+dx,b+dy],"g4next-axis");
+    }).join("")).join("");
     const guides=support ? line(at([x,y,z]),at([0,0,z]),"g4next-relation") : "";
-    return canvas(lines+segment+guides+circle(at(points[3]),"g4next-corner")+
+    return canvas(lines+segment+marks+guides+circle(at(points[3]),"g4next-corner")+
       text([193,199],"横")+text([119,115],"奥")+text([45,49],"高さ")+text([32,198],"0"),"横・たて・高さの 目盛りと 目標の 点");
   }
 
@@ -168,7 +173,7 @@ const GradeFourNextModel = (() => {
   function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide}={}) {
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
-    if(model.kind==="position") return coordinates(model,support);
+    if(model.kind==="position") return coordinates({...model,index:current?.axis??2},support);
     if(model.kind==="chunks") return chunks(model,completed,share);
     if(model.kind==="work") return work(model,current,completed)+(support ? visual(model,current,true,guess) : "");
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);

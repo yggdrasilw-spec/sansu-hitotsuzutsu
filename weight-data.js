@@ -13,6 +13,7 @@ const WeightData = (() => {
     kind:mixed ? "mixed" : "convert", kg, grams, correct:kg*1000+grams,
   });
   const add = (a,b,c,d) => ({kind:"add", kg:a+c, grams:b+d, values:[a,b,c,d], correct:1000*(a+c)+b+d});
+  const relation = (context, prompt, options, correct) => ({kind:"relation",context,prompt,options,correct});
   const stages = [
     {title:"てんびんで 重さを くらべる",topics:[measure],rows:[
       balance("大きな スポンジ","小さな 石",1),balance("金ぞくの かぎ","紙の かざり",0),
@@ -34,6 +35,9 @@ const WeightData = (() => {
     ]},
     {title:"kgと gを 入れかえる",topics:[units],rows:[
       convert(1,0),convert(2,460),convert(3,270,true),
+      relation("重い 荷物には トン（t）も 使うよ。","1tと 同じ 重さは どれ？",["100kg","1000kg","1kg"],1),
+      relation("「キロ」が ついた 単位を くらべよう。","1kmは 1mを 何こ 集めた 長さ？",["1000こ","100こ","10こ"],0),
+      relation("1mを 同じ 長さに 分けるよ。","1mmは、1mを どう 分けた 一つ分？",["100こに 分けた 一つ","10こに 分けた 一つ","1000こに 分けた 一つ"],2),
     ]},
     {title:"二つの 重さを 合わせる",topics:[units],rows:[
       add(1,240,2,330),add(2,520,1,480),add(1,760,1,580),
@@ -43,6 +47,9 @@ const WeightData = (() => {
       estimate("1円玉 1まい",["1kg","100g","1g"],2),
       dial("interval",75,0,16),dial("read",50,15,16),dial("set",25,9),
       convert(4,80),convert(2,615,true),add(2,680,1,470),
+      relation("荷物の 重さが 3000kg あります。","tで 表した カードは どれ？",["30t","300t","3t"],2),
+      relation("道のりが 4000m あります。","kmで 表した カードは どれ？",["40km","4km","400km"],1),
+      relation("同じ 長さの 1mmの 印を ならべます。","1mに なるのは どれ？",["1000こ","100こ","10こ"],0),
     ]},
   ];
 
@@ -62,7 +69,7 @@ const WeightData = (() => {
       const found = choices(p).findIndex((label,i) => clean(label)===value || aliases[i].includes(value));
       return found<0 ? null : found;
     }
-    if (p.kind==="estimate") {
+    if (p.kind==="estimate" || p.kind==="relation") {
       const found = p.options.findIndex((label,i) => label===value || [["ア","あ","a","1"],["イ","い","b","2"],["ウ","う","c","3"]][i].includes(value));
       return found<0 ? null : found;
     }

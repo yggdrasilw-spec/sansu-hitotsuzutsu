@@ -140,6 +140,6 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     assert.equal((await saved(s)).results.length,stage.rows.length);
     if (stage.solo) assert.ok((await saved(s)).results.every(({level,retried})=>level===0 && !retried));
   }
-  assert.equal(checks,29);
-  console.log("29 weight questions: touch trace, mouse needle, keys, 320/390/1024 widths, replay, H0–H4, exchange and independent results.");
+  assert.equal(checks,35);
+  console.log("35 weight questions: touch trace, mouse needle, keys, 320/390/1024 widths, replay, H0–H4, exchange and independent results.");
 };
