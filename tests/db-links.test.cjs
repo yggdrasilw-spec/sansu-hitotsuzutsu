@@ -351,6 +351,13 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),rows);
     expected.push(...rows.map(row=>row.slice(0,2)));
   }
+  const g2 = require("../g2-activities-data.js").units;
+  for(const [id,unit] of Object.entries(g2)) {
+    assert.equal(linkUnits[id],unit.title);
+    const rows=unit.stages.map((stage,i)=>[id+"/"+(i+1),stage.title,...unit.topics]);
+    assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),rows);
+    expected.push(...rows.map(row=>row.slice(0,2)));
+  }
   assert.deepEqual(steps.map(([route, title]) => [route, title]).sort(), expected.sort());
 });
 

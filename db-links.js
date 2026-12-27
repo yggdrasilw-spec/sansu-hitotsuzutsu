@@ -5,6 +5,8 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "g2-factor-pairs": "同じ 数を ちがう かけ算で",
+    "g2-tiling": "正方形と 長方形を しきつめる",
     "paired-bars": "二つの 棒グラフを 組み合わせて 読む",
     "fraction-distributive": "分数の分配法則",
     "compare-conditions": "条件を そろえて 結論を 見直す",
@@ -987,6 +989,11 @@ const SansuDbLinks = (() => {
     ["paired-bars/1","同じ なまえの 二つの 棒を 見つける","tb-d3-bar-read","tb-d3-bar-scale"],
     ["paired-bars/2","1目盛りが 20や50の 棒を 読む","tb-d3-bar-read","tb-d3-bar-scale"],
     ["paired-bars/3","別の 図の 棒を 選び、数を くらべる","tb-d3-bar-read","tb-d3-bar-scale"],
+    ["g2-factor-pairs/1","同じ 数に なる まとまりを 作る","tb-r2-product-view","tb-o2-mul-expression"],
+    ["g2-factor-pairs/2","ちがう かけ算を 自分で 二つ 作る","tb-r2-product-view","tb-o2-mul-expression"],
+    ["g2-tiling/1","正方形を すき間なく 置く","tb-g2-rect-square-righttri"],
+    ["g2-tiling/2","長方形を 回して しきつめる","tb-g2-rect-square-righttri"],
+    ["g2-tiling/3","別の わくを 自分で うめる","tb-g2-rect-square-righttri"],
   ];
 
   const reviewSixEntry = ["review-six/1", "6年生の まとめ",

@@ -209,6 +209,15 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const g2Activities = /^#(g2-factor-pairs|g2-tiling)(?:\/(\d+))?$/.exec(location.hash);
+  if (g2Activities) {
+    state.unit = null;
+    const [,id,page] = g2Activities;
+    const stage = G2ActivitiesLesson.route(app,id,page ? Number(page)-1 : undefined,speak,shouldFocus);
+    addDbReturn(id,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const graphPerspective = /^#graph-perspective(?:\/(\d+))?$/.exec(location.hash);
   if (graphPerspective) {
     state.unit = null;
