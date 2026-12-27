@@ -377,6 +377,25 @@ async function run(){
     await hash('#column/'+(s+1),'#column-progress');
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(bank.stages[s].title));
     if(s===5) await exchangeDemo(false);
+    if(s===8 || s===9) {
+      const totals=s===8 ? [[4,0,6],[3,10,6],[3,9,16]] : [[6,0,3],[5,10,3],[5,9,13]];
+      const values=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"), e=>Number(e.dataset.count))');
+      for(const [i,places] of totals.entries()){
+        await wait('!!document.querySelector("#column-example-next")');
+        assert.deepEqual(await values(),places);
+        assert.equal(places[0]*100+places[1]*10+places[2],s===8?406:603);
+        assert.equal(await evalIn('document.querySelectorAll(".column-exchange-lanes del").length'),s===9&&i?2:0);
+        assert.ok(await noOverflow());
+        if(s===8 && i===1){
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
+          assert.deepEqual(await values(),places);
+        }
+        if(s===8 && i===0) await touch("#column-example-next");
+        else { await focus("#column-example-next"); await enter(); }
+      }
+      assert.equal(await evalIn('!!document.querySelector(".column-exchange-lanes")'),false);
+    }
     const stage=bank.stages[s];
     for(let i=0;i<stage.count;i++){
       const p=bank.problem(stage.id,i);
@@ -407,10 +426,16 @@ async function run(){
             await placePointer("pen");
           } else {
             await dimensions(390,670,true);
+            await wait('document.querySelector("#column-work-first")?.dataset.lessonTarget === "move"');
             await evalIn('document.querySelector("#column-work-first").scrollIntoView({block:"center"})');
             const from=await point('#column-work-first'), to=await point('#column-work-to-2');
+            assert.ok(await evalIn('Boolean(document.elementFromPoint('+from.x+','+from.y+')?.closest("#column-work-first"))'));
             await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]});
-            await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[to]});
+            for(const progress of [.5,1]){
+              const x=from.x+(to.x-from.x)*progress, y=from.y+(to.y-from.y)*progress;
+              await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});
+            }
+            assert.ok(await evalIn('!!document.querySelector(".column-work-moving")'));
             await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
             await dimensions(1366,768);
           }

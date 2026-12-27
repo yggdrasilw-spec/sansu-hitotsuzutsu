@@ -85,6 +85,16 @@ const ColumnWork = (() => {
         '<p class="column-work-instructions">えらんだら、うつす くらいの「ここへ」を おそう。</p>')+'</div>';
   }
 
+  function exchangeLanes(counts, before, names, writing) {
+    return '<div class="column-work-bundles column-exchange-lanes">'+counts.map((count,i)=>{
+      const changed=before&&before[i]!==count;
+      const old=writing&&changed ? '<del aria-label="もとの 数 '+before[i]+'">'+before[i]+'</del> ' : "";
+      const marks=('<span class="unit-glyph shape'+i+'"></span>').repeat(count);
+      return '<section class="p'+i+(changed ? ' column-work-guide' : '')+'">'+
+        '<b>'+names[i]+'</b><span>'+old+'<strong data-count="'+count+'">'+count+'こ</strong></span>'+
+        '<div class="bundle-icons" aria-hidden="true">'+marks+'</div></section>';
+    }).join("")+'</div>';
+  }
   function exchangeExample(grouping, moved) {
     const shape = moved === grouping ? 0 : 1;
     const count = shape === 0 ? 1 : 10;
@@ -126,5 +136,5 @@ const ColumnWork = (() => {
     host.addEventListener("lostpointercapture",end);
   }
 
-  return {render,prompt,hint,feedback,bindPlacement,exchangeExample};
+  return {render,prompt,hint,feedback,bindPlacement,exchangeExample,exchangeLanes};
 })();

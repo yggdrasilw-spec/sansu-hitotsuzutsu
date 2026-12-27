@@ -143,28 +143,54 @@ const ColumnLesson = (() => {
       '<input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="8" id="column-value" name="column-value"'+
       (inline?' form="column-form"':'')+' value="'+esc(live.value)+'"'+(live.verified?' readonly':'')+'>';
   }
+  const zeroSamples = {
+    "zero-model": [406,38],
+    "zero-calculate": [603,8],
+  };
+  const exchangeStep = () => live.exchangeExample ?? 0;
+  const hasZeroSample = () => Object.hasOwn(zeroSamples,stage.id);
   function showExchangeExample() {
-    return ["bundle-up","bundle-down"].includes(stage.id) && !live.done && !live.verified &&
+    return (hasZeroSample() || ["bundle-up","bundle-down"].includes(stage.id)) && !live.done && !live.verified &&
       live.item===0 && live.phase===0 && !live.used && !live.retry &&
-      !live.work.tiles?.length && !live.work.done && (live.exchangeExample ?? 0)<2;
+      !live.work.tiles?.length && !live.work.done && exchangeStep()<(hasZeroSample() ? 3 : 2);
   }
   function exchangeExampleText() {
+    if (hasZeroSample()) {
+      return [
+        "一の くらいが たりないね。十の くらいは 0。百から 分けよう。",
+        "十の くらいが 10こに なったね。ここから 一の くらいへ 分けよう。",
+        "十の くらいには 9こ。一の くらいには、はじめの 数に 10こを たした 数を 書こう。",
+      ][exchangeStep()];
+    }
     const grouping = stage.id==="bundle-up";
     return live.exchangeExample===1 ?
       (grouping ? "十の たば10こが、百の まとまり1こに なったね。" : "百の まとまり1こが、十の たば10こに なったね。") :
       (grouping ? "十の たばを ひとつに まとめよう。" : "百の まとまりを 十の たばに ばらそう。");
   }
   function exchangeExample() {
-    const grouping=stage.id==="bundle-up", moved=live.exchangeExample===1;
-    const label=moved ? "れんしゅうへ" : grouping ? "1こに まとめる" : "十の たばに ばらす";
+    let drawing,label;
+    if (hasZeroSample()) {
+      const [a,b]=zeroSamples[stage.id];
+      const {transitions}=data.analyze(a,b,"−");
+      const step=exchangeStep();
+      const change=step ? transitions[step-1] : null;
+      drawing='<p class="column-horizontal">'+a+' − '+b+'</p>'+
+        ColumnWork.exchangeLanes(change?.after || transitions[0].before,change?.before,names,stage.id==="zero-calculate");
+      label=["百から 十へ 分ける","十から 一へ 分ける","れんしゅうへ"][step];
+    } else {
+      const grouping=stage.id==="bundle-up", moved=exchangeStep()===1;
+      drawing=ColumnWork.exchangeExample(grouping,moved);
+      label=moved ? "れんしゅうへ" : grouping ? "1こに まとめる" : "十の たばに ばらす";
+    }
     return '<div class="question column-question"><small>べつの お手本</small>'+
       '<h3 id="column-prompt" tabindex="-1">'+exchangeExampleText()+'</h3>'+
-      ColumnWork.exchangeExample(grouping,moved)+
-      '<button id="column-example-next" type="button" class="primary" data-column-action="exchange-example">'+label+'</button></div>';
+      drawing+'<button id="column-example-next" type="button" class="primary" data-action-cue data-column-action="exchange-example">'+label+'</button></div>';
   }
 
   function render(focus) {
     const body=host.querySelector("#column-body"), p=host.querySelector("#column-progress");
+    const showExample=showExchangeExample();
+    p.hidden=showExample;
     p.textContent=live.done ? stage.count+"もん おわり" : (live.item+1)+" / "+stage.count;
     if (live.done) {
       const solo=live.outcomes.filter(x=>x==="solo").length;
@@ -176,7 +202,7 @@ const ColumnLesson = (() => {
       body.innerHTML='<div class="complete"><h3 id="column-prompt" tabindex="-1">'+stage.count+'もん おわったね</h3><p>じぶんで：'+solo+'もん　てだすけあり：'+supported+'もん　ひっ算の うごきを 見て：'+observed+'もん</p>'+actionSummary+'<div class="action-row"><button type="button" data-column-action="restart" class="quiet-button">もう いちど</button>'+
         (stageIndex<data.stages.length-1?'<a href="#column/'+(stageIndex+2)+'" class="primary">つぎの ステップ</a>':'<a href="#home" class="primary">もくじへ</a>')+'</div></div>';
       host.querySelector("#column-nav").innerHTML=nav();
-    } else if (showExchangeExample()) {
+    } else if (showExample) {
       body.innerHTML=exchangeExample();
     } else {
       const prob=current(), q=phase();
@@ -290,7 +316,7 @@ const ColumnLesson = (() => {
     const button=event.target.closest("[data-column-action]");
     if(!button || !host.contains(button)) return;
     const action=button.dataset.columnAction;
-    if (action==="restart") { live=fresh(); live.exchangeExample=2; message=""; detail=false; settings=false; modelShown=false; save(); render("column-prompt"); audio(ColumnLesson.spoken()); return; }
+    if (action==="restart") { live=fresh(); live.exchangeExample=3; message=""; detail=false; settings=false; modelShown=false; save(); render("column-prompt"); audio(ColumnLesson.spoken()); return; }
     if (live.done) return;
     if (action==="exchange-example"&&showExchangeExample()) {
       live.exchangeExample=(live.exchangeExample??0)+1;

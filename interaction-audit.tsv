@@ -62,8 +62,8 @@ grade	route	first-control	visible-input-modes	title
 2	column/6	action	action	百のまとまりを 十に
 2	column/7	tap	tap	百から くり下がる ひっ算
 2	column/8	tap	tap	2つの くり下がり
-2	column/9	choose	choose	十が 0 のとき、どこから？
-2	column/10	tap	tap	十が 0 の ひっ算
+2	column/9	action	action	十が 0 のとき、どこから？
+2	column/10	action	action	十が 0 の ひっ算
 2	column/11	choose	choose	のこり・ちがいを 求める
 2	column/12	choose	choose	さいしょの まちがいを 直す
 2	column/13	choose	choose	くり上がりを ことばに

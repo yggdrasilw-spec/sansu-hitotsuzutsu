@@ -129,6 +129,10 @@
   background-image:repeating-linear-gradient(90deg,var(--grid-rule)),
     repeating-linear-gradient(0deg,var(--grid-rule));
 }
+.column-exchange-lanes { max-width:24rem; margin:.55rem auto 1rem; }
+.column-exchange-lanes section { min-height:5.5rem; padding:.45rem .25rem; }
+.column-exchange-lanes .bundle-icons { max-width:8rem; margin-top:.2rem; }
+.column-exchange-lanes del { color:#70362b; }
 .column-work-controls { display:flex; justify-content:center; flex-wrap:wrap; gap:.4rem; margin-top:.35rem; }
 .column-work-guide { outline:2px solid #345184; outline-offset:-3px; }
 .column-work-token:focus-visible,.column-work-tile:focus-visible,.column-work-target:focus-visible { outline:3px solid #173a70; outline-offset:1px; }
