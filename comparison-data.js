@@ -115,6 +115,7 @@ const ComparisonData = (() => {
         ]),
         section("表から 棒の 高さを えらぶ",["tb-d3-bar-create","tb-d3-bar-scale"],[
           chart(0,[8,12,4],2,"draw",1),chart(2,[10,0,20],5,"draw",1),chart(4,[30,70,40],10,"draw",0),
+          chart(4,[40,100,60],20,"draw",1),chart(2,[150,50,200],50,"draw",2),
         ]),
         section("棒から ちがいと 合計を 求める",compareBar,[
           chart(1,[9,18,12],3,"diff",1,2),chart(3,[20,10,20],5,"diff",0,2),chart(5,[20,30,40],10,"sum",0,2),
@@ -122,6 +123,7 @@ const ComparisonData = (() => {
         section("自分で たしかめよう",[...tables,...compareBar,"tb-d3-bar-scale"],[
           chart(0,[12,8,6],2,"scale",2),chart(3,[5,15,25],5,"read",1),chart(4,[40,60,20],10,"diff",1,0),
           chart(2,[6,12,15],3,"sum",0,2),chart(5,[0,9,6],3,"read",0),chart(1,[8,11,0],1,"table",2,0),
+          chart(5,[80,40,20],20,"draw",0),chart(3,[200,150,100],50,"draw",1),
         ],true),
       ],
     },

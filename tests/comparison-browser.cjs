@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {courses}=require("../comparison-data.js");
 const registry=require("../db-links.js");
 const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,"../index.html"))).href;
@@ -101,7 +101,21 @@ async function run(){
         await press("hint");
         await screenshot("g315-draw");
        }
-       await at("option-"+k).tap();await press("choice-check");
+       const largeScale=row.picture?.kind==="drawBars"&&row.picture.scale>=20;
+       if(largeScale&&j%2===0) await press("option-"+k);
+       else await at("option-"+k).tap();
+       if(largeScale){
+        assert.ok(await fits(),route);
+        const height=await page.locator(".cp-bar-slot[data-edit-bar] .cp-bar").evaluate(el=>parseFloat(el.style.getPropertyValue("--height")));
+        assert.ok(Math.abs(height-k*100/row.picture.maxTicks)<1e-8);
+        assert.equal(await at("option-"+k).getAttribute("aria-pressed"),"true");
+        if(stage.solo){
+         await page.reload({waitUntil:"domcontentloaded"});
+         assert.equal(await at("option-"+k).getAttribute("aria-pressed"),"true");
+         assert.equal(await at("hint").count(),0);
+        }
+       }
+       await press("choice-check");
       }else{
        if(stageIndex===0&&id==="times-comparison"&&j===0&&phase===1){
         await fill("9");
@@ -126,11 +140,11 @@ async function run(){
      questions++;
     }
     assert.match(await at("prompt").textContent(),/おしまい/);
-    if(stage.solo)assert.match(await page.locator(".ns-lesson").innerText(),/6問／6問/);
+    if(stage.solo)assert.ok((await page.locator(".ns-lesson").innerText()).includes(stage.rows.length+"問／"+stage.rows.length+"問"));
    }
   }
   assert.deepEqual(errors,[]);
-  assert.equal(questions,42);
+  assert.equal(questions,46);
   assert.equal(decisions,Object.values(courses).flatMap(c=>c.stages.flatMap(s=>s.rows.flatMap(r=>r.steps))).length);
   console.log(questions+" questions, "+decisions+" judgments, touch tracing, category tally, chart height zero, keyboard and resume");
  }finally{await browser.close();}

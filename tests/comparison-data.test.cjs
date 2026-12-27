@@ -7,12 +7,13 @@ const rows=id=>courses[id].stages.flatMap(stage=>stage.rows);
 const numeric=row=>row.steps.filter(step=>step.type==="number");
 
 test("short independent checks have fresh authored values and retain only the necessary representations",()=>{
-  for(const course of Object.values(courses)){
+  for(const [id,course] of Object.entries(courses)){
     const all=course.stages.flatMap(stage=>stage.rows), solo=course.stages.at(-1);
     assert.equal(course.stages.length,6);
-    assert.equal(all.length,21);
-    assert.equal(new Set(all.map(row=>row.key)).size,21);
-    assert.equal(solo.rows.length,6);
+    const newItems=id==="bar-table"?4:0;
+    assert.equal(all.length,21+newItems);
+    assert.equal(new Set(all.map(row=>row.key)).size,all.length);
+    assert.equal(solo.rows.length,6+newItems/2);
     assert.ok(solo.solo);
     for(const row of solo.rows) assert.ok(row.steps.every(step=>step.type!=="model"));
     for(const row of all) for(const step of row.steps.filter(s=>s.type==="choice")){
@@ -83,6 +84,11 @@ test("bar construction and reading preserve scale, absence, ties and category la
         if(y!==undefined&&x===y) tieAnswers.push(q);
       }
     }
+  }
+  for(const stage of [courses["bar-table"].stages[3],courses["bar-table"].stages[5]]){
+    const large=stage.rows.filter(row=>row.picture?.kind==="drawBars"&&row.picture.scale>=20);
+    assert.deepEqual(large.map(row=>row.picture.scale),[20,50]);
+    assert.ok(large.every(row=>row.steps[0].answer!=="0"&&row.steps[0].labels.includes(row.steps[0].answer)));
   }
   assert.ok(scales.has(2)&&scales.has(5)&&scales.has(10));
   assert.ok(zeroAnswers.length>=3);
