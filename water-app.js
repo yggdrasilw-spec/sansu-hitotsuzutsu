@@ -24,18 +24,35 @@ const WaterLesson = (() => {
     calc:["式の Lと dLを わけて 見よう。","同じ たんい どうしを あわせたり、ひいたり するよ。10dLと 1Lは 同じ かさ。","点線の ボタンから、水を 一つずつ うつそう。"],
   };
   const exchangeLabels = {pack:"10dLを 1Lに まとめる",openL:"1Lを 10dLに わける",openDl:"1dLを 100mLに わける"};
-  let panel, index, stage, state, say;
-  const row = () => stage?.rows[state.results.length];
+  let panel, index, stage, state, say, original;
+  const practiceRows = q => {
+    if (q?.kind !== "calc") return null;
+    if (q.sign === "+") return [
+      {...q,left:[1,8,0],right:[1,4,0],exchange:"pack",scene:"二つの ますの 水を あわせる。"},
+      {...q,left:[2,7,0],right:[1,6,0],scene:"二つの バケツの 水を あわせる。"},
+    ];
+    return [
+      {...q,left:[3,1,0],right:[1,4,0],exchange:"openL",scene:"じょうろから 水を くみ出す。"},
+      {...q,left:[4,2,0],right:[1,8,0],scene:"バケツから 水を すくい出す。"},
+    ];
+  };
+  const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
+    stage?.rows[state.results.length];
+  const solo = () => stage.solo && (!original || state.results.length > 0);
+  const recoveryEligible = q => stage.solo && !original && practiceRows(q);
+  const canPractice = q => recoveryEligible(q) && state.firstCheck?.issue;
+  const correctable = issue => ["blank","number","unit","choose","compare"].includes(issue);
   const button = (id,label,attrs = "",cls = "quiet-button") => '<button type="button" id="water-'+id+'" class="'+cls+'"'+attrs+'>'+label+'</button>';
   const pressed = value => ' aria-pressed="'+value+'"';
   function load() {
     try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:state})); } catch {}
+    const snapshot = original ? {...original,practiceActive:true,practiceDraft:state} : state;
+    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:snapshot})); } catch {}
   }
-  const fresh = (q,results = [],keys = false) => ({
-    results, keys, phase:stage.solo ? "answer" : "try", hint:0, level:0, issue:"",
+  const fresh = (q,results = [],keys = false,guided = false) => ({
+    results, keys, phase:stage.solo && !guided ? "answer" : "try", hint:guided ? 3 : 0, level:guided ? 3 : 0, issue:"",
     poured:0, choice:null, values:[], target:0, model:q?.left ? initial(q) : null, history:[],
   });
   const format = (amount, fields = units.map((_,i) => i).filter(i => amount[i])) =>
@@ -47,7 +64,7 @@ const WaterLesson = (() => {
     if (state.phase === "answer") {
       if (q.kind === "measure") return ask(q);
       if (q.kind === "change") return format(q.left)+" は、"+ask(q);
-      return (stage.solo ? q.scene+" " : "")+format(q.left,[0,1])+" "+q.sign+" "+format(q.right,[0,1])+"。"+ask(q);
+      return (solo() ? q.scene+" " : "")+format(q.left,[0,1])+" "+q.sign+" "+format(q.right,[0,1])+"。"+ask(q);
     }
     if (q.kind === "measure") return "1dLずつ いれて、水の はしを そろえよう。";
     if (q.kind === "change") return format(q.left)+" を "+q.fields.map(i => units[i]).join("と ")+"で あらわそう。";
@@ -136,27 +153,34 @@ const WaterLesson = (() => {
     let body;
     if (!q) {
       const results = state.results.flat();
+      const freshChecks = (state.checks || []).filter(check => check?.independent).length;
+      const practiceSummary = freshChecks ? '<p>べつの 問題で はじめの こたえで できたのは '+freshChecks+'問。</p>' : "";
       body = '<h3 id="water-prompt" tabindex="-1">れんしゅう おしまい</h3><p>じぶんで できた ところ '+
         results.filter(n => n === 0).length+' / '+results.length+'</p><p>ヒントや やりなおし '+
-        results.filter(n => n > 0).length+'</p>'+button("restart","はじめから");
+        results.filter(n => n > 0).length+'</p>'+practiceSummary+button("restart","はじめから");
     } else {
       const action = guidance(q);
       const done = state.phase === "done";
       const choices = '<div class="water-actions">'+units.map((u,i) =>
         button("unit-"+i,u,pressed(state.choice === i)+(done ? " disabled" : ""))).join("")+'</div>';
-      const board = stage.solo ? "" : q.kind === "measure" ? measure(q,action) :
+      const board = solo() ? "" : q.kind === "measure" ? measure(q,action) :
         q.kind === "unit" ? choices : modelView(q,action);
       const result = q.kind === "unit" ? q.scene.replace(" くらい。",units[q.unit]+" くらい。") :
         q.fields.map((i,j) => expected(q)[j]+units[i]).join(" ");
       const controls = done ? '<p class="water-result">'+result+'</p>'+
-        button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary") :
+        (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","","primary")) :
+          button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary")) :
         state.phase === "answer" ? form(q,action) : button("check","たしかめる",guide("check",action),"primary");
-      body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
+      body = '<small class="carry-progress">'+(state.results.length+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
+        (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
         '<h3 id="water-prompt" class="carry-prompt" tabindex="-1">'+prompt(q)+'</h3>'+board+controls+
         '<p id="water-status" class="carry-status" role="status">'+(notes[state.issue] || "")+'</p>'+
-        (!done && !stage.solo ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+hints(q) : "");
+        (!done && !solo() ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+hints(q) : "");
     }
-    panel.innerHTML = '<a class="back-link" href="#water">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    const extra = original ? button("return","もとの もんだいに もどる") :
+      canPractice(q) && state.phase !== "done" ? button("practice",state.practiceDraft ?
+        "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
+    panel.innerHTML = '<a class="back-link" href="#water">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
     panel.querySelectorAll("input").forEach((input,i) => {
       input.value = state.values[i] || "";
       input.closest("label").toggleAttribute("data-target",state.keys && i === state.target);
@@ -169,12 +193,13 @@ const WaterLesson = (() => {
     }
   }
   function report(issue) {
-    const correctable = ["blank","number","choose"].includes(issue);
-    state.issue = stage.solo && !correctable ? "retry" : issue;
-    if (!correctable) state.level = Math.max(1,state.level);
+    const empty = ["blank","number","choose"].includes(issue);
+    state.issue = solo() && !empty ? "retry" : issue;
+    if (!empty) state.level = Math.max(1,state.level);
     panel.querySelector("#water-status").textContent = notes[state.issue];
     if (state.hint === 1) panel.querySelector("#water-help p").textContent = notes[state.issue];
     save();
+    if (canPractice(row()) && !panel.querySelector("#water-practice")) render("water-practice");
     say(notes[state.issue]);
   }
   function judge() {
@@ -185,12 +210,16 @@ const WaterLesson = (() => {
     else if (q.kind === "unit") issue = state.choice === null ? "choose" : state.choice !== q.unit ? "scale" : "";
     else if (q.kind === "measure") issue = state.poured < q.amount ? "measureLow" : state.poured > q.amount ? "measureHigh" : "";
     else issue = modelIssue(q,state.model);
+    if (!correctable(issue)) {
+      if (recoveryEligible(q)) state.firstCheck ??= {values:[...state.values],issue};
+      else if (original && solo()) state.independentFirst ??= {values:[...state.values],issue};
+    }
     if (issue) { report(issue); return; }
     const levels = [...state.levels || [],state.level];
     const done = state.phase === "answer" || q.kind === "unit";
     Object.assign(state,{levels, phase:done ? "done" : "answer", hint:0, level:0, issue:""});
     save();
-    render(done ? "water-next" : "water-prompt");
+    render(done ? (original ? (solo() ? "water-return" : "water-retry") : "water-next") : "water-prompt");
     say(spoken());
   }
   function edit(input,i) {
@@ -227,6 +256,22 @@ const WaterLesson = (() => {
     } else {
       switch (action) {
         case "check": judge(); return;
+        case "practice": {
+          const {practiceDraft,...saved} = state;
+          original = saved;
+          state = practiceDraft || fresh(practiceRows(stage.rows[original.results.length])[0],[],saved.keys,true);
+          focus = "water-prompt";
+          break;
+        }
+        case "retry":
+          state = fresh(practiceRows(stage.rows[original.results.length])[1],[state.levels],state.keys);
+          focus = "water-prompt";
+          break;
+        case "return":
+          state = {...original,practiceActive:false,practiceDraft:state};
+          original = null;
+          focus = "water-prompt";
+          break;
         case "pour": state.poured++; if (state.poured === 10) focus = "water-check"; break;
         case "unpour": state.poured--; if (!state.poured) focus = "water-pour"; break;
         case "undo": state.model = state.history.pop(); break;
@@ -238,7 +283,16 @@ const WaterLesson = (() => {
         case "more": state.hint++; focus = "water-help"; break;
         case "next": {
           const results = [...state.results,state.levels];
+          const checks = [...(state.checks || [])];
+          if (stage.solo) {
+            const draft = state.practiceDraft;
+            const completed = draft?.results.length === 1 && draft.phase === "done";
+            checks[state.results.length] = {first:state.firstCheck || null,
+              independentFirst:draft?.independentFirst || null,
+              independent:completed && draft.independentFirst?.issue === ""};
+          }
           state = fresh(stage.rows[results.length],results,state.keys);
+          if (stage.solo) state.checks = checks;
           focus = "water-prompt";
           break;
         }
@@ -250,12 +304,13 @@ const WaterLesson = (() => {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (action === "next" || action === "restart") say(spoken());
+    if (["next","restart","practice","retry","return"].includes(action)) say(spoken());
   }
   function route(app, requested, speak, shouldFocus) {
     say = speak;
     const saved = load();
     stage = null;
+    original = null;
     app.innerHTML = '<section class="lesson-panel carry-lesson water-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
     if (requested === undefined) {
@@ -272,6 +327,11 @@ const WaterLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = stages[index];
     state = saved[index] || fresh(stage.rows[0]);
+    if (stage.solo && state.practiceActive && state.practiceDraft && practiceRows(stage.rows[state.results.length])) {
+      const {practiceDraft,...resume} = state;
+      original = resume;
+      state = practiceDraft;
+    }
     panel.addEventListener("click",click);
     const onInput = event => {
       if (event.target.matches("input") && !event.isComposing) edit(event.target,Number(event.target.id.slice(-1)));
