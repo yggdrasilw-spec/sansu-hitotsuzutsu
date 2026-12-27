@@ -2,7 +2,7 @@
 
 const DecimalFractionModel=(()=>{
   const kinds=new Set(["decimalColumns","decimalAlignment","decimalBorrow","decimalTrade","decimalRemove",
-    "fractionPartition","fractionPartitionAid","fractionCut","fractionPieces","fractionPair","fractionAxis","fractionWalk"]);
+    "fractionPartition","fractionPartitionAid","fractionCut","fractionPieces","fractionPair","fractionAxis","fractionWalk","fractionPlus","fractionMinus"]);
   const known=p=>kinds.has(p?.kind);
   const describe=p=>p?.kind==="fractionAxis" ? "0から 1までが "+p.count+
     "つに 分かれています。三角は 左から "+p.index+"つ目の 間の 先です。" : "";
@@ -44,7 +44,19 @@ const DecimalFractionModel=(()=>{
       widths.map(w=>'<span style="--piece:'+w+'">'+(annotate?w+"ます":"")+'</span>').join("")+'</div></div>').join("")+'</div>';
   }
 
-  function nextMark(p,marked){return p.kind==="fractionCut"?2*(marked+1)-1:null;}
+  function nextMark(p,marked){
+    if(p.kind==="fractionPlus")return p.a+marked;
+    if(p.kind==="fractionMinus")return p.a-1-marked;
+    return p.kind==="fractionCut"?2*(marked+1)-1:null;
+  }
+  function arithmeticBand(p,{active,marked,guide,marker}){
+    const plus=p.kind==="fractionPlus";
+    const current=p.a+(plus?marked:-marked);
+    const tiles=Array.from({length:p.d},(_,i)=>marker(i,(i+1)+"つ目の 部分"+(i<current?"、色あり":"、空き"),{
+      active,marked:i<current,guide:guide&&marked<p.target&&i===nextMark(p,marked),
+    })).join("");
+    return '<p>1を '+p.d+'等分。今は '+current+'つ分。</p><div class="df-band" role="group" aria-label="等分した 帯">'+tiles+'</div>';
+  }
 
   function band(p,{active,marked,guide,marker}){
     const count=active?marked:p.n;
@@ -73,6 +85,7 @@ const DecimalFractionModel=(()=>{
     if(p.kind.startsWith("decimal"))return decimalMotion(p,context);
     if(p.kind.startsWith("fractionPartition"))return partition(p);
     if(p.kind==="fractionCut")return cut(p,context);
+    if(p.kind==="fractionPlus"||p.kind==="fractionMinus")return arithmeticBand(p,context);
     if(p.kind==="fractionPieces")return '<p>ぜんぶで 1 m</p>'+band(p,context);
     if(p.kind==="fractionPair")return '<p>もとの 長さは、どちらも 1 m</p>'+p.items.map(item=>band(item,{...context,active:false})).join("");
     return context.axis(p,context.active,context.marked,context.guide,String);

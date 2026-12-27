@@ -38,9 +38,9 @@ test("review uses fresh solo questions and each mistake has an existing practice
 
 test("decimal unit tasks preserve integers, tenths, 1 L = 10 dL, and novel independent readings",()=>{
   const course=courses["decimal-meaning"], all=lessonRows("decimal-meaning");
-  assert.equal(all.length,21);
-  assert.equal(new Set(all.map(row=>row.key)).size,21);
-  assert.equal(course.stages.at(-1).rows.length,6);
+  assert.equal(all.length,25);
+  assert.equal(new Set(all.map(row=>row.key)).size,25);
+  assert.equal(course.stages.at(-1).rows.length,2);
   assert.ok(course.stages.at(-1).rows.every(row=>row.steps.every(q=>q.type==="number")));
   for(const row of all){
     const [kind,...fields]=row.key.split(":");
@@ -50,6 +50,12 @@ test("decimal unit tasks preserve integers, tenths, 1 L = 10 dL, and novel indep
       assert.ok(c>0&&c<b);
       assert.equal(question.answer,a+c);
       assert.equal(row.picture.to-row.picture.from,b);
+    }else if(kind==="same-point"){
+      assert.deepEqual([row.picture.from,row.picture.to,row.picture.index,row.picture.count],[0,10,a,10]);
+      const responses=new Map(row.steps.filter(q=>q.type==="number").map(q=>[q.format,q.answer]));
+      assert.equal(responses.get("tenths"),a);
+      assert.equal(responses.get("fraction"),a+"/10");
+      continue;
     }else assert.equal(question.answer,a);
     if(question.format==="tenths") assert.equal(parseTenths(showTenths(question.answer)+question.unit,question.unit),question.answer);
     if(row.aid.kind==="decimalStrip") assert.ok(row.aid.target>=0 && row.aid.target<=row.aid.units*10);

@@ -106,6 +106,17 @@ const ReviewDecimalData = (() => {
       ],reason:showTenths(from)+"から 0.1ずつ "+index+"つ 進むと "+showTenths(n)+"。"};
   }
 
+  function samePoint(n,guided,reverse=false) {
+    const picture={kind:"decimalLine",from:0,to:10,count:10,index:n};
+    const clue="0から 1を 10等分。▲までの 間が いくつ分か 数えよう。";
+    const decimal=amount("▲の 数を 小数で 書こう。",n,clue);
+    const fraction={...number("同じ ▲の 数を 分母が 10の 分数で 書こう。",n+"/10",clue),format:"fraction"};
+    const order=reverse?[fraction,decimal]:[decimal,fraction];
+    const steps=guided?[manipulate("0から ▲までの 間を たどろう。",{...picture,kind:"decimalWalk",target:n},clue),...order]:order;
+    return {key:"same-point:"+n,story:"同じ ▲の 点を、小数と 分数で 表そう。",picture,aid:picture,steps,
+      reason:showTenths(n)+"と 10分の"+n+"は 同じ 点。10等分した 一つ分は 0.1で、10分の1です。"};
+  }
+
   function capacity(n,toLiter) {
     const story=toLiter ? n+" dLの 水は 何 Lですか。" : showTenths(n)+" Lの 水は 何 dLですか。";
     return {key:"capacity:"+n,story,aid:{kind:"decimalStrip",unit:"L",units:Math.ceil(n/10),target:n},
@@ -141,6 +152,8 @@ const ReviewDecimalData = (() => {
         section("自分で たしかめよう",[...fractionTopics,"tb-f3-dec-meaning"],[
           strips(0,"cm","solo"),strips(18,"cm","solo"),tenths(5,false),decimalLine(16,8,5,false),capacity(12,true),capacity(24,false),
         ],true),
+        section("0.1と 10分の1を 同じ 数直線で たしかめる",fractionTopics,[samePoint(1,true),samePoint(4,true)]),
+        section("同じ 点を 小数と 分数で 自分で 表す",fractionTopics,[samePoint(7,false,true),samePoint(2,false)],true),
       ],
     },
   };

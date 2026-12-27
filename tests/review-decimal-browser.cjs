@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {courses,showTenths}=require("../review-decimal-data.js");
 const registry=require("../db-links.js");
 const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,"../index.html"))).href;
@@ -124,11 +124,11 @@ async function run(){
      await page.locator(".rd-review-links a").tap();
      await page.waitForURL(/#time-calc\/3$/);
     }
-    if(stage.solo&&id==="decimal-meaning")assert.match(await page.locator(".ns-lesson").innerText(),/6問／6問/);
+    if(stage.solo&&id==="decimal-meaning")assert.ok((await page.locator(".ns-lesson").innerText()).includes(stage.rows.length+"問／"+stage.rows.length+"問"));
    }
   }
   assert.deepEqual(errors,[]);
-  assert.equal(questions,41);
+  assert.equal(questions,45);
   assert.equal(decisions,Object.values(courses).flatMap(c=>c.stages.flatMap(s=>s.rows.flatMap(r=>r.steps))).length);
   console.log(questions+" questions, "+decisions+" judgments, focused review return, decimal keypad, touch and resume");
  }finally{await browser.close();}

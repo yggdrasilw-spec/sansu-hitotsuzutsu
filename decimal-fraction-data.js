@@ -90,6 +90,20 @@ const DecimalFractionData=(()=>{
       reason:left+" m "+symbol+" "+right+" m。"+label};
   }
 
+  function fractionSum(a,b,d,plus,guided) {
+    const result=plus?a+b:a-b;
+    const op=plus?"＋":"−";
+    const expression=readFraction(a,d)+" "+op+" "+readFraction(b,d);
+    const model={kind:plus?"fractionPlus":"fractionMinus",a,d,target:b};
+    const clue="同じ 大きさの 一つ分を 数えるので、分母は "+d+"の ままです。";
+    const steps=guided?[
+      manipulate(plus?"色のついた 所に、右へ "+b+"つ分を 足そう。":"色のついた 所から、右はしから "+b+"つ分を 取ろう。",model,clue),
+    ]:[];
+    steps.push({...number("答えを 分数で 書こう。",result+"/"+d,clue),format:"fraction"});
+    return {key:"fraction-sum:"+[a,b,d,plus].join(":"),story:expression,steps,aid:model,
+      reason:expression+" ＝ "+readFraction(result,d)+"。同じ 大きさの "+readFraction(1,d)+"を "+result+"つ分。"};
+  }
+
   const courses={
     "decimal-add-sub":{
       title:"小数のたし算・ひき算",trackSolo:true,prerequisite:["decimal-meaning","0.1の まとまりを おさらい"],
@@ -118,6 +132,14 @@ const DecimalFractionData=(()=>{
         section("自分で たしかめよう",[...fraction,"tb-f3-frac-comparable"],[
           piece(3,4,"solo"),piece(4,9,"axis"),piece(6,6,"axis"),
           order(1,3,1,8),order(7,9,2,9),partition(6,true,false),
+        ],true),
+        section("同じ 大きさの 分数を たしたり ひいたり する",["c-same","c-unit"],[
+          fractionSum(2,1,5,true,true),fractionSum(3,2,7,true,true),
+          fractionSum(5,2,6,false,true),fractionSum(6,4,9,false,true),
+        ]),
+        section("同じ 分母の 分数の 計算を たしかめる",["c-same","c-unit"],[
+          fractionSum(1,2,4,true,false),fractionSum(4,2,8,true,false),
+          fractionSum(4,3,7,false,false),fractionSum(7,2,9,false,false),
         ],true),
       ],
     },

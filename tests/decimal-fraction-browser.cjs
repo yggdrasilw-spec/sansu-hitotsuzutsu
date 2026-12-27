@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {courses}=require("../decimal-fraction-data.js");
 const {showTenths}=require("../review-decimal-data.js");
 const registry=require("../db-links.js");
@@ -46,7 +46,7 @@ async function run(){
   let questions=0,judgments=0;
   for(const [id,course] of Object.entries(courses)){
    await go(id);
-   assert.equal(await page.locator('a[href^="#'+id+'/"]').count(),6);
+   assert.equal(await page.locator('a[href^="#'+id+'/"]').count(),course.stages.length);
    for(const [i,stage] of course.stages.entries()){
     const route=id+"/"+(i+1);
     await go(route);
@@ -76,7 +76,8 @@ async function run(){
          await press("hint");
         }
         for(let n=0;n<p.target;n++){
-         const marker=p.kind==="fractionCut"?2*(n+1)-1:n;
+         const marker=p.kind==="fractionCut"?2*(n+1)-1:
+           p.kind==="fractionPlus"?p.a+n:p.kind==="fractionMinus"?p.a-1-n:n;
          if(n%2===0)await at("mark-"+marker).tap();else await press("mark-"+marker);
          assert.equal((await record(id))[i].marked,n+1);
          if(j===0&&n===1&&p.kind==="decimalTrade"){
@@ -124,15 +125,15 @@ async function run(){
     if(stage.solo){
      await page.locator(".df-solo-log summary").tap();
      const items=page.locator(".df-solo-log li");
-     assert.equal(await items.count(),6);
+     assert.equal(await items.count(),stage.rows.length);
      const retried=id==="decimal-add-sub";
      assert.match(await items.first().textContent(),retried?/やり直して できた/:/自分で できた/);
      await page.reload({waitUntil:"domcontentloaded"});await page.locator(".df-solo-log summary").tap();
-     assert.equal(await items.count(),6);
+     assert.equal(await items.count(),stage.rows.length);
     }
    }
   }
-  assert.deepEqual(errors,[]);assert.equal(questions,42);
+  assert.deepEqual(errors,[]);assert.equal(questions,50);
   assert.equal(judgments,Object.values(courses).flatMap(c=>c.stages.flatMap(s=>s.rows.flatMap(r=>r.steps))).length);
   console.log(questions+" questions, "+judgments+" judgments, exchange, cut, touch, notation, individual independent records and resume");
  }finally{await browser.close();}

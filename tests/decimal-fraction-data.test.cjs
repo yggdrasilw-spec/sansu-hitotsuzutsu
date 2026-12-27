@@ -7,14 +7,15 @@ const {parseTenths,showTenths}=require("../review-decimal-data.js");
 const {widths}=require("../fraction-data.js");
 const all=id=>courses[id].stages.flatMap(stage=>stage.rows);
 
-test("each final unit has six stages, distinct items, and a recorded independent set of new items",()=>{
+test("each unit has distinct items and a recorded independent set of new items",()=>{
  for(const course of Object.values(courses)){
   const rows=course.stages.flatMap(s=>s.rows), last=course.stages.at(-1);
-  assert.equal(course.stages.length,6);
-  assert.equal(rows.length,21);
-  assert.equal(new Set(rows.map(p=>p.key)).size,21);
+  const added=course===courses["fraction-three"];
+  assert.equal(course.stages.length,added?8:6);
+  assert.equal(rows.length,added?29:21);
+  assert.equal(new Set(rows.map(p=>p.key)).size,rows.length);
   assert.ok(course.trackSolo&&last.solo);
-  assert.equal(last.rows.length,6);
+  assert.equal(last.rows.length,added?4:6);
   assert.ok(last.rows.every(row=>row.steps.every(q=>q.type!=="model")));
   for(const row of rows)for(const q of row.steps.filter(q=>q.type==="choice")){
     assert.equal(q.labels.filter(label=>label===q.answer).length,1);
@@ -66,6 +67,13 @@ test("partitions, whole and fractional points and comparison relations are exact
    assert.deepEqual(widths(2*d,cuts),Array(d).fill(2));
    assert.ok(new Set(widths(2*d,[3,...cuts.slice(1)])).size>1);
    assert.equal(row.steps[0].answer,row.picture.reverse?"下":"上");
+  }else if(kind==="fraction-sum"){
+   const [a,b,d]=fields.map(Number),plus=fields[3]==="true";
+   const result=plus?a+b:a-b;
+   assert.ok(result>0&&result<d);
+   assert.equal(row.steps.at(-1).answer,result+"/"+d);
+   if(row.steps.length===2)assert.deepEqual(row.steps[0].model,
+     {kind:plus?"fractionPlus":"fractionMinus",a,d,target:b});
   }else{
    const [{n,d},{n:j,d:k}]=row.aid.items;
    const delta=n*k-j*d;

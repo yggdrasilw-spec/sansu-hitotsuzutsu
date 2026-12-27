@@ -126,7 +126,7 @@ const NumberStructureLesson = (() => {
     const q = task();
     if (q.type==="model" && !state.done) {
       return '<div class="ns-board">'+picture(q.model,{active:true,marked:state.marked,guide:state.open&&state.level>=2})+
-        '<div class="written-tools">'+(!["bundles","classify","decimalBorrow","fractionCut","power-shift"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
+        '<div class="written-tools">'+(!["bundles","classify","decimalBorrow","fractionCut","power-shift","fractionPlus","fractionMinus"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
         button("undo","一つ もどす",state.marked?"":" disabled")+
         button("model-check","図を たしかめる","",ComparisonModel.known(q.model)&&state.marked<q.model.target?"quiet-button":"primary")+'</div></div>';
     }
@@ -223,7 +223,7 @@ const NumberStructureLesson = (() => {
     const model = task().model;
     const next = model.kind==="power-shift" ? Number(model.step<0) : model.kind==="bundles" ? state.marked%model.divisor : DecimalFractionModel.nextMark(model,state.marked)??ComparisonModel.nextMark(model,state.marked);
     if (state.marked===model.target) return;
-    if (i!==next) return fail(model.kind==="power-shift"?"位を うつす 向きを たしかめよう。":model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":model.kind==="fractionCut"?"同じ はばに なる ように、2ます分を 数えよう。":"左から 順に たどろう。",focus);
+    if (i!==next) return fail(model.kind==="power-shift"?"位を うつす 向きを たしかめよう。":model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":model.kind==="fractionCut"?"同じ はばに なる ように、2ます分を 数えよう。":model.kind==="fractionPlus"?"色の すぐ 右へ 足そう。":model.kind==="fractionMinus"?"色の 右はしから 取ろう。":"左から 順に たどろう。",focus);
     state.marked++;
     update(state.marked===model.target?"ns-model-check":focus);
   }
