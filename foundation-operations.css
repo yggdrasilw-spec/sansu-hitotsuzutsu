@@ -4,9 +4,16 @@
 .foundation-operations button[aria-pressed="true"] { color: #fff; background: #204563; }
 .foundation-operations [data-on="true"]:not([aria-pressed="true"]) { background: #ffd79a; color: #222; }
 .foundation-operations [data-count="2"], .foundation-operations [data-count="3"] { outline: 2px solid #a43129; outline-offset: -2px; }
-.fo-strip { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); text-align: center; }
+.fo-strip-board { margin: .45rem auto .85rem; max-width: 25rem; }
+.fo-measure-strip { display: block; width: 100%; }
+.fo-strip-sample { max-width: 15rem; }
+.fo-strip-sample svg { max-width: 8rem; }
+.fo-measure-strip text { fill: #19354a; font-size: 15px; text-anchor: middle; }
+.fo-measure-strip path { fill: none; stroke: #788a9b; stroke-dasharray: 2 3; }
+.fo-strip-grid { fill: #fff; stroke: #788a9b; }
+.fo-strip-target { fill: #c3eed3; stroke: #20724a; stroke-width: 2; }
+.fo-strip-piece { fill: #d0e7ff; stroke: #205989; stroke-width: 2; }
 .fo-starts { display: flex; flex-wrap: wrap; gap: .25rem; }
-.fo-segment { border: 1px solid #697586; padding: .35rem 0; }
 .foundation-operations .fo-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px; }
 .foundation-operations .fo-grid button { min-width: 0; padding-inline: 0; }
 .fo-boards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; }

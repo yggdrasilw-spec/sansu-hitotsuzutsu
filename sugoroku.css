@@ -1,3 +1,7 @@
+.sugoroku-example { margin: .5rem 0; }
+.sugoroku-example-cells { display: flex; align-items: center; gap: .3rem; }
+.sugoroku-example-cells span { padding: .22rem .4rem; border: 1px solid #a1afbc; border-radius: .3rem; }
+.sugoroku-example-cells b { color: #285a83; }
 .sugoroku-story { font-size: clamp(1.15rem, 4vw, 1.45rem); font-weight: 750; margin: .45rem 0; }
 .sugoroku-board { display: flex; gap: 3px; max-width: 440px; margin: .55rem 0; padding: 4px 2px; }
 .sugoroku-cell {

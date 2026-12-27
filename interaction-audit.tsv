@@ -2,7 +2,7 @@ grade	route	first-control	visible-input-modes	title
 1	share-equally/1	type	type	おなじ かずずつ わける
 1	relative-place/1	action	action	まえ・うしろと ひだり・みぎ、うえ・した
 1	equation-scene/1	action	action	しきに あう おはなし
-1	measure-tiles/1	type	type	こまを ならべて ながさを はかる
+1	measure-tiles/1	action	type	こまを ならべて ながさを はかる
 1	cover-colour/1	action	action	いろの ついた ところの ひろさ
 3	g3-group-products/1	action	action	かけ算の 先に まとめる 数を かえる
 3	g3-metric-compare/1	type	type	長さ・かさ・重さの キロと ミリを くらべる
@@ -204,7 +204,7 @@ grade	route	first-control	visible-input-modes	title
 1	solid/4	choose	choose	じぶんで たしかめよう
 1	sugoroku/1	tap	tap	はじめの マスから すすむ
 1	sugoroku/2	tap	tap	ついた マスの かずを よむ
-1	sugoroku/3	tap	tap	すすんだ ことを しきに する
+1	sugoroku/3	action	action	すすんだ ことを しきに する
 1	sugoroku/4	type	type	じぶんで たしかめよう
 2	kuku/1	tap	tap	一つ分と いくつ分
 2	kuku/2	action	action	1の段を 一組ずつ

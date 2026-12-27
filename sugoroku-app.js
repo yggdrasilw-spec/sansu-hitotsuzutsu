@@ -7,7 +7,6 @@ const SugorokuLesson = (() => {
     ({ results, keys, levels:[], position:null, value:"", level:0, hint:0, open:false, issue:"" });
   const prompts = {
     start: "はじめの マスに こまを おこう。",
-    move: "こまを すすめよう。",
     land: "なんばんの マスに ついた？",
     equation: "はじめの かずから しきを かこう。",
   };
@@ -37,6 +36,8 @@ const SugorokuLesson = (() => {
   let panel, index, stage, state, say;
   const row = () => stage.rows[state.results.length];
   const phase = () => stage.phases[state.levels.length];
+  const examplePhase = (q, kind) => !state.results.length &&
+    (index === 0 && kind === "start" || kind === "move" && q[1] === 0);
   const button = (id, label, css = "quiet-button", attrs = "") =>
     '<button type="button" id="sugoroku-'+id+'" class="'+css+'" '+attrs+'>'+label+'</button>';
 
@@ -49,9 +50,14 @@ const SugorokuLesson = (() => {
   function story([start,moves]) {
     return start+"ばんから "+moves+"マス すすむ。";
   }
+  function instruction(kind, q) {
+    if (kind !== "move") return prompts[kind] || "できたね。";
+    if (q[1] === 0) return "0マス。こまは そのまま。「たしかめる」を おそう。";
+    return "「すすむ」を 1かい おすと、1マス すすむよ。";
+  }
   function spoken() {
     if (!stage) return title;
-    return row() ? story(row())+" "+(prompts[phase()] || "できたね。") : "れんしゅう おしまい。";
+    return row() ? story(row())+" "+instruction(phase(), row()) : "れんしゅう おしまい。";
   }
   function board(q, interactive = false, model = false) {
     const cells = boardNumbers(q).map(n => {
@@ -86,13 +92,19 @@ const SugorokuLesson = (() => {
     if (!main) return;
     const kind = phase();
     const count = stage.counted || (state.open && state.hint >= 2);
-    drawBoard(main,row(),position,kind,count,state.open && state.hint === 3);
+    const numberLineOnly = kind === "move" && row()[1] === 0;
+    drawBoard(main,row(),position,numberLineOnly ? "zero" : kind,count,state.open && state.hint === 3);
     if (kind !== "move") return;
     const distance = position-row()[0];
     const [first] = boardNumbers(row());
     const last = first+main.children.length-1;
     panel.querySelector("#sugoroku-forward").setAttribute("aria-disabled",String(position >= last));
-    panel.querySelector("#sugoroku-back").setAttribute("aria-disabled",String(distance <= 0));
+    const back = panel.querySelector("#sugoroku-back");
+    back.setAttribute("aria-disabled",String(distance <= 0));
+    if (numberLineOnly) {
+      back.hidden = distance <= 0;
+      if (back.hidden && document.activeElement === back) panel.querySelector("#sugoroku-check").focus();
+    }
     panel.querySelector("#sugoroku-movement").textContent = count ?
       distance+"マス すすんだ" : position+"ばんに こま";
   }
@@ -137,17 +149,25 @@ const SugorokuLesson = (() => {
         (stages[index+1] ? ' <a class="back-link" href="#sugoroku/'+(index+2)+'">つぎの れんしゅう</a>' : "");
     } else {
       const manipulating = kind === "start" || kind === "move";
+      const zeroMove = kind === "move" && q[1] === 0;
+      const showExample = examplePhase(q,kind) && !state.open;
+      const demo = showExample ? '<figure class="sugoroku-example">'+
+        '<figcaption>'+(zeroMove ? "みほん。4ばんから 0マスなら、4ばんの まま。" :
+          "みほん。1ばんから 1マス すすむと、2ばん。")+'</figcaption>'+
+        '<div class="sugoroku-example-cells" aria-hidden="true">'+(zeroMove ?
+          '<span>3</span><span><b>●</b> 4</span><span>5</span>' :
+          '<span>● 1</span><span>→</span><span><b>●</b> 2</span>')+'</div></figure>' : "";
       const controls = kind === "move" ?
         '<div class="carry-actions sugoroku-move">'+button("back","← もどる","quiet-button")+
-        button("forward","すすむ →","primary")+'</div>'+
+        button("forward","すすむ →","primary",zeroMove ? "hidden" : "")+'</div>' +
         (stage.counted ? '<p class="sugoroku-trace">こまを なぞっても すすめるよ。</p>' : "")+
         '<p class="sugoroku-movement" id="sugoroku-movement" role="status"></p>' : "";
-      const actions = manipulating ? button("check","たしかめる",kind === "start" ? "primary" : "quiet-button") :
+      const actions = manipulating ? button("check","たしかめる",kind === "start" || zeroMove ? "primary" : "quiet-button") :
         kind ? form(kind) : '<p class="carry-equation">'+q[0]+" ＋ "+q[1]+" ＝ "+(q[0]+q[1])+'</p>'+
           button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい","primary");
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+'もん</small>'+
-        '<p class="sugoroku-story">'+story(q)+'</p><h3 class="carry-prompt" id="sugoroku-prompt" tabindex="-1">'+
-        (prompts[kind] || "できたね。")+'</h3>'+(stage.solo || !kind ? "" : board(q,manipulating))+controls+actions+
+        demo+'<p class="sugoroku-story">'+story(q)+'</p><h3 class="carry-prompt" id="sugoroku-prompt" tabindex="-1">'+
+        instruction(kind,q)+'</h3>'+(stage.solo || !kind ? "" : board(q,manipulating && !zeroMove))+controls+actions+
         '<p id="sugoroku-status" role="status" class="carry-status">'+(feedback[state.issue] || "")+'</p>'+
         (kind && !stage.solo ? button("hint",state.open ? "ヒントを とじる" : "ヒント","quiet-button",
           'aria-expanded="'+state.open+'" aria-controls="sugoroku-help"')+(state.open ? help(kind) : '<aside id="sugoroku-help" hidden></aside>') : "");
@@ -199,7 +219,7 @@ const SugorokuLesson = (() => {
       save();
       return;
     }
-    state.levels.push(state.level);
+    state.levels.push(Math.max(state.level, Number(examplePhase(row(),kind))));
     Object.assign(state,{ value:"", level:0, hint:0, open:false, issue:"" });
     save();
     render(phase() ? "sugoroku-prompt" : "sugoroku-next");

@@ -105,6 +105,27 @@ const FoundationOperationsLesson = (() => {
       return '<p class="fo-expression" data-read-question>'+expression+'</p>'+story+board;
     }
 
+    function stripDiagram(q, pieces, columns = 10) {
+      const width = 30;
+      const lanes = [];
+      const piecesSvg = [...pieces].sort((a,b)=>a-b).map(start=>{
+        const available = lanes.findIndex(end=>end<=start);
+        const lane = available<0 ? lanes.length : available;
+        lanes[lane] = start+q.size;
+        return '<rect class="fo-strip-piece" data-piece-start="'+start+'" x="'+(start*width+1)+'" y="'+
+          (44+lane*21)+'" width="'+(q.size*width-2)+'" height="17" rx="3"/>';
+      }).join("");
+      const height = 45+21*Math.max(lanes.length,1);
+      const legend = "おびは "+(q.start+1)+"ばんから "+(q.start+q.length)+"ばんまで。"+
+        (pieces.length ? "こまを おいた ばんごうは "+[...pieces].sort((a,b)=>a-b).map(i=>i+1).join("、")+"。" : "まだ こまは ない。");
+      const cells = range(columns).map(i=>'<path d="M'+(i*width)+' 21v'+(height-22)+'"/>'+
+        '<text x="'+(i*width+width/2)+'" y="16">'+(i+1)+'</text>').join("");
+      return '<svg class="fo-measure-strip" role="img" aria-label="'+legend+'" viewBox="-1 0 '+(columns*width+2)+' '+height+
+        '"><rect class="fo-strip-grid" x="0" y="21" width="'+(columns*width)+'" height="'+(height-22)+'"/>'+
+        '<rect class="fo-strip-target" x="'+q.start*width+'" y="22" width="'+q.length*width+'" height="17"/>'+
+        cells+piecesSvg+'</svg>';
+    }
+
     function activity(q,d) {
       const subject=curriculumFor(q);
       if(subject)return subject.activity(q,d,{button,toggle,input});
@@ -145,16 +166,16 @@ const FoundationOperationsLesson = (() => {
             ' '+q.b+' ＝ □</p>'+input(d,"total","こたえ")+'</div>');
       }
       if (q.kind === "strip") {
-        const counts = stripCovered(q,d.pieces);
-        const cells = range(10).map(i=>{
-          const on = i>=q.start && i<q.start+q.length;
-          const n = counts.filter(x=>x===i).length;
-          return '<span class="fo-segment" role="img" aria-label="'+(i+1)+'。'+(on?"おびの 中":"おびの 外")+"。こま "+n+'まい" data-on="'+on+'" data-count="'+n+'">'+(n || '・')+'</span>';
-        }).join("");
-        return '<p>こま 1まいは '+q.size+'マスの 長さ。おびを ぴったり おおう。</p>'+
-          '<div class="fo-strip" aria-label="おびと こまの かさなり">'+cells+'</div>'+
-          '<p>こまを おきはじめる マスを えらぼう。もう一度 おすと はずせるよ。</p>'+
-          '<div class="fo-starts">'+range(11-q.size).map(i=>toggle("piece-"+i,String(i+1),d.pieces.includes(i))).join("")+'</div>'+
+        const sample = state.index===0 && !d.tried ? '<figure class="fo-strip-board fo-strip-sample">'+
+          '<figcaption>みほん。1と 3の ボタンで、こまの はしを つなぐ。</figcaption>'+
+          stripDiagram({start:0,length:4,size:2},[0,2],4)+'</figure>' : "";
+        return sample+'<p>おびの 長さを、'+q.size+'マスの こまで はかろう。</p>'+
+          '<figure class="fo-strip-board">'+stripDiagram(q,d.pieces)+
+          '<figcaption>うえは おび。したは おいた こま。</figcaption></figure>'+
+          '<p id="fo-strip-start-instruction" data-action-cue="action">おきはじめる ばんごうの ボタンを おそう。もういちど おすと はずせるよ。</p>'+
+          '<div class="fo-starts">'+range(11-q.size).map(i=>button("piece-"+i,String(i+1),
+            'aria-pressed="'+d.pieces.includes(i)+'" aria-describedby="fo-strip-start-instruction" aria-label="'+
+            (i+1)+'ばんから こまを おく・はずす"')).join("")+'</div>'+
           '<div class="fo-entry">'+input(d,"tiles","つかった こまは 何まい？")+'</div>';
       }
       if (q.kind === "area") {
@@ -188,7 +209,9 @@ const FoundationOperationsLesson = (() => {
         (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
           ' '+(state.index+1)+' / '+lesson.items.length+'</p>' + (d.done ? button("next","つぎへ","class=\"primary\"") :
           activity(q,d)+(state.index===0?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
-          (d.help?'<p>'+lesson.hint+'</p>':"")+button("check","たしかめる",'class="primary"')) :
+          (d.help?'<p>'+lesson.hint+'</p>'+(q.kind==="strip" && d.tried ?
+            '<figure class="fo-strip-board fo-strip-sample">'+stripDiagram({start:0,length:4,size:2},[0,2],4)+
+            '<figcaption>みほん。こまの はしと はしを そろえる。</figcaption></figure>' : ""):"")+button("check","たしかめる",'class="primary"')) :
           '<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
           (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':""))+
         '<p id="fo-status" role="status">'+message+'</p>';
@@ -243,7 +266,11 @@ const FoundationOperationsLesson = (() => {
         }
       }
       if (q.kind==="relative" && (op==="place" || op==="read") && (i===0 || i===2)) d.answers[op]=String(i);
-      if (op==="piece") d.pieces = toggleIndex(d.pieces,i);
+      if (op==="piece") {
+        const removing = d.pieces.includes(i);
+        d.pieces = toggleIndex(d.pieces,i);
+        message = (i+1)+"ばんからの こまを "+(removing?"はずしたよ。":"おいたよ。");
+      }
       if (op==="tile") d.tiles[i] = toggleIndex(d.tiles[i],Number(second));
       if (op==="compare") d.answers.compare = String(i-1);
       if (op==="token") d.selected = toggleIndex(d.selected,i);
@@ -287,7 +314,8 @@ const FoundationOperationsLesson = (() => {
             message = q.kind==="scene" ? "おはなしを さいごまで うごかそう。" : "こたえを 入れてから たしかめよう。";
           } else {
             d.tried = true;
-            message = q.kind==="share" && state.index===0?"のこっている 数と、それぞれの おさらの 数を 見くらべよう。":
+            message = q.kind==="strip" && state.index===0?"こまの あいだの すきま、かさなり、おびから はみでた ところを みよう。":
+              q.kind==="share" && state.index===0?"のこっている 数と、それぞれの おさらの 数を 見くらべよう。":
               state.index===0 ? "もう一度。ヒントも 見られるよ。" : "もう一度 たしかめよう。";
           }
         }

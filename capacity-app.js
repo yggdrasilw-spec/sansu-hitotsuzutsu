@@ -4,7 +4,6 @@ const CapacityLesson = (() => {
   const { title, stages, names, shapes, common, height, more, order, difference, remaining } = CapacityData;
   const storage = "sansu-hitotsuzutsu-capacity-v1";
   const prompts = {
-    pour: "みずを おなじ かたちの いれものに うつそう。",
     reason: "どうして おなじ いれものに うつしたのかな？",
     pair: "あ と い から、1ぱいずつ えらんで くみに しよう。",
     mark: "あいてが いない ところを かこもう。",
@@ -44,6 +43,7 @@ const CapacityLesson = (() => {
   const pressed = value => ' aria-pressed="'+Boolean(value)+'"';
   const highlighted = value => value ? " data-guide" : "";
   const help3 = () => state.open && state.level === 3;
+  const initialPour = () => index === 0 && state.results.length === 0 && phase() === "pour";
   const key = (action, value) => "capacity-"+action+(value === "" ? "" : "-"+value);
   const button = (action, value, word, options = {}) =>
     '<button type="button" id="'+key(action,value)+'" class="'+(options.style || "quiet-button")+
@@ -68,6 +68,11 @@ const CapacityLesson = (() => {
 
   function task() {
     if (!row()) return "この れんしゅうは おわったよ。";
+    if (phase() === "pour") {
+      if (state.poured.length === row().length) return "うつせたね。「たしかめる」を おそう。";
+      if (state.source !== "") return "したの「うつす さき」を おそう。おなじ なまえを えらんでね。";
+      return "まず、うえの「もとの いれもの」を おそう。";
+    }
     if (solo() && phase() === "sign") return "ちがいを しらべる しきの しるしは？";
     return prompts[phase()] || "みずの かさを くらべられたね。";
   }
@@ -87,6 +92,15 @@ const CapacityLesson = (() => {
       shape.wall+'px;--fill:'+fill+'px"><span class="capacity-water"'+(units ? "" : " data-empty")+'></span></span>';
   }
 
+  function pourExample() {
+    return '<figure class="capacity-pour-example">'+
+      '<figcaption>みほん。「もと」から「さき」へ おすと、みずが うつる。</figcaption>'+
+      '<div aria-hidden="true"><span>まえ</span><span>もと'+graphic(shapes[0],1)+'</span>'+
+      '<span>さき'+graphic(common,0)+'</span></div>'+
+      '<div aria-hidden="true"><span>あと</span><span>もと'+graphic(shapes[0],0)+'</span>'+
+      '<span>さき'+graphic(common,1)+'</span></div></figure>';
+  }
+
   function vessels(q, kind) {
     const pouring = kind === "pour";
     const focus = state.source === "" ? q.findIndex((_, i) => !state.poured.includes(i)) : Number(state.source);
@@ -94,14 +108,15 @@ const CapacityLesson = (() => {
       const name = names[i];
       const moved = state.poured.includes(i);
       const shape = shapes[i];
-      const source = pouring ? button("source", i, graphic(shape, moved ? 0 : n)+'<strong>'+name+'</strong>', {
+      const source = pouring ? button("source", i, graphic(shape, moved ? 0 : n)+
+        '<strong>'+name+'</strong><small>'+ (moved ? "うつした" : "もとの いれもの")+'</small>', {
         style: "quiet-button capacity-sample",
         attrs: pressed(state.source === String(i))+highlighted(help3() && i === focus && state.source === "")+
           description(name+"の もとの いれもの"+(moved ? "。から" : "")),
       }) : "";
       const contents = graphic(common, moved ? n : 0)+'<strong>'+name+'</strong>';
-      const targetName = name+"の おなじ いれもの。"+(moved ? n+"はい ぶん" : "から");
-      const target = pouring ? button("target", i, contents, {
+      const targetName = name+"の うつす さき。"+(moved ? n+"はい ぶん" : "から");
+      const target = pouring ? button("target", i, contents+'<small>うつす さき</small>', {
         style: "quiet-button capacity-target", attrs: description(targetName)+
           highlighted(help3() && i === focus && state.source !== ""),
       }) : '<div class="capacity-target" role="img"'+description(targetName)+'>'+contents+'</div>';
@@ -159,6 +174,7 @@ const CapacityLesson = (() => {
   }
 
   function help(kind) {
+    if (state.level === 4 && kind === "pour") return pourExample();
     if (state.level === 4) {
       return '<p>べつの れい。3ばいと 1ぱいを、おなじ はばの いれものへ。</p>'+
         '<p aria-label="1くみ と のこり2">✓1　◯　◯<br>✓1</p>'+
@@ -184,10 +200,11 @@ const CapacityLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#capacity">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.results.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
-      '<h3 id="capacity-prompt" tabindex="-1">'+task()+'</h3>'+
+      '<h3 id="capacity-prompt" tabindex="-1"'+(kind === "pour" ? ' aria-live="polite"' : "")+'>'+task()+'</h3>'+
+      (q && initialPour() && !state.poured.length && state.source === "" && !state.open ? pourExample() : "")+
       (q ? (solo() ? '<p class="capacity-amounts">'+amounts(q)+'</p>' :
         cupBoard ? cups(q, kind) : vessels(q, kind))+
-        (kind === "pour" ? '<p>うえを おして、したの おなじ なまえを おそう。</p>' : "")+
+        (kind === "pour" ? '<p>おなじ かたちに うつして、みずの りょうを くらべよう。</p>' : "")+
         (kind === "mark" ? '<p>おすか、なぞると かこめるよ。</p>' : "")+
         (kind ? answer(q, kind)+
           '<p id="capacity-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
@@ -232,7 +249,7 @@ const CapacityLesson = (() => {
   function check() {
     const issue = problem(row(), phase());
     if (issue) return report(issue);
-    state.levels.push(state.level);
+    state.levels.push(Math.max(state.level, Number(initialPour())));
     Object.assign(state, { at: state.at+1, issue: "", level: 0, open: false, choice: "", source: "", cup: "" });
     say(spoken());
     return "capacity-prompt";
