@@ -188,6 +188,7 @@ async function main() {
     await page.locator("#effects-setting").check();
     await page.waitForFunction(()=>qa.tones.length>0);
     const touchTone=await page.evaluate(()=>qa.tones[0]);
+    await finishIntro("parallel-shapes");
     await answer(courses["parallel-shapes"].stages[0].questions[0]);
     await page.waitForFunction(touch=>qa.tones.some(tone=>tone!==touch),touchTone);
     for(const width of [390,1024]) {
