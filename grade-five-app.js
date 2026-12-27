@@ -470,6 +470,10 @@ const GradeFiveLesson = (() => {
       return null;
     }
     state=saved[index] || fresh();
+    if (state.done && state.results.length < stage().rows.length) {
+      state=fresh(state.results,state.keys);
+      save();
+    }
     panel.addEventListener("click",click);
     const edit = event => {
       if (event.target.id !== "g5-value" || event.isComposing) return;

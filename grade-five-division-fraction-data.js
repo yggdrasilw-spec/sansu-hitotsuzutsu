@@ -21,6 +21,8 @@ const GradeFiveDivisionFractionData = (() => {
     "div-trial":["わる数の何こ分が、今見ている数に入るかな。","入る中で、一番大きい回数を選ぶよ。","仮の商が大きすぎれば小さくし、残りがわる数以上なら大きくする。","別の例。97に13は7回入る。13×7=91、もう1回足すと104。"],
     "div-zero":["商の一の位が0でも、0を書いて次の位へ進もう。","その位でわる数が一つ分も入らないときも、0が位を保つよ。","小数点は、整数に直した式のわられる数の小数点の真上。","別の例。8.08÷8は1.01。途中の0を消すと位が変わるよ。"],
     "div-remainder":["商で作った組と、残った量を分けよう。","両方を10倍して計算した場合、残った量も10倍されたままだよ。","あまりは元の量の単位に戻す。元の数＝わる数×商＋あまり。","別の例。4.9 mを1.2 mずつ取ると4本と0.1 m。整数化した式のあまり1は元に戻す。"],
+    "div-stop-q":["問題で指定された位を見よう。","指定された位の商を書いたら、次の位へ進まず止めよう。","四捨五入すると元の数をこえることがあるよ。止める位までを書こう。","別の例。2.99÷0.8を十分の一の位で止めると、商は3.7。"],
+    "div-stop-r":["わる数と商をかけて、使った量を求めよう。","元の数から、わる数×商を引くと元の単位のあまりになる。","指定された位の一つ分に わる数をかけた量より、あまりは小さいよ。","別の例。1.24÷0.3を十分の一の位で止めると、商は4.1、あまりは0.01。"],
     "div-compare":["わる数が1より小さいか、大きいか、同じか見よう。","正の量を0.5ずつに分けると、1ずつより多い組ができる。","わられる数が0なら、0でない数でわっても商は0。","別の例。7÷0.5=14、7÷2=3.5。両方を正の数でわっているよ。"],
     "div-product":["わる数を整数にして、わられる数を同じ倍率にしよう。","商を求めたら、わる数×商で元の数に戻るか考えよう。","小数点と途中の0も位に合わせて書く。","別の例。3.12÷0.8は31.2÷8。商は3.9。"],
     "frac-split":["色をぬった部分の広さを見よう。","どの区切りも同じ数に分けるとき、ぬった部分も同じように分けよう。","分母と分子を同じ数でかけると、大きさはそのまま。","別の例。2/3を各3こに分けると6/9。"],
@@ -68,6 +70,20 @@ const GradeFiveDivisionFractionData = (() => {
       return {kind,model:{family:"division-fraction",kind,divisor,amount},
         story:"小数の式を整数に直したよ。いま見る数は "+amount+"、わる数は "+divisor+"。",
         prompt:"この位にたつ商の数字はいくつ？",...number(digit,"整数")};
+    }
+    if(kind==="div-stop-q"||kind==="div-stop-r") {
+      const places=1+(seed%2), shift=1+(seed%4>=2?1:0), divisor=13+seed%6+6*m;
+      const quotient=(2+m)*10**places+(places===1?3+seed%6:31+seed%59);
+      const residual=divisor-1-seed%4;
+      const scale=places+shift, a=at(divisor*quotient+residual,scale), b=at(divisor,shift), q=at(quotient,places);
+      const place=places===1?"十分の一":"百分の一";
+      const story=a+" m を "+b+" m で わるよ。商は "+place+"の 位で 止めるよ。";
+      if(kind==="div-stop-q") return {kind,story,prompt:"商は いくつ？",...number(Number(q))};
+      const model=solo?null:{family:"division-fraction",kind:"div-remainder",a,b,q,shift,scaledR:at(residual,places)};
+      return {kind,model,control:solo?undefined:"div-remainder",
+        story:solo?story:story+" 商は "+q+" だよ。",
+        prompt:solo?"元の 長さで、あまりは 何 m？":"整数にした わる数で 計算した あまりを、元の 単位に 戻そう。",
+        ...number(Number(at(residual,scale)),"m")};
     }
     if(kind==="div-remainder") {
       const k=12+seed%8+m*10, q=2+seed%4, rem=1+seed%5;
@@ -145,8 +161,8 @@ const GradeFiveDivisionFractionData = (() => {
     ["div-trial","仮の商を見直す",[D],4,13],
     ["div-zero","商の小数点と途中の0",[D],4,17],
     ["div-compare","わられる数と商の大きさを比べる",[D,DM],5,20],
-    ["div-remainder","あまりを元の位に戻す",[D],4,25],
-    ["div-review","別のわり算で確かめる",[D,DM],5,31],
+    ["div-remainder","あまりを元の位に戻す",[D],6,25],
+    ["div-review","別のわり算で確かめる",[D,DM],7,31],
   ];
   const fracStages=[
     ["frac-split","同じ広さを細かく分ける",[FE,FC],4,1],
@@ -158,7 +174,8 @@ const GradeFiveDivisionFractionData = (() => {
     ["frac-review","別の分数で確かめる",[FA,FS,FR,FC,MA,MS],5,32],
   ];
   const reviews={
-    "div-review":["div-equivalent","div-zero","div-remainder","div-compare","div-product"],
+    "div-remainder":["div-remainder","div-remainder","div-remainder","div-remainder","div-stop-q","div-stop-r"],
+    "div-review":["div-equivalent","div-zero","div-remainder","div-compare","div-product","div-stop-q","div-stop-r"],
     "frac-review":["frac-reduce","frac-add","frac-sub","frac-mixed","frac-common"],
   };
   function itemFor(stage,i,mode="base") {

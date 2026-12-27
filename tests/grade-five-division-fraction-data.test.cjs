@@ -10,7 +10,7 @@ const links=require("../db-links.js");
 const all=Object.values(data.courses).flatMap(c=>c.stages.flatMap(s=>s.rows.flatMap((r,i)=>
   [r,data.variant(s,i,"practice"),data.variant(s,i,"retry")])));
 
-test("the 63 questions link to the fifteen registered stages, with guided first steps",()=>{
+test("the 67 questions link to the fifteen registered stages, with guided first steps",()=>{
   let n=0;
   for(const [id,course] of Object.entries(data.courses)) {
     assert.equal(core.courses[id],course);
@@ -19,7 +19,7 @@ test("the 63 questions link to the fifteen registered stages, with guided first 
     assert.deepEqual(links.exerciseSteps.filter(([route])=>route.startsWith(id+"/")),
       course.stages.map((s,i)=>[id+"/"+(i+1),s.title,...s.topics]));
   }
-  assert.equal(n,63);
+  assert.equal(n,67);
 });
 
 test("scaling only one side does not complete the exercise; equal scaling preserves the quotient",()=>{
@@ -122,5 +122,38 @@ test("base, practice and retry use different stories within each learning stage"
     const keys=stage.rows.flatMap((r,i)=>[r,data.variant(stage,i,"practice"),data.variant(stage,i,"retry")]
       .map(item=>JSON.stringify([item.story,item.prompt])));
     assert.equal(new Set(keys).size,keys.length,stage.kind);
+  }
+});
+
+
+test("stopped decimal quotients keep the original unit and a remainder below one last-place step",()=>{
+  const found=all.filter(item=>item.kind==="div-stop-q"||item.kind==="div-stop-r");
+  assert.equal(found.length,12);
+  assert.equal(new Set(found.map(item=>item.story)).size,found.length);
+  for(const item of found){
+    const amounts=[...item.story.matchAll(/\d+(?:\.\d+)?/g)].map(([value])=>value);
+    const [a,b]=amounts;
+    const places=item.story.includes("百分の一")?2:1;
+    const aPlaces=(a.split(".")[1]||"").length, bPlaces=(b.split(".")[1]||"").length;
+    const scaledDigits=value=>Number(value.replace(".",""));
+    const scaledDividend=scaledDigits(a)*10**(places+bPlaces-aPlaces);
+    const divisor=scaledDigits(b), q=Math.floor(scaledDividend/divisor);
+    const residue=scaledDividend-q*divisor;
+    assert.ok(residue>0&&residue<divisor);
+    if(item.kind==="div-stop-q"){
+      assert.equal(item.answer,q/10**places);
+    }else{
+      assert.equal(item.answer,residue/10**(places+bPlaces));
+      if(item.model) {
+        assert.equal(Number(item.model.q),q/10**places);
+        assert.equal(Number(decimal.valueAt(String(item.model.scaledR),-item.model.shift)),item.answer);
+        let state={};
+        for(let i=0;i<item.model.shift;i++){
+          assert.equal(ui.check(item,state),false);
+          state=ui.act(state,"remainder-back",item.model);
+        }
+        assert.equal(ui.check(item,state),true);
+      } else assert.equal(amounts.length,2);
+    }
   }
 });
