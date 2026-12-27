@@ -251,11 +251,11 @@ grade	route	first-control	visible-input-modes	title
 2	long-length/5	action	action	1mを 入れかえて 計算する
 2	long-length/6	choose	choose	じぶんで たしかめよう
 2	time/1	action	action	時こくと 時間を くらべる
-2	time/2	move	move	時を またぐ あいだを はかる
-2	time/3	move	move	あとの 時こくへ すすむ
-2	time/4	move	move	まえの 時こくへ もどる
-2	time/5	move	move	60分を 1時間に まとめる
-2	time/6	move	move	お昼の 12時を またぐ
+2	time/2	action	action	時を またぐ あいだを はかる
+2	time/3	action	action	あとの 時こくへ すすむ
+2	time/4	action	action	まえの 時こくへ もどる
+2	time/5	action	action	60分を 1時間に まとめる
+2	time/6	action	action	お昼の 12時を またぐ
 2	time/7	choose	choose	じぶんで たしかめよう
 3	triangle/1	trace	trace | tap	同じ 長さの 辺を うつす
 3	triangle/2	trace	trace | tap | choose	辺の 長さで 三角形を 分ける

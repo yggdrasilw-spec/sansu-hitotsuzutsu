@@ -35,6 +35,23 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       await wait('document.querySelector("#lesson-action-note")?.dataset.actionCue === "choose"');
       assert.equal(await evalIn('document.querySelectorAll("[data-answer-kind=choice][data-lesson-target=choose]").length'),2);
       assert.match(await text("#lesson-action-note"),/えらぶ/);
+    } else if(i<6) {
+      await hash("#time/"+(i+1),"#time-trace-demo");
+      const moves=i===4?3:2;
+      for(let turn=0;turn<moves;turn++){
+        await (turn%2 ? key : touch)("#time-trace-demo");
+        if(i===1 && turn===0){
+          assert.match(await text("#time-prompt"),/9時0分/);
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#time-trace-demo")');
+          assert.match(await text("#time-prompt"),/9時0分/);
+        }
+      }
+      assert.match(await text("#time-prompt"),[/./,/20分間/,/8時5分/,/3時50分/,/1時間10分/,/午後 12時15分/][i]);
+      await key("#time-trace-demo");
+      await wait('!!document.querySelector("#time-check")');
+      assert.equal(await position(),0);
+      assert.match(await text(".time-slider"),/つまみ/);
     } else await hash("#time/"+(i+1),"#time-check");
     for (const [j,q] of stage.rows.entries()) {
       const answer = expected(q);

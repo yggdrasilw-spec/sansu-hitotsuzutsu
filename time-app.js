@@ -69,7 +69,34 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
   const demoText = () => state.classifyDemo ?
     "9時5分から 9時25分までの 20分。二つの 時こくの あいだが 時間だよ。" :
     "学校に ついたのは 9時5分。この 一つの 点が 時こくだよ。";
-  const spoken = () => row() ? (classifyDemo(row()) ? demoText() : prompt(row())) : stage ? "れんしゅう おしまい。" : title;
+  const traceSamples = [
+    null,
+    {q:{kind:"elapsed",start:530,offset:20}, positions:[0,10,20]},
+    {q:{kind:"later",start:455,offset:30}, positions:[0,25,30]},
+    {q:{kind:"earlier",start:250,offset:-20}, positions:[0,-10,-20]},
+    {q:{kind:"bundle",start:480,offset:70}, positions:[0,60,70,70]},
+    {q:{kind:"later",start:700,offset:35,period:true}, positions:[0,20,35]},
+  ];
+  const sampleStep = () => state.traceExample ?? 0;
+  const traceExample = q => !gradeThree && q && traceSamples[index] && !state.results.length &&
+    state.phase==="trace" && !state.position && !state.previous && !state.wrong && !state.hint &&
+    !state.issue && !state.recovery && sampleStep()<traceSamples[index].positions.length;
+  function traceExampleText() {
+    const {q,positions}=traceSamples[index], i=sampleStep();
+    const here=positions[i];
+    if(i===positions.length-1){
+      if(index===1) return "9時まで 10分。そのあと 10分。あわせて 20分間。";
+      if(index===4) return "70分は 60分と 10分。1時間10分だね。";
+      return clockTime(q.start+here,q.period)+"に なったね。";
+    }
+    if(!i) return index===4 ? "70分の うち、まず 時計を 1まわり させよう。" :
+      clockTime(q.start,q.period)+"から "+(q.offset<0 ? "左へ もどろう。" : "右へ すすもう。");
+    if(index===5) return "ここが お昼の 12時。ここから 午後だよ。";
+    if(index===4) return i===1 ? "時計を 1まわり すすんだね。あと 10分。" : "60分を 1時間に まとめよう。";
+    return clockTime(q.start+here)+"で、分けて 見よう。";
+  }
+  const spoken = () => row() ? (classifyDemo(row()) ? demoText() :
+    traceExample(row()) ? traceExampleText() : prompt(row())) : stage ? "れんしゅう おしまい。" : title;
   const button = (id,label,{primary = false,pressed,choice = false} = {}) =>
     '<button type="button" id="time-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'"'+
     (pressed === undefined ? "" : ' aria-pressed="'+pressed+'"')+(choice ? ' data-answer-kind="choice"' : "")+'>'+label+'</button>';
@@ -125,10 +152,20 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
   function sliderText(q,position) {
     return position ? Math.abs(position)+small(q)+" "+(position > 0 ? "すすんだ" : "もどった") : "はじめの 点";
   }
-  function diagram(q) {
+  function traceExampleBoard() {
+    const {q,positions}=traceSamples[index], i=sampleStep();
+    const last=i===positions.length-1;
+    const delta=last?0:positions[i+1]-positions[i];
+    const act=last?"れんしゅうへ":!delta?"60分を 1時間に する":
+      Math.abs(delta)+"分 "+(delta<0?"もどる":"すすむ");
+    return '<small>べつの お手本</small><h3 id="time-prompt" tabindex="-1">'+traceExampleText()+'</h3>'+
+      '<div class="time-model time-trace-example">'+diagram(q,{position:positions[i],grouped:index===4&&last,hint:2},true)+'</div>'+
+      button("trace-demo",act,{primary:true});
+  }
+  function diagram(q,view=state,example=false) {
     const [min,max] = limits(q);
     const percent = n => (n-min)/(max-min)*100+"%";
-    const p = state.position;
+    const p = view.position;
     const tickValues = Array.from({length:(max-min)/5+1},(_,i) => min+5*i);
     if (gradeThree) {
       for (let n = Math.ceil((q.start+min)/60)*60-q.start; n <= max; n+=60) {
@@ -136,16 +173,16 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
       }
       if (q.kind === "elapsed" && !tickValues.includes(q.offset)) tickValues.push(q.offset);
     }
-    const showParts = gradeThree && (state.hint >= 2 || state.phase === "answer");
+    const showParts = example || gradeThree && (view.hint >= 2 || view.phase === "answer");
     const ticks = tickValues.map(n => {
-      const boundary = (q.start+n)%60 === 0 && (state.hint >= 2 || showParts || (gradeThree && q.kind !== "elapsed"));
+      const boundary = (q.start+n)%60 === 0 && (view.hint >= 2 || showParts || (gradeThree && q.kind !== "elapsed"));
       const end = q.kind === "elapsed" && n === q.offset;
       return '<i class="time-mark'+(end || n === 0 ? " endpoint" : boundary ? " boundary" : "")+
         '" style="--at:'+percent(n)+'">'+(n === 0 ? (gradeThree && q.kind === "earlier" ? "<b>もと</b>" : "<b>はじめ</b>") : end ? "<b>おわり</b>" :
           boundary && q.start+n === 720 && q.period ? (gradeThree ? "<b>正午</b>" : "<b>お昼</b>") :
-          gradeThree && boundary ? "<b>"+(canGroup(q) ? n+small(q) : hour(q.start+n)+"時")+"</b>" : "")+'</i>';
+          (gradeThree || example) && boundary ? "<b>"+(canGroup(q) ? n+small(q) : hour(q.start+n)+"時")+"</b>" : "")+'</i>';
     }).join("");
-    const groups = canGroup(q) && state.grouped ?
+    const groups = canGroup(q) && view.grouped ?
       Array.from({length:Math.floor(p/60)},() => "<strong>1"+(q.seconds ? "分" : "時間")+"</strong>").join("") : "";
     const remainder = p%60 ? "<span>"+p%60+small(q)+"</span>" : "";
     const clockModel = groups ?
@@ -158,7 +195,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
       if (boundaries.length) boundaries.push(distance);
     }
     const jumps = boundaries.map((n,i) => n-(boundaries[i-1] || 0)).map(n => n+"分").join(" ＋ ");
-    const landmarks = gradeThree && !canGroup(q) ?
+    const landmarks = (gradeThree || example) && !canGroup(q) ?
       '<p class="time-landmarks">'+(q.kind === "earlier" ? "もとの 時こく " : "はじめ ")+clockTime(q.start,q.period)+
       (q.kind === "elapsed" ? ' <span>おわり '+clockTime(q.start+q.offset,q.period)+'</span>' : '')+'</p>' : "";
     return landmarks+clockModel+
@@ -171,7 +208,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const [min,max] = limits(q);
     return '<div class="time-model"><div id="time-diagram">'+diagram(q)+'</div>'+
       (state.phase === "trace" ?
-        '<label class="time-slider"><span>線を 指で なぞろう</span><input id="time-position" type="range" min="'+min+'" max="'+max+
+        '<label class="time-slider"><span>'+(gradeThree?"線を 指で なぞろう":"下の つまみを うごかすか、ボタンを おそう")+'</span><input id="time-position" type="range" min="'+min+'" max="'+max+
         '" step="'+step(q)+'" value="'+state.position+'" aria-label="時間の 線。矢印キーで '+step(q)+small(q)+'ずつ 動かす" aria-valuetext="'+sliderText(q,state.position)+'"></label>'+
         '<div class="time-actions">'+(min < 0 ? button("less","← "+step(q)+small(q)+" もどる") : "")+button("more",step(q)+small(q)+" すすむ →")+
         (gradeThree && step(q) === 1 ? (min < 0 ? button("less-jump","← 10"+small(q)+" もどる") : "")+
@@ -224,6 +261,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
       body = '<h3 id="time-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
         independent+' / '+state.results.length+' もん。</p>'+SansuPractice.summary(state.results)+button("restart","はじめから");
     } else if (classifyDemo(q)) body=classifyExample();
+    else if(traceExample(q)) body=traceExampleBoard();
     else {
       const done = state.phase === "done";
       const mode = state.recovery?.mode;
@@ -340,6 +378,11 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         state.classifyDemo=(state.classifyDemo ?? 0)+1;
         focus="time-prompt";
         break;
+      case "trace-demo":
+        if (!traceExample(row())) return;
+        state.traceExample=sampleStep()+1;
+        focus="time-prompt";
+        break;
       case "check": judge(); return;
       case "less":
       case "more":
@@ -405,7 +448,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (["demo","next","restart","practice","retry"].includes(action)) {
+    if (["demo","trace-demo","next","restart","practice","retry"].includes(action)) {
       panel.querySelector("#time-prompt").scrollIntoView({block:"nearest"});
       say(spoken());
     }
