@@ -7,7 +7,9 @@ const GradeSixGeometryLesson = (() => {
   const relationsStats = GradeSixRelationsStatsData;
   const estimatesFractions = GradeSixEstimatesFractionsData;
   const letters=GradeSixLettersData;
+  const distributive = GradeSixDistributive;
   const extensions = [
+    {data:distributive,visuals:distributive.visuals},
     {data:letters,visuals:GradeSixLettersVisuals},
     {data:estimatesFractions,visuals:GradeSixEstimatesFractionsVisuals},
     {data:relationsStats,visuals:GradeSixRelationsStatsVisuals},
@@ -15,13 +17,14 @@ const GradeSixGeometryLesson = (() => {
     {data:scaleCases,visuals:GradeSixScaleCasesVisuals},
   ];
   const extension = question=>extensions.find(({visuals})=>visuals.supports(question));
-  const units = {...geometry.units,...measurement.units,...scaleCases.units,...relationsStats.units,...estimatesFractions.units,...letters.units};
-  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts,...relationsStats.prompts,...estimatesFractions.prompts,...letters.prompts};
+  const units = {...geometry.units,...measurement.units,...scaleCases.units,...relationsStats.units,...estimatesFractions.units,...letters.units,...distributive.units};
+  const prompts = {...geometry.prompts,...measurement.prompts,...scaleCases.prompts,...relationsStats.prompts,...estimatesFractions.prompts,...letters.prompts,...distributive.prompts};
   const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
   const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric,...estimatesFractions.numeric,...letters.numeric]);
   const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board,...estimatesFractions.board,...letters.board]);
   const {circleVariant,mirror,targets} = geometry;
   const clues = {
+    lawOneSide:"かっこの中の二つの量のうち、まだ分数をかけていない方を確かめよう。",
     constantAtZero:"x が 0 の行では、y を x で割ることができません。x が 0 でない行を見よう。",
     emptyPile:"玉が残っている容器から選ぼう。",
     swapAxes:"横が x、縦が y です。順番を確かめよう。",
@@ -165,6 +168,7 @@ const GradeSixGeometryLesson = (() => {
   const q = () => {
     const original=stage().rows[state.results.length];
     if (!original || !state.recovery?.round) return original;
+    if (unitId==="fraction-distributive") return distributive.variant(original,state.recovery.round,mode()==="practice");
     return circleVariant(original,state.recovery.round,mode()==="practice",state.recovery.issue);
   };
   const phase = () => q()?.phases[state.done.length];
@@ -468,7 +472,7 @@ const GradeSixGeometryLesson = (() => {
       state.error=issue;
       if (!["format","empty","ratioFormat","formValue","dimensions"].includes(issue)) {
         state.misses.push({phase:k,issue});
-        if (unitId==="circle-area" && solo()) SansuPractice.miss(state,issue);
+        if (["circle-area","fraction-distributive"].includes(unitId) && solo()) SansuPractice.miss(state,issue);
       }
       save();
       render(mode()==="offer"?"g6-practice":numeric.has(k)?"g6-value":"g6-check");
