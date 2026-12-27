@@ -362,7 +362,7 @@ test("every lesson step has exactly one stable link entry, including its current
     expected.push(...rows.map(row=>row.slice(0,2)));
   }
   expected.push(...Object.entries(foundation).map(([id,{title}])=>[id+"/1",title]));
-  for (const [id,{title,topics}] of Object.entries(require("../curriculum-operations.js").units)) {
+  for (const [id,{title,topics}] of Object.entries({...require("../curriculum-operations.js").units,...require("../upper-curriculum-operations.js").units})) {
     assert.equal(linkUnits[id],title);
     assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),[[id+"/1",title,...topics]]);
     expected.push([id+"/1",title]);
