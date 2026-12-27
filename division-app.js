@@ -5,6 +5,8 @@ const DivisionLesson = (() => {
   const storage = "sansu-hitotsuzutsu-division-v1";
   const {button,form,insert} = WrittenInput.create("dv-");
   const messages = {
+    subtractSize:"一組分と 同じ 数を ひこう。",
+    subtractLeft:"のこりから、まだ 一組 作れるよ。",
     missing: "まだ 配っていない 玉が あるよ。",
     unequal: "人数は そのまま。どの 人も 同じ数に なるように、もどして 配り直そう。",
     size: "一組に する 数と、えらんだ 玉の 数を くらべよう。",
@@ -53,6 +55,8 @@ const DivisionLesson = (() => {
       return bridgeRole() ? place+"に 入るのは、何の 数？" : place+"に 入る 数を 書こう。";
     }
     switch (phase()) {
+      case "subtract": return "一組分ずつ ひこう。もう 一組 作れない ときに、たしかめよう。";
+      case "number": return p.repeat?"同じ 数を 何回 ひいた？":p.mode?"答えを 数で 書こう。":"わり算の 答えを 書こう。";
       case "board": return p.mode==="share" ? "配る 先を えらんで、玉を 1こずつ 配ろう。" :
         "玉を えらぶか、なぞって つなぎ、一組ずつ かこもう。";
       case "role": return "何を もとめますか。";
@@ -66,7 +70,8 @@ const DivisionLesson = (() => {
     const p = row();
     if (!p) return stage ? prompt() : title;
     const relation = phase()==="inverse" ? p.d+" かける "+p.q+" は しかく" :
-      !p.story ? total(p)+" わる "+p.d : "";
+      !p.story ? total(p)+" わる "+p.d : p.repeat && phase()==="subtract" ?
+        "のこり "+DivisionData.subtraction(p,state.takeCount??0).at(-1)+"こ" : "";
     const role = bridgeActive() && !bridgeRole() && (matchRole() || state.open) ? quantities(p)[bridgeStep()].label : "";
     return [p.story,relation,prompt(),role].filter(Boolean).join(" ");
   }
@@ -151,6 +156,12 @@ const DivisionLesson = (() => {
           (isShare?"一人が もらった 玉を 数える。":"できた 組を 数える。");
       return '<div class="written-help" id="dv-help" tabindex="-1"><p>'+target.label+'。'+explanation+'</p></div>';
     }
+    if (p.repeat) {
+      const text=phase()==="subtract" ? "一組が 何こかを 文で 見つけよう。ひくたびに 一組 できます。" :
+        phase()==="number" ? "のこりの 数ではなく、ひいた 回数を 数えよう。" :
+        "はじめの 全部 ÷ 一組分 ＝ ひいた 回数。";
+      return '<div class="written-help" id="dv-help" tabindex="-1"><p>'+text+'</p></div>';
+    }
     let text;
     if (state.level===1) {
       text = messages[state.error] || (p.mode ?
@@ -171,6 +182,22 @@ const DivisionLesson = (() => {
     return '<div class="written-help" id="dv-help" tabindex="-1"><p>'+text+'</p>'+
       (state.level<4?button("more","つぎの ヒント"):"")+'</div>';
   }
+  function repeatedSubtraction(p){
+    const count=state.takeCount??0;
+    const numbers=DivisionData.subtraction(p,count);
+    const remaining=numbers.at(-1);
+    const trace=state.done || !solo() || phase()==="subtract" ?
+      '<div id="dv-subtraction" role="group" aria-label="ひいた 式">'+
+      (count ? numbers.slice(1).map((left,i)=>'<div>'+numbers[i]+" − "+p.d+" ＝ "+left+'</div>').join("") : "<div>はじめ "+numbers[0]+"こ</div>")+"</div>" : "";
+    if (phase()!=="subtract" || state.done) return trace;
+    const choices=[p.d-1,p.d,p.d+1];
+    const offset=(p.d+p.q)%choices.length;
+    return trace+'<p class="dv-guide">のこり '+remaining+'こ</p><div class="written-tools">'+
+      (remaining===0?"":[...choices.slice(offset),...choices.slice(0,offset)].map(n=>
+        button("take-"+n,n+"こ ひく",' data-take="'+n+'"')).join(""))+
+      button("take-undo","一手 もどす",count?"":" disabled")+
+      button("take-check","たしかめる","","primary")+'</div>';
+  }
   function task(p) {
     const kind = phase();
     const story = p.story ? '<p class="dv-story">'+p.story+'</p>' : "";
@@ -184,7 +211,7 @@ const DivisionLesson = (() => {
       '<p class="dv-guide">全部の 数 ÷ '+(p.mode==="share"?"人数":"一組分")+' ＝ □</p>' : "";
     const offer = state.recovery?.mode==="offer";
     const choices = Object.entries(roles).map(([id,label])=>button("role-"+id,label,' data-role="'+id+'"'+(offer?" disabled":""))).join("");
-    const input = state.done || kind==="board" ? "" : kind==="role" ?
+    const input = state.done || kind==="board" || kind==="subtract" ? "" : kind==="role" ?
       '<div class="written-tools">'+choices+'</div>' : form({...state,wrong:state.error},{
         label:kind==="inverse"?"□に 入る 数":kind==="equation"?"式と 答え":"答え"+(p.unit?"（"+p.unit+"）":""),
         expression:kind==="equation",
@@ -196,7 +223,8 @@ const DivisionLesson = (() => {
     const completedParts=state.bridgeStep===3&&!state.done&&state.bridgeFinished?
       '<p class="dv-guide">たしかめた 数：'+quantities(p).map(entry=>entry.value+entry.unit).join("、")+
       '。わり算の 式に まとめよう。</p>':"";
-    return story+comparison+compareDiagram+notation+model+guidance+completedParts+input+revealed;
+    return story+comparison+compareDiagram+notation+model+guidance+completedParts+
+      (p.repeat?repeatedSubtraction(p):"")+input+revealed;
   }
   function render(focus) {
     const p = row();
@@ -317,6 +345,14 @@ const DivisionLesson = (() => {
       state.support = Math.max(state.support,state.level);
       save();
       render(state.open?"dv-help":"dv-hint");
+    } else if (phase()==="subtract"&&!state.done && id.startsWith("take-")) {
+      const count=state.takeCount??0;
+      if (id==="take-check") return count===row().q ? accept() : fail("subtractLeft",b.id);
+      if (id==="take-undo") state.takeCount=Math.max(0,count-1);
+      else if (Number(b.dataset.take)!==row().d) return fail("subtractSize",b.id);
+      else if (count<row().q) state.takeCount=count+1;
+      update(state.takeCount===row().q?"dv-take-check":id==="take-undo"&&!state.takeCount?"dv-take-check":b.id);
+      say(spoken());
     } else if (phase()==="board"&&!state.done) boardAction(id,b);
   }
 

@@ -21,6 +21,8 @@ const MeasureLengthLesson = (() => {
     sum:"二つの 道のりを mに そろえて 合わせよう。",
     traceFirst:"目盛りの あいだを 先に たどろう。",
     retry:"もういちど たしかめよう。",
+    estimateRange:"よく 知っている 物の 長さと くらべよう。",
+    chooseTool:"はかる 長さまで とどくか、1cmごとに 読めるかを たしかめよう。",
   };
   const help = {
     unit:["何の 長さを はかるのか 見よう。","1mmは うすい カードの あつさ、1mは 大きく 開いた 両うでの はばくらい。","道のりなら、1mを 何回も つなげる たんいを 考えよう。","消しゴムの 長さが 4くらいなら、4cm。4mmは 5mmの 目盛りより みじかいね。"],
@@ -47,7 +49,7 @@ const MeasureLengthLesson = (() => {
 
   let panel, stage, index, state, say, gesture, original;
   const practiceRows = p => {
-    if (p?.kind !== "offset") return null;
+    if (p?.kind !== "offset" || p.scene) return null;
     return [{...p,step:10,start:2,end:6,correct:40},{...p,step:25,start:3,end:10,correct:175}];
   };
   const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
@@ -60,7 +62,8 @@ const MeasureLengthLesson = (() => {
     return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
   };
   const scale = q => Number.isInteger(q.count);
-  const tools = q => scale(q) && (!solo() || q.kind === "align");
+  const tools = q => scale(q) && (!solo() || q.kind === "align" || Boolean(q.scene));
+  const plan = q => q?.scene && q.kind==="offset" ? (state.plan??0) : 2;
   const fresh = (results = [], keyboard = false) => ({
     results, keyboard, text:"", selected:null, cursor:0, anchor:null, trace:null,
     traded:0, hint:0, level:0, retried:false, issue:"", done:false,
@@ -78,6 +81,8 @@ const MeasureLengthLesson = (() => {
   const mixed = q => q.km+"km"+(q.m ? " "+q.m+"m" : "");
   function prompt(q) {
     if (state.done) return "できたね。";
+    if (plan(q)===0) return q.scene+"は どれくらい？";
+    if (plan(q)===1) return q.scene+"を "+(q.tool===0?"1cmごと":"10cmごと")+"に はかる 道具は？";
     switch (q.kind) {
       case "unit": return q.scene+"は "+q.value+"□ くらい。□に 合う たんいは？";
       case "align": return "巻きじゃくを 動かして、0を 帯の 左はしに 合わせよう。";
@@ -156,6 +161,15 @@ const MeasureLengthLesson = (() => {
       (state.hint<4 ? button("more","つぎの ヒント") : "")+'</aside>';
   }
 
+  function planTask(q){
+    const options=plan(q)===0?MeasureLengthData.estimates:MeasureLengthData.tools;
+    const order=options.map((_,i)=>(i+q.order+plan(q))%options.length);
+    return '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
+      '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
+      '<div class="ml-controls">'+order.map(i=>button("plan-"+i,options[i])).join("")+'</div>'+
+      '<p id="ml-status" role="status">'+(errors[state.issue]||"")+'</p>';
+  }
+
   function render(focus = "") {
     const q = row();
     let body;
@@ -164,7 +178,8 @@ const MeasureLengthLesson = (() => {
       body = '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">れんしゅう おしまい。</h3>'+
         '<p>はじめから じぶんで できた：'+first+' / '+state.results.length+'もん</p>'+
         button("restart","この れんしゅうを もういちど");
-    } else {
+    } else if (plan(q)<2) body=planTask(q);
+    else {
       const numeric = q.kind!=="unit" && q.kind!=="align";
       const options = !state.done && q.options ? '<div class="ml-controls" role="group" aria-label="たんい">'+
         q.options.map((option,i)=>button("unit-"+i,option,' aria-pressed="'+(state.selected===option)+'"')).join("")+'</div>'+
@@ -182,6 +197,7 @@ const MeasureLengthLesson = (() => {
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
         (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
         '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">'+prompt(q)+'</h3>'+instruction+reason+
+        (q.kind==="offset" && q.scene ? '<p>'+q.scene+'　'+MeasureLengthData.tools[q.tool]+'</p>' : "")+
         (scale(q) ? scaleBoard(q) : ["route","convert"].includes(q.kind) ? exchangeBoard(q) : "")+
         (state.done ? (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","",true)) :
           button("next",state.results.length+1===stage.rows.length?"きろくを みる":"つぎの もんだい","",true)) :
@@ -242,6 +258,22 @@ const MeasureLengthLesson = (() => {
     const action = node.id.slice(3);
     const q = row();
     let focus = node.id;
+    if (action.startsWith("plan-") && plan(q)<2) {
+      const current=plan(q);
+      const correct=current===0?q.estimate:q.tool;
+      if (Number(action.slice(5))===correct) {
+        state.plan=current+1;
+        state.issue="";
+        focus="ml-prompt";
+      } else {
+        state.retried=true;
+        state.issue=solo()?"retry":current===0?"estimateRange":"chooseTool";
+      }
+      save();
+      render(focus);
+      say(state.issue?errors[state.issue]:spoken());
+      return;
+    }
     if (action.startsWith("unit-")) Object.assign(state,{selected:q.options[Number(action.slice(5))],text:"",issue:""});
     else if (action.startsWith("digit-")) {
       state.text = (state.text+action.slice(6)).slice(0,24);

@@ -8,6 +8,12 @@ const MeasureLengthData = (() => {
     kind, step, start, end, unit, count:12,
     correct:kind === "align" ? start : kind === "interval" ? step : (end-start)*step,
   });
+  const tools=["30cmの ものさし（1cmごと）","3mの 巻きじゃく（10cmごと）","重さを はかる はかり"];
+  const estimates=["30cmより 短い","30cmから 3mまで","3mより 長い"];
+  const planned = (scene,step,start,end,order) => {
+    const q=scale("offset",step,start,end);
+    return {...q,scene,estimate:q.correct<30?0:1,tool:step===1?0:1,order};
+  };
   const convert = (km, m, target = "m") => ({kind:"convert", km, m, unit:target, correct:km*1000+m});
   const route = (scene, km, m, extra) => ({kind:"route", scene, km, m, extra, unit:"m", correct:km*1000+m+extra});
   const stage = (title, rows, solo = false) => ({title,topics:[topic],rows,solo});
@@ -44,6 +50,16 @@ const MeasureLengthData = (() => {
       scale("read",10,0,9),scale("offset",20,4,11),
       convert(5,180),convert(6,90,"km-m"),
       route("駅から 交番を 通って 川まで",3,470,280),
+    ],true),
+    stage("長さの 見当を つけ、道具を えらんで はかる",[
+      planned("えんぴつの キャップの 長さ",1,2,8,0),
+      planned("教室の 机の 横の 長さ",10,2,9,1),
+      planned("消しゴムの 長い 辺",1,3,8,2),
+    ]),
+    stage("別の 物の 長さを 見当から 自分で はかる",[
+      planned("小さい メモの 短い 辺",1,2,11,1),
+      planned("教室の いすの せもたれの 高さ",10,3,11,2),
+      planned("カードの 短い 辺",1,3,10,0),
     ],true),
   ];
   const clean = raw => raw.normalize("NFKC").toLowerCase().replace(/[\s,、]/g,"")
@@ -86,6 +102,6 @@ const MeasureLengthData = (() => {
       answer === q.m+q.extra ? "exchange" : "sum";
     return answer === q.km*1000 ? "remainder" : "exchange";
   }
-  return {title,stages,parse,issue};
+  return {title,stages,parse,issue,tools,estimates};
 })();
 if (typeof module !== "undefined") module.exports = MeasureLengthData;

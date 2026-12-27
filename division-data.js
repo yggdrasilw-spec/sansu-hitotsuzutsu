@@ -19,6 +19,11 @@ const DivisionData = (() => {
     contrast: true,
   });
   const calc = (d, q) => ({d, q});
+  const repeat = (d,q,item) => ({d,q,repeat:true,
+    story:item+"が "+d*q+"こ。"+d+"こで 一組を 作ると、何組 できる？"});
+  function subtraction(row,count){
+    return Array.from({length:count+1},(_,i)=>row.d*(row.q-i));
+  }
   const stages = [
     {title:"同じ数ずつ 配る", topics:["b-share","tb-n1-equal-share"], phases:["board","number"],
       rows:[share(2,3),share(3,2,"まつぼっくり"),share(4,3,"紙の星")]},
@@ -42,6 +47,10 @@ const DivisionData = (() => {
         {...calc(8,3),phases:["number","inverse"]}, {...calc(4,0),phases:["number"]},
         {...calc(9,1),phases:["number"]}, {...calc(1,8),phases:["number"]},
       ]},
+    {title:"同じ 数を ひいて、できた 組を 数える",topics:["b-group","b-inverse"],phases:["subtract","number","equation"],
+      rows:[repeat(3,4,"お手玉"),repeat(5,3,"折った 花"),repeat(6,4,"白い 玉")]},
+    {title:"別の 場面で、ひいた 回数を わり算に する",topics:["b-group","b-inverse"],phases:["subtract","number","equation"],solo:true,
+      rows:[repeat(4,5,"木の タイル"),repeat(7,3,"黄色い チップ"),repeat(5,4,"丸い ボタン")]},
   ];
   function variant(original,round,practice,kind) {
     const serial = 2*(round-1)+(practice?0:1);
@@ -51,6 +60,12 @@ const DivisionData = (() => {
         if (d!==original.d && q!==original.q && d*q!==original.d*original.q &&
             d*q<=24) alternatives.push(calc(d,q));
       }
+    }
+    if (original.repeat) {
+      const fresh = alternatives.filter(({d,q})=>!stages.slice(-2).some(stage=>
+        stage.rows.some(row=>row.d===d && row.q===q)));
+      const {d,q}=fresh[(serial+original.d+original.q)%fresh.length];
+      return repeat(d,q,practice?"練習の ビーズ":"新しい 色紙");
     }
     let {d,q} = alternatives[serial%alternatives.length];
     const distinct = n => Array.from({length:8},(_,i)=>i+2).filter(value=>value!==n);
@@ -87,6 +102,6 @@ const DivisionData = (() => {
     if (value === null) return "formatNumber";
     return value === (phase==="inverse"?total(row):row.q) ? "" : phase==="inverse"?"inverse":"quotient";
   }
-  return {title,roles,stages,total,phases,variant,quantities,diagramCounts,parseNumber,checkEquation,checkNumber};
+  return {title,roles,stages,total,phases,variant,subtraction,quantities,diagramCounts,parseNumber,checkEquation,checkNumber};
 })();
 if (typeof module !== "undefined") module.exports = DivisionData;

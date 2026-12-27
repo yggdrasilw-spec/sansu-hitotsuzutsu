@@ -5,11 +5,12 @@ const {stages,parse,issue} = require("../measure-length-data.js");
 const {mathReading} = require("../learning-audio.js");
 
 test("eight stages, with distinct independent examples and correct measures", () => {
-  assert.equal(stages.length,8);
-  assert.equal(stages.flatMap(stage=>stage.rows).length,31);
-  const solo = stages.at(-1);
+  assert.equal(stages.length,10);
+  const original=stages.slice(0,8);
+  assert.equal(original.flatMap(stage=>stage.rows).length,31);
+  const solo = original.at(-1);
   assert.ok(solo.solo);
-  const earlier = stages.slice(0,-1).flatMap(stage=>stage.rows).map(JSON.stringify);
+  const earlier = original.slice(0,-1).flatMap(stage=>stage.rows).map(JSON.stringify);
   for (const row of solo.rows) assert.ok(!earlier.includes(JSON.stringify(row)));
   for (const q of stages.flatMap(stage=>stage.rows)) {
     if (q.kind === "align") assert.equal(q.correct,q.start);
@@ -42,4 +43,17 @@ test("common math narration reads the new unit expressions", () => {
   assert.equal(mathReading("１ｋｍ＝１，０００ｍ"),"1 キロメートル イコール 1000 メートル");
   assert.equal(mathReading("2cm ＋ 3mm → □mm"),"2 センチメートル たす 3 ミリメートル から しかく ミリメートル");
   assert.equal(mathReading("2km 560m"),"2 キロメートル 560 メートル");
+});
+
+test("measurement plans pair plausible estimate ranges with tools and fresh readings",()=>{
+  const [guided,solo]=stages.slice(8);
+  assert.ok(solo.solo);
+  const seen=new Set();
+  for(const q of [...guided.rows,...solo.rows]){
+    assert.ok(!seen.has(q.correct));seen.add(q.correct);
+    assert.equal(q.estimate,q.correct<30?0:1);
+    assert.equal(q.tool,q.step===1?0:1);
+    assert.equal(q.correct,(q.end-q.start)*q.step);
+    assert.ok(q.correct<(q.tool===0?30:300));
+  }
 });
