@@ -147,7 +147,7 @@ async function select(page,key,q,index,touch) {
     await page.locator("#g6-value").fill("３／２");
     await page.locator("#g6-check").click();
     await page.locator("#g6-next").click();
-    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-proportional-change-v1"))[1].results[0].type),"retry");
+    assert.equal(await page.evaluate(()=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-proportional-change-v1"))[1].results[0].type),"retry");
     if (!preview && trialRoot) console.log("Trial round trips:",await roundTrips(page));
     assert.deepEqual(errors,[]);
     console.log("Chrome "+width+" px "+count+" items, "+phases+" user-operated phases, 17 stages");

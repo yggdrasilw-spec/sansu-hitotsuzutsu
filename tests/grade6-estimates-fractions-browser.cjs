@@ -94,7 +94,7 @@ async function representative(page,base) {
   await page.locator("#g6-value").fill("8cm");
   await page.locator("#g6-check").click();
   await page.locator("#g6-next").click();
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-approximate-measures-v1"))[1].results[0].type),"supported");
+  assert.equal(await page.evaluate(()=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-approximate-measures-v1"))[1].results[0].type),"supported");
 
   await page.goto(base+"#approximate-measures/4");
   await page.locator("#g6-restart").click();
@@ -106,7 +106,7 @@ async function representative(page,base) {
   await page.locator("#g6-pick-bounds").click();
   await page.locator("#g6-check").click();
   await page.locator("#g6-next").click();
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-approximate-measures-v1"))[3].results[0].type),"retry");
+  assert.equal(await page.evaluate(()=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-approximate-measures-v1"))[3].results[0].type),"retry");
 
   await page.goto(base+"#fraction-multiples/3");
   await page.locator("#g6-restart").click();

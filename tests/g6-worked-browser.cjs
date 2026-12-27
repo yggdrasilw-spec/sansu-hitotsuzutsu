@@ -17,6 +17,11 @@ async function preview(page,route,{touch=false,picture=""}={}) {
   const first=await box.innerText();
   await activate(box.getByRole("button",{name:"つぎの 動き"}));
   assert.notEqual(await box.innerText(),first,route);
+  if(route==="circle-area/2") {
+    const drawing=figure.locator("svg");
+    assert.match(await drawing.getAttribute("aria-label"),/並べた扇形 12 枚/);
+    assert.match(await drawing.getAttribute("viewBox"),/^0 102 /);
+  }
   assert.equal(await box.getByRole("button",{name:"はじめから 見る"}).count(),1,route);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
   if(process.env.G6_EVIDENCE) await box.screenshot({path:path.join(process.env.G6_EVIDENCE,"worked-"+route.replace("/","-")+".png")});

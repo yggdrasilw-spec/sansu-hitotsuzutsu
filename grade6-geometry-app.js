@@ -227,7 +227,8 @@ const GradeSixGeometryLesson = (() => {
         arranged+='<g class="'+(i%2?"geo-alt":"geo-part")+'"'+(i%2&&hatch!=="geo-hatch"?' style="fill:url(#'+hatch+')"':"")+' transform="translate('+x+' '+y+') rotate('+(i%2?180:0)+')">'+model+'</g>';
       }
     }
-    const view=showCircle ? "0 0 280 181" : "0 102 "+(36+(n+1)*half)+" 80";
+    const view=!moved && hatch==="geo-example-hatch" ? "72 0 130 105" :
+      showCircle ? "0 0 280 181" : "0 102 "+(36+(n+1)*half)+" 80";
     const guide=moved===n ? '<path class="geo-guide" d="M14 115 V160 M14 173 H'+(21+n*half)+'"/>' : "";
     return '<figure class="geo-figure"><svg role="img" aria-label="円に残った扇形 '+(n-moved)+' 枚、並べた扇形 '+moved+
       ' 枚" viewBox="'+view+'">'+'<defs><pattern id="'+hatch+'" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#e5efe4"/><path d="M0 4L4 0" stroke="#779987" stroke-width=".6"/></pattern></defs>'+original+arranged+guide+'</svg><figcaption>円に残り '+(n-moved)+
@@ -491,7 +492,7 @@ const GradeSixGeometryLesson = (() => {
       const circleExample=step==="subtract" ? {mode:"ring",r:14,inner:6} : step==="factor" ? {mode:"scale",r:3,factor:3} :
         step==="portion" ? {mode:"portion",r:14,den:4} : step==="radius" ? {mode:"disk",r:14,diameter:28} : {mode:"disk",r:14};
       const plan=unitId==="circle-area" ? {frames:GradeSixWorkedExamples.circle(step,
-        (n,moved)=>sectorFigure(n,moved,true,"geo-example-hatch"),circleFigure),seen:[circleAt(circleExample,0)]} :
+        (n,moved)=>sectorFigure(n,moved,moved<n,"geo-example-hatch"),circleFigure),seen:[circleAt(circleExample,0)]} :
         GradeSixWorkedExamples.other(unitId,q(),step,mirrorFigure);
       GradeSixWorkedExamples.attach(host.querySelector("#g6-prompt"),plan?.frames,()=>{
         if (state!==attempt || !host.isConnected) return;
