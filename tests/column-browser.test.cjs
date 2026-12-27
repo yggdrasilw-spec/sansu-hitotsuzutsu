@@ -465,6 +465,30 @@ async function run(){
       }
       assert.equal(await evalIn('!!document.querySelector(".column-exchange-lanes")'),false);
     }
+    if([4,10,11].includes(s)){
+      const expected=s===4?"24 ＋ 18 ＝ □":s===10?"48 − 18 ＝ □":"7";
+      await dimensions(320,800,true);
+      const figure=s===11?".column-placement":".diagram-band";
+      await wait('!!document.querySelector("#column-example-next")');
+      assert.equal(await evalIn('!!document.querySelector("#column-form")'),false);
+      assert.equal(await evalIn('!!document.querySelector("'+figure+'")'),true);
+      await touch("#column-example-next");
+      const middle=await text("#column-prompt");
+      await send("Page.reload");
+      await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
+      assert.equal(await text("#column-prompt"),middle);
+      await focus("#column-example-next"); await enter();
+      if(s===11) assert.equal((await text(".column-placement .column-work-row:last-child")).replace(/\s/g,""),"直す75");
+      else {
+        assert.equal(await text(".column-horizontal"),expected);
+        assert.equal(await evalIn('document.querySelector(".diagram-target strong").textContent'),"□");
+      }
+      assert.ok(await noOverflow());
+      await focus("#column-example-next"); await enter();
+      await wait('!!document.querySelector("#column-form")');
+      assert.equal(await evalIn('!!document.querySelector("#column-example-next")'),false);
+      await dimensions(1366,768);
+    }
     const stage=bank.stages[s];
     for(let i=0;i<stage.count;i++){
       const p=bank.problem(stage.id,i);

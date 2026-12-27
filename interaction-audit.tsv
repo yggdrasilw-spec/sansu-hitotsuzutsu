@@ -58,14 +58,14 @@ grade	route	first-control	visible-input-modes	title
 2	column/2	action	action	百に くり上がる ひっ算
 2	column/3	action	action	2つの くり上がり
 2	column/4	action	action	一のくらいを そろえる
-2	column/5	choose	choose	あわせた数を 求める
+2	column/5	action	action	あわせた数を 求める
 2	column/6	action	action	百のまとまりを 十に
 2	column/7	action	action	百から くり下がる ひっ算
 2	column/8	action	action	2つの くり下がり
 2	column/9	action	action	十が 0 のとき、どこから？
 2	column/10	action	action	十が 0 の ひっ算
-2	column/11	choose	choose	のこり・ちがいを 求める
-2	column/12	choose	choose	さいしょの まちがいを 直す
+2	column/11	action	action	のこり・ちがいを 求める
+2	column/12	action	action	さいしょの まちがいを 直す
 2	column/13	choose	choose	くり上がりを ことばに
 2	column/14	choose	choose	くり下がりを ことばに
 2	column/15	type	type	3けたの たし算・交かんなし

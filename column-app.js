@@ -169,19 +169,57 @@ const ColumnLesson = (() => {
       buttons:["十から 一へ 分ける","百から 十へ 分ける","れんしゅうへ"],
     },
   };
+  const thinkingSamples = {
+    "story-add": {
+      text:["青24まい、白18まい。あわせて 何まいかな。","青と 白を あわせた 上の 帯が、聞かれた 数。□を おこう。","□は 2つの 部分を あわせた 数。24＋18 と 書けるね。"],
+      buttons:["聞かれた 数に □を おく","式を 見る","れんしゅうへ"],
+      whole:["あわせた 数","□"], parts:[["青","24まい",24],["白","18まい",18]], unknown:0,
+      expression:"24 ＋ 18 ＝ □",
+    },
+    "story-subtract": {
+      text:["48まいの うち、18まいを 使ったよ。のこりは 何まいかな。","使った 分は ぜんぶの 一部分。のこりの わくに □を おこう。","48から、使った 18を ひく。のこりを 聞かれたら、式は 48−18 だね。"],
+      buttons:["のこりに □を おく","式を 見る","れんしゅうへ"],
+      whole:["はじめ","48まい"], parts:[["のこり","□",30],["使った 分","18まい",18]], unknown:1,
+      expression:"48 − 18 ＝ □",
+    },
+    repair: {
+      text:["48＋27。65と 書いたよ。まず 一の位を たしかめよう。","一の位は 15。下の 5は 合っているね。十の計算に、くり上げた 1が 入っているかな。","十は 4＋2＋1で 7。まちがっていた 十の位を、6から7に 直そう。"],
+      buttons:["一の位を たしかめる","十の位を 直す","れんしゅうへ"],
+    },
+  };
+  function thinkingBoard(sample,step) {
+    if (sample.parts) {
+      const slot=([name,value],i)=>'<div class="diagram-slot'+
+        (step>0&&i===sample.unknown?' diagram-target':'')+'"><span>'+name+'</span><strong>'+
+        (i===sample.unknown&&!step?'…':value)+'</strong></div>';
+      return '<div class="diagram-band" role="group" aria-label="ぜんぶと 2つの 部分" style="grid-template-columns:'+
+        sample.parts.map(part=>part[2]+'fr').join(' ')+'">'+[sample.whole,...sample.parts].map(slot).join("")+'</div>'+
+        (step===2?'<p class="column-horizontal">'+sample.expression+'</p>':"");
+    }
+    const row=(label,tens,ones,selected)=>{
+      const cell=(value,active)=>'<span'+(active?' class="column-work-guide"':'')+'>'+value+'</span>';
+      return '<div class="column-work-row"><span>'+label+'</span><span></span>'+
+        cell(tens,selected===1)+cell(ones,selected===2)+'</div>';
+    };
+    return '<div class="column-placement" role="group" aria-label="たし算の まちがいを 直す 図">'+
+      row("","十","一")+(step?row("くり上げ","1","",1):"")+
+      row("","4","8",step===0?2:1)+row("＋","2","7",step===0?2:1)+
+      '<div class="column-work-baseline"></div>'+
+      row(step===2?"直す":"はじめ",step===2?"7":"6","5",step===0?2:1)+'</div>';
+  }
   const exchangeStep = () => live.exchangeExample ?? 0;
   const hasZeroSample = () => Object.hasOwn(zeroSamples,stage.id);
   const exampleForStage = () => exchangeSamples[stage.id];
   const isAlignmentExample = () => stage.id==="align-short";
   function showExchangeExample() {
-    const sample=exampleForStage();
+    const sample=exampleForStage() ?? thinkingSamples[stage.id];
     return (hasZeroSample() || sample || isAlignmentExample() || ["bundle-up","bundle-down"].includes(stage.id)) && !live.done && !live.verified &&
       live.item===0 && live.phase===0 && !live.used && !live.retry &&
       !live.work.tiles?.length && !live.work.done && !live.work.picked && !live.value &&
       exchangeStep()<(sample?.text.length ?? (hasZeroSample() ? 3 : 2));
   }
   function exchangeExampleText() {
-    const sample=exampleForStage();
+    const sample=exampleForStage() ?? thinkingSamples[stage.id];
     if (sample) return sample.text[exchangeStep()];
     if (isAlignmentExample()) return exchangeStep() ?
       "4も 3も 一の位。たてに そろったね。" : "63の いちばん 右は 3。4を 書く ときも 一の位を そろえよう。";
@@ -200,7 +238,11 @@ const ColumnLesson = (() => {
   function exchangeExample() {
     let drawing,label;
     const sample=exampleForStage();
-    if (isAlignmentExample()) {
+    const thinking=thinkingSamples[stage.id];
+    if (thinking) {
+      drawing=thinkingBoard(thinking,exchangeStep());
+      label=thinking.buttons[exchangeStep()];
+    } else if (isAlignmentExample()) {
       const placed=exchangeStep()===1;
       drawing='<p class="column-horizontal">63 ＋ 4</p>'+
         ColumnWork.alignmentBoard({large:63,digit:4,upper:false},(i)=>'<span class="p'+i+
