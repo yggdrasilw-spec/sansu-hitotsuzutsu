@@ -9,7 +9,10 @@ const GradeFivePracticeFour = (() => {
     return '<div><p>'+mark+'　'+n+'/'+d+'</p><div class="g5-practice-bar" style="--parts:'+d+'" aria-hidden="true">'+cells+'</div></div>';
   };
 
+  const decimalProperty=m=>m.kind==="decimal-swap" || m.kind==="decimal-group";
+
   function draw(m,s) {
+    if(decimalProperty(m))return wrapped('<p>いまの 式　'+(s.selected===1?m.after:m.before)+'</p>');
     if(m.kind==="diffden-order"){
       const d=s.selected;
       const common=d&&d%m.b===0&&d%m.d===0;
@@ -34,6 +37,7 @@ const GradeFivePracticeFour = (() => {
 
   function ready(item,s) {
     const m=item.model;
+    if(decimalProperty(m))return s.selected===1;
     if(m.kind==="diffden-order")return Boolean(s.selected&&s.selected%m.b===0&&s.selected%m.d===0);
     if(m.kind==="match-measures")return s.selected===m.count*m.factor;
     if(m.kind==="quantity-expression")return s.parts?.[0]===m.each&&s.parts?.[1]===m.count;
@@ -47,7 +51,11 @@ const GradeFivePracticeFour = (() => {
     const reset=Object.keys(s).length?button("pc-reset","操作を もどす",' data-geometry="reset"'):"";
     if(ready(item,s))return '<div class="written-tools">'+reset+'</div>';
     let guide,values,labels;
-    if(m.kind==="diffden-order"){
+    if(decimalProperty(m)){
+      guide="かけ算の 式を 動かして くらべよう。";
+      values=[1];
+      labels=[m.kind==="decimal-group"?"先に かける 2つを 変える":"左と 右の 数を 入れかえる"];
+    } else if(m.kind==="diffden-order"){
       guide="両方に 使える 同じ 分母を 選ぼう。";
       values=m.guided?[m.common]:sorted([m.b,m.d,m.common,m.b+m.d]);
       labels=values.map(n=>n+"等分");

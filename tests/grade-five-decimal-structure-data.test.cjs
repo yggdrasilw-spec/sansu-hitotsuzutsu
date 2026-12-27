@@ -15,8 +15,8 @@ test("both units register their official exercise topic and retain the earlier m
   assert.equal(originals.length,69);
   assert.ok(core.courses["decimal-times"]);
   for(const [id,course] of Object.entries(courses)) {
-    assert.equal(core.courses[id],course);
-    assert.deepEqual(links.exerciseSteps.filter(([route])=>route.startsWith(id+"/")),
+    assert.deepEqual(core.courses[id].stages.slice(0,course.stages.length),course.stages);
+    assert.deepEqual(links.exerciseSteps.filter(([route])=>route.startsWith(id+"/")).slice(0,course.stages.length),
       course.stages.map((stage,i)=>[id+"/"+(i+1),stage.title,...stage.topics]));
   }
 });

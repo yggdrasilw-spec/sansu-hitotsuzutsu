@@ -951,6 +951,8 @@ const SansuDbLinks = (() => {
     ["decimal-multiplication/6","分けてかけても積は同じ","tb-o5-dec-properties"],
     ["decimal-multiplication/7","小数の積を計算する","s5-dec-mul"],
     ["decimal-multiplication/8","別の計算でかけ算を確かめる","s5-dec-mul","tb-o5-dec-properties"],
+    ["decimal-multiplication/9","小数の かける 順を 入れかえる","tb-o5-dec-properties"],
+    ["decimal-multiplication/10","小数の 先に かける まとまりを 変える","tb-o5-dec-properties"],
     ["decimal-division/1","二つの数を同じ倍率で動かす","s5-dec-div"],
     ["decimal-division/2","商が変わらない式を選ぶ","s5-dec-div"],
     ["decimal-division/3","筆算で商を一けたずつ立てる","s5-dec-div"],

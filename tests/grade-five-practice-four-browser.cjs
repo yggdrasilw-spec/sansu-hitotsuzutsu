@@ -3,12 +3,12 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const {chromium}=require("playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const registry=require("../db-links.js");
 const guide=require("../grade-five-practice-four-data.js");
 const app=path.resolve(__dirname,"..");
 const trial=path.resolve(process.argv[2]||path.join(app,"../trial/docs"));
-const routes=["fraction-add-subtract/8","simple-proportion/8","simple-proportion/9","unit-speed/10"];
+const routes=["decimal-multiplication/9","decimal-multiplication/10","fraction-add-subtract/8","simple-proportion/8","simple-proportion/9","unit-speed/10"];
 const sample=guide.stages[0].topics[0];
 const trialBase=new URL("./",registry.dbUrl(routes[0],sample)).href;
 const appBase=new URL("./",registry.appUrl(routes[0],sample)).href;
@@ -43,6 +43,7 @@ async function run(){
     async function operate(item,key){
       const m=item.model;
       const ops={
+        "decimal-swap":[1],"decimal-group":[1],
         "diffden-order":[m.common],
         "quantity-expression":[m.each,m.count],
         "read-expression":[m.asked],

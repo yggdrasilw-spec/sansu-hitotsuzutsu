@@ -8,6 +8,8 @@ const {courses,variant}=require("../grade-five-data.js");
 const links=require("../db-links.js");
 
 const routeByKind={
+  "decimal-swap":"decimal-multiplication/9",
+  "decimal-group":"decimal-multiplication/10",
   "diffden-order":"fraction-add-subtract/8",
   "quantity-expression":"simple-proportion/8",
   "read-expression":"simple-proportion/9",
@@ -15,6 +17,16 @@ const routeByKind={
 };
 const compare=(a,b)=>a===b?"同じ":a>b?"左が 大きい":"右が 大きい";
 function independentAnswer(item){
+  if(item.kind==="decimal-swap"||item.kind==="decimal-group"){
+    const factors=item.story.match(/\d+(?:\.\d+)?/g);
+    const [a,b,c]=factors;
+    const withoutGrouping=expr=>expr.replace(/[（）]/g,"");
+    const evaluate=expr=>withoutGrouping(expr).split(" × ").reduce((acc,value)=>acc*Number(value),1);
+    const legal=item.choices.filter(choice=>/^[\d. ×（）]+$/.test(choice));
+    assert.equal(legal.length,1);
+    assert.ok(Math.abs(evaluate(legal[0])-factors.reduce((acc,value)=>acc*Number(value),1))<1e-10);
+    return c?a+" × （"+b+" × "+c+"）":b+" × "+a;
+  }
   if(item.kind==="diffden-order"){
     const [,a,b,c,d]=item.story.match(/左 (\d+)\/(\d+)　右 (\d+)\/(\d+)/);
     return compare(a*d,c*b);
@@ -35,8 +47,8 @@ function independentAnswer(item){
   return compare(a*factor[u],b*factor[v]);
 }
 
-test("4段階の全36問は別問題で、表示から求めた正答が1つだけ含まれる",()=>{
-  assert.equal(data.stages.length,4);
+test("6段階の全54問は別問題で、表示から求めた正答が1つだけ含まれる",()=>{
+  assert.equal(data.stages.length,6);
   let count=0;
   for(const stage of data.stages){
     const course=courses[stage.course];
@@ -56,7 +68,7 @@ test("4段階の全36問は別問題で、表示から求めた正答が1つだ�
       }
     }
   }
-  assert.equal(count,36);
+  assert.equal(count,54);
 });
 
 test("操作で両側の量・役割を確定してから答える。途中状態を取り消せる",()=>{
@@ -64,12 +76,16 @@ test("操作で両側の量・役割を確定してから答える。途中状�
     const item=variant(courses[stage.course],stage,1,"practice");
     const m=item.model;
     const operations={
+      "decimal-swap":[1],
+      "decimal-group":[1],
       "diffden-order":[m.common],
       "match-measures":[m.count*m.factor],
       "quantity-expression":[m.each,m.count],
       "read-expression":[m.asked]
     }[stage.kind];
     const wrong={
+      "decimal-swap":0,
+      "decimal-group":0,
       "diffden-order":m.b+m.d,
       "match-measures":m.factor+m.count,
       "quantity-expression":m.count,

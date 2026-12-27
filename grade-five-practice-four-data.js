@@ -2,6 +2,14 @@
 
 const GradeFivePracticeFourData = (() => {
   const specs = {
+    "decimal-swap": {
+      course:"decimal-multiplication",title:"小数の かける 順を 入れかえる",topic:"tb-o5-dec-properties",
+      rows:[[[12,24],[17,35],[26,43]],[[15,28],[31,46],[14,63]],[[22,51],[38,57],[16,75]]],
+    },
+    "decimal-group": {
+      course:"decimal-multiplication",title:"小数の 先に かける まとまりを 変える",topic:"tb-o5-dec-properties",
+      rows:[[[11,23,40],[16,25,42],[18,34,50]],[[12,35,60],[21,44,50],[32,15,20]],[[24,15,30],[27,32,50],[19,28,40]]],
+    },
     "diffden-order": {
       course:"fraction-add-subtract", title:"分母を そろえて 大小を くらべる", topic:"tb-f5-frac-order-diffden",
       rows:[
@@ -36,6 +44,8 @@ const GradeFivePracticeFourData = (() => {
     },
   };
   const hints = {
+    "decimal-swap":["かけ算の 左と 右の 数を 見よう。","同じ 二つの 数だけを 使うよ。","かける 順を 入れかえても、積は 同じ。","別の 例。1.5 × 2 と 2 × 1.5 は、どちらも 3。"],
+    "decimal-group":["かっこの 中を 先に かけるよ。","3つの 数の 順序は そのまま。","先に かける 2つを 変えても、積は 同じ。","別の 例。（1.5 × 2）× 4 と 1.5 ×（2 × 4）は、どちらも 12。"],
     "diffden-order":["二つの 帯は 同じ 大きさの 1から 作る。","両方の 分母の 倍数を 探そう。","同じ 分母に したら、色の ついた 区切りの 数を 比べよう。","別の 例。1/3と1/2を 6等分で 表すと 2/6と3/6。"],
     "quantity-expression":["同じ数が 入った 袋が いくつか ある。","1袋に 入った 数と、袋の 数に 印を つけよう。","1袋の 個数 × 袋の 数で、全部の 個数を 表せる。","別の 例。クレヨンが 1箱に4本ずつ 3箱なら 4 × 3。"],
     "read-expression":["×と＋で、式を まとまりに 分けよう。","かけ算の 左は 1袋分、右は 袋の 数。","かけ算の あとに たす 数は、袋に 入っていない 分。","別の 例。1箱5本が2箱と、ばらが1本。5 × 2 ＋ 1 の 1は ばらの 本数。"],
@@ -55,6 +65,17 @@ const GradeFivePracticeFourData = (() => {
     const order=index+(mode==="retry"?1:0);
     const prompt="左と 右の どちらが 大きい？";
     const item={kind,guided};
+    if(kind==="decimal-swap" || kind==="decimal-group"){
+      const [a,b,c]=row.map(n=>String(n/10));
+      const group=kind==="decimal-group";
+      const before=group?"（"+a+" × "+b+"） × "+c:a+" × "+b;
+      const after=group?a+" × （"+b+" × "+c+"）":b+" × "+a;
+      const wrong=group?[a+" × （"+b+" ＋ "+c+"）","（"+a+" ＋ "+b+"） × "+c]:[b+" ＋ "+a,b+" − "+a];
+      return {...item,story:"もとの 式は "+before+" です。",prompt:group?
+        "数の 順を 変えずに、先に かける まとまりを 変えた 式は？":"かける 二つの 数を 入れかえて、同じ 積に なる 式は？",
+        answer:after,choices:rotate([after,...wrong],order),
+        model:interactive?{family:"practice-four",kind,before,after}:null};
+    }
     if(kind==="diffden-order"){
       const [a,b,c,d]=row;
       const common=b*d/gcd(b,d);
