@@ -26,3 +26,9 @@
 .g2-group-display {min-height:2rem;}
 .g2-loose {overflow-wrap:anywhere;}
 .g2-number-boards input[data-answer] {width:4rem;}
+
+.fo-relative { display:grid; gap:.25rem; max-width:17rem; margin-block:.5rem; }
+.fo-relative-horizontal { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.fo-relative-cell { display:flex; align-items:center; justify-content:center; gap:.25rem; border:1px solid #637489; border-radius:.35rem; min-height:2rem; }
+.fo-relative-mark { color:#1d496f; font-weight:700; }
+.fo-relative-mark.red { color:#a12626; }

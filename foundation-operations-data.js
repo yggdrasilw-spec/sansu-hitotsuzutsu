@@ -1,6 +1,25 @@
 "use strict";
 
 const FoundationOperationsData = {
+  "share-equally": {
+    title:"おなじ かずずつ わける",
+    hint:"おさらを ひとつずつ まわって、どのおさらにも 1こずつ おこう。",
+    items:[
+      {kind:"share",total:6,trays:2,name:"丸い シール",initial:[1,0]},
+      {kind:"share",total:12,trays:3,name:"木の実"},
+      {kind:"share",total:10,trays:2,name:"紙の 星"},
+    ],
+  },
+  "relative-place": {
+    title:"まえ・うしろと ひだり・みぎ、うえ・した",
+    hint:"まんなかの しるしが もと。どちらで 見るかを たしかめよう。",
+    items:[
+      {kind:"relative",axis:0,anchor:"木",name:"赤い 玉",marker:"●",tone:"red",put:0,other:2},
+      {kind:"relative",axis:1,anchor:"石",name:"小さな 旗",marker:"⚑",tone:"blue",put:2,other:0},
+      {kind:"relative",axis:2,anchor:"棚の まんなかの 箱",name:"赤い 箱",marker:"■",tone:"red",put:0,other:2},
+      {kind:"relative",axis:0,anchor:"いす",name:"青い 玉",marker:"●",tone:"blue",put:2,other:0},
+    ],
+  },
   "equation-scene": {
     title: "しきに あう おはなし",
     hint: "ひだりの かずは はじめの かず。＋なら ふえる。−なら へるよ。",

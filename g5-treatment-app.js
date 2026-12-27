@@ -22,7 +22,7 @@ const G5TreatmentLesson = (() => {
     "全体を 1とすると、1割は 0.1、1分は 0.01、1厘は 0.001。百分率では 10％・1％・0.1％だよ。";
 
   function route(host,key,requested,speak,shouldFocus) {
-    const unit=data.units[key], tiling=key==="g5-tile";
+    const unit=data.units[key], tiling=key==="g5-tile" || unit.tiling;
     const storeKey="sansu-hitotsuzutsu-"+key+"-v1";
     let book={};
     try {book=JSON.parse(localStorage.getItem(storeKey))||{};} catch {}

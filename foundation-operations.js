@@ -8,7 +8,13 @@ const FoundationOperationsLesson = (() => {
   const stripCovered = (q,pieces) => pieces.flatMap(p=>range(q.size).map(i=>p+i));
   const numbers = typeof GradeTwoNumberOperations === "undefined" ? null : GradeTwoNumberOperations;
   const isNumber = q => numbers?.handled(q);
+  const directions=[["ひだり","まんなか","みぎ"],["まえ","まんなか","うしろ"],["うえ","まんなか","した"]];
   const correct = (q,d) => {
+    if(q.kind==="share") {
+      const each=q.total/q.trays;
+      return d.trays.length===q.trays && d.trays.every(count=>count===each) && Number(d.answers.each)===each;
+    }
+    if(q.kind==="relative") return d.answers.place===String(q.put) && d.answers.read===String(q.other);
     if (q.kind === "scene") {
       if (!q.options) return d.sceneStep === 3;
       const choice = q.options[d.sceneChoice];
@@ -37,6 +43,7 @@ const FoundationOperationsLesson = (() => {
   const draft = (q,guided=false) => ({
     ...(isNumber(q)?{number:numbers.state(q,guided)}:{}),
     pieces:q.pieces?.slice() || [], tiles:q.tiles?.map(row=>row.slice()) || [],
+    trays:q.kind==="share" ? q.initial?.slice() || Array(q.trays).fill(0) : undefined,
     groups:[], selected:[], answers:{}, tried:false, done:false, help:false,
     ...(q.kind === "scene" ? {sceneChoice:null, sceneStep:0} : {}),
   });
@@ -89,6 +96,32 @@ const FoundationOperationsLesson = (() => {
     }
 
     function activity(q,d) {
+      if(q.kind==="share"){
+        const left=q.total-d.trays.reduce((sum,count)=>sum+count,0);
+        return '<p>'+q.name+'が '+q.total+'こ。'+q.trays+'まいの おさらに おなじ かずずつ おこう。</p>'+
+          '<p aria-live="polite">まだ おいていない 数 '+left+'こ</p><div class="fo-entry">'+
+          d.trays.map((count,i)=>'<fieldset><legend>おさら '+(i+1)+'　'+count+'こ</legend>'+
+            '<span aria-hidden="true">'+("●".repeat(count)||"・")+'</span><div class="fo-entry">'+
+            button("share-add-"+i,"1こ おく",(left===0?"disabled ":"")+'aria-label="おさら '+(i+1)+'に 1こ おく"')+
+            button("share-back-"+i,"もどす",(count===0?"disabled ":"")+'aria-label="おさら '+(i+1)+'から 1こ もどす"')+
+            '</div></fieldset>').join("")+'</div>'+
+          '<div class="fo-entry">'+input(d,"each","おさら 1まいに 何こ？")+'</div>';
+      }
+      if(q.kind==="relative"){
+        const words=directions[q.axis];
+        const frame=["みんなと おなじ 向きで、こちらから 見ます。","足あとから 向こうへ すすむ 向きが まえ。","棚を 正面から 見ます。"][q.axis];
+        const placed=Number(d.answers.place);
+        const mark=(text,label,tone="")=>'<span role="img" class="fo-relative-mark '+tone+'" aria-label="'+label+'">'+text+'</span>';
+        const board=words.map((word,i)=>'<div class="fo-relative-cell" role="group" aria-label="'+
+          ([["ひだりの マス","まんなか","みぎの マス"],["足あとから とおい マス","まんなか","足あとに ちかい マス"],["棚の うえ","まんなか","棚の した"]][q.axis][i])+
+          '">'+(i===1?mark("◇",q.anchor):"")+(i===q.other?mark("かご","かご"):"")+(i===placed?mark(q.marker,q.name,q.tone):"")+
+          '</div>').join("");
+        const first='<p>'+q.anchor+'の '+words[q.put]+'に、'+q.name+'を おこう。</p>';
+        const read='<p>かごは、'+q.anchor+'から 見て どちら？</p>';
+        const choices=(key,order)=>'<div class="fo-entry">'+order.map(i=>toggle(key+"-"+i,words[i],d.answers[key]===String(i))).join("")+'</div>';
+        return '<p>'+frame+' ◇が '+q.anchor+'。</p><div class="fo-relative'+(q.axis===0?" fo-relative-horizontal":"")+'">'+board+'</div>'+
+          (q.axis===1?'<p>↑ すすむ　足あと</p>':"")+first+choices("place",[0,2])+read+choices("read",[2,0]);
+      }
       if (q.kind === "scene") return scene(q,d);
       if (isNumber(q)) return numbers.activity(q,d,{button,toggle,input});
       if (q.kind === "operation") {
@@ -183,6 +216,18 @@ const FoundationOperationsLesson = (() => {
         d.answers.op=String(i);
         delete d.answers.total;
       }
+      if (q.kind==="share" && op==="share" && Number.isInteger(Number(second))) {
+        const tray=Number(second);
+        const count=d.trays[tray];
+        if (count!==undefined && first==="add" && d.trays.reduce((sum,n)=>sum+n,0)<q.total) d.trays[tray]++;
+        if (count>0 && first==="back") d.trays[tray]--;
+        if (d.trays[tray]!==count) {
+          delete d.answers.each;
+          if (first==="add" && d.trays.reduce((sum,n)=>sum+n,0)===q.total) focusTarget='input[data-answer="each"]';
+          else if(first==="back"&&d.trays[tray]===0) focusTarget='[data-action="share-add-'+tray+'"]';
+        }
+      }
+      if (q.kind==="relative" && (op==="place" || op==="read") && (i===0 || i===2)) d.answers[op]=String(i);
       if (op==="piece") d.pieces = toggleIndex(d.pieces,i);
       if (op==="tile") d.tiles[i] = toggleIndex(d.tiles[i],Number(second));
       if (op==="compare") d.answers.compare = String(i-1);
@@ -206,7 +251,7 @@ const FoundationOperationsLesson = (() => {
           focusTarget = '[data-action="next"]';
           message = "できたよ。";
         } else {
-          const asked = q.kind==="operation" ? ["op","total"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
+          const asked = q.kind==="operation" ? ["op","total"] : q.kind==="share" ? ["each"] : q.kind==="relative" ? ["place","read"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
           const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
           if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
             message = "どの カードも、入るか 入らないかを えらぼう。";
@@ -214,7 +259,8 @@ const FoundationOperationsLesson = (() => {
             message = q.kind==="scene" ? "おはなしを さいごまで うごかそう。" : "こたえを 入れてから たしかめよう。";
           } else {
             d.tried = true;
-            message = state.index===0 ? "もう一度。ヒントも 見られるよ。" : "もう一度 たしかめよう。";
+            message = q.kind==="share" && state.index===0?"のこっている 数と、それぞれの おさらの 数を 見くらべよう。":
+              state.index===0 ? "もう一度。ヒントも 見られるよ。" : "もう一度 たしかめよう。";
           }
         }
       }

@@ -30,6 +30,20 @@ const G5TreatmentData = (() => {
         ? [offset,add(offset,[pair[0],0]),add(offset,[pair[0],2*pair[1]]),add(offset,[0,2*pair[1]])]
         : [offset,add(offset,[2*repeat[0],0]),add(offset,add(pair,repeat)),add(offset,[pair[0]-repeat[0],pair[1]])]};
   }
+  function tileTranslations(id,u,v,shapeName,guided){
+    const origin=[4,3], diagonal=add(u,v);
+    const shape=[[0,0],u,diagonal,v];
+    const offsets=[origin,add(origin,u),add(origin,v),add(origin,diagonal)];
+    const pockets=offsets.map((offset,i)=>{
+      const turn=i===1||i===2;
+      return {pin:turn?add(offset,diagonal):offset,angle:turn?180:0};
+    });
+    const double=point=>add(point,point);
+    return {id,shape,shapeName,pockets,pieces:pockets.map(({pin,angle})=>placement(shape,pin,angle)),
+      kind:"parallelogram",seeded:guided?0:-1,
+      outline:[origin,add(origin,double(u)),add(origin,double(diagonal)),add(origin,double(v))]};
+  }
+
   function tileIssue(q,placed,index,angle) {
     if (!Number.isInteger(index) || !q.pockets[index]) return "position";
     if (placed.includes(index)) return "occupied";
@@ -73,6 +87,21 @@ const G5TreatmentData = (() => {
           rate("w-read-1",347,"digits","34.7％","打った 回数に対する、ヒットの 割合"),rate("w-percent-1",509,"percent","5割9厘","植えた タネのうち、芽を出した 割合"),
           rate("w-read-2",62,"digits","0.062"),rate("w-percent-2",470,"percent","4割7分","アンケートで 歩いて通うと 答えた 割合"),
           rate("w-read-3",801,"digits","80.1％"),rate("w-percent-3",125,"percent","1割2分5厘"),
+        ]},
+      ],
+    },
+    "g4-tile":{
+      title:"四角形で すき間なく しきつめる",topic:"tb-g4-quadrilaterals",tiling:true,
+      stages:[
+        {title:"台形・平行四辺形・ひし形を ならべる",rows:[
+          tile("g4-trap-a",[[0,0],[5,0],[3,2],[0,2]],[8,2],[0,2],"rectangle",true,true),
+          tileTranslations("g4-para-a",[5,0],[2,2],"平行四辺形",true),
+          tileTranslations("g4-rhomb-a",[3,2],[3,-2],"ひし形",true),
+        ]},
+        {title:"別の 台形・平行四辺形・ひし形を 自分で しきつめる",independent:true,rows:[
+          tile("g4-trap-b",[[0,0],[6,0],[4,3],[0,3]],[10,3],[0,3],"rectangle",false,true),
+          tileTranslations("g4-para-b",[6,0],[1,3],"平行四辺形",false),
+          tileTranslations("g4-rhomb-b",[4,3],[4,-3],"ひし形",false),
         ]},
       ],
     },

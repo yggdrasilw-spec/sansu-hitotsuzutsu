@@ -99,7 +99,7 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
-  const foundation = /^#(measure-tiles|cover-colour|make-units|equation-scene|g2-number-range|g2-group-count|g2-hundreds-rest|choose-operation)(?:\/1)?$/.exec(location.hash);
+  const foundation = /^#(measure-tiles|cover-colour|make-units|equation-scene|share-equally|relative-place|g2-number-range|g2-group-count|g2-hundreds-rest|choose-operation)(?:\/1)?$/.exec(location.hash);
   if (foundation) {
     state.unit = null;
     const id = foundation[1];
@@ -246,7 +246,7 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const gradeFiveTreatment = /^#(g5-wari|g5-tile)(?:\/(\d+))?$/.exec(location.hash);
+  const gradeFiveTreatment = /^#(g5-wari|g5-tile|g4-tile)(?:\/(\d+))?$/.exec(location.hash);
   if (gradeFiveTreatment) {
     state.unit = null;
     const [, key, page] = gradeFiveTreatment;
