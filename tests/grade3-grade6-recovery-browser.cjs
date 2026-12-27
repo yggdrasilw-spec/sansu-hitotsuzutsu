@@ -36,6 +36,28 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
     await page.locator("[data-read-question]").filter({hasText:"あなたの 答え"}).waitFor();
     await fits();
   };
+  // Check the saved variant against the actual prompt before supplying any answers.
+  // Calculate whether a new question was available independently of the app's claim.
+  async function recoveryVariant(id,index,mode,makeQuestion,identify,seen,rendered) {
+    const {recovery} = await data(id,index);
+    assert.equal(recovery.mode,mode);
+    assert.ok(Number.isInteger(recovery.offset) && recovery.offset>=1 && recovery.offset<=7);
+    const question = makeQuestion(recovery.offset);
+    const key = identify(question);
+    const available = Array.from({length:7},(_,i)=>identify(makeQuestion(i+1))).some(candidate=>!seen.has(candidate));
+    assert.equal(seen.has(key),!available, id+" "+mode+" must use a fresh candidate while one exists");
+    assert.equal(recovery.repeated,!available);
+    assert.equal(await rendered(question),true,id+" displayed question must match the saved variant");
+    assert.ok(recovery.visits.includes(key));
+    seen.add(key);
+    return {question,repeated:!available};
+  }
+
+  const relationKey = q => relation.isRemainder(q) ? "÷:"+q.n+":"+q.d : [q.op,q.blank,...q.values].join(":");
+  const relationMatches = async q => await page.locator(".rl-story").innerText()===q.story;
+  const fractionKey = q => fraction.reduced([q.a,q.b])+(q.divides?"÷":"×")+fraction.reduced([q.c,q.d]);
+  const fractionMatches = async q => await page.locator(".fo-equation,#fo-story").first().innerText()===(q.story || q.expression);
+
   async function relationAnswer(q,step,wrong=false) {
     if (step==="group" || step==="share") {
       for (let n=0;n<q.q;n++) await act(at("rl-move"));
@@ -58,7 +80,11 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
     const index = course.stages.length-1;
     const stage = course.stages[index];
     await go(id+"/"+(index+1));
+    const seen = new Set();
+    let independent = 0;
     for (const [j,original] of stage.rows.entries()) {
+      seen.add(relationKey(original));
+      assert.ok(await relationMatches(original));
       touch=j%2===0;
       const phases = relation.steps(stage,original);
       const issue = id==="division-remainder" ? ["used","quotient","quotient","context","context","remainder"][j] :
@@ -77,6 +103,9 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
       const first=(await data(id,index)).recovery;
       assert.equal(first.firstIssue,issue);
       assert.equal(first.round,0);
+      assert.ok(first.firstAttempt);
+      const attempt = first.firstAttempt;
+      assert.ok((await page.locator("[data-read-question]").filter({hasText:"あなたの 答え"}).innerText()).endsWith(attempt));
       const originalStory = await page.locator(".rl-story").innerText();
       if (!j) {
         await snapshot(id,"offer");
@@ -84,19 +113,23 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
       }
       await act(at("rl-practice"));
       const rounds=id==="division-remainder" && j===0 ? 2 : 1;
+      let repeated;
       for (let round=1;round<=rounds;round++) {
         const practicedStep=round===1?issue:"whole";
-        const practice=relation.recoveryQuestion(stage,original,2*round-1,practicedStep);
+        const {question:practice} = await recoveryVariant(id,index,"practice",
+          offset=>relation.recoveryQuestion(stage,original,offset,practicedStep),relationKey,seen,relationMatches);
         assert.notEqual(await page.locator(".rl-story").innerText(),originalStory);
         assert.match(await at("stage-title").innerText(),/ヒントつき/);
         assert.ok(await at("rl-help").isVisible());
         for (const step of relation.steps(stage,practice)) await relationAnswer(practice,step);
         await act(at("rl-next"));
-        const retry=relation.recoveryQuestion(stage,original,2*round,"");
-        assert.notEqual(retry.story,practice.story);
-        assert.notEqual(retry.story,original.story);
-        assert.equal(await at("rl-hint").count(),0);
-        assert.match(await page.locator(".written-progress").innerText(),/自分で/);
+        const next = await recoveryVariant(id,index,"retry",
+          offset=>relation.recoveryQuestion(stage,original,offset),relationKey,seen,relationMatches);
+        const retry = next.question;
+        repeated = next.repeated;
+        assert.equal(await page.locator("#rl-hint,#rl-help").count(),0);
+        assert.match(await page.locator(".written-progress").innerText(),
+          repeated ? /もう一度、自分で/ : /あたらしい 問題を 自分で/);
         if (!j && round===1) await snapshot(id,"retry");
         for (const step of relation.steps(stage,retry)) {
           const wrong=round<rounds && step==="whole";
@@ -113,12 +146,19 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
       const result=(await data(id,index)).results[j];
       assert.equal(result.firstIssue,issue);
       assert.equal(result.practice,rounds);
-      assert.equal(result.retryIndependent,true);
+      assert.equal(result.firstAttempt,attempt);
+      assert.equal(result.retryIndependent,!repeated);
+      assert.equal(result.reviewIndependent,repeated);
+      assert.equal(result.checks.length,phases.length);
       assert.ok(result.checks.every(check=>check.firstTry && !check.support));
+      independent += Number(!repeated);
       await fits();
     }
     assert.match(await page.locator(".rl-lesson").innerText(),/自分で できた 問題\s+0 \/ 6/);
-    assert.match(await page.locator(".rl-lesson").innerText(),/別の 問題で 自分で できたのは 6問/);
+    const summary = await page.locator(".rl-lesson").innerText();
+    assert.ok(summary.includes("別の 問題で 自分で できたのは "+independent+"問"));
+    assert.equal(independent,stage.rows.length);
+    console.log(id+" "+independent+" fresh, 0 reviewed");
   }
 
   async function fractionAnswer(q,phase) {
@@ -135,9 +175,14 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
     const index=unit.stages.length-1;
     const stage=unit.stages[index];
     await go(id+"/"+(index+1));
+    const seen = new Set();
+    let independent = 0;
     for (const [j,row] of stage.rows.entries()) {
       touch=j%2===1;
       const original=fraction.problem(unit,row);
+      seen.add(fractionKey(original));
+      assert.ok(await fractionMatches(original));
+      const makeQuestion = offset=>fraction.problem(unit,fraction.recoveryRow(row,offset));
       if (!j) {
         await input("fo-value","2/0");
         assert.equal(await at("fo-practice").count(),0);
@@ -151,44 +196,51 @@ const base = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"
       await offer("fo");
       assert.equal(await at("fo-prompt").innerText(),prompt);
       assert.equal(await page.locator(".fo-equation,#fo-story").first().innerText(),originalText);
-      const issue=(await data(id,index)).recovery.firstIssue;
+      const {firstIssue:issue,firstAttempt} = (await data(id,index)).recovery;
+      assert.equal(firstAttempt,wrong);
       if (!j) {
         await snapshot(id,"offer");
         await page.reload({waitUntil:"domcontentloaded"});
       }
       await act(at("fo-practice"));
       const rounds=original.divides && !j ? 2 : 1;
+      let repeated;
       for (let round=1;round<=rounds;round++) {
-        const practice=fraction.problem(unit,fraction.recoveryRow(row,2*round-1));
-        const retry=fraction.problem(unit,fraction.recoveryRow(row,2*round));
-        assert.notEqual(practice.expression,original.expression);
-        assert.notEqual(retry.expression,practice.expression);
-        assert.notEqual(retry.expression,original.expression);
+        const {question:practice} = await recoveryVariant(id,index,"practice",makeQuestion,fractionKey,seen,fractionMatches);
         assert.ok(await at("fo-hint-text").isVisible());
         assert.match(await at("stage-title").innerText(),/ヒントつき/);
         if (!j && round===1) await snapshot(id,"practice");
         const latestIssue=(await data(id,index)).recovery.issue;
         for (const phase of fraction.practicePhases(practice,latestIssue)) await fractionAnswer(practice,phase);
         await act(at("fo-next"));
-        assert.equal(await at("fo-hint").count(),0);
-        assert.match(await page.locator(".fo-lesson").innerText(),/新しい 問題を 自分で/);
+        const next = await recoveryVariant(id,index,"retry",makeQuestion,fractionKey,seen,fractionMatches);
+        repeated = next.repeated;
+        assert.equal(await page.locator("#fo-hint,#fo-hint-text").count(),0);
+        assert.match(await page.locator(".fo-lesson").innerText(),
+          repeated ? /もう一度、自分で/ : /新しい 問題を 自分で/);
         if (round<rounds) {
           await input("fo-value","0");
           await offer("fo");
           assert.equal((await data(id,index)).recovery.firstIssue,issue);
           await act(at("fo-practice"));
-        } else await fractionAnswer(retry,"answer");
+        } else await fractionAnswer(next.question,"answer");
       }
       await act(at("fo-next"));
       const result=(await data(id,index)).results[j];
       assert.equal(result.outcome,"assisted");
       assert.equal(result.practice,rounds);
       assert.equal(result.firstIssue,issue);
-      assert.equal(result.retryIndependent,true);
+      assert.equal(result.firstAttempt,wrong);
+      assert.equal(result.retryIndependent,!repeated);
+      assert.equal(result.reviewIndependent,repeated);
+      independent += Number(!repeated);
       await fits();
     }
     assert.match(await page.locator(".fo-lesson").innerText(),/初回に自分でできた問題 0問/);
-    assert.match(await page.locator(".fo-lesson").innerText(),/別の 問題で 自分で できたのは 7問/);
+    const summary = await page.locator(".fo-lesson").innerText();
+    assert.ok(summary.includes("別の 問題で 自分で できたのは "+independent+"問"));
+    assert.equal(independent,stage.rows.length);
+    console.log(id+" "+independent+" fresh, 0 reviewed");
   }
 
   try {
