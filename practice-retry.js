@@ -8,24 +8,85 @@ const SansuPractice = (() => {
     if (state.recovery.mode === "retry") state.recovery.mode = "offer";
   }
 
-  function advance(recovery) {
-    if (recovery.mode === "offer") return {...recovery,mode:"practice",round:recovery.round+1};
-    return {...recovery,mode:"retry",practice:recovery.practice+1};
+  const pool = [1,2,3,4,5,6,7];
+
+  function keysAt(keyAt, count) {
+    return pool.slice(0,count).map(keyAt);
+  }
+
+  function previouslySeen(rows, results, history, identify, variant) {
+    const originals = rows.slice(0,results.length+1).map(identify);
+    const visits = results.flatMap((result,index) => result.visits ??
+      keysAt(offset=>identify(variant(rows[index],offset)),2*(result.practice || 0)));
+    return [...new Set([...history,...originals,...visits])];
+  }
+
+  function lessonHistory(stages, saved, index, state, identify, variant) {
+    return [...new Set(stages.flatMap((stage,i)=>{
+      const record = i===index ? state : saved[i];
+      if (!record) return [];
+      const candidate = (original,offset)=>variant(stage,original,offset);
+      const known = previouslySeen(stage.rows,record.results,record.seen || [],identify,candidate);
+      if (i===index || !record.recovery?.round) return known;
+      const original = stage.rows[record.results.length];
+      const recovery = restore(record.recovery,offset=>identify(candidate(original,offset)),known);
+      return [...known,...recovery.visits];
+    }))];
+  }
+
+  // Older saves stored the round, but not which variant was displayed.
+  function restore(recovery, keyAt, previouslySeen) {
+    if (!recovery || recovery.offset!==undefined) return recovery;
+    if (!recovery.round) return recovery.firstAttempt===undefined && recovery.attempt!==undefined ?
+      {...recovery,firstAttempt:recovery.attempt} : recovery;
+    const offset = variation(recovery);
+    const count = 2*(recovery.round-1)+Number(recovery.mode!=="practice");
+    const visits = keysAt(keyAt,count);
+    const selected = keyAt(offset);
+    const firstAttempt = recovery.firstAttempt ?? (recovery.round===1 && recovery.mode!=="offer" ? recovery.attempt : null);
+    return {...recovery,offset,firstAttempt,repeated:previouslySeen.includes(selected) || visits.includes(selected),
+      visits:[...new Set([...visits,selected])]};
+  }
+
+  function advance(recovery, keyAt, previouslySeen=[]) {
+    const next = recovery.mode === "offer" ? {...recovery,mode:"practice",round:recovery.round+1} :
+      {...recovery,mode:"retry",practice:recovery.practice+1};
+    if (!keyAt) return next;
+    const preferred = cyclicOffset(next);
+    const order = [...pool.slice(preferred-1),...pool.slice(0,preferred-1)];
+    const visits = new Set(recovery.visits);
+    const seen = new Set([...previouslySeen,...visits]);
+    const freshOffset = order.find(offset=>!seen.has(keyAt(offset)));
+    const latest = recovery.round ? keyAt(variation(recovery)) : null;
+    const offset = freshOffset ?? order.find(value=>keyAt(value)!==latest) ?? preferred;
+    visits.add(keyAt(offset));
+    return {...next,offset,visits:[...visits],repeated:freshOffset===undefined};
   }
 
   function outcome(recovery) {
-    return recovery ? {firstIssue:recovery.firstIssue,practice:recovery.practice,retryIndependent:recovery.mode === "retry"} : {};
+    if (!recovery) return {};
+    const result = {firstIssue:recovery.firstIssue,practice:recovery.practice,
+      retryIndependent:recovery.mode === "retry" && !recovery.repeated};
+    if (recovery.visits) {
+      result.visits = recovery.visits;
+      result.reviewIndependent = recovery.mode === "retry" && recovery.repeated;
+      if (recovery.firstAttempt!=null) result.firstAttempt = recovery.firstAttempt;
+    }
+    return result;
   }
 
   function summary(results) {
     const supported = results.filter(result => result.practice > 0).length;
     const independent = results.filter(result => result.retryIndependent).length;
-    return supported ? '<p>練習できた 問題は '+supported+'問。別の 問題で 自分で できたのは '+independent+'問。</p>' : "";
+    const reviewed = results.filter(result => result.reviewIndependent).length;
+    return (supported ? '<p>練習できた 問題は '+supported+'問。別の 問題で 自分で できたのは '+independent+'問。</p>' : "")+
+      (reviewed ? '<p>前に 解いた 問題を 自分で やり直せたのは '+reviewed+'問。</p>' : "");
   }
 
-  function variation(recovery) {
-    return 1+(2*(recovery.round-1)+Number(recovery.mode!=="practice"))%7;
+  function cyclicOffset(recovery) {
+    return 1+(2*(recovery.round-1)+Number(recovery.mode!=="practice"))%pool.length;
   }
+  const variation = recovery => recovery.offset ?? cyclicOffset(recovery);
 
   function showAttempt(attempt) {
     if (!attempt) return "";
@@ -33,5 +94,5 @@ const SansuPractice = (() => {
     return '<p data-read-question>あなたの 答え　'+text+'</p>';
   }
 
-  return {miss,advance,outcome,summary,variation,showAttempt};
+  return {miss,advance,outcome,summary,variation,showAttempt,lessonHistory,previouslySeen,restore};
 })();

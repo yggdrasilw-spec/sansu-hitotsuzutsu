@@ -14,6 +14,10 @@ const RelationLesson = (() => {
     return recoveryQuestion(stage,original,SansuPractice.variation(state.recovery),
       mode()==="practice" ? state.recovery.issue : "");
   };
+  const identify = p => isRemainder(p) ? "÷:"+p.n+":"+p.d : [p.op,p.blank,...p.values].join(":");
+  const keyAt = offset => identify(recoveryQuestion(stage,stage.rows[state.results.length],offset));
+  const seenQuestions = () => SansuPractice.lessonHistory(course.stages,read(),index,state,identify,recoveryQuestion);
+  const nextRecovery = () => SansuPractice.advance(state.recovery,keyAt,seenQuestions());
   const phase = () => current() && steps(stage,current())[state.part];
   const storage = () => "sansu-hitotsuzutsu-"+unit+"-v1";
   const fresh = (results=[],keys=false) => ({
@@ -192,16 +196,20 @@ const RelationLesson = (() => {
   function render(focus) {
     const p = current();
     const recovery = mode();
+    const review = recovery==="retry" && state.recovery.repeated;
+    const reviewNext = recovery==="practice" && state.done && nextRecovery().repeated;
     panel.innerHTML = '<a class="back-link" href="#grade/3/'+unit+'">もくじへ</a> <a class="back-link" href="#'+unit+'">単元の 入口</a>'+
       '<h2 id="stage-title" tabindex="-1">'+(recovery==="practice"?"ヒントつきの れんしゅう":stage.title)+'</h2>'+
       (p?'<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問'+
-        (recovery==="retry" ? "　あたらしい 問題を 自分で" : "")+'</p>':"")+
+        (recovery==="retry" ? review?"　もう一度、自分で":"　あたらしい 問題を 自分で" : "")+'</p>':"")+
       '<h3 id="rl-prompt" tabindex="-1">'+heading()+'</h3>'+
       (p?task(p,phase())+(recovery==="offer"?SansuPractice.showAttempt(state.recovery.attempt):"")+
         '<p class="result-slot" id="rl-status" role="status">'+state.error+'</p>'+
         '<div class="written-tools">'+(recovery==="offer"?button("practice","れんしゅうする","","primary"):
-          state.done?button("next",recovery==="practice"?"あたらしい 問題へ":"つぎへ","","primary"):solo()?"":button("hint","ヒント",
-          ' aria-expanded="'+state.open+'"'+(state.open?' aria-controls="rl-help"':"")))+'</div>'+hints(p,phase()):
+          state.done?button("next",reviewNext?"もう一度、自分で":recovery==="practice"?"あたらしい 問題へ":"つぎへ","","primary"):solo()?"":button("hint","ヒント",
+          ' aria-expanded="'+state.open+'"'+(state.open?' aria-controls="rl-help"':"")))+
+          (review || reviewNext ? '<a class="back-link" href="#'+course.prerequisite[0]+'">'+course.prerequisite[1]+'</a>' : "")+
+          '</div>'+hints(p,phase()):
         finishSummary()+'<div class="written-tools">'+(course.stages[index+1]?
           '<a class="primary" href="#'+unit+'/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度")+'</div>');
     const field = panel.querySelector("#rl-value");
@@ -229,6 +237,7 @@ const RelationLesson = (() => {
     }[step] : "";
     if (offer) {
       SansuPractice.miss(state,step);
+      if (!Object.hasOwn(state.recovery,"firstAttempt")) state.recovery.firstAttempt=state.recovery.attempt ?? attempt;
       state.recovery.attempt=attempt;
     }
     state.error = message || (offer ? shareCue || practiceFocus[step] :
@@ -239,8 +248,8 @@ const RelationLesson = (() => {
   }
 
   function advanceRecovery() {
-    const recovery = SansuPractice.advance(state.recovery);
-    state = {...fresh(state.results,state.keys),recovery};
+    const recovery = nextRecovery();
+    state = {...fresh(state.results,state.keys),seen:state.seen,recovery};
     if (recovery.mode==="practice") Object.assign(state,{open:true,level:1});
     update("rl-prompt");
     say(spoken());
@@ -264,7 +273,8 @@ const RelationLesson = (() => {
       fail(b.id,undefined,false,b.textContent.trim());
     if (id==="practice" || id==="next" && mode()==="practice") return advanceRecovery();
     if (id==="next" || id==="restart") {
-      state = fresh(id==="next"?[...state.results,{checks:state.checks,...SansuPractice.outcome(state.recovery)}]:[],state.keys);
+      const seen = id==="restart" ? seenQuestions() : state.seen;
+      state = {...fresh(id==="next"?[...state.results,{checks:state.checks,...SansuPractice.outcome(state.recovery)}]:[],state.keys),seen};
       update("rl-prompt");
       say(spoken());
     } else if (id==="board-check") {
@@ -302,6 +312,11 @@ const RelationLesson = (() => {
       return null;
     }
     state = saved[index] || fresh();
+    const restored = SansuPractice.restore(state.recovery,keyAt,seenQuestions());
+    if (restored!==state.recovery) {
+      state.recovery=restored;
+      save();
+    } else if (!saved[index]) save();
     panel.addEventListener("click",click);
     const edit = event => {
       if (event.target.id!=="rl-value" || event.isComposing) return;

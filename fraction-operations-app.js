@@ -66,6 +66,11 @@ const FractionOperationsLesson = (() => {
   const storageKey = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
   const stage = () => unit()?.stages[index];
   const mode = () => state?.recovery?.mode;
+  const identify = ([a,b,c,d]) => reduced([a,b])+unit().operator+reduced([c,d]);
+  const keyAt = offset => identify(recoveryRow(stage().rows[state.results.length],offset));
+  const seenQuestions = () => SansuPractice.lessonHistory(unit().stages,read(),index,state,identify,
+    (_stage,original,offset)=>recoveryRow(original,offset));
+  const nextRecovery = () => SansuPractice.advance(state.recovery,keyAt,seenQuestions());
   const solo = () => stage().solo && mode()!=="practice";
   const question = () => {
     const original = stage().rows[state.results.length];
@@ -221,15 +226,19 @@ const FractionOperationsLesson = (() => {
     const error = state.error;
     const oldKeyboard = panel.querySelector(".fo-keyboard")?.open;
     const recovery = mode();
+    const review = recovery==="retry" && state.recovery.repeated;
+    const reviewNext = recovery==="practice" && accepted && nextRecovery().repeated;
+    const prerequisite = review || reviewNext ?
+      '<a class="back-link" href="#'+unitId+'/'+index+'">前の 段階を 練習する</a>' : "";
     const title = recovery==="practice" ? "ヒントつきの 練習" : current.title;
     panel.innerHTML = '<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+title+'</h2>'+
       '<span class="progress">'+(finished ? current.rows.length : state.results.length+1)+' / '+current.rows.length+' 問</span></div>'+
-      (recovery==="retry" ? '<p>新しい 問題を 自分で</p>' : "")+
+      (recovery==="retry" ? '<p>'+(review?"もう一度、自分で":"新しい 問題を 自分で")+'</p>' : "")+
       '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
       (finished ? summary() : accepted ?
         '<h3 id="fo-prompt" tabindex="-1">できました</h3><p role="status">'+(q.story ? "答えは " : q.expression+" = ")+
         reduced(q.product)+(q.answerUnit ? " "+q.answerUnit : "")+'。</p>'+
-        button("next",recovery==="practice"?"新しい 問題へ":"次へ","primary") :
+        button("next",reviewNext?"もう一度、自分で":recovery==="practice"?"新しい 問題へ":"次へ","primary")+prerequisite :
         '<form id="fo-form" novalidate>'+questionBody(q,key)+
         (recovery==="offer"?SansuPractice.showAttempt(state.recovery.attempt):"")+
         '<p id="fo-help" role="status">'+(error ? (recovery==="offer"?recoveryCue(q,error):feedback[error]) :
@@ -237,7 +246,7 @@ const FractionOperationsLesson = (() => {
         '<div class="action-row">'+(recovery==="offer"?button("practice","練習する","primary"):
           '<button class="primary" type="submit" id="fo-check">たしかめる</button>'+
           (solo() ? '<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>' : button("hint","ヒント"))+
-          button("undo","今の入力を消す","quiet-button",state.draft || state.choice || state.count!==null ? "" : "disabled"))+
+          button("undo","今の入力を消す","quiet-button",state.draft || state.choice || state.count!==null ? "" : "disabled")+prerequisite)+
         '</div>'+showSupport(q,key)+'</form>');
     const input = panel.querySelector("#fo-value");
     if (input) {
@@ -269,7 +278,9 @@ const FractionOperationsLesson = (() => {
         state.misses.push({phase:key,issue});
         if (solo()) {
           SansuPractice.miss(state,issue);
-          state.recovery.attempt=choices(q,key)?.find(([id])=>id===state.choice)?.[1] || state.draft;
+          const attempt=choices(q,key)?.find(([id])=>id===state.choice)?.[1] || state.draft;
+          if (!Object.hasOwn(state.recovery,"firstAttempt")) state.recovery.firstAttempt=state.recovery.attempt ?? attempt;
+          state.recovery.attempt=attempt;
         } else if (!state.showHint) {
           state.level = Math.max(1,state.level);
           state.showHint = true;
@@ -291,8 +302,8 @@ const FractionOperationsLesson = (() => {
     if (!control) return;
     const action = control.dataset.fo;
     if (action==="practice" || action==="next" && mode()==="practice") {
-      const recovery = SansuPractice.advance(state.recovery);
-      state = {...fresh(),results:state.results,previousResults:state.previousResults,recovery};
+      const recovery = nextRecovery();
+      state = {...fresh(),results:state.results,previousResults:state.previousResults,seen:state.seen,recovery};
       if (action==="practice") {
         state.showHint=true;
         state.level=1;
@@ -303,12 +314,12 @@ const FractionOperationsLesson = (() => {
       return;
     }
     if (action === "next") {
-      const {results,used,misses,previousResults,recovery} = state;
+      const {results,used,misses,previousResults,seen,recovery} = state;
       const outcome = recovery || used.length ? "assisted" : misses.length ? "retried" : "independent";
-      state = {...fresh(),previousResults,results:[...results,{outcome,used,misses,transfer:stage().solo,
+      state = {...fresh(),previousResults,seen,results:[...results,{outcome,used,misses,transfer:stage().solo,
         ...SansuPractice.outcome(recovery)}]};
     } else if (action==="restart") {
-      state = {...fresh(),previousResults:state.results};
+      state = {...fresh(),previousResults:state.results,seen:seenQuestions()};
     } else if (action==="hint" || action==="more" || action==="close") {
       state.showHint = action !== "close";
       if (state.showHint) {
@@ -353,7 +364,13 @@ const FractionOperationsLesson = (() => {
       if (shouldFocus) panel.querySelector("#stage-title").focus();
       return null;
     }
-    state = read()[index] || fresh();
+    const saved = read()[index];
+    state = saved || fresh();
+    const restored = SansuPractice.restore(state.recovery,keyAt,seenQuestions());
+    if (restored!==state.recovery) {
+      state.recovery=restored;
+      save();
+    } else if (!saved) save();
     panel.addEventListener("click",interact);
     function edit(event) {
       if (event.target.id !== "fo-value" || event.isComposing) return;
