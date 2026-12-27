@@ -248,8 +248,14 @@ const PlaceLesson = (() => {
   }
 
   const digitExamples={place:{3:321,4:306},place4:{2:3016,3:5038}};
-  const exchangeIntro=()=>routeId==="place"?index<3:index===0;
-  const introCount=()=>exchangeIntro()?3:routeId==="place4"&&index===1?5:digitExamples[routeId]?.[index]?2:0;
+  const exchangeIntro=()=>routeId==="place"?index<3:index===0||index===10;
+  const extraExamples={
+    place:{5:315,6:508,7:[250,10,280],8:399,9:350},
+    place4:{4:2074,5:4026,6:14,7:2471,8:2643,9:[2600,100,2900],
+      11:[5999,1],12:[2845,2871],13:[[0,3,6,1],true],14:[23,-6]},
+  };
+  const introCount=()=>exchangeIntro()?3:routeId==="place4"&&index===1?5:
+    routeId==="place"&&index===8?4:digitExamples[routeId]?.[index]||extraExamples[routeId]?.[index]?2:0;
   const introStep=()=>live.firstExample??0;
   const showIntro=q=>q && introStep()<introCount() && !live.outcomes.length && !live.correct &&
     !live.level && !live.phase && !live.added && !live.actions.length && !live.selected.length &&
@@ -268,17 +274,19 @@ const PlaceLesson = (() => {
         weights[d.to]+"を "+d.give+"こに かえると、ぜんぶで "+d.number+"の まま。"
       ][step];
       act=["交かんする ぶんを かこむ","となりの くらいへ うつす","れんしゅうへ"][step];
-    }else if(routeId==="place4"&&index===1){
-      const lesson=problem({...stages[index],items:[1999]},0);
+    }else if(stages[index].kind==="boundary"){
+      const value=routeId==="place4"?1999:399;
+      const lesson=problem({...stages[index],items:[value]},0);
       const change=lesson.moves[step-2];
       const counts=step===0?lesson.counts:step===1?lesson.moves[0].before:change.after;
       view=demoGrid(counts,-1,0,step>1?change.to:-1);
-      description=step===0?"1999に、ばらを 1こ たすよ。":
-        step===4?"1999に 1こ たすと 2000。十、百、千へ うつしたね。":
+      const last=step===lesson.moves.length+1;
+      description=step===0?value+"に、ばらを 1こ たすよ。":
+        last?value+"に 1こ たすと "+(value+1)+"。小さい くらいから 交かんしたね。":
         "つぎは "+weights[lesson.moves[step-1].from]+"の まとまり 10こを 交かんするよ。";
-      act=step===0?"ばらを 1こ たす":step===4?"れんしゅうへ":
+      act=step===0?"ばらを 1こ たす":last?"れんしゅうへ":
         weights[lesson.moves[step-1].to]+"の くらいへ うつす";
-    }else{
+    }else if(digitExamples[routeId]?.[index]){
       const value=digitExamples[routeId][index], counts=String(value).split("").map(Number);
       const upper=routeId==="place4"&&index===3 ? '<p class="place-number">'+kanji(counts)+'</p>' : "";
       view=upper+demoGrid(counts,-1,0,-1)+
@@ -286,9 +294,66 @@ const PlaceLesson = (() => {
       description=step? "くらいごとに 書くと "+value+"。"+(counts.includes(0)?"ない くらいは 0を おくよ。":""):
         "まとまりの 数を、その くらいの わくに おこう。";
       act=step?"れんしゅうへ":"数字を わくに おく";
+    }else {
+      ({view,act,description}=extraIntro(step));
     }
     return '<small>べつの お手本</small><h3 id="place-prompt" tabindex="-1">'+description+'</h3>'+
       '<section class="place-demo">'+view+'<button type="button" class="primary" id="place-first-example" data-place-action="first-example">'+act+'</button></section>';
+  }
+
+  function extraIntro(step) {
+    const type=stages[index].kind;
+    const item=extraExamples[routeId][index];
+    const ex=problem({...stages[index],items:[item]},0);
+    const head=n=>'<p class="place-number"><strong>'+n+'</strong></p>';
+    let view,description,act;
+    if(type==="build" || type==="sum"){
+      view=type==="build" ? head(ex.number)+demoGrid(step?ex.counts:weights.map(()=>0),-1,0,-1) :
+        demoGrid(ex.counts,-1,0,-1)+(step?head(ex.answer.join(" ＋ ")+" ＝ "+ex.number):"");
+      description=step ? (type==="build"?"数字の ぶんだけ、それぞれの くらいに おいたよ。":"それぞれの くらいの 大きさを たすと "+ex.number+"。") :
+        (type==="build"?"数字を 左から 見て、同じ くらいに まとまりを おこう。":"まとまり 1この 大きさと、いくつ あるかを 見よう。");
+      act=type==="build"?"くらいごとに おく":"くらいの 大きさを 式に する";
+    }else if(type==="line" || type==="neighbors"){
+      const near=type==="neighbors";
+      const start=near?ex.anchor-1:ex.start;
+      const count=near?3:7;
+      const scale=ex.step;
+      const mark=(ex.number-start)/scale;
+      view='<div class="place-example-line" style="--ticks:'+count+'">'+Array.from({length:count},(_,i)=>
+        '<span'+(step&&i===mark?' data-point':'')+'>'+((near||step||i===0||i===count-1)?start+i*scale:"")+'</span>').join("")+'</div>';
+      description=step ? (near?"すぐ あとは "+ex.number+"。めもりを ひとつ 右へ。":"一つの あいだが "+scale+"。"+ex.number+"の ところに しるし。") :
+        (near?ex.anchor+"の、すぐ あとを 見よう。":"となりの めもりまでの あいだを 見よう。");
+      act=near?"ひとつ 右を 見る":"めもりに しるしを おく";
+    }else if(type==="relative" || type==="unitCount"){
+      const unit=ex.unit||10, place=weights.indexOf(unit);
+      const contributions=ex.counts.map((n,i)=>weights[i]>=unit?n*weights[i]/unit:0);
+      const count=contributions.reduce((x,y)=>x+y,0);
+      view=demoGrid(ex.counts,-1,0,-1)+(step?head(contributions.filter(Boolean).join(" ＋ ")+" ＝ "+count+"こ"):"");
+      description=step ? unit+"の まとまりは "+count+"こ。大きい くらいの ぶんも 入れたよ。" :
+        names[place]+"の 数字は "+ex.counts[place]+"。"+unit+"の まとまりは ぜんぶで いくつ？";
+      act="大きい くらいも 数える";
+    }else if(type==="unitValue" || type==="unitMath"){
+      const groups=type==="unitMath"&&step?ex.groups+ex.change:ex.groups;
+      const value=groups*ex.unit;
+      view=step?demoGrid(String(value).padStart(names.length,"0").split("").map(Number),-1,0,-1):
+        head(ex.unit+"の まとまり "+groups+"こ");
+      description=step ? groups+"こは "+value+"だよ。":type==="unitMath"?
+        Math.abs(ex.change)+"こ "+(ex.change<0?"ひこう。":"たそう。"):"10こずつ 大きい まとまりに しよう。";
+      act=type==="unitMath"?ex.change<0?"まとまりを へらす":"まとまりを ふやす":"くらいごとに まとめる";
+    }else if(type==="compare"){
+      view='<div class="place-grid place-compare">'+ex.leftDigits.map((n,i)=>'<div class="place-cell'+
+        (step&&i===ex.different?' place-guide':'')+'"><small>'+names[i]+'</small><strong>'+n+'</strong><strong>'+ex.rightDigits[i]+'</strong></div>').join("")+'</div>'+
+        (step ? head(ex.leftDigits.join("")+" "+ex.symbol+" "+ex.rightDigits.join("")) : "");
+      description=step?names[ex.different]+"で はじめて ちがうよ。":"左から おなじ くらいの 数字を くらべよう。";
+      act="はじめに ちがう くらいを 見る";
+    }else{
+      const cards=item[0], largest=cards.slice().sort((a,b)=>b-a);
+      view='<div class="place-grid place-demo-digits">'+cards.map(n=>'<strong>'+n+'</strong>').join("")+'</div>'+
+        (step?head("小さい "+ex.answer.join("")+"／大きい "+largest.join("")):"");
+      description=step?"小さく するときも、先頭は 0に できないよ。":"同じ 4まいで、小さい 数と 大きい 数を 作ろう。";
+      act="カードの じゅんを かえる";
+    }
+    return {view,description,act:step?"れんしゅうへ":act};
   }
 
   function exchangeExample(q) {

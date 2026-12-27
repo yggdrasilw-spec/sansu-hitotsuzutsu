@@ -140,3 +140,8 @@
 }
 
 .place-demo-digits strong { border:1px solid var(--line); padding:.3rem .15rem; border-radius:.35rem; font-size:1.35rem; }
+
+.place-example-line { display:grid; grid-template-columns:repeat(var(--ticks),minmax(0,1fr)); margin:.6rem auto 1rem; }
+.place-example-line span { border-top:2px solid #315f86; font-variant-numeric:tabular-nums; padding-top:.45rem; font-size:clamp(.7rem,2.5vw,1rem); }
+.place-example-line span::before { content:""; display:block; width:2px; height:10px; background:#315f86; margin:-.5rem auto .15rem; }
+.place-example-line [data-point] { font-weight:800; background:#dce9ff; }

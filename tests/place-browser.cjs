@@ -27,8 +27,8 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   }
   let checked = 0;
   for (const [s, stage] of stages.entries()) {
-    await hash("#place/"+(s+1),s<5?"#place-first-example":"#place-form");
-    if(s<5){
+    await hash("#place/"+(s+1),"#place-first-example");
+    {
       await dimensions(320,680,true);
       if(s<3){
         await touch("#place-first-example");
@@ -39,10 +39,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         }
         await focus("#place-first-example");await enter();
         assert.ok(await evalIn('!!document.querySelector(".place-demo-arrival")'));
-      } else {
+      } else if(s<5) {
         await touch("#place-first-example");
         const digits=await text(".place-demo-digits");
         assert.equal(digits,s===3?"321":"306");
+      } else {
+        for(let i=1;i<(s===8?4:2);i++)await touch("#place-first-example");
+        const expected={5:/数字の ぶんだけ/,6:/508/,7:/280/,8:/400/,9:/35こ/}[s];
+        assert.match(await text("#place-prompt"),expected);
       }
       assert.ok(await noOverflow());
       await focus("#place-first-example");await enter();
@@ -147,15 +151,18 @@ module.exports.fourDigits = async ({ click, hash, send, wait, evalIn, dimensions
   }
   let checked = 0;
   for (const [s, stage] of courses.place4.stages.entries()) {
-    await hash("#place4/"+(s+1),s<4?"#place-first-example":"#place-form");
-    if(s<4){
+    await hash("#place4/"+(s+1),"#place-first-example");
+    {
       await dimensions(s%2?1024:320,760,s%2===0);
-      for(let i=1;i<[3,5,2,2][s];i++){
+      for(let i=1;i<[3,5,2,2,2,2,2,2,2,2,3,2,2,2,2][s];i++){
         await (s%2?tapKey:touch)("#place-first-example");
         assert.ok(await noOverflow());
       }
       if(s<2)assert.match(await text("#place-prompt"),s===0?/1002の まま/:/2000/);
-      else assert.equal(await text(".place-demo-digits"),s===2?"3016":"5038");
+      else if(s<4) assert.equal(await text(".place-demo-digits"),s===2?"3016":"5038");
+      else assert.match(await text("#place-prompt"),[
+        /数字の ぶんだけ/,/4026/,/1400/,/24こ/,/264こ/,/2900/,/10002/,/6000/,/十のくらい/,/先頭は 0/,/1700/,
+      ][s-4]);
       await tapKey("#place-first-example");
       await wait('!!document.querySelector("#place-form")');
     }
