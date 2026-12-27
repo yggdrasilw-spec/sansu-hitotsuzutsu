@@ -55,7 +55,7 @@ const FractionLesson = (() => {
 
   function tileGrid(mask) {
     const cells = mask.flat();
-    return '<span class="fraction-grid" role="img" aria-label="ぬった ます '+cells.filter(Boolean).length+
+    return '<span class="fraction-grid" style="--cols:'+mask[0].length+';--rows:'+mask.length+'" role="img" aria-label="ぬった ます '+cells.filter(Boolean).length+
       '、ぜんぶ '+cells.length+'ます">'+cells.map(value =>
         '<i aria-hidden="true"'+(value ? ' class="fraction-filled"':"")+'>'+(value ? "•":"")+'</i>').join("")+'</span>';
   }

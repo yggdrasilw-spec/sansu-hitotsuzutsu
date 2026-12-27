@@ -43,6 +43,20 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await click(id("demo"));
           assert.equal(await evalIn('!!document.querySelector(".fraction-demo-highlight")'),false);
         }
+        if (stageIndex===2 && index===0 && phase.kind==="find") {
+          const fits=()=>evalIn(`Array.from(document.querySelectorAll(".fraction-options button:has(.fraction-grid)"),button=>{
+            const box=button.getBoundingClientRect();
+            const cells=[...button.querySelectorAll(".fraction-grid i")];
+            return cells.every(cell=>{
+              const cellBox=cell.getBoundingClientRect();
+              return cellBox.top>=box.top && cellBox.bottom<=box.bottom && cellBox.left>=box.left && cellBox.right<=box.right;
+            });
+          })`);
+          assert.deepEqual(await fits(),[true,true,true]);
+          await dimensions(1024,768);
+          assert.deepEqual(await fits(),[true,true,true]);
+          await dimensions(320,700,true);
+        }
         if (stageIndex === 2 && index === 1 && phase.kind === "find") {
           const labels = await evalIn('Array.from(document.querySelectorAll(".fraction-options [role=img]"), el => el.ariaLabel)');
           assert.ok(labels.includes("4つの 部分。左から 2、2、2、2ます。左から3つめに しるし"));
@@ -69,6 +83,17 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await pressKey(selector,"Enter");
           assert.equal(await evalIn('document.querySelector("'+selector+'").ariaPressed'),"false");
           await pressKey(selector,"Enter");
+        } else if(stageIndex===2 && index===0 && phase.kind==="find"){
+          const button=id("pick-"+first);
+          const hit=await evalIn(`(() => {
+            const cell=document.querySelector("${button} .fraction-grid i:last-child");
+            cell.scrollIntoView({block:"center"});
+            const rect=cell.getBoundingClientRect();
+            return {x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+          })()`);
+          await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[hit]});
+          await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+          assert.equal(await evalIn('document.querySelector("'+button+'").ariaPressed'),"true");
         } else {
           await pick(first);
         }

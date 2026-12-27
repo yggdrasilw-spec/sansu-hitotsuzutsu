@@ -256,7 +256,7 @@ grade	route	first-control	visible-input-modes	title
 2	time/4	move	move	まえの 時こくへ もどる
 2	time/5	move	move	60分を 1時間に まとめる
 2	time/6	move	move	お昼の 12時を またぐ
-2	time/7	action	action	じぶんで たしかめよう
+2	time/7	choose	choose	じぶんで たしかめよう
 3	triangle/1	trace	trace | tap	同じ 長さの 辺を うつす
 3	triangle/2	trace	trace | tap | choose	辺の 長さで 三角形を 分ける
 3	triangle/3	choose	choose	角を かさねて くらべる

@@ -63,10 +63,16 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     }
     return {...q,start};
   }
-  const spoken = () => row() ? prompt(row()) : stage ? "れんしゅう おしまい。" : title;
-  const button = (id,label,{primary = false,pressed} = {}) =>
+  const classifyDemo = q => !gradeThree && index===0 && q?.kind==="classify" && !state.results.length &&
+    state.phase==="answer" && !state.wrong && !state.selection && !state.hint && !state.issue &&
+    !state.recovery && (state.classifyDemo ?? 0)<2;
+  const demoText = () => state.classifyDemo ?
+    "9時5分から 9時25分までの 20分。二つの 時こくの あいだが 時間だよ。" :
+    "学校に ついたのは 9時5分。この 一つの 点が 時こくだよ。";
+  const spoken = () => row() ? (classifyDemo(row()) ? demoText() : prompt(row())) : stage ? "れんしゅう おしまい。" : title;
+  const button = (id,label,{primary = false,pressed,choice = false} = {}) =>
     '<button type="button" id="time-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'"'+
-    (pressed === undefined ? "" : ' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
+    (pressed === undefined ? "" : ' aria-pressed="'+pressed+'"')+(choice ? ' data-answer-kind="choice"' : "")+'>'+label+'</button>';
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
@@ -98,6 +104,15 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const svg = clock(hour(minutes),minutes%60,{faceOnly:seconds}).replace("</svg>",whole+partial+secondHand+"</svg>");
     const description = seconds ? "秒の はりは "+minutes%60+"秒の 目盛り。" : clockDescription(hour(minutes),minutes%60);
     return '<div class="time-face'+(seconds ? ' time-second-face' : '')+'" role="img" aria-label="'+label+'。'+description+'">'+svg+'</div>';
+  }
+  function classifyExample() {
+    const seen=Boolean(state.classifyDemo);
+    const one='<figure>'+face(545,"ついた 時こく")+'<figcaption>9時5分</figcaption></figure>';
+    const two='<figure>'+face(565,"おわりの 時こく")+'<figcaption>9時25分</figcaption></figure>';
+    return '<small>べつの お手本</small><h3 id="time-prompt" tabindex="-1">'+demoText()+'</h3>'+
+      '<div class="time-classify-example'+(seen ? " duration" : "")+'">'+one+(seen ? two : "")+'</div>'+
+      (seen ? '<div class="time-span" aria-hidden="true"><i></i><b></b><i></i></div>' : "")+
+      button("demo",seen ? "れんしゅうへ" : "あいだの 時間を 見る",{primary:true});
   }
   function comparison(q) {
     if (solo()) return "";
@@ -167,7 +182,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
   function form(q) {
     const classifying = q.kind === "classify";
     const fields = classifying ? '<div class="time-actions" role="group" aria-label="時こくか 時間か">'+
-      button("point","時こく",{pressed:state.selection === "point"})+button("span","時間",{pressed:state.selection === "span"})+'</div>' :
+      button("point","時こく",{pressed:state.selection === "point",choice:!gradeThree})+button("span","時間",{pressed:state.selection === "span",choice:!gradeThree})+'</div>' :
       (periodAnswer(q) ? '<div class="time-actions" role="group" aria-label="午前か 午後か">'+
         button("am","午前",{pressed:state.period === "午前"})+button("pm","午後",{pressed:state.period === "午後"})+'</div>' : "")+
       '<div class="ruler-fields">'+units(q).map((unit,i) =>
@@ -208,7 +223,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
       const independent = state.results.filter(result => !result.wrong && result.level === 0).length;
       body = '<h3 id="time-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
         independent+' / '+state.results.length+' もん。</p>'+SansuPractice.summary(state.results)+button("restart","はじめから");
-    } else {
+    } else if (classifyDemo(q)) body=classifyExample();
+    else {
       const done = state.phase === "done";
       const mode = state.recovery?.mode;
       body = '<small class="carry-progress">'+(state.results.length+1)+" / "+stage.rows.length+" もん</small>"+
@@ -319,6 +335,11 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     let focus = target.id;
     if (action.startsWith("digit-") || action === "erase") { digit(action); return; }
     switch (action) {
+      case "demo":
+        if (!classifyDemo(row())) return;
+        state.classifyDemo=(state.classifyDemo ?? 0)+1;
+        focus="time-prompt";
+        break;
       case "check": judge(); return;
       case "less":
       case "more":
@@ -378,13 +399,13 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         state = fresh([...state.results,{level:state.level,wrong:state.wrong,...SansuPractice.outcome(state.recovery)}],state.keys);
         focus = "time-prompt";
         break;
-      case "restart": state = fresh([],state.keys); focus = "time-prompt"; break;
+      case "restart": state = fresh([],state.keys); state.classifyDemo=2; focus = "time-prompt"; break;
       default: return;
     }
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (["next","restart","practice","retry"].includes(action)) {
+    if (["demo","next","restart","practice","retry"].includes(action)) {
       panel.querySelector("#time-prompt").scrollIntoView({block:"nearest"});
       say(spoken());
     }

@@ -22,7 +22,20 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.equal(await evalIn('document.querySelectorAll(".time-lesson li").length'),7);
   let questions = 0, checks = 0;
   for (const [i,stage] of stages.entries()) {
-    await hash("#time/"+(i+1),"#time-check");
+    if(i===0){
+      await hash("#time/1","#time-demo");
+      assert.equal(await evalIn('document.querySelectorAll(".time-classify-example .time-face").length'),1);
+      await touch("#time-demo");
+      await send("Page.reload");
+      await wait('document.readyState === "complete" && !!document.querySelector("#time-demo")');
+      assert.equal(await evalIn('document.querySelectorAll(".time-classify-example .time-face").length'),2);
+      assert.match(await text("#time-prompt"),/20分.*あいだ/);
+      assert.ok(await noOverflow());
+      await key("#time-demo");
+      await wait('document.querySelector("#lesson-action-note")?.dataset.actionCue === "choose"');
+      assert.equal(await evalIn('document.querySelectorAll("[data-answer-kind=choice][data-lesson-target=choose]").length'),2);
+      assert.match(await text("#lesson-action-note"),/えらぶ/);
+    } else await hash("#time/"+(i+1),"#time-check");
     for (const [j,q] of stage.rows.entries()) {
       const answer = expected(q);
       if (stage.solo) {

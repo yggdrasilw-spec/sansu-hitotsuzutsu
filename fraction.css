@@ -39,7 +39,9 @@
 .fraction-units i + i { border-left: 1px dotted #697890; }
 .fraction-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  aspect-ratio: var(--cols) / var(--rows);
   width: min(100%, 7.5rem);
   border: 1px solid var(--fraction-line);
 }
@@ -47,7 +49,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--fraction-line);
-  aspect-ratio: 1;
+  min-height: 0;
   font-style: normal;
 }
 .fraction-options, .fraction-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
@@ -56,6 +58,7 @@
   max-width: 23rem;
 }
 .fraction-option { min-width: 62px; padding: 5px 10px; font-size: 1.07rem; }
+.fraction-option:has(.fraction-grid) { display:flex; align-items:center; justify-content:center; min-height:7rem; }
 .fraction-option:has(.fraction-strip) .fraction-strip { min-height: 36px; }
 .fraction-symbol {
   display: inline-grid;
