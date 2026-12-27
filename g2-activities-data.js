@@ -2,9 +2,17 @@
 
 const G2ActivitiesData = (() => {
   const units = {
+    "g2-equal-jumps": {
+      title:"同じ はばで くりかえし 進む", topics:["tb-m-iteration"], operation:"jumps",
+      stages:[{title:"同じ はばで くりかえし 進む",rows:[{start:1,size:2,count:3},{start:2,size:3,count:3},{start:3,size:2,count:4}]}],
+    },
+    "g2-add-estimate": {
+      title:"たし算の こたえの 見当", topics:["tb-n2-add-estimate"], operation:"estimate",
+      stages:[{title:"たし算の こたえの 見当",rows:[{addends:[23,14]},{addends:[32,26]},{addends:[47,38]}]}],
+    },
     "g2-factor-pairs": {
       title:"同じ 数を ちがう かけ算で",
-      topics:["tb-r2-product-view","tb-o2-mul-expression"],
+      topics:["tb-r2-product-view","tb-o2-mul-expression","tb-m-equalgroups"],
       stages:[
         {title:"同じ 数に なる まとまりを 作る",rows:[{total:12}]},
         {title:"ちがう かけ算を 自分で 二つ 作る",solo:true,rows:[{total:18},{total:24}]},
@@ -47,6 +55,9 @@ const G2ActivitiesData = (() => {
     return answers.some(saved=>equivalent(saved,pair))?"reverse":"";
   }
 
-  return {units,cells,issue,firstEmpty,factorIssue};
+  const nearbyTens=n=>[Math.floor(n/10)*10,Math.ceil(n/10)*10];
+  const nearestTen=n=>Math.round(n/10)*10;
+  const jumpEnd=(q,steps)=>q.start+q.size*steps;
+  return {units,cells,issue,firstEmpty,factorIssue,nearbyTens,nearestTen,jumpEnd};
 })();
 if(typeof module==="object")module.exports=G2ActivitiesData;

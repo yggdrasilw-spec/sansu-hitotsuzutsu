@@ -218,7 +218,7 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
-  const g2Activities = /^#(g2-factor-pairs|g2-tiling)(?:\/(\d+))?$/.exec(location.hash);
+  const g2Activities = /^#(g2-factor-pairs|g2-tiling|g2-equal-jumps|g2-add-estimate)(?:\/(\d+))?$/.exec(location.hash);
   if (g2Activities) {
     state.unit = null;
     const [,id,page] = g2Activities;

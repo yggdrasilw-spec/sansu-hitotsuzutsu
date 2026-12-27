@@ -16,3 +16,7 @@
 .g2a-array { display: grid; justify-content: center; gap: .1rem; margin: .2rem auto; }
 .g2a-array span { display: flex; gap: .12rem; }
 .g2a-array i { width: .45rem; height: .45rem; border-radius: 50%; background: #195e51; }
+
+.g2a-numberline { display:grid; grid-template-columns:repeat(var(--ticks), minmax(0,1fr)); margin-block:0.7rem; font-size:0.85rem; }
+.g2a-numberline span { text-align:center; border-top:2px solid currentColor; padding:0.2rem 0; }
+.g2a-numberline .g2a-at { font-weight:700; outline:2px solid currentColor; }

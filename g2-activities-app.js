@@ -7,6 +7,9 @@ const G2ActivitiesLesson=(()=>{
     overlap:"となりの ピースと かさなるよ。",gap:"まだ 空いている マスが あるよ。",
     two:"一つ分と、いくつ分を えらぼう。",product:"全部の 数と 合っているかな。",
     reverse:"順を 入れかえても 同じ 組だよ。別の まとまりを 作ろう。",
+    jump:"前に 進んだ はばと そろえよう。",
+    ten:"小さい 十と 大きい 十の どちらに 近いかな。",
+    sum:"えらんだ 二つの 十を たしてみよう。",
   };
   const button=(id,label,attr="",main=false)=>'<button type="button" id="g2a-'+id+'" data-g2a="'+id+
     '" class="'+(main?"primary":"quiet-button")+'" '+attr+'>'+label+'</button>';
@@ -14,15 +17,17 @@ const G2ActivitiesLesson=(()=>{
   const rect=(x,y,w,h,cls)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="'+cls+'"></rect>';
 
   function route(host,key,requested,speak,shouldFocus){
-    const unit=data.units[key],tile=key==="g2-tiling",storage="sansu-hitotsuzutsu-"+key+"-v1";
+    const unit=data.units[key],tile=key==="g2-tiling",operation=unit.operation,storage="sansu-hitotsuzutsu-"+key+"-v1";
     let book={};
     try{book=JSON.parse(localStorage.getItem(storage))||{};}catch{}
     const index=Math.max(0,Math.min(unit.stages.length-1,requested??book.resume??0));
-    const stage=unit.stages[index],guided=!stage.solo;
+    const stage=unit.stages[index];
     book.resume=index;book.stages??={};
     const s=book.stages[index]??={item:0,results:[]};
     const row=()=>stage.rows[s.item];
-    const prompt=()=>tile?(row().square?"正方形":"長方形")+"で わくを しきつめよう。":
+    const guided=()=>operation?s.item===0:!stage.solo;
+    const prompt=()=>operation==="jumps"?row().start+"から "+row().size+"ずつ、"+row().count+"回 進もう。":
+      operation==="estimate"?row().addends.join(" ＋ ")+" の こたえは およそ いくつ？":tile?(row().square?"正方形":"長方形")+"で わくを しきつめよう。":
       row().total+"こに なる かけ算を、ちがう まとまりで 二つ 作ろう。";
     function begin(){
       Object.assign(s,{placed:row().seeded?[[0,0,false]]:[],x:0,y:0,turned:false,
@@ -71,21 +76,48 @@ const G2ActivitiesLesson=(()=>{
           button("erase","数を 入れなおす",s.draft.length?"":"disabled")+button("add","この かけ算を 入れる","",true)+'</div>');
     }
 
+    function operationBoard(q){
+      const moves=s.draft, phase=moves.length;
+      const buttons=(values,prefix)=>'<div class="g2a-numbers">'+values.map(n=>button(prefix+"-"+n,String(n))).join("")+"</div>";
+      const undo=phase&&!s.done?button("operation-undo","1つ もどす"):"";
+      if(operation==="jumps"){
+        const at=moves.at(-1)??q.start;
+        const next=data.jumpEnd(q,phase+1);
+        const options=guided()?[next]:[at+1,at+2,at+3,at+4];
+        const scale=Array.from({length:data.jumpEnd(q,q.count)+3},(_,n)=>'<span'+
+          (n===at?' class="g2a-at" aria-label="いまは '+n+'"':"")+">"+n+"</span>").join("");
+        return '<div class="g2a-numberline" style="--ticks:'+(data.jumpEnd(q,q.count)+3)+'" aria-label="すうちょくせん">'+scale+"</div>"+
+          '<p aria-live="polite">進んだ ところ　'+[q.start,...moves].join(" → ")+"　（"+phase+"回）</p>"+
+          (s.done?"":'<p>つぎに 着く 数は？</p>'+buttons(options,"jump")+undo);
+      }
+      const [left,right]=q.addends;
+      const rounded=left+" → "+(moves[0]??"□")+"　　"+right+" → "+(moves[1]??"□");
+      if(s.done)return "<p>"+rounded+"</p>";
+      if(phase===2){
+        const sum=moves[0]+moves[1];
+        return "<p>"+rounded+"</p><p>十を たすと およそ？</p>"+buttons(guided()?[sum]:s.item===1?[sum,sum+10,sum-10]:[sum+10,sum-10,sum],"sum")+undo;
+      }
+      const n=q.addends[phase], [low,high]=data.nearbyTens(n);
+      return "<p>"+rounded+"</p><p>"+n+"は どの 十に 近い？</p>"+
+        (guided()&&s.open?"<p>"+n+"から "+low+"までは "+(n-low)+"。"+high+"までは "+(high-n)+"。</p>":"")+
+        buttons(guided()?[data.nearestTen(n)]:[low,high],"ten")+undo;
+    }
+
     function render(focus){
       host.querySelector("#g2a-progress").textContent=(s.item+1)+" / "+stage.rows.length;
       if(s.complete){
         const count=type=>s.results.filter(v=>v.outcome===type).length;
         exercise.innerHTML='<div class="complete"><h3 id="g2a-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
-          (guided?"":'<p>自力 '+count("independent")+'問 ・ 見直し '+count("retry")+'問</p>')+'<div class="action-row">'+
-          button("again","もう一度")+(index+1<unit.stages.length?'<a class="primary" href="#'+key+'/'+(index+2)+'">次の ステップ</a>':
+          (guided()&&!operation?"":'<p>自力 '+count("independent")+'問 ・ 見直し '+count("retry")+'問</p>')+'<div class="action-row">'+
+          (operation?"":button("again","もう一度"))+(index+1<unit.stages.length?'<a class="primary" href="#'+key+'/'+(index+2)+'">次の ステップ</a>':
           '<a class="primary" href="#grade/2/'+key+'">れんしゅうを えらぶ</a>')+'</div></div>';
       }else{
-        const hint=tile?"○の マスを ふくむように ピースを 置いてみよう。":"一つ分を かえると、同じ 全部の 数でも 組の 数が かわるよ。";
+        const hint=operation==="jumps"?"いまの 数から、同じ はばの 目もりを 数えよう。矢じるし 1本が 1回だよ。":operation==="estimate"?"小さい 十までと 大きい 十までの きょりを くらべよう。":tile?"○の マスを ふくむように ピースを 置いてみよう。":"一つ分を かえると、同じ 全部の 数でも 組の 数が かわるよ。";
         exercise.innerHTML='<div class="question"><h3 id="g2a-prompt" tabindex="-1">'+prompt()+'</h3>'+
-          (tile?tileBoard(row()):factors(row()))+'<p id="g2a-status" role="status" class="result-slot">'+s.note+'</p>'+
+          (operation?operationBoard(row()):tile?tileBoard(row()):factors(row()))+'<p id="g2a-status" role="status" class="result-slot">'+s.note+'</p>'+
           '<div class="action-row">'+(s.done?button("next","次へ","",true):
-            (tile?button("check","たしかめる"):"")+(guided?button("hint","手がかり",'aria-expanded="'+s.open+'"'):""))+
-          '</div>'+(guided&&s.open&&!s.done?'<p>'+hint+'</p>':"")+'</div>';
+            (tile?button("check","たしかめる"):"")+(guided()?button("hint","手がかり",'aria-expanded="'+s.open+'"'):""))+
+          '</div>'+(guided()&&s.open&&!s.done?'<p>'+hint+'</p>':"")+'</div>';
       }
       if(focus)exercise.querySelector("#g2a-"+focus)?.focus({preventScroll:true});
     }
@@ -93,9 +125,9 @@ const G2ActivitiesLesson=(()=>{
     function fail(code){s.issues.push(code);s.note=errors[code];}
     function success(){
       s.done=true;s.open=false;
-      s.note=tile?"すき間も かさなりも ないね。":"同じ 数を ちがう まとまりで 作れたね。";
-      s.results.push({outcome:guided?"practice":s.issues.length?"retry":"independent",
-        hint:s.hint,issues:s.issues,actions:s.actions,response:tile?s.placed:s.answers});
+      s.note=operation?"できたよ。":tile?"すき間も かさなりも ないね。":"同じ 数を ちがう まとまりで 作れたね。";
+      s.results.push({outcome:guided()?"practice":s.issues.length?"retry":"independent",
+        hint:s.hint,issues:s.issues,actions:s.actions,response:operation?s.draft:tile?s.placed:s.answers});
     }
 
     exercise.addEventListener("click",event=>{
@@ -110,8 +142,21 @@ const G2ActivitiesLesson=(()=>{
         else{s.item++;begin();}
         focus="prompt";
       }else if(s.done)return;
-      else if(id==="hint"&&guided){s.open=!s.open;s.hint ||= s.open;}
-      else if(id.startsWith("cell-")){
+      else if(id==="hint"&&guided()){s.open=!s.open;s.hint ||= s.open;}
+      else if(operation&&id==="operation-undo"){
+        s.actions.push({undo:s.draft.pop()});s.note="1つ もどしたよ。";focus="prompt";
+      }else if(operation&&/^(jump|ten|sum)-/.test(id)){
+        const [move,n]=id.split("-"), value=Number(n), phase=s.draft.length;
+        const expected=move==="jump"?data.jumpEnd(q,phase+1):
+          move==="ten"?data.nearestTen(q.addends[phase]):s.draft[0]+s.draft[1];
+        s.actions.push({[move]:value});
+        if(value!==expected)fail(move);
+        else{
+          s.draft.push(value);s.note="";
+          if(move==="sum"||move==="jump"&&s.draft.length===q.count){success();focus="next";}
+          else focus="prompt";
+        }
+      }else if(id.startsWith("cell-")){
         const [,x,y]=id.split("-");
         s.x=Number(x);s.y=Number(y);s.note="";
       }else if(id==="turn"){s.turned=!s.turned;s.note="";}
