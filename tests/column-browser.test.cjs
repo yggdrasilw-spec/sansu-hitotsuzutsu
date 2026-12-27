@@ -286,7 +286,7 @@ async function run(){
     return;
   }
   if (process.env.QA_REVIEW_ONLY) {
-    await require("./review-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./review-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, mouseClick });
     assert.deepEqual(errors,[]);
     return;
   }
@@ -338,7 +338,7 @@ async function run(){
   await require("./diagram-browser.cjs")({...placeControls,dragTo});
   await require("./graph-browser.cjs")({...placeControls,dragTo});
   await require("./prep-browser.cjs")({...placeControls,mouseClick});
-  await require("./review-browser.cjs")(placeControls);
+  await require("./review-browser.cjs")({...placeControls,mouseClick});
   await require("./fraction-browser.cjs")({...placeControls,mouseClick,pressKey});
   let checked=0;
   for(let s=0;s<bank.stages.length;s++){

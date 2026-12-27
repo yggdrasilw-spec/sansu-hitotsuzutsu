@@ -3,14 +3,9 @@
 const assert = require("node:assert/strict");
 const { stages, question, range } = require("../review-data.js");
 
-module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) {
+module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, mouseClick }) {
   const saved = stage => evalIn("JSON.parse(localStorage.getItem('sansu-hitotsuzutsu-review-v1'))[" + stage + "]");
-  async function mouse(selector) {
-    await evalIn("document.querySelector(" + JSON.stringify(selector) + ").scrollIntoView({block:'center'})");
-    const { x, y } = await point(selector);
-    await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
-    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
-  }
+  const mouse = mouseClick;
 
   await dimensions(320,760,true);
   await hash("#review", ".review details");
