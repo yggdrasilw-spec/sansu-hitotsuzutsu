@@ -15,6 +15,14 @@ module.exports=async function scenarios(touch,keyboard,{press,open,width}){
   }
   await open(touch,"day-span/1");
   await width(touch,320);
+  await action(touch,"day","example",true);
+  await touch.reload({waitUntil:"commit"});
+  await touch.locator("#day-example").waitFor();
+  assert.match(await touch.locator("#day-prompt").textContent(),/もう12時間/);
+  await action(touch,"day","example",true);
+  assert.match(await touch.locator("#day-prompt").textContent(),/24時間/);
+  await action(touch,"day","example",true);
+  assert.equal((await stage(touch,"day-span",0)).moves.length,0);
   await action(touch,"day","check",true);
   assert.match(await touch.locator("#day-note").textContent(),/帯を/);
   await action(touch,"day","hint",true);
@@ -30,6 +38,12 @@ module.exports=async function scenarios(touch,keyboard,{press,open,width}){
   assert.deepEqual((await stage(touch,"day-span",0)).results[0].issues,["incomplete-day","hour"]);
   assert.equal((await stage(touch,"day-span",0)).results[0].hint,true);
   await open(touch,"day-span/2");
+  await action(touch,"day","example",true);
+  assert.match(await touch.locator("#day-prompt").textContent(),/午前0時は 同じ/);
+  await action(touch,"day","example",true);
+  assert.match(await touch.locator("#day-prompt").textContent(),/あわせて 40分/);
+  await action(touch,"day","example",true);
+  assert.equal((await stage(touch,"day-span",1)).moves.length,0);
   await action(touch,"day","step-60",true);
   await action(touch,"day","step-60",true);
   await dayInput(touch,day.stages[1].rows[0],[1,0,0]);

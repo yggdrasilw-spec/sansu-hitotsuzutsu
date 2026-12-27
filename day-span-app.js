@@ -42,21 +42,46 @@ const DaySpanLesson=(()=>{
       if(q.kind==="duration")return q.hours+"時間"+(q.extra?q.extra+"分":"")+"は 何日と 何時間 何分？";
       return data.clock(q.start)+"から "+q.minutes+"分 進むと、いつ？";
     }
-    function band(label,from,to,marked) {
-      const range='<span class="day-band-fill" aria-hidden="true" style="left:'+from/14.4+'%;width:'+(to-from)/14.4+'%"></span>';
+    function band(label,from,to,marked,{min=0,max=1440,ticks=["午前0時","昼12時","次の0時"]}={}) {
+      const percent=minute=>100*(minute-min)/(max-min);
+      const range='<span class="day-band-fill" aria-hidden="true" style="left:'+percent(from)+'%;width:'+
+        (percent(to)-percent(from))+'%"></span>';
       return '<div class="day-band-label">'+label+(marked?' <strong>ここ</strong>':'')+'</div><div class="day-band">'+range+
-        '</div><div class="day-ticks" aria-hidden="true"><span>午前0時</span><span>昼12時</span><span>次の0時</span></div>';
+        '</div><div class="day-ticks" aria-hidden="true">'+ticks.map(tick=>'<span>'+tick+'</span>').join("")+'</div>';
+    }
+    const demoStep=()=>saved.example??0;
+    const showDemo=()=>index<2&&!saved.complete&&!saved.done&&!saved.item&&!saved.moves.length&&
+      !saved.hint&&!saved.issues.length&&!saved.values.some(Boolean)&&demoStep()<3;
+    function example() {
+      const step=demoStep(), crossing=index===1;
+      const messages=crossing?[
+        "午後11時40分から 20分 すすむと、今日の おわり。",
+        "今日の おわりと、次の日の 午前0時は 同じ ばしょ。",
+        "次の日に 20分。今日の20分と あわせて 40分 すすんだね。",
+      ]:[
+        "午前0時から お昼の12時まで、12時間 すすもう。",
+        "お昼の12時から 次の 午前0時へ、もう12時間。",
+        "12時間と 12時間で 24時間。午前0時から 次の 午前0時までが 1日。",
+      ];
+      const tape=crossing?
+        band("今日の さいごの 1時間",1420,step?1440:1420,step===0,{min:1380,max:1440,ticks:["午後11時","30分","今日のおわり"]})+
+        band("次の日の はじめの 1時間",0,step===2?20:0,step>0,{min:0,max:60,ticks:["午前0時","30分","午前1時"]}):
+        band("午前0時から はじまる 帯",0,720*step,true);
+      return '<div class="question day"><small>べつの お手本</small><h3 id="day-prompt" tabindex="-1">'+messages[step]+
+        '</h3><div class="day-model day-example">'+tape+'</div>'+
+        button("example",step===2?"れんしゅうへ":crossing?"20分 すすむ":"12時間 つなぐ",true)+'</div>';
     }
     function board(q) {
       const whole=q.kind==="whole", current=whole?q.blocks.slice(0,saved.cursor).reduce((sum,n)=>sum+n,0)*60:saved.cursor;
       const today=Math.min(current,1440), after=Math.max(0,current-1440), start=whole?0:q.start;
       const indicator=current>=1440?"次の日の ":"今日の ";
       const elapsed=current-start;
+      const midnight=!whole&&current>=1440 ? '<p>今日 '+(1440-start)+'分 と、次の日 '+after+'分</p>' : "";
       const moves=whole?button("segment","次の まとまりを つなぐ",true,saved.cursor<q.blocks.length?"":"disabled"):
         button("step-60","+1時間")+button("step-10","+10分")+button("step-5","+5分")+button("step-1","+1分");
       return '<div class="day-model" role="group" aria-label="'+indicator+data.clock(current)+'まで 進んだ">'+
         band("今日",start,today,current<1440)+(whole?"":band("次の日",0,after,current>=1440))+
-        '<p class="day-position">'+indicator+data.clock(current)+'<br>進めた 時間 '+Math.floor(elapsed/60)+'時間 '+elapsed%60+'分</p></div>'+
+        '<p class="day-position">'+indicator+data.clock(current)+'<br>進めた 時間 '+Math.floor(elapsed/60)+'時間 '+elapsed%60+'分</p>'+midnight+'</div>'+
         (saved.done?"":'<div class="day-moves">'+moves+button("undo","一つ もどす",false,saved.moves.length?"":"disabled")+'</div>');
     }
     function inputs(q) {
@@ -74,8 +99,12 @@ const DaySpanLesson=(()=>{
       return '<div class="day-fields'+(arrival?" day-arrival":"")+'">'+entry+'</div>';
     }
     function render(focus) {
-      host.querySelector("#day-progress").textContent=(saved.item+1)+" / "+stage.rows.length;
-      if(saved.complete){
+      const inDemo=showDemo();
+      const progress=host.querySelector("#day-progress");
+      progress.hidden=inDemo;
+      progress.textContent=(saved.item+1)+" / "+stage.rows.length;
+      if(inDemo)exercise.innerHTML=example();
+      else if(saved.complete){
         const count=kind=>saved.results.filter(r=>r.outcome===kind).length;
         exercise.innerHTML='<div class="complete"><h3 id="day-prompt" tabindex="-1">できたこと</h3><p>自力 '+count("independent")+
           '問 ・ 見直して正解 '+count("retry")+'問 ・ 練習 '+count("practice")+'問</p><div class="action-row">'+button("again","もう一度")+
@@ -124,8 +153,10 @@ const DaySpanLesson=(()=>{
       const action=event.target.closest("[data-day]")?.dataset.day;
       if(!action)return;
       let focus=action;
-      if(action==="again"){
-        saved.item=0;saved.complete=false;saved.results=[];begin();focus="prompt";
+      if(action==="example"&&showDemo()){
+        saved.example=demoStep()+1;focus="prompt";
+      }else if(action==="again"){
+        saved.item=0;saved.complete=false;saved.results=[];saved.example=3;begin();focus="prompt";
       }else if(action==="next"&&saved.done){
         if(saved.item+1===stage.rows.length)saved.complete=true;
         else {saved.item++;begin();}
