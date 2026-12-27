@@ -11,6 +11,9 @@
 | `#measure-tiles/1` · `tb-me1-arbitrary-unit` | 帯の始点・長さ、こまの長さ、各こまの始点を受け取り、同じ尺度で重なり・隙間をSVGに描く。 | `foundation-operations.js` の `stripDiagram` と `foundation-operations.css`。操作と採点は既存の練習が担当。 |
 | `#sugoroku/1–3` · `s1-order` / `a-basic` | 開始位置、移動数、現在位置から盤を表示。0マスはその場で確認。 | `sugoroku-app.js` と `sugoroku.css`。数列と採点は `sugoroku-data.js`。 |
 | `#half/1–2` · `tb-me1-clock` | ちょうどと半の二つの時刻から、短針または長針を強調した別の文字盤を表示する。 | `half-app.js` の `handModel` と `half.css`。盤面は既存の `app.js` の `clock` を再利用。 |
+| `#minutes/1–5` · `tb-me1-clock` | 場面別に長針の移動を段階表示。短針との位置関係、5分の目盛り、1分の目盛り、59分から0分、長針の位置指定を見本にする。初回の後は別の時計で判定する。 | `minute-app.js` の `starterModel`、既存の `dial` と `clock`。問題・再確認の銀行は `minute-data.js`。 |
+| `#remain/1–4` · `as-sub-basic` / `tb-x1-picture-to-expression` | 取る前・取った物・残りを、絵と×・○で対応し、式の3項に結ぶ。最後の独立段階は文章と入力だけ。 | `remain-app.js` の `starterExample`、`board`、`objectArt`。取った位置と残りの判定は既存の状態・データを使用。 |
+| `#three/1–4` · `s1-three-add` / `tb-x1-picture-to-expression` | はじめ・途中・最後を、同じカウント単位と2回の移動で表示。最後の段階は式から計算。 | `three-app.js` の `moveModel` と既存カード操作。途中・最後の計算は `three-data.js`。 |
 
 ## 線で囲む
 

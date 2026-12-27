@@ -4,8 +4,8 @@ const RemainLesson = (() => {
   const { title, stages, example, answerIssue } = RemainData;
   const storage = "sansu-hitotsuzutsu-remain-v1";
   const prompts = {
-    take: "とった ぶんを おそう。",
-    mark: "のこりに ○を つけよう。",
+    take: "とる ものを おして えらぼう。",
+    mark: "×でない ものを おして、○を つけよう。",
     count: "のこりは いくつ？",
     equation: "のこりを しきに しよう。",
   };
@@ -33,10 +33,23 @@ const RemainLesson = (() => {
     count: ["○を みながら かぞえよう。", "とった ものは、のこりに いれないよ。", "わくの はしから ○を ひとつずつ かぞえよう。"],
     equation: ["はじめ・とった ぶん・のこりを おはなしで さがそう。", "はじめの かずから、とった かずを ひくと、のこりが わかるよ。", "しきの はじめに、とる まえの かずを いれよう。"],
   };
-  const glyph = '<span class="unit-glyph shape0" aria-hidden="true"></span>';
+  const objectArt = {
+    "みかん":'<circle cx="16" cy="17" r="11" fill="#dd7828"/><path d="M16 7c0-5 6-6 11-4-3 4-7 5-11 4Z" fill="#35754a"/>',
+    "ビーだま":'<circle cx="16" cy="16" r="11" fill="#4e8fa9"/><path d="M10 15a6 6 0 0 1 6-6" fill="none" stroke="#edfafd" stroke-width="3"/>',
+    "つみき":'<path d="m4 11 12-6 12 6v12l-12 6-12-6z" fill="#c47742"/><path d="m4 11 12 6 12-6m-12 6v12" fill="none" stroke="#703e2b" stroke-width="2"/>',
+    "くり":'<path d="M5 19C5 12 13 8 16 4c3 4 11 8 11 15 0 6-4 9-11 9S5 25 5 19Z" fill="#8e4a34"/><path d="M8 24q8 7 16 0" fill="none" stroke="#efd2a2" stroke-width="4"/>',
+    "カード":'<rect x="6" y="3" width="20" height="26" rx="3" fill="#428286"/><path d="M11 12h10m-10 5h7" stroke="#fff" stroke-width="2"/>',
+    "えんぴつ":'<path d="m6 21 14-14 5 5-14 14-6 2z" fill="#d78036" stroke="#734526" stroke-width="1.5"/>',
+    "ボタン":'<circle cx="16" cy="16" r="11" fill="#547c57"/><path d="M12 15h1m6 0h1m-8 5h1m6 0h1" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+    "シール":'<path d="M5 5h22v16l-6 6H5z" fill="#7582b6"/><path d="M21 27v-6h6m-12-12 1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.6-3.1 1.6.6-3.5L10 12.5l3.5-.5z" fill="#fff"/>',
+    "パン":'<path d="M5 24V16a11 11 0 0 1 22 0v8z" fill="#c37c39"/><path d="m11 13 3 3m4-4 3 3" stroke="#f9d9a2" stroke-linecap="round" stroke-width="2"/>',
+    "はな":'<path d="M16 27V12m0 11 6-3" stroke="#39754a" fill="none" stroke-width="2"/><path d="M16 3c2 0 4 2 4 4 5-1 6 5 2 7 0 4-5 5-6 2-2 3-7 2-7-2-4-2-3-8 2-7 0-2 2-4 5-4Z" fill="#b65372"/><circle cx="16" cy="10" r="2" fill="#f9db88"/>',
+  };
+  const glyph = thing => '<svg viewBox="0 0 32 32" aria-hidden="true" class="remain-object">'+(objectArt[thing] || objectArt["ボタン"])+'</svg>';
   let panel, stageIndex, stage, state, say;
   const row = () => stage.rows[state.results.length];
   const phase = () => stage.phases[state.levels.length];
+  const firstModel = () => !stage.solo && !state.results.length && phase() === stage.phases[0];
   const button = (action, label, attrs = "", cls = "quiet-button") =>
     '<button id="remain-'+action+'" type="button" class="'+cls+'"'+attrs+'>'+label+'</button>';
   const fresh = (results = [], keys = false) =>
@@ -67,13 +80,21 @@ const RemainLesson = (() => {
       const selected = kind === "take" ? taken.includes(i) : marked;
       const label = (i+1)+"ばんめ："+(gone ? "とった あと" : thing)+(marked && !interactive ? "、のこりの ○" : "");
       const attrs = ' aria-label="'+label+'"'+(gone ? " data-gone" : "")+(guided && i === step ? " data-guide" : "");
-      const content = gone ? '<span aria-hidden="true">×</span>' : glyph;
+      const content = gone ? '<span aria-hidden="true">×</span>' : glyph(thing);
       if (interactive) return button("piece-"+i, content, attrs+' data-piece="'+i+'" aria-pressed="'+selected+'"', "carry-piece");
       return '<span class="carry-cell" role="img"'+attrs+'>'+
         (marked ? '<span class="remain-ring">'+content+'</span>' : content)+'</span>';
     });
     return '<div class="remain-board carry-grid carry-frame'+(kind === "take" ? " remain-take" : "")+
       '" role="group" aria-label="'+thing+'の え">'+pieces.join("")+'</div>';
+  }
+
+  function starterExample() {
+    const item = glyph("ボタン");
+    return '<figure class="remain-starter"><figcaption>みほん。ボタン 3こから 1こ とる。×は とった ぶん、○の 2こが のこり。</figcaption>'+
+      '<div class="remain-starter-frames" aria-hidden="true"><span>はじめ '+item.repeat(3)+'</span><span>→</span>'+
+      '<span>あと <b class="remain-starter-cross">×</b><b class="remain-ring">'+item+'</b><b class="remain-ring">'+item+'</b></span></div>'+
+      (stageIndex ? '<p>はじめ − とった かず ＝ のこり<br>3 − 1 ＝ 2</p>' : '')+'</figure>';
   }
 
   function updateMarks() {
@@ -146,7 +167,7 @@ const RemainLesson = (() => {
           button("next", state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい", "", "primary");
       body = () => '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
         '<p class="remain-story">'+story.replace("。", "。<br>")+'</p><h3 class="carry-prompt" id="remain-prompt" tabindex="-1">'+
-        (prompts[kind] || "できたね。")+'</h3>'+picture+action+
+        (prompts[kind] || "できたね。")+'</h3>'+(firstModel() && !state.open ? starterExample() : '')+picture+action+
         '<p id="remain-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
         (kind && !stage.solo ? button("hint",state.open ? "ヒントを とじる" : "ヒント",' aria-expanded="'+state.open+'"')+help(problem,kind) : "");
     }
@@ -189,7 +210,7 @@ const RemainLesson = (() => {
       if (state.open && state.hint === 1 && !stage.solo) panel.querySelector("#remain-help p").textContent = issue === "blank" ? clues[kind][0] : feedback[state.issue];
       return;
     }
-    state.levels.push(state.level);
+    state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
     Object.assign(state, { value: "", hint: 0, level: 0, open: false, issue: "" });
     save();
     say(spoken());

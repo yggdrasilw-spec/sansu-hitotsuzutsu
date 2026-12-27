@@ -109,3 +109,6 @@
   border-inline-start: 4px solid #9ab8b4;
   background: #f1faf6;
 }
+.three-starter { margin: .5rem 0; padding: .55rem; border: 1px solid #a6b8bd; border-radius: .55rem; background: #f4faf8; }
+.three-starter-frames { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.three-starter-pile { display: grid; justify-items: center; border: 1px solid #a6b8bd; border-radius: .25rem; padding: .16rem .25rem; color: #165e57; }

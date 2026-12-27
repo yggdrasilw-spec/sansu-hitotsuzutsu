@@ -14,3 +14,8 @@
 .mc-example { max-width: 32rem; margin: 14px auto 0; padding: 12px 8px; border-top: 2px solid #a8bed9; }
 .mc-example h4, .mc-example p { margin: 0 auto 8px; }
 .mc-example button { margin: 4px; }
+.mc-starter { margin: .45rem auto .6rem; max-width: 25rem; padding: .45rem .55rem; background: #f2f7ff; border: 1px solid #a2b7d3; border-radius: .55rem; }
+.mc-starter figcaption { font-weight: 750; }
+.mc-starter-body { display: grid; grid-template-columns: minmax(0,6.6rem) minmax(0,1fr); align-items: center; gap: .45rem; }
+.mc-starter-body .clock-widget { width: 100%; }
+.mc-starter button { min-height: 44px; }

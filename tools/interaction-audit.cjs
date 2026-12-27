@@ -8,6 +8,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {exerciseSteps} = require("../db-links");
 const {catalogue} = require("./replay-audit.cjs");
 const base = process.env.LESSON_URL || pathToFileURL(path.join(__dirname, "../index.html")).href;
+const enclosureText = /(?:囲|かこ)(?:む|も|み|め|ま|ん|い)/u;
 
 (async () => {
   const browser = await chromium.launch({channel:"chrome"});
@@ -36,12 +37,23 @@ const base = process.env.LESSON_URL || pathToFileURL(path.join(__dirname, "../in
         const mode = unique(targets.map(node=>node.dataset.lessonTarget));
         const pattern = unique([...app.querySelectorAll("[data-action-cue]")].filter(visible).map(e=>e.dataset.actionCue));
         if (buttons.length === 0) throw Error(route+" has no input controls");
-        return {cue:pattern, mode, controls:selectors(buttons),
+        const instructions = app.innerText.split("\n").map(line=>line.trim()).filter(Boolean);
+        return {cue:pattern, mode, controls:selectors(buttons),instructions,
           figures:selectors([...app.querySelectorAll("svg,canvas,[draggable=true]")].filter(visible)),
           label:document.querySelector("#stage-title")?.textContent.trim(),
           overflow:document.documentElement.scrollWidth > innerWidth};
       },route);
       assert.ok(result.label,route);
+      if (process.argv[3]) {
+        result.enclosureInitial = result.instructions.filter(line=>enclosureText.test(line));
+        const hint = page.locator("#app").getByRole("button",{name:/^(ヒント|ひんと|ヒントを みる)$/u}).first();
+        result.hasHint = await hint.isVisible() && await hint.isEnabled();
+        if (result.hasHint) {
+          await hint.evaluate(element=>element.click());
+          result.enclosureHint = (await page.locator("#app").innerText()).split("\n").map(line=>line.trim())
+            .filter(line=>enclosureText.test(line) && !result.enclosureInitial.includes(line));
+        }
+      }
       rows.push({route,grade:grade(route.split("/")[0]),...result});
     }
     assert.deepEqual(errors,[]);
@@ -51,6 +63,12 @@ const base = process.env.LESSON_URL || pathToFileURL(path.join(__dirname, "../in
       const head = "grade\troute\tfirst-control\tvisible-input-modes\ttitle\n";
       const body = rows.map(({grade,route,cue,mode,label})=>[grade,route,cue,mode,label].join("\t")).join("\n");
       writeFileSync(process.argv[2],head+body+"\n");
+    }
+    if (process.argv[3]) {
+      const head = "grade\troute\tinitial-enclosure-text\tfirst-hint-opened\tnew-first-hint-enclosure-text\n";
+      const body = rows.map(({grade,route,enclosureInitial,hasHint,enclosureHint})=>
+        [grade,route,enclosureInitial.join(" | "),Number(hasHint),enclosureHint?.join(" | ") || ""].join("\t")).join("\n");
+      writeFileSync(process.argv[3],head+body+"\n");
     }
     console.log(JSON.stringify({stages:rows.length,missing:missing.map(row=>row.route),
       overflows:rows.filter(row=>row.overflow).map(row=>row.route)},null,2));

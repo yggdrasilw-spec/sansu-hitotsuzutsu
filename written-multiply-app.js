@@ -28,9 +28,9 @@ const WrittenMultiplyLesson = (() => {
     if (state.done) return "できたね。";
     switch(q.type) {
       case "align": return "下の数を 置く 位を えらぼう。";
-      case "factor": return (q.row===0?"一行目":"二行目")+"で 使う、下の数の 位を かこもう。";
+      case "factor": return (q.row===0?"一行目":"二行目")+"で 使う、下の数の 位を えらぼう。";
       case "shift": return "二行目は、右から どの 位に 書き始めますか。";
-      case "bundle": return state.selected===null?"10こを まとめる 位を かこもう。":"かこんだ 10こを、どの 位へ うつしますか。";
+      case "bundle": return state.selected===null?"10こを まとめる 位を えらぼう。":"えらんだ 10こを、どの 位へ うつしますか。";
       case "fact": return "一の位の かけ算は いくつですか。";
       case "digit": return place(q.place)+"に のこる 数字を 書こう。";
       case "memo": return place(q.place)+"に くり上げる 数を 小さく 書こう。";
@@ -98,7 +98,7 @@ const WrittenMultiplyLesson = (() => {
     };
     return '<div class="written-blocks wm-bundle" style="--places:2" role="group" aria-label="位ごとの まとまり">'+
       column(q.to,0)+column(q.place,q.amount)+'</div>'+
-      (selected?'<p class="written-selected">10こを かこんだよ。</p>'+button("undo","えらび直す"):"");
+      (selected?'<p class="written-selected">10こを えらんだよ。</p>'+button("undo","えらび直す"):"");
   }
 
   function model(p,q) {
@@ -120,7 +120,7 @@ const WrittenMultiplyLesson = (() => {
       state.level===3?(
         q.type==="line"&&q.row===1?"十の位から 書くので、一の位には 0を 置くよ。":
         q.type==="memo"&&q.answer===1?"「なぞって 書く」で 小さい数字の 書き方を ためせるよ。":
-        ["align","factor","shift","bundle"].includes(q.type)?"点線で かこんだ 位を 見よう。":
+        ["align","factor","shift","bundle"].includes(q.type)?"点線が ついた 位を 見よう。":
         q.place!==undefined?place(q.place)+"の 一欄に 注目しよう。":"先に 一の位を たしかめよう。"
       ):problem().b<10?"28 × 4では、8 × 4 ＝ 32。2を 書いて、十に3を くり上げる。2 × 4 ＋ 3 ＝ 11 だから、答えは112。":
         "31 × 23では、一行目は31 × 3 ＝ 93。二行目は31 × 20 ＝ 620。位を そろえて 足すと713。";

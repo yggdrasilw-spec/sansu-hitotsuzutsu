@@ -15,7 +15,15 @@ const MinuteClockLesson = (() => {
   const place = () => kind() === "place";
   const chosen = () => kind() === "choose";
   const cursor = () => state.cursor ?? data.anchor(pair()[1]);
-  const needsRetry = () => !state.retry && (stage.kind === "trace" || state.wrong || state.hint > 0);
+  const firstModel = () => state.item === 0 && !state.retry;
+  const needsRetry = () => !state.retry && (firstModel() || stage.kind === "trace" || state.wrong || state.hint > 0);
+  const models = [
+    {points:[[1,10],[1,15]], notes:["12から おおきな めもりを たどると、5、10。","つぎの おおきな めもりは 15ふん。"]},
+    {points:[[7,15],[7,20]], notes:["みじかい はりは 7の つぎへ。ながい はりは 15ふん。","ながい はりが おおきな めもりを 1つ すすむと、7じ20ぷん。"]},
+    {points:[[3,35],[3,36],[3,37]], notes:["おおきな めもりの 35ふんから はじめる。","ちいさな めもりを 1つ。36ぷん。","もう 1つで 37ふん。ちいさな めもり 1つが 1ぷん。"]},
+    {points:[[8,59],[9,0]], notes:["8じ59ふん。みじかい はりは 9の すぐ まえ。","1ぷん あと。ながい はりは 12に もどり、みじかい はりは 9に つく。9じ 0ふん。"]},
+    {points:[[2,10],[2,11],[2,12]], notes:["12ふんに おく れい。すうじの 2を えらぶと、10ぷんの ばしょ。","1つ すすめると、11ぷん。","もう 1つ すすめると、12ふん。"]},
+  ];
 
   function load(storageKey) {
     try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
@@ -52,7 +60,7 @@ const MinuteClockLesson = (() => {
         end:kind() === "trace" ? cursor() : null};
     const label = chosen() ? data.faceNumber(minute)+"の めもりに しるし。" : place() && state.selected == null ?
       "ながい はりは まだ おいていない。" : clockDescription(hour,shown);
-    return '<div class="clock-widget" role="img" aria-label="'+label+'" data-read-question data-read-text="'+label+'">'+
+    return '<div class="clock-widget mc-problem-clock" role="img" aria-label="'+label+'" data-read-question data-read-text="'+label+'">'+
       dial([hour,shown],options)+'</div>';
   }
 
@@ -126,6 +134,19 @@ const MinuteClockLesson = (() => {
       button("example-close","もんだいに もどる")+'</section>';
   }
 
+  function starterModel() {
+    const {points,notes} = models[index];
+    const step = state.modelStep || 0;
+    const [h,m] = points[step];
+    const back = points[0][1];
+    const move = index === 2 || index === 4;
+    return '<figure class="mc-starter"><figcaption>べつの とけいで みほん</figcaption>'+
+      '<div class="mc-starter-body"><div class="clock-widget" role="img" aria-label="'+clockDescription(h,m)+'">'+
+      dial([h,m],{target:true,start:move ? back : null,end:move ? m : null,focusHand:"long"})+'</div>'+
+      '<p role="status">'+notes[step]+'</p></div>'+
+      button("model",step === points.length-1 ? "はじめから みる" : "つぎの うごきを みる")+'</figure>';
+  }
+
   function finish() {
     const count = name => state.results.filter(result=>result[name]).length;
     return '<div class="complete"><h3 id="mc-prompt" tabindex="-1">'+stage.rows.length+'もん おわったね</h3>'+
@@ -155,7 +176,7 @@ const MinuteClockLesson = (() => {
       const instruction = kind() === "trace" ?
         '<p class="mc-instruction" role="status">'+data.minuteText(data.anchor(pair()[1]))+'から '+(cursor()-data.anchor(pair()[1]))+'つ すすんだよ。</p>' : "";
       question.innerHTML = '<div class="question hc-question mc-question"><h3 id="mc-prompt" tabindex="-1">'+heading+'</h3>'+
-        clockView()+instruction+
+        (firstModel() && !state.correct && !state.example ? starterModel() : "")+clockView()+instruction+
         '<form id="mc-form">'+inputControls()+
         '<p class="result-slot" id="mc-help" role="status"'+(state.correct ? ' data-kind="success"' : '')+'>'+
         (state.correct ? feedback() : guidance())+'</p>'+
@@ -217,6 +238,8 @@ const MinuteClockLesson = (() => {
         state.example = true;
         focus = "example-title";
       } else state.hint++;
+    } else if (action === "model") {
+      state.modelStep = ((state.modelStep || 0)+1) % models[index].points.length;
     } else if (action === "example") {
       if (arg === "step") state.exampleStep = (state.exampleStep || 0)+1;
       else {

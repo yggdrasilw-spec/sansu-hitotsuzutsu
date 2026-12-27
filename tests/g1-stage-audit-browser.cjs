@@ -500,6 +500,91 @@ async function verifyActionPrompts(page,activate) {
   assert.equal(await page.locator(".capacity-mark-example").count(),0);
 }
 
+async function verifyRemainModels(page,activate) {
+  const act = selector=>activate(page.locator(selector));
+  const stages = await page.evaluate(()=>RemainData.stages);
+  for (const [index,stage] of stages.entries()) {
+    await go(page,"remain/"+(index+1));
+    for (const [question,[start,taken]] of stage.rows.entries()) {
+      assert.equal(await page.locator(".remain-starter").count(),!stage.solo && question===0 ? 1 : 0);
+      if (stage.phases.includes("take")) {
+        assert.equal(await page.locator(".remain-board [data-piece] .remain-object").count(),start);
+        for (let i=0;i<taken;i++) await act("#remain-piece-"+i);
+        await act("#remain-check");
+        assert.equal(await page.locator(".remain-board [data-gone]").count(),taken);
+        if (!index && !question) {
+          await act("#remain-piece-0");
+          await act("#remain-check");
+          assert.match(await page.locator("#remain-status").innerText(),/×は とった/);
+          await act("#remain-piece-0");
+          await page.reload();
+          assert.equal(await page.locator(".remain-board [data-gone]").count(),taken);
+        }
+        for (let i=taken;i<start;i++) await act("#remain-piece-"+i);
+        await act("#remain-check");
+      }
+      const answer = index===0 ? String(start-taken) : start+"-"+taken+"="+(start-taken);
+      await page.locator("#remain-value").fill(answer);
+      await act("#remain-check");
+      await act("#remain-next");
+    }
+    const results = await page.evaluate(i=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-remain-v1"))[i].results,index);
+    assert.ok(results.slice(1).every(row=>row.every(level=>level===0)));
+    assert.equal(results[0].some(level=>level>0),!stage.solo);
+  }
+}
+
+async function verifyThreeModels(page,activate) {
+  const act = selector=>activate(page.locator(selector));
+  const stages = await page.evaluate(()=>ThreeData.stages);
+  for (const [index,stage] of stages.entries()) {
+    await go(page,"three/"+(index+1));
+    for (const [question,q] of stage.rows.entries()) {
+      assert.equal(await page.locator(".three-starter").count(),stage.guided && question===0 ? 1 : 0);
+      const move = async delta => {
+        const source = page.getByRole("group",{name:delta<0 ? "じぶんの はこ" : "となりの はこ",exact:true});
+        assert.match(await page.locator("#three-prompt").innerText(),delta<0 ? /じぶんの はこ/ : /となりの はこ/);
+        for(let i=0;i<Math.abs(delta);i++) await activate(source.locator(".three-card").first());
+        await act("#three-check");
+      };
+      const write = async value => {
+        await page.locator("#three-value").fill(String(value));
+        await act("#three-check");
+      };
+      if (stage.guided) {
+        for (const id of [0,1,2]) await act("#three-trace-"+id);
+        await act("#three-check");
+        await move(q.first);
+      }
+      await write(q.start+q.first);
+      await act(q.second < 0 ? "#three-minus" : "#three-plus");
+      await act("#three-check");
+      if (stage.guided) await move(q.second);
+      await write(q.start+q.first+q.second);
+      await act("#three-next");
+    }
+    const outcomes = await page.evaluate(index=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-three-v1"))[index].outcomes,index);
+    assert.equal(outcomes[0].some(level=>level>0),stage.guided);
+    assert.ok(outcomes.slice(1).every(phases=>phases.every(level=>level===0)));
+  }
+}
+
+async function verifyWrittenChoice(page,activate) {
+  const act = selector=>activate(page.locator(selector));
+  await go(page,"written-multiply/6");
+  assert.match(await page.locator("#wm-prompt").innerText(),/位を えらぼう/);
+  await act("#wm-place-0");
+  assert.ok(await page.locator("#wm-value").isVisible());
+  await go(page,"written-multiply/3");
+  await page.locator("#wm-value").fill("18");
+  await page.locator("#wm-value").press("Enter");
+  assert.match(await page.locator("#wm-prompt").innerText(),/まとめる 位を えらぼう/);
+  await act("#wm-bundle-0");
+  assert.match(await page.locator("#wm-prompt").innerText(),/どの 位へ うつしますか/);
+  await act("#wm-bundle-1");
+  assert.ok(await page.locator("#wm-value").isVisible());
+}
+
 async function audit() {
   const browser = await chromium.launch({channel:"chrome"});
   try {
@@ -568,7 +653,10 @@ async function audit() {
         await verifyClockModels(page,control=>touch ? control.tap() : control.press("Enter"));
         await verifyOrdinalRange(page,control=>touch ? control.tap() : control.press("Enter"),touch);
         await verifyActionPrompts(page,control=>touch ? control.tap() : control.press("Enter"));
-        console.log(width+"px: 22 interaction regressions");
+        await verifyRemainModels(page,control=>touch ? control.tap() : control.press("Enter"));
+        await verifyThreeModels(page,control=>touch ? control.tap() : control.press("Enter"));
+        await verifyWrittenChoice(page,control=>touch ? control.tap() : control.press("Enter"));
+        console.log(width+"px: 32 interaction regressions");
       } finally {
         await interactionContext.close();
       }

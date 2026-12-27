@@ -43,11 +43,16 @@ const ThreeLesson = (() => {
   const pressed = on => ' aria-pressed="'+on+'"';
   const guide = on => on ? " data-guide" : "";
   const label = text => ' aria-label="'+text+'"';
+  const firstModel = () => stage().guided && !state.outcomes.length && phase() === "trace";
   function prompt() {
     if (!row()) return "この れんしゅうは おわったよ。";
     const kind = phase();
     if (!stage().guided && kind === "middle") return "はじめの けいさんで いくつ？";
     if (!stage().guided && kind === "total") return "さいごの こたえは いくつ？";
+    if (kind === "first" || kind === "second") {
+      const box = row()[kind] > 0 ? "となりの はこ" : "じぶんの はこ";
+      return (kind === "first" ? "1" : "2")+"かいめ。"+box+"の カードを おそう。";
+    }
     return tasks[kind] || "さいごの かずが わかったね。";
   }
 
@@ -149,6 +154,17 @@ const ThreeLesson = (() => {
       button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
   }
 
+  function moveModel() {
+    const q = [{start:2,first:1,second:1},{start:5,first:-1,second:-2},{start:4,first:-1,second:2}][index];
+    const frames = [q.start,middle(q),total(q)];
+    const shift = delta => sign(delta)+Math.abs(delta);
+    return '<figure class="three-starter"><figcaption>みほん。1かいめの あとの かずを、2かいめの はじめに つかう。</figcaption>'+
+      '<div class="three-starter-frames">'+frames.map((n,i)=>
+        (i ? '<span aria-label="'+(i===1 ? "1かいめ " : "2かいめ ")+shift(i===1 ? q.first : q.second)+'">'+shift(i===1 ? q.first : q.second)+' →</span>' : '')+
+        '<span class="three-starter-pile" aria-label="'+["はじめ ","とちゅう ","さいご "][i]+n+'まい"><span aria-hidden="true">'+
+        '●'.repeat(n)+'</span><b aria-hidden="true">'+n+'まい</b></span>').join("")+'</div></figure>';
+  }
+
   function render(focusId) {
     const q = row();
     const kind = phase();
@@ -159,7 +175,7 @@ const ThreeLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#three">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
       '<h3 id="three-prompt" tabindex="-1">'+prompt()+'</h3>'+
-      (q ? scene(q, kind)+expression(q, kind, partial)+
+      (q ? (firstModel() && !state.open ? moveModel() : "")+scene(q, kind)+expression(q, kind, partial)+
         (kind === "trace" ? '<p>なぞるか、ひとつずつ おそう。</p>' : "")+
         (confirmed ? '<p class="three-middle">とちゅう <strong>'+middle(q)+'</strong>まい</p>' : "")+
         cards(q, kind, partial)+answerField(kind)+
@@ -197,7 +213,7 @@ const ThreeLesson = (() => {
       speak(feedback[state.issue]);
       return "three-feedback";
     }
-    state.levels.push(state.level);
+    state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
     if (kind === "first") state.baseline = state.home;
     Object.assign(state, { phaseIndex: state.phaseIndex+1, level: 0, open: false, value: "" });
     speak(spoken());

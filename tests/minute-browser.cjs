@@ -30,40 +30,54 @@ async function routine(page,width,touch) {
     await page.goto(root+"#minutes/"+(i+1));
     assert.equal(await page.locator("#stage-title").textContent(),stage.title);
     assert.equal(await page.locator(".lesson-db a").getAttribute("href"),"https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=tb-me1-clock");
-    for (const [[h,m],,[retryHour,retryMinute]] of stage.rows) {
-      if (stage.kind === "choose") {
-        await click(page,"at-"+m,touch);
+    const select = async (mode,minute) => {
+      if (mode === "choose") {
+        await click(page,"at-"+minute,touch);
         await click(page,"check",touch);
-      } else if (stage.kind === "place") {
-        const face = data.faceNumber(m);
+      } else {
+        const face = data.faceNumber(minute);
         await click(page,"at-"+face,touch);
         const size = await page.locator("#mc-at-"+face).boundingBox();
         assert.ok(size.width>=44 && size.height>=44);
-        for (let tick=0;tick<m%5;tick++) await click(page,"forward",touch);
-        assert.equal(await page.locator(".mc-question .clock-widget").getAttribute("aria-label"),
-          m ? await page.evaluate(([h,m])=>clockDescription(h,m),[h,m]) : h+"を さす みじかい はり。ながい はりは 12の めもり。");
+        for (let tick=0;tick<minute%5;tick++) await click(page,"forward",touch);
         await click(page,"check",touch);
-      } else if (stage.kind === "trace") {
+      }
+    };
+    for (const [question,[[h,m],,[retryHour,retryMinute]]] of stage.rows.entries()) {
+      assert.equal(await page.locator(".mc-starter").count(),question===0 ? 1 : 0);
+      if (question===0) {
+        await click(page,"model",touch);
+        await page.reload();
+        assert.equal(await page.evaluate(([key,i])=>JSON.parse(localStorage.getItem(key))[i].modelStep,[key,i]),1);
+      }
+      if (["choose","place"].includes(stage.kind)) await select(stage.kind,m);
+      else if (stage.kind === "trace") {
         assert.equal(await page.locator("#mc-value-minute").count(),0);
         for (let tick=0;tick<m%5;tick++) await click(page,"forward",touch);
-        assert.equal(await page.locator(".mc-trail,.mc-cursor").count(),m%5);
+        assert.equal(await page.locator(".mc-problem-clock .mc-trail,.mc-problem-clock .mc-cursor").count(),m%5);
         await click(page,"stop",touch);
         await write(page,null,m,touch);
+      } else await write(page,h,m,touch);
+      if (stage.kind === "trace" || question===0) {
         assert.equal(await page.locator("#mc-next").textContent(),"べつの とけいで たしかめる");
         await click(page,"next",touch);
-        assert.equal(await page.locator(".mc-anchor,#mc-forward,.mc-choices").count(),0);
-        assert.equal(await page.locator("#mc-value-minute").inputValue(),"");
+        assert.equal(await page.locator(".mc-starter").count(),0);
         assert.notEqual(retryHour,h);
-        await write(page,null,retryMinute,touch);
-      } else await write(page,h,m,touch);
-      assert.equal(await page.locator("#mc-help").textContent(),i === 3 ? "できたね。"+h+":"+String(m).padStart(2,"0") : "できたね。");
+        if (["choose","place"].includes(stage.kind)) await select(stage.kind,retryMinute);
+        else {
+          assert.equal(await page.locator("#mc-value-minute").inputValue(),"");
+          await write(page,stage.kind==="read" ? retryHour : null,retryMinute,touch);
+        }
+      }
+      const finalClock = question===0 && i===3 ? [retryHour,retryMinute] : [h,m];
+      assert.equal(await page.locator("#mc-help").textContent(),i === 3 ? "できたね。"+finalClock[0]+":"+String(finalClock[1]).padStart(2,"0") : "できたね。");
       await fits(page,width);
       await click(page,"next",touch);
     }
     assert.match(await page.locator(".complete").textContent(),new RegExp(stage.rows.length+"もん おわったね"));
     const record = await page.evaluate(([key,i])=>JSON.parse(localStorage.getItem(key))[i],[key,i]);
     assert.equal(record.results.length,stage.rows.length);
-    assert.ok(record.results.every(entry=>entry.firstIndependent===(stage.kind!=="trace")));
+    assert.ok(record.results.every((entry,question)=>entry.firstIndependent===(question!==0 && stage.kind!=="trace")));
     await page.reload();
     assert.match(await page.locator(".complete").textContent(),/おわったね/);
   }
@@ -101,6 +115,8 @@ async function recovery(page) {
   assert.match(await page.evaluate(()=>window.spoken.at(-1)),/11と 12の あいだ.*11の めもり/);
   await write(page,"１１","５９",true);
   await click(page,"next",true);
+  await write(page,7,59,true);
+  await click(page,"next",true);
   await write(page,12,60,true);
   assert.match(await page.locator("#mc-help").textContent(),/0から 59/);
   await write(page,12,1,true);
@@ -131,7 +147,7 @@ async function recovery(page) {
   await click(page,"next",false);
   await write(page,9,42,false);
   await click(page,"next",false);
-  assert.match(await page.locator(".complete").textContent(),/じぶんで できた 3もん.*てがかりで できた 1もん.*べつの とけいで じぶんで できた 1もん/);
+  assert.match(await page.locator(".complete").textContent(),/じぶんで できた 2もん.*てがかりで できた 2もん.*べつの とけいで じぶんで できた 2もん/);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-v1")).practiceResults["minutes/2"][0].firstIndependent),true);
   await page.goto(root+"#minutes/3");
   await click(page,"stop",true);
@@ -162,7 +178,7 @@ async function main() {
       await page.close();
     }
     assert.deepEqual(errors,[]);
-    console.log("16 base questions and 3 required new clocks at both widths; 59/0/1, H4 rollover, trace/reload, history, DB links, and Japanese speech/effect requests passed.");
+    console.log("16 base questions and 7 required new clocks at both widths; 59/0/1, H4 rollover, model/trace reload, history, DB links, and Japanese speech/effect requests passed.");
   } finally {
     await browser.close();
   }
