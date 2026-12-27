@@ -21,6 +21,12 @@ module.exports = async ({ hash, wait, evalIn, dimensions, noOverflow, focus, ent
   assert.ok(await noOverflow());
   await shot("kuku-menu-320");
   await key('a[href="#kuku/1"]');
+  await wait('!!document.querySelector("#kuku-preview")');
+  await touch("#kuku-preview");
+  assert.match(await text(".carry-equation"),/2 × 4 ＝ 8/);
+  await send("Page.reload");
+  await wait('!!document.querySelector("#kuku-begin")');
+  await key("#kuku-begin");
   await wait('!!document.querySelector("#kuku-tray-0")');
   await touch("#kuku-tray-0");
   await key("#kuku-tray-1");
@@ -53,7 +59,13 @@ module.exports = async ({ hash, wait, evalIn, dimensions, noOverflow, focus, ent
   await submit(6); judgments++;
   await key("#kuku-next");
   for (const [i,stage] of stages.entries()) {
-    if (i !== 0) await hash("#kuku/"+(i+1),"#kuku-check");
+    if (i !== 0) await hash("#kuku/"+(i+1),"#kuku-prompt");
+    if (i === 1 || i === 10) {
+      assert.ok(await evalIn('!!document.querySelector("#kuku-preview")'));
+      await touch("#kuku-preview");
+      assert.match(await text(".carry-equation"),i === 1 ? /6 ＋ 3 ＝ 9/ : /20 − 16 ＝ 4/);
+      await key("#kuku-begin");
+    }
     assert.equal(await text("#stage-title"),stage.title);
     assert.ok(await noOverflow());
     for (const [j,p] of stage.rows.entries()) {
@@ -71,6 +83,7 @@ module.exports = async ({ hash, wait, evalIn, dimensions, noOverflow, focus, ent
           await key("#kuku-move");
           assert.equal(await evalIn('document.querySelector("#kuku-move").getAttribute("aria-pressed")'),"false");
         }
+        assert.equal(await evalIn('document.querySelector(".kuku-board [data-empty]").id'),"kuku-move");
         await touch("#kuku-move");
         await check(); judgments++;
         if (i === 9 && j === 0) { await submit(9); await issue(/前の 数/); }
@@ -108,6 +121,9 @@ module.exports = async ({ hash, wait, evalIn, dimensions, noOverflow, focus, ent
   await dimensions(390,844,true);
   await hash("#kuku/10","#kuku-restart");
   await key("#kuku-restart");
+  await wait('typeof LessonRuns !== "undefined" && LessonRuns.ordinal > 0 && !!document.querySelector("#kuku-move")');
+  assert.ok(await evalIn('!document.querySelector("#kuku-preview")'));
+  assert.equal(await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-kuku-v1"))[9].results.length'),3);
   await touch("#kuku-move");
   await send("Page.reload");
   await wait('document.readyState === "complete" && !!document.querySelector("#kuku-move")');

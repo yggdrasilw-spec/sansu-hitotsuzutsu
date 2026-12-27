@@ -6,7 +6,7 @@ const KukuLesson = (() => {
   const practiceStorage = "sansu-hitotsuzutsu-kuku-extra-v1";
   const prompts = {
     one: "一つ分の わくを おそう。", groups: "同じ まとまりの わくを 一つずつ おそう。",
-    size: "一つ分は いくつ？", count: "いくつ分 ある？", add: "あと 一組を 入れよう。",
+    size: "一つ分は いくつ？", count: "いくつ分 ある？", add: "空いた わくを おして、一組 入れよう。",
     total: "ぜんぶで いくつ？", pick: "一組 ふえた あとの ますを えらぼう。",
     change: "ぜんぶの 数は いくつ ふえた？",
   };
@@ -79,6 +79,7 @@ const KukuLesson = (() => {
 
   function spoken() {
     if (!stage) return title;
+    if (state.preview !== undefined) return previewText();
     const p = row();
     return p ? details(p, phase())+" "+(prompts[phase()] || "できたね。") : "れんしゅう おしまい。";
   }
@@ -94,12 +95,40 @@ const KukuLesson = (() => {
     const meaning = !!p.story;
     const moving = kind === "add";
     const active = kind === "one" || kind === "groups";
-    const options = Array.from({length:p.count}, (_,i) =>
-      tray(p, i, active, meaning && state.marks.includes(i), moving && i === p.count-1 && !state.added));
+    const options = Array.from({length:p.count}, (_,i) => {
+      if (moving && i === p.count-1 && !state.added) return button("move","＋<small>一組 入れる</small>",
+        ' data-empty aria-pressed="false" aria-label="空いた わくに '+p.size+p.unit+'の 一組を 入れる"',"kuku-tray");
+      return tray(p, i, active, meaning && state.marks.includes(i));
+    });
     return '<div class="kuku-board" role="group" aria-label="まとまり">'+options.join("")+'</div>'+
-      (moving ? button("move", state.added ? "一組を もどす" : "一組 入れる", ' aria-pressed="'+state.added+'"')+
-        ' <span class="kuku-supply" role="img" aria-label="'+(state.added ? "入れた" : "入れる")+" 一組、"+p.size+p.unit+'">'+
-        (state.added ? "" : dots(p.size))+'</span>' : "");
+      (moving && state.added ? button("move","一組を もどす",' aria-pressed="true"') :
+        moving ? '<div class="kuku-model-note">'+
+          '<span class="kuku-supply" role="img" aria-label="入れる 一組、'+p.size+p.unit+'">'+dots(p.size)+'</span>'+
+          '<span>ここに ある 一組を 空いた わくへ。</span></div>' : "");
+  }
+
+  const previewText = () => {
+    const done = Boolean(state.preview);
+    if (index === 0) return done ? "一つ分は 2こ。おなじ わくが 4つ分。ぜんぶで 8こ。" :
+      "一つ分は、わく 一つの 中だけを 数えるよ。";
+    if (index === 1) return done ? "一組を 入れると、その 一組の 数だけ ふえる。" :
+      "一組を 空いた わくに 入れよう。";
+    return done ? "となりへ 一つ すすむと 一組 ふえる。4の段なら 4 ふえる。" :
+      "同じ 段の となりの ますを 見よう。";
+  };
+
+  function preview() {
+    const done = Boolean(state.preview);
+    const p = {size:index === 0 ? 2 : index === 1 ? 3 : 4,unit:"こ"};
+    const model = index === 10 ?
+      '<div class="kuku-strip" role="group" aria-label="4の段の となり合う ます"><span>4 × 4<br>16</span>'+
+        '<span'+(done?' data-marked':'')+'>4 × 5<br>'+(done ? 20 : "□")+'</span></div>' :
+      '<div class="kuku-board" role="group" aria-label="同じ 数の わく">'+
+        Array.from({length:index === 0 ? 4 : 3},(_,i)=>tray(p,i,false,index === 0 && !done && i === 0,index === 1 && !done && i === 2)).join("")+'</div>';
+    return '<small>べつの みほん</small><h3 id="kuku-prompt" tabindex="-1">'+previewText()+'</h3>'+model+
+      (done ? (index === 0 ? '<p class="carry-equation">2 × 4 ＝ 8</p>' : index === 1 ? '<p class="carry-equation">6 ＋ 3 ＝ 9</p>' :
+        '<p class="carry-equation">20 − 16 ＝ 4</p>')+button("begin","れんしゅうへ","","primary") :
+        button("preview",index === 0 ? "いくつ分か 数える" : index === 1 ? "一組 入れる" : "となりの ますと くらべる"," data-guide"));
   }
 
   function strip(p, kind) {
@@ -158,7 +187,8 @@ const KukuLesson = (() => {
     const p = row();
     const kind = phase();
     let body;
-    if (!p) {
+    if (state.preview !== undefined) body = preview();
+    else if (!p) {
       const levels = state.results.flat();
       body = '<h3 id="kuku-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
         '<p>じぶんで できた ところ '+levels.filter(n => n === 0).length+' / '+levels.length+'</p>'+
@@ -258,6 +288,12 @@ const KukuLesson = (() => {
       return;
     }
     switch (action) {
+      case "preview":
+        state.preview = 1;
+        focus = "kuku-begin"; say(spoken()); break;
+      case "begin":
+        delete state.preview;
+        focus = "kuku-prompt"; say(spoken()); break;
       case "move": state.added = !state.added; state.issue = ""; break;
       case "check": check(); return;
       case "keys": state.keys = !state.keys; break;
@@ -313,6 +349,7 @@ const KukuLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
+    if (!LessonRuns.ordinal && !saved[index] && [0,1,10].includes(index)) state.preview = 0;
     if (rowStage()) {
       practice = load(practiceStorage)[index];
       if (practice?.active) openPractice(practice.batch,practice.solo,practice.state);

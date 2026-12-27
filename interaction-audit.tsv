@@ -206,17 +206,17 @@ grade	route	first-control	visible-input-modes	title
 1	sugoroku/2	tap	tap	ついた マスの かずを よむ
 1	sugoroku/3	action	action	すすんだ ことを しきに する
 1	sugoroku/4	type	type	じぶんで たしかめよう
-2	kuku/1	tap	tap	一つ分と いくつ分
+2	kuku/1	action	action	一つ分と いくつ分
 2	kuku/2	action	action	1の段を 一組ずつ
-2	kuku/3	action	action	2の段を 一組ずつ
-2	kuku/4	action	action	3の段を 一組ずつ
-2	kuku/5	action	action	4の段を 一組ずつ
-2	kuku/6	action	action	5の段を 一組ずつ
-2	kuku/7	action	action	6の段を 一組ずつ
-2	kuku/8	action	action	7の段を 一組ずつ
-2	kuku/9	action	action	8の段を 一組ずつ
-2	kuku/10	action	action	9の段を 一組ずつ
-2	kuku/11	tap	tap	九九の表で 一組分の ちがい
+2	kuku/3	tap	tap	2の段を 一組ずつ
+2	kuku/4	tap	tap	3の段を 一組ずつ
+2	kuku/5	tap	tap	4の段を 一組ずつ
+2	kuku/6	tap	tap	5の段を 一組ずつ
+2	kuku/7	tap	tap	6の段を 一組ずつ
+2	kuku/8	tap	tap	7の段を 一組ずつ
+2	kuku/9	tap	tap	8の段を 一組ずつ
+2	kuku/10	tap	tap	9の段を 一組ずつ
+2	kuku/11	action	action	九九の表で 一組分の ちがい
 2	kuku/12	type	type	じぶんで たしかめよう
 2	rectangle/1	choose	choose	直角カードを あてる
 2	rectangle/2	tap	tap	直角に しるしを つける

@@ -15,3 +15,7 @@ button.kuku-tray { cursor: pointer; }
 .kuku-strip [data-marked], .kuku-strip [aria-pressed="true"] { border: 2px solid #1b6653; border-radius: 8px; background: #e9f7ef; }
 .kuku-expression { font-weight: 750; font-size: clamp(1.25rem, 5vw, 1.75rem); }
 .kuku-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+
+.kuku-model-note { display: flex; align-items: center; gap: .4rem; }
+.kuku-tray[data-empty] { color: #234a71; background: #f0f7fc; font-size: 1rem; }
+.kuku-tray[data-empty] small { font-size: .72rem; }
