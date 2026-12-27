@@ -29,6 +29,12 @@ const file=pathToFileURL(path.resolve(__dirname,"../index.html")).href;
   const saved=(id,index)=>page.evaluate(([id,index])=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-"+id+"-v1"))[index],[id,index]);
 
   async function answerFive(q) {
+    if (q.kind==="match-measures" && q.guided) {
+      const equivalent=q.model.count*q.model.factor;
+      const control=page.locator('[data-geometry="'+equivalent+'"]');
+      if (touch) await control.tap();
+      else await control.press("Enter");
+    }
     if (q.control==="base-trace") {
       await act("g5-ratio-set-base");
       return act("g5-check");
@@ -137,7 +143,7 @@ const file=pathToFileURL(path.resolve(__dirname,"../index.html")).href;
     console.log("Speed end stops, same-time distances and cleared selection verified.");
 
     const speedCourse=courses["unit-speed"];
-    const speedFinal=speedCourse.stages.at(-1);
+    const speedFinal=speedCourse.stages[8];
     await go("unit-speed/9");
     for(const row of speedFinal.rows.slice(0,2)) {
       await answerFive(row);
