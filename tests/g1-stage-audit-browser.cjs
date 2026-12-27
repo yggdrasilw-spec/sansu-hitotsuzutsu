@@ -429,6 +429,74 @@ async function verifyOrdinalRange(page,activate,touch) {
   assert.equal(await page.locator(".ordinal-count-model").count(),0);
 }
 
+async function verifyActionPrompts(page,activate) {
+  const act = selector=>activate(page.locator(selector));
+  await go(page,"combine/1");
+  assert.ok(await page.locator(".combine-starter").isVisible());
+  await act("#combine-demo");
+  await act("#combine-demo");
+  assert.match(await page.locator(".combine-starter").innerText(),/2 ＋ 2 ＝ 4/);
+  await act("#combine-group-0");
+  await act("#combine-group-1");
+  await act("#combine-check");
+  assert.equal(await page.locator(".combine-starter").count(),0);
+  for (const id of [0,1]) {
+    await act("#combine-group-"+id);
+    await act("#combine-tray");
+  }
+  await act("#combine-check");
+  assert.equal(await page.locator("#combine-tray").innerText(),"ぜんぶを えらぶ");
+  await act("#combine-tray");
+  await act("#combine-check");
+  await page.locator("#combine-total").fill("7");
+  await act("#combine-check");
+  await act("#combine-next");
+  assert.equal(await page.locator(".combine-starter").count(),0);
+
+  await go(page,"carry/1");
+  await act("#carry-try");
+  await act("#carry-begin");
+  await act("#carry-choice-2");
+  await act("#carry-check");
+  await act("#carry-piece-0");
+  await act("#carry-piece-1");
+  await act("#carry-check");
+  assert.match(await page.locator(".carry-ring-example").innerText(),/9こに 1こ/);
+  assert.match(await page.locator("#carry-check").innerText(),/10を ひとまとまりに/);
+  await act("#carry-check");
+  assert.equal(await page.locator(".carry-board .carry-frame[data-ring] .unit-glyph").count(),10);
+  await act("#carry-piece-2");
+  await act("#carry-check");
+  await page.locator("#carry-value").fill("11");
+  await act("#carry-check");
+  await act("#carry-next");
+  assert.equal(await page.locator(".carry-ring-example").count(),0);
+
+  await go(page,"capacity/2");
+  for (const i of [0,1]) {
+    await act("#capacity-source-"+i);
+    await act("#capacity-target-"+i);
+  }
+  await act("#capacity-check");
+  await act("#capacity-cup-0-0");
+  await act("#capacity-cup-1-0");
+  await act("#capacity-check");
+  assert.match(await page.locator(".capacity-mark-example").innerText(),/1ぱいに しるし/);
+  await act("#capacity-cup-1-1");
+  await act("#capacity-check");
+  assert.match(await page.locator("#capacity-feedback").innerText(),/ばんごうが ない/);
+  await act("#capacity-cup-1-2");
+  await act("#capacity-check");
+  await act("#capacity-choice-1");
+  await act("#capacity-check");
+  await act("#capacity-choice-minus");
+  await act("#capacity-check");
+  await page.locator("#capacity-value").fill("2");
+  await act("#capacity-check");
+  await act("#capacity-next");
+  assert.equal(await page.locator(".capacity-mark-example").count(),0);
+}
+
 async function audit() {
   const browser = await chromium.launch({channel:"chrome"});
   try {
@@ -496,7 +564,8 @@ async function audit() {
         await verifyQueueLoops(page,control=>touch ? control.tap() : control.press("Enter"),touch);
         await verifyClockModels(page,control=>touch ? control.tap() : control.press("Enter"));
         await verifyOrdinalRange(page,control=>touch ? control.tap() : control.press("Enter"),touch);
-        console.log(width+"px: 19 interaction regressions");
+        await verifyActionPrompts(page,control=>touch ? control.tap() : control.press("Enter"));
+        console.log(width+"px: 22 interaction regressions");
       } finally {
         await interactionContext.close();
       }

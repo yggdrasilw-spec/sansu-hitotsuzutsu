@@ -315,7 +315,7 @@ const SansuDbLinks = (() => {
     ["ordinal/3","まえ・うしろから なんばんめ","s1-order"],
     ["ordinal/4","ならびを たどって すうじを いれる","s1-order"],
     ["ordinal/5","なんばんめと なんにん","s1-order","s1-count-visual"],
-    ["combine/1","ふたつを あわせて かこむ","s1-group-visual"],
+    ["combine/1","ふたつを ひとつの わくに","s1-group-visual"],
     ["combine/2","まとまりの かずを しきに","tb-x1-picture-to-expression","a-basic"],
     ["combine/3","あとから きた ぶんを たす","tb-x1-picture-to-expression","a-basic"],
     ["combine/4","おはなしを まとまりと しきに","tb-x1-picture-to-expression"],

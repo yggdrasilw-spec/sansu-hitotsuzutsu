@@ -6,7 +6,7 @@ const CarryLesson = (() => {
   const prompts = {
     gap: "10まで あと いくつ？",
     select: "あきの ぶんを えらぼう。",
-    ring: "うまった 10こを かこもう。",
+    ring: "わくが いっぱい。10こを ひとまとまりに しよう。",
     move: "のこりを 10の となりへ。",
     rest: "10に いれなかった ぶんは いくつ？",
     total: "あわせて いくつ？",
@@ -21,7 +21,7 @@ const CarryLesson = (() => {
     taken: "それは 10に いれた ぶん。のこった ぶんを みよう。",
     allB: "うしろの かずから、10に いれた ぶんを のぞこう。",
     rest: "10に いれた ぶんと のこりで、うしろの かずに なるよ。",
-    onesOnly: "それは のこりの かず。かこんだ 10も あわせよう。",
+    onesOnly: "それは のこりの かず。まとまりの 10も あわせよう。",
     tenOnly: "10に、のこりの ブロックも たそう。",
     total: "10と のこりを、もういちど あわせよう。",
     solo: "もういちど たしかめよう。",
@@ -29,10 +29,10 @@ const CarryLesson = (() => {
   const hints = {
     gap: ["さいしょの かずを みよう。", "さいしょの かずと あきで 10に なるよ。", "1つめの あきから かぞえよう。"],
     select: ["10の わくの あきを みよう。", "あき 1つに ブロック 1こを いれるよ。", "てんせんから あきを かぞえて、おなじ かずだけ えらぼう。"],
-    ring: ["わくの なかだけ みよう。", "わくが ぜんぶ うまると 10こだよ。", "わくを かこむ ボタンを おそう。"],
+    ring: ["わくの なかだけ みよう。", "わくが ぜんぶ うまると 10こだよ。", "『10を ひとまとまりに』を おそう。"],
     move: ["まだ みぎの はこに ある ブロックを みよう。", "わくの 10こを そのままにして、のこりだけ となりに おくよ。", "てんせんの ブロックから おして はこぼう。"],
     rest: ["うしろの かずを ふたつに わけたよ。", "10に いれた ぶんと のこりを あわせると、もとの かずだよ。", "10に いれた ぶんを とって、のこりを かぞえよう。"],
-    total: ["10と、のこりの ふたつを みよう。", "かこんだ ブロックは 10こだよ。のこりも いっしょに かぞえるよ。", "10から はじめて、のこりを ひとつずつ たそう。"],
+    total: ["10と、のこりの ふたつを みよう。", "わくの なかの まとまりは 10こだよ。のこりも いっしょに かぞえるよ。", "10から はじめて、のこりを ひとつずつ たそう。"],
   };
   let panel, index, state, say, stroke, swallowClick;
   const current = () => stages[index];
@@ -115,7 +115,7 @@ const CarryLesson = (() => {
         guide(showGuide() && kind === "move" && i === firstRemaining), "carry-piece");
     }).join("");
     const beside = state.moved.map(() => '<span class="carry-cell" aria-hidden="true">'+tile+'</span>').join("");
-    return '<div class="carry-board"><div class="carry-tray"><strong>'+(ring ? 'かこんだ 10' : '10の わく')+'</strong>'+
+    return '<div class="carry-board"><div class="carry-tray"><strong>'+(ring ? '10の まとまり' : '10の わく')+'</strong>'+
       frame(a, hasTransfer ? 10 : a, ring)+
       (ring ? '<strong>10の となり</strong><div class="carry-beside carry-second" role="img" aria-label="はこんだ ブロック '+state.moved.length+'こ"'+guide(showGuide() && kind === "total")+'>'+beside+'</div>' : '')+
       '</div>'+(kind && kind !== "rest" && kind !== "total" ?
@@ -184,7 +184,7 @@ const CarryLesson = (() => {
       const q = parts(active);
       const action = kind === "select" ? '<div class="carry-actions">'+button("check", "わくに いれる", "", "primary")+
         button("undo", "えらびなおす", state.selected.length ? "" : " disabled")+'</div>' :
-        kind === "ring" ? button("check", "10こを かこむ", guide(showGuide()), "primary") :
+        kind === "ring" ? button("check", "10を ひとまとまりに", guide(showGuide()), "primary") :
         kind === "move" ? '<div class="carry-actions">'+button("check", "はこべた", "", "primary")+
           button("undo", "ひとつ もどす", state.moved.length ? "" : " disabled")+'</div>' :
         kind ? answer(q) : button("next", state.results.length+1 < current().rows.length ? "つぎの もんだい" : "きろくを みる", "", "primary");
@@ -192,6 +192,8 @@ const CarryLesson = (() => {
         equation(q, kind)+'<h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+(prompts[kind] || "できたね。")+'</h3>'+
         (kind === "select" ? '<small>おすか、なぞって えらぶ。</small>' : '')+
         (kind === "move" ? '<small>ブロックを おすと うごくよ。</small>' : '')+
+        (kind === "ring" && !state.results.length && !state.open ?
+          '<figure class="carry-help carry-ring-example"><figcaption>みほん。9こに 1こ いれて、いっぱい。10こが ひとまとまり。</figcaption>'+frame(9,10,true)+'</figure>' : '')+
         (boardShown() ? board(q, kind) : '')+
         (kind === "select" ? '<p id="carry-selection" aria-live="polite">'+state.selected.length+'こ えらんだ</p>' : '')+
         action+'<p id="carry-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
@@ -208,7 +210,7 @@ const CarryLesson = (() => {
   }
 
   function advance() {
-    state.levels.push(state.level);
+    state.levels.push(phase()==="ring" && !state.results.length ? Math.max(1,state.level) : state.level);
     Object.assign(state, { value: "", level: 0, open: false, issue: "" });
     say(spoken());
     return phase() ? "carry-prompt" : "carry-next";

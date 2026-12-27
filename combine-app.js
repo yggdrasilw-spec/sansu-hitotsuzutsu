@@ -14,7 +14,7 @@ const CombineLesson = (() => {
     unrelated: "おはなしで きかれた まとまりを えらぼう。いらない まとまりは もういちど おすと はずせるよ。",
     two: "まだ ふたつ そろって いないよ。もう ひとつ えらぼう。",
     unmoved: "まだ そとに まとまりが あるよ。えらんで、大きな わくを おそう。",
-    unringed: "大きな わくを おして、なかの ぜんぶを かこもう。",
+    unringed: "大きな わくの「ぜんぶを えらぶ」を おそう。",
     blank: "あいている ところに いれよう。",
     time: "おはなしの じゅんに、はじめの かず、あとからの かずを いれよう。",
     swapped: "わくの なまえと おなじ なまえの ところに、それぞれの かずを いれよう。",
@@ -56,7 +56,7 @@ const CombineLesson = (() => {
     return {
       choose: q.growth ? "はじめと あとからの まとまりを えらぼう。" : "あわせる ふたつを えらぼう。",
       move: "まとまりを おしてから、いれる わくを おそう。",
-      ring: "ぜんぶが はいった わくを おして かこもう。",
+      ring: "ひとつの わくに はいった ぜんぶを えらぼう。",
       parts: "わくごとに かぞえて、しきに いれよう。",
       sign: "しきの しるしを えらぼう。",
       total: "ぜんぶで なんこ？",
@@ -107,10 +107,10 @@ const CombineLesson = (() => {
     const canPlace = moving && state.picked !== null;
     const canRing = kind === "ring";
     const frameButton = canPlace || canRing ?
-      button("tray", canRing ? (ring ? "かこみを はずす" : "ぜんぶを かこむ") : label,
+      button("tray", canRing ? (ring ? "ぜんぶの しるしを はずす" : "ぜんぶを えらぶ") : label,
         "quiet-button", canRing ? 'aria-pressed="'+ring+'"' : "") : '<p class="combine-frame-label">'+label+'</p>';
     return (sources ? '<div class="combine-sources">'+sources+'</div>' : "")+
-      '<div class="combine-tray'+(ring ? " combine-ring" : "")+'" role="group" aria-label="'+(ring ? "かこんだ ぜんぶ" : "大きな わく")+'">'+
+      '<div class="combine-tray'+(ring ? " combine-ring" : "")+'" role="group" aria-label="'+(ring ? "えらんだ ぜんぶ" : "大きな わく")+'">'+
       frameButton+'<div class="combine-groups">'+(inside || '<span class="combine-empty">まだ から</span>')+'</div></div>';
   }
 
@@ -147,7 +147,7 @@ const CombineLesson = (() => {
     const groups = demo.groups.map((_, i) => group(demo, i)).join("");
     const messages = ["ふたつの まとまりが あるよ。どちらも つかうよ。",
       "ふたつとも ひとつの わくに いれたよ。まとまりの かずは おなじ。",
-      "ぜんぶを かこむと、あわせた かずを かぞえられるよ。"];
+      "ぜんぶを えらぶと、大きな わくに しるしが つくよ。"];
     return '<h4>べつの れい</h4><div class="'+(state.demo === 0 ? "" : "combine-tray")+
       (state.demo === 2 ? " combine-ring" : "")+'"><div class="combine-groups">'+groups+'</div></div>'+
       '<p role="status">'+messages[state.demo]+'</p>'+
@@ -171,7 +171,7 @@ const CombineLesson = (() => {
       choose: q.growth ? "はじめに あった ぶんと、あとから きた ぶんで ふたつだよ。" :
         "ぜんぶを しらべる ものを ふたつ さがそう。",
       move: "わくに いれても、ひとつずつの まとまりの かずは かわらないよ。",
-      ring: "ふたつを ひとつの せんで かこむと、ぜんぶの ばしょが わかるよ。",
+      ring: "大きな わくには、ふたつの まとまりが どちらも はいって いるよ。",
       parts: "わくの なまえを たよりに、ひとつの わくずつ かぞえよう。からなら 0だよ。",
       sign: "ふたつとも わくの なかに あるね。かずが あわさる しるしは どれかな。",
       total: "ひとつめを かぞえたら、その つづきから もう ひとつも かぞえよう。",
@@ -179,7 +179,7 @@ const CombineLesson = (() => {
     const model = {
       choose: "「"+firstName+"」は つかうよ。もう ひとつは どれかな。",
       move: "まとまりを おすと ✓ が つくよ。それから 大きな わくを おしてね。",
-      ring: "「ぜんぶを かこむ」を おすと、ふたつの そとに せんが つくよ。",
+      ring: "「ぜんぶを えらぶ」を おすと、ふたつが はいった わくに しるしが つくよ。",
       parts: "「"+firstName+"」は "+counts(q)[0]+"こ。おなじ なまえの らんに いれよう。",
       sign: "あわせるときは「＋」を つかうよ。しきの まんなかに おこう。",
       total: total(q) ? "さいしょの ひとつを「1」と かぞえよう。つぎは いくつ？" :
@@ -189,10 +189,13 @@ const CombineLesson = (() => {
       button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント", "quiet-button");
   }
 
+  const firstModel = () => index === 0 && phase() === "choose" && !state.outcomes.length;
+
   function problem(q, arrived) {
     const kind = phase();
     return '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
       '<p id="combine-story">'+story(q)+'</p><h3 id="combine-prompt" tabindex="-1">'+spoken()+'</h3>'+
+      (firstModel() && !state.open ? '<aside class="combine-starter" aria-label="みほん">'+example(q)+'</aside>' : '')+
       board(q, arrived)+expression(q)+'<p id="combine-feedback" role="status" tabindex="-1">'+
       (feedback[state.issue] || "")+'</p>'+
       (kind ? '<div class="combine-actions">'+button("check", "たしかめる", "primary")+
@@ -256,7 +259,7 @@ const CombineLesson = (() => {
           }
           focus = "#combine-feedback";
         } else {
-          state.levels.push(state.level);
+          state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
           if (kind === "choose") state.moved = starting(row());
           Object.assign(state, { level: 0, open: false, demo: 0 });
           focus = "#combine-prompt";

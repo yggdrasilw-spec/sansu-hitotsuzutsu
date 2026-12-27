@@ -93,7 +93,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             for (let n=b-1; n>=b-gap; n--) await press("piece-"+n);
           }
           await press("check");
-          assert.equal(await evalIn('document.querySelectorAll(".carry-frame .unit-glyph").length'), 10);
+          assert.equal(await evalIn('document.querySelectorAll(".carry-board .carry-frame .unit-glyph").length'), 10);
           assert.equal(await evalIn('document.querySelectorAll(".carry-tray:last-child .unit-glyph").length'), left);
         } else if (phase === "ring") {
           await touch($("check"));
@@ -153,7 +153,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     const done = (await record(i)).results;
     assert.equal(done.length, 3);
     assert.ok(done.every(levels => levels.length === stage.phases.length));
-    if (i === 0) assert.deepEqual(done[0], [4,1,0,1,1]);
+    if (i === 0) assert.deepEqual(done[0], [4,1,1,1,1]);
     if (i === 3) assert.deepEqual(done, [[1],[0],[0]]);
   }
   for (const [route, title] of steps) {

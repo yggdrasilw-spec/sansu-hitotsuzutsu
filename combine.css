@@ -72,3 +72,5 @@ button.combine-group:hover, .combine-picked { border-color: #216656; background:
   .combine-enter { animation: combine-arrive .22s ease-out; }
   @keyframes combine-arrive { from { transform: translateY(-.3rem); } }
 }
+.combine-starter { margin: .5rem 0; padding: .5rem; border: 1px solid #b9cbc6; border-radius: .55rem; background: #f5faf8; }
+.combine-starter > h4 { margin-top: 0; }

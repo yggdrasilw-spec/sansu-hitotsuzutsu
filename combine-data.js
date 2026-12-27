@@ -6,7 +6,7 @@ const CombineData = (() => {
   const draw = (item, groups, options = {}) => ({ item, groups, targets: [0, 1], ...options });
   const picture = "tb-x1-picture-to-expression";
   const stages = [
-    { title: "ふたつを あわせて かこむ", topics: ["s1-group-visual"], phases: ["choose", "move", "ring", "total"], rows: [
+    { title: "ふたつを ひとつの わくに", topics: ["s1-group-visual"], phases: ["choose", "move", "ring", "total"], rows: [
       draw("リボン", [["ひだりの かご", 4, "bow"], ["みぎの かご", 3, "bow"]]),
       draw("ボタン", [["まるい さら", 2, "button"], ["しかくい さら", 6, "button"]]),
       draw("シール", [["ほしの はこ", 2, "star"], ["つきの はこ", 5, "moon"], ["はなの はこ", 1, "flower"]], { only: "ほしと つきの シール" }),

@@ -152,7 +152,7 @@ grade	route	classification	title
 1	ordinal/3	teaching-sequence	まえ・うしろから なんばんめ
 1	ordinal/4	teaching-sequence	ならびを たどって すうじを いれる
 1	ordinal/5	teaching-sequence	なんばんめと なんにん
-1	combine/1	teaching-sequence	ふたつを あわせて かこむ
+1	combine/1	teaching-sequence	ふたつを ひとつの わくに
 1	combine/2	teaching-sequence	まとまりの かずを しきに
 1	combine/3	teaching-sequence	あとから きた ぶんを たす
 1	combine/4	teaching-sequence	おはなしを まとまりと しきに

@@ -111,3 +111,6 @@
 #capacity-feedback { min-height: 1.6em; margin: .45rem 0; }
 #capacity-help { padding: .6rem; background: #f4f8fa; border-radius: .6rem; }
 .capacity-lesson :focus-visible { outline: 3px solid #185da4; outline-offset: 2px; }
+.capacity-mark-example { margin: .5rem 0; padding: .5rem; border: 1px solid #a1afbc; border-radius: .55rem; background: #f4faf8; }
+.capacity-mark-example > div { display: grid; gap: .2rem; margin-top: .25rem; }
+.capacity-mark-example strong { border: 2px solid #206459; border-radius: .3rem; padding: 0 .2rem; }

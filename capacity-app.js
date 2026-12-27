@@ -6,7 +6,7 @@ const CapacityLesson = (() => {
   const prompts = {
     reason: "どうして おなじ いれものに うつしたのかな？",
     pair: "あ と い から、1ぱいずつ えらんで くみに しよう。",
-    mark: "あいてが いない ところを かこもう。",
+    mark: "あいてが いない 1ぱいずつに、しるしを つけよう。",
     compare: "みずが おおいのは どちら？",
     rank: "みずが おおい じゅんに おそう。",
     sign: "あまった ぶんを しらべる しるしは どちら？",
@@ -20,14 +20,14 @@ const CapacityLesson = (() => {
     compare: ["あ と い の みずの りょうを みくらべよう。", "おなじ はばなら、みずの うえが たかい ほうに たくさん はいるよ。", "うつした みずの うえを ゆびで たどろう。おなじ たかさも あるよ。"],
     rank: ["まだ えらんでいない みずの うえを みよう。", "いちばん おおい ものから。つぎは のこりの なかで おおい ものを えらぶよ。", "まだ えらんでいない いれものを ふたつ くらべよう。"],
     sign: ["ちがいを しらべるよ。", "おおい ほうから くみに した ぶんを とると、あまった ぶんに なるよ。", "しきの ひだりの かずから、みぎの かずだけ ○を けす まねを しよう。"],
-    difference: ["おなじ ぶんを とった あとの かずを みよう。", "しきの みぎの かずは、くみに できた ぶんだよ。", "かこんだ ところを ひとつずつ かぞえよう。"],
+    difference: ["おなじ ぶんを とった あとの かずを みよう。", "しきの みぎの かずは、くみに できた ぶんだよ。", "しるしの ついた ところを ひとつずつ かぞえよう。"],
   };
   const feedback = {
     pour: "まだ うつしていない みずが あるよ。",
     destination: "うえと おなじ なまえの いれものへ うつそう。",
     reason: "みずの りょうは うつしても おなじ。はばと みずの うえに ちゅうもく。",
     pair: "まだ あ と い の りょうほうに、くみを つくれる ところが あるよ。",
-    mark: "くみの ばんごうが ない ところだけを かこもう。",
+    mark: "くみの ばんごうが ない 1ぱいだけに、しるしを つけよう。",
     none: "あいてが いない ところが あるか、もういちど みよう。",
     compare: "いれものの ふちで なく、みずの りょうを くらべよう。",
     rank: "うえから たどって、みずが おおい ものから ならべよう。",
@@ -182,13 +182,20 @@ const CapacityLesson = (() => {
     }
     let tip = hints[kind][state.level-1];
     if (index === 1 && kind === "compare") tip = [
-      "あ と い の かこみを みくらべよう。",
+      "あ と い の しるしを みくらべよう。",
       "くみに なった ぶんは おなじ。あいてが いない ほうに みずが おおく あるよ。",
-      "かこみが なければ、ぜんぶ くみが できたか みよう。",
+      "しるしが なければ、ぜんぶ くみが できたか みよう。",
     ][state.level-1];
     if (solo() && kind === "compare" && state.level >= 2) tip = "1ぱいが おなじ おおきさ。はいの かずを くらべよう。";
     if (solo() && kind === "difference" && state.level === 3) tip = "おおい かずから、すくない かずだけ ○を けす まねを しよう。";
     return '<p>'+tip+'</p>'+simple("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
+  }
+
+  const firstMark = () => phase() === "mark" && !state.results.length;
+
+  function markExample() {
+    return '<figure class="capacity-mark-example"><figcaption>みほん。2はいと 3ばいを くみに する。ばんごうの ない 1ぱいに しるしを つける。</figcaption>'+
+      '<div aria-hidden="true"><span>あ　✓1　✓2</span><span>い　✓1　✓2　<strong>▰✓</strong></span></div></figure>';
   }
 
   function render(focus) {
@@ -202,10 +209,11 @@ const CapacityLesson = (() => {
       (q ? '<p>'+(state.results.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
       '<h3 id="capacity-prompt" tabindex="-1"'+(kind === "pour" ? ' aria-live="polite"' : "")+'>'+task()+'</h3>'+
       (q && initialPour() && !state.poured.length && state.source === "" && !state.open ? pourExample() : "")+
+      (q && firstMark() && !state.open ? markExample() : "")+
       (q ? (solo() ? '<p class="capacity-amounts">'+amounts(q)+'</p>' :
         cupBoard ? cups(q, kind) : vessels(q, kind))+
         (kind === "pour" ? '<p>おなじ かたちに うつして、みずの りょうを くらべよう。</p>' : "")+
-        (kind === "mark" ? '<p>おすか、なぞると かこめるよ。</p>' : "")+
+        (kind === "mark" ? '<p>1ぱいを おすか、なぞると しるしが つくよ。</p>' : "")+
         (kind ? answer(q, kind)+
           '<p id="capacity-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
           '<div class="capacity-actions">'+simple("check", "たしかめる", { style: "primary" })+
@@ -249,7 +257,7 @@ const CapacityLesson = (() => {
   function check() {
     const issue = problem(row(), phase());
     if (issue) return report(issue);
-    state.levels.push(Math.max(state.level, Number(initialPour())));
+    state.levels.push(Math.max(state.level, Number(initialPour() || firstMark())));
     Object.assign(state, { at: state.at+1, issue: "", level: 0, open: false, choice: "", source: "", cup: "" });
     say(spoken());
     return "capacity-prompt";
