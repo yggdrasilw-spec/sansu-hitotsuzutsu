@@ -145,6 +145,9 @@ const WrittenMultiplyLesson = (() => {
         '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):
           solo()?"":button("hint","ヒント",' aria-expanded="'+state.open+'"'))+'</div>'+
         (state.done?"":clue(q)));
+    if(p && !solo() && !state.done && state.results.length===0 && state.part===0){
+      SansuG3Examples.attach(panel.querySelector("#wm-prompt"),SansuG3Examples.multiply(index),()=>{state.max=Math.max(1,state.max);save();});
+    }
     const input=panel.querySelector("#wm-value");
     if (input) input.setSelectionRange(input.value.length,input.value.length);
     if(focus) (panel.querySelector("#"+focus)||panel.querySelector("#wm-prompt"))?.focus({preventScroll:true});

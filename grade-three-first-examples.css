@@ -1,0 +1,12 @@
+.g3-first-example { margin: .65rem 0 1rem; padding: .3rem .65rem; border: 1px solid #bccbcc; border-radius: .65rem; background: #f4faf7; }
+.g3-first-example summary { cursor: pointer; padding: .45rem 0; min-height: 44px; display: list-item; align-content: center; font-weight: 650; }
+.g3-first-example > div { padding: .1rem 0 .6rem; }
+.g3-first-example p { margin: .35rem 0 .65rem; }
+.g3-example-equation { font-size: 1.25rem; font-weight: 700; }
+.g3-example-column { width: fit-content; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
+.g3-example-row { display: grid; grid-template-columns: 1.4em repeat(var(--example-width), 1.55em); text-align: center; }
+.g3-example-row > span { min-height: 1.55em; }
+.g3-example-rule { border-bottom: 2px solid #1b3835; }
+[data-example-place] { background: #d8ebdd; box-shadow: inset 0 -2px #39685b; }
+.g3-example-loose { display: flex; flex-wrap: wrap; gap: .35rem; max-width: 17rem; }
+.g3-example-figure svg { display: block; max-width: 100%; }

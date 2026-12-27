@@ -243,6 +243,10 @@ const DivisionLesson = (() => {
         '</div>'+hint(p):
         (stage.solo?'<p>最初の 一回で できた 問題は '+completion+' / '+state.results.length+' 問。</p>'+SansuPractice.summary(state.results):"")+
         (stages[index+1]?'<a class="primary" href="#division/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度"));
+    if(p && !solo() && !state.done && state.results.length===0 && state.part===0 && !bridgeStep() && !mode){
+      const frames=SansuG3Examples.division(index,quantityDiagram,n=>'<div class="g3-example-loose" role="img" aria-label="'+n+'個の玉">'+dots(n)+'</div>');
+      SansuG3Examples.attach(panel.querySelector("#dv-prompt"),frames,()=>{state.support=Math.max(1,state.support);save();});
+    }
     if (mode==="offer") panel.querySelector("#dv-form [type=submit]")?.setAttribute("disabled","");
     const input = panel.querySelector("#dv-value");
     if (input) input.setSelectionRange(input.value.length,input.value.length);
