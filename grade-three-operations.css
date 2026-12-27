@@ -1,0 +1,27 @@
+.g3-ops {
+  border: 1px solid #9cb6d6;
+  border-radius: .65rem;
+  background: #f2f7fc;
+  color: #172e47;
+  padding: .6rem;
+  margin-block: .55rem;
+}
+.g3-ops p { margin: .25rem 0; }
+.g3-ops-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .4rem;
+}
+.g3-ops-track span {
+  display: inline-block;
+  text-align: center;
+  padding: .18rem;
+}
+.g3-ops-focus { outline: 2px solid #824500; border-radius: .2rem; background: #fff1b2; }
+.g3-ops-note, .g3-ops-expression { font-weight: 700; }
+.g3-ops-line { width: 100%; max-width: 26rem; display: block; }
+.g3-ops-line text { fill: #172e47; text-anchor: middle; font-size: 13px; }
+.g3-ops-ticks path { fill: none; stroke: #466382; stroke-width: 1.5; }
+.g3-ops-arrow, .g3-ops-arrow path { fill: none; stroke: #174684; stroke-width: 3; }
+.g3-ops-cursor circle { fill: #ffcc66; stroke: #824500; stroke-width: 2; }

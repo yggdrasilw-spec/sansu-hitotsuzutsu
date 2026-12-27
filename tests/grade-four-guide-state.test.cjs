@@ -19,7 +19,7 @@ function harness(){
     SansuContents:{hashFor:id=>"#"+id},
     GradeFourSolids:{},GradeFourDivision:{},GradeFourRounding:{},GradeFourMultiples:{},
     GradeFourCalculation:{},GradeFourChange:{},GradeFourLarge:{},GradeFourLineGraph:{},
-    GradeFourDecimalOperations:{},GradeFourFractions:{},GradeFourConceptBridges:{},
+    GradeFourDecimalOperations:{},GradeFourFractions:{},GradeFourConceptBridges:{},GradeThreeOperations:{},
     GradeFourNextModel:{initial:()=>0,render:(_model,context)=>"<p>visible:"+context.guess+"</p>"},
     document:{}, Event:class{constructor(type){this.type=type;}},
   };

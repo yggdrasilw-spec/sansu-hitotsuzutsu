@@ -38,6 +38,7 @@ const SansuLearningControls = (() => {
     "decimal-place":GradeFourNextLesson, "grade-four-decimal-add-sub":GradeFourNextLesson,
     "decimal-multiply":GradeFourNextLesson, "decimal-divide":GradeFourNextLesson,
     "fraction-meaning":GradeFourNextLesson, "fraction-add-sub":GradeFourNextLesson, "concept-bridges":GradeFourNextLesson,
+    "grade-three-operations":GradeFourNextLesson,
     strategy:StrategyLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");

@@ -182,6 +182,7 @@ const GradeFourNextModel = (() => {
       return GradeFourPairModel.render(model,context);
     if(model.kind.startsWith("large-") || model.kind==="change-shape")
       return GradeFourTrackModel.render(model,context);
+    if(model.kind.startsWith("g3-ops-")) return GradeThreeOperationModel.render(model,context);
     if(model.kind.startsWith("g4bridge-")) return GradeFourConceptBridgeModel.render(model,context);
     if(model.kind.startsWith("g4fr-")) return GradeFourFractionModel.render(model,context);
     if(model.kind.startsWith("g4op-")) return GradeFourDecimalOperationModel.render(model,context);
