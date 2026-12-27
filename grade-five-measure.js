@@ -105,7 +105,7 @@ const GradeFiveMeasure = (() => {
       (!s.cut?line(pr(b0),pr(cut),"geo-guide"):""));
   }
 
-  function figures(m) {
+  function figures(m,state={}) {
     const {b,h,short,outside,rotation}=m;
     const slant=Math.min(b*.34,h*.72);
     const triangleX=outside?b+b/3:b*.55;
@@ -121,7 +121,9 @@ const GradeFiveMeasure = (() => {
     const cutGuide=m.kind==="composite"?[[b,h],[b,h+2],[b-short,h+2]]:[];
     const heightX=m.kind==="triArea"?triangleX:m.kind==="sameBase"?triangleX:slant;
     const byHeight=m.kind==="triArea"||m.kind==="sameBase"||m.kind==="para"||m.kind==="trapArea";
-    const source=hull.concat(cutGuide,byHeight?[[heightX,0]]:[]);
+    const copy=state.complete && m.kind==="trapArea" ? hull.map(([x,y])=>[b+slant+short-x,h-y]) : [];
+    const box=state.complete && m.kind==="kiteArea" ? [[-b/2,-h/2],[b/2,-h/2],[b/2,h/2],[-b/2,h/2]] : [];
+    const source=hull.concat(copy,box,cutGuide,byHeight?[[heightX,0]]:[]);
     const project=projection(source,m.kind==="triArea"?rotation:0);
     let marks="";
     if (m.kind==="kiteArea") {
@@ -137,8 +139,12 @@ const GradeFiveMeasure = (() => {
         line(project([heightX-corner,corner]),project([heightX,corner]),"geo-tick");
       if (m.kind==="sameBase") marks+=shape([[0,0],[b,0],[heightX,h]].map(project),"geo-guide");
     }
-    return svg("問題の 図。実線で ほしい 面積の 外側を 示す。点線は 考えるための 線。",
-      shape(hull.map(project))+marks);
+    const description=copy.length ? "同じ 台形2枚を 半回転して 合わせた 平行四辺形。" :
+      box.length ? "ひし形を 囲む 長方形。4つの 頂点は それぞれの 辺の 真ん中。" :
+      "問題の 図。実線で ほしい 面積の 外側を 示す。点線は 考えるための 線。";
+    return svg(description,shape(hull.map(project))+
+      (copy.length ? shape(copy.map(project),"geo-moving") : "")+
+      (box.length ? box.map((point,i)=>line(project(point),project(box[(i+1)%4]),"geo-guide")).join("") : "")+marks);
   }
 
   function draw(model,state,support) {
@@ -148,7 +154,7 @@ const GradeFiveMeasure = (() => {
     if (model.kind==="motion") return motion(model,state);
     if (model.kind==="height") return height(model,state,support);
     if (model.kind==="cut" || model.kind==="double") return transform(model,state);
-    return modelTypes.has(model.kind)?figures(model):"";
+    return modelTypes.has(model.kind)?figures(model,state):"";
   }
 
   function controls(item,s,button) {

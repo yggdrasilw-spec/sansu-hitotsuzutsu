@@ -12,6 +12,8 @@ const GradeFiveDivisionFraction = (() => {
       Array.from({length:d},(_,i)=>'<i class="'+(i<n?"filled":"")+'"></i>').join("")+'</div></div>';
   }
   function equivalent(m,s,level) {
+    if(m.kind==="frac-result") return wrap(Array.from({length:Math.ceil(m.n/m.d)},(_,i)=>
+      strips(Math.min(m.d,m.n-i*m.d),m.d,i===0 ? "同じ 幅の 小片" : "次の 1の 帯")).join(""));
     if(m.kind==="frac-split") {
       const factor=s.factor||1;
       return wrap(strips(m.n,m.d,"元の帯 "+data.fmt([m.n,m.d]))+

@@ -16,6 +16,14 @@ async function show(page,route,touch=false) {
   const first=await figure.innerHTML();
   await activate(box.getByRole("button",{name:"つぎの 動き"}));
   assert.notEqual(await figure.innerHTML(),first,route);
+  if(route==="polygon-area/6") {
+    assert.equal(await figure.locator("polygon.geo-moving").count(),1);
+    assert.match(await figure.locator("svg").getAttribute("aria-label"),/同じ 台形2枚/);
+  }
+  if(route==="fraction-add-subtract/4") {
+    assert.equal(await figure.locator(".g5-df-tape i").count(),10);
+    assert.equal(await figure.locator(".g5-df-tape i.filled").count(),7);
+  }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
   if(process.env.G5_EVIDENCE) await box.screenshot({path:path.join(process.env.G5_EVIDENCE,"worked-"+route.replace("/","-")+".png")});
   await activate(summary);
@@ -66,6 +74,7 @@ async function unitRecovery(page) {
     await show(mobile,"percentage-ratio/3",true);
     await show(keys,"average/1");
     await show(keys,"polygon-area/3");
+    await show(mobile,"polygon-area/6",true);
     await show(mobile,"fraction-add-subtract/4",true);
     await keys.goto(base+"#fraction-add-subtract/7");
     assert.equal(await keys.locator(".g5-worked-example").count(),0);

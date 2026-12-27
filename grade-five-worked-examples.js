@@ -82,7 +82,7 @@ const GradeFiveWorkedExamples = (() => {
       composite:["外わくを 点線で 補う。外は 15 cm × 8 cm、ない 部分は 7 cm × 2 cm。","ない 部分だけ ひく。15 × 8 − 7 × 2 ＝ 106 cm²。"],
       sameBase:["2つの 三角形は 底辺15 cm。高さが 6 cmと 12 cmで ちがう。","底辺が 同じなので、高さが 2倍なら 面積も 2倍。45 cm²と 90 cm²。"],
     }[kind];
-    if (formula) return [[fig(kind,{}),formula[0]],[fig(kind,{}),formula[1]]];
+    if (formula) return [[fig(kind,{}),formula[0]],[fig(kind,{complete:true}),formula[1]]];
   }
 
   function averageExample(kind) {
@@ -117,9 +117,12 @@ const GradeFiveWorkedExamples = (() => {
     }
     const subtract=kind==="frac-sub";
     const n=subtract?4:1;
+    const result=kind==="frac-mixed"?17:subtract?3:7;
+    const finished=()=> (kind==="frac-common" ? "" : GradeFiveDivisionFraction.draw({kind:"frac-result",n:result,d:10},{},2))+
+      equation(kind==="frac-common"?"5と 2の 最小公倍数は 10":subtract?"8/10 − 5/10 ＝ 3/10":kind==="frac-mixed"?"1 と 1/5 ＋ 1/2 ＝ 17/10":"2/10 ＋ 5/10 ＝ 7/10");
     return [
       [()=>fraction(n,5,2)+fraction(1,2,5),"どちらも 1全体の 幅を そろえる。五分の一を 2つずつ、二分の一を 5つずつに 分ける。"],
-      [equation(kind==="frac-common"?"5と 2の 最小公倍数は 10":subtract?"8/10 − 5/10 ＝ 3/10":kind==="frac-mixed"?"1 と 1/5 ＋ 1/2 ＝ 17/10":"2/10 ＋ 5/10 ＝ 7/10"),
+      [finished,
         kind==="frac-mixed"?"1は 10/10に して、色の 部分と 合計する。":"同じ 幅の 1/10に そろうので、小片の 個数で 計算できる。"],
     ];
   }
