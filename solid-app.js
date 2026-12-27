@@ -129,7 +129,26 @@ const SolidLesson = (() => {
       (state.hint === 4 ? example : '<p>'+track[state.hint-1]+'</p>'+button("more","もうすこし ヒント"))+'</aside>';
   }
 
+  function introduction(focus) {
+    const mode = row().mode;
+    const item = {kind: mode === "match" ? "box" : "tube", color: 2, view: 0, size: 1, pattern: 1};
+    const turned = state.intro === 1;
+    const name = mode === "match" ? "はこ" : "つつ";
+    const caption = mode === "inspect" ? "つつを まわすと、たいらな まるい はしが みえる。" :
+      mode === "sort" ? "むきを かえても、まるい はしが ある おなじ なかま。" :
+      "むきが かわっても、たいらな めんと かどが ある はこ。";
+    const view = turn => '<div><p>'+name+(turn ? "を まわした あと" : "の はじめの むき")+
+      '</p><div role="img" aria-label="'+description(item,turn)+'">'+picture(item,turn)+'</div></div>';
+    panel.innerHTML = '<a class="back-link" href="#solid">れんしゅうを えらぶ</a>'+
+      '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2><small>べつの みほん</small>'+
+      '<h3 id="solid-prompt" tabindex="-1">'+(turned ? caption : name+'を まわして みよう。')+'</h3>'+
+      '<div class="solid-target np-places">'+view(0)+(turned ? view(1) : '')+'</div>'+
+      (turned ? button("begin","れんしゅうへ","primary") : button("model","まわす","quiet-button"," data-guide"));
+    if (focus) panel.querySelector(focus)?.focus();
+  }
+
   function render(focus) {
+    if (state.intro !== undefined) return introduction(focus);
     const q = row();
     const count = state.results.filter(level => level === 0).length;
     const status = state.done ? "できたね。" : state.issue ?
@@ -155,7 +174,13 @@ const SolidLesson = (() => {
     const action = control.id.slice(6);
     const q = row();
     let focus = "#"+control.id;
-    if (/^[0-2]$/.test(action)) {
+    if (action === "model") {
+      state.intro = 1;
+      focus = "#solid-begin";
+    } else if (action === "begin") {
+      delete state.intro;
+      focus = "#solid-prompt";
+    } else if (/^[0-2]$/.test(action)) {
       const i = Number(action);
       state.picks = state.picks.includes(i) ? state.picks.filter(pick => pick !== i) :
         q.mode === "sort" ? [...state.picks,i] : [i];
@@ -212,6 +237,7 @@ const SolidLesson = (() => {
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
     state = saved[index] || fresh();
+    if (!saved[index] && !solo()) state.intro = 0;
     panel.addEventListener("click",click);
     render(shouldFocus ? "#stage-title" : undefined);
     if (shouldFocus) say(spoken());

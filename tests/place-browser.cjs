@@ -36,9 +36,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       if (q.kind === "exchange") {
         if (s === 0 && i === 0) {
           await dimensions(390,720,true);
-          await touch("#place-tile-0-0");
-          await touch("#place-to-1");
+          await click("#place-tile-0-0");
+          await click("#place-to-1");
           assert.match(await text("#place-result"),/まとまりだけ/);
+          assert.equal(await evalIn('document.querySelector("#place-tile-0-0").getAttribute("aria-pressed")'),"true");
+          assert.equal(await evalIn('document.querySelector("#place-progress").textContent.trim()'),"1 / 5");
           await send("Page.reload");
           await wait('document.readyState==="complete"&&!!document.querySelector("#place-tile-0-0[aria-pressed=true]")');
           await touch("#place-clear");

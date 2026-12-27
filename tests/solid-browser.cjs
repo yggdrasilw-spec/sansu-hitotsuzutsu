@@ -7,7 +7,17 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
   const press = action => click(pick(action));
   const tap = action => touch(pick(action));
   const visible = selector => evalIn("!!document.querySelector("+JSON.stringify(selector)+")");
-  const stage = n => hash("#solid/"+n,"#solid-check");
+  const stage = async n => {
+    await hash("#solid/"+n,"#solid-prompt");
+    if (!await visible("#solid-model")) return;
+    assert.equal(await evalIn('document.querySelectorAll(".solid-target svg").length'),1);
+    await tap("model");
+    assert.equal(await evalIn('document.querySelectorAll(".solid-target svg").length'),2);
+    assert.equal(await noOverflow(),true);
+    await focus(pick("begin"));
+    await enter();
+    assert.equal(await visible("#solid-check"),true);
+  };
   const active = () => evalIn("document.activeElement.id");
 
   await dimensions(320,720,true);

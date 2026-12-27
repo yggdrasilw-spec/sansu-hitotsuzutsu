@@ -136,20 +136,26 @@ const BorrowLesson = (() => {
     if (bridge()) {
       return ["てんせんの ブロックを とろう。", "のこった かずを、したの □に うつそう。", "おなじ かずが はいったね。"][state.warmup];
     }
-    return ["てんせんの 10の たばを おそう。", "ほどいた 10から、てんせんの ブロックを とろう。", "とった あとに ×が ついたね。"][state.warmup];
+    if (state.warmup === 0) return "2こでは たりないね。10の たばを おそう。";
+    if (state.warmup < 4) return "ほどいた 10から、てんせんの ブロックを とろう。";
+    return "×は とった ところ。そとの 2こは そのまま。";
   }
 
   function tryBorrow() {
     if (state.warmup === 0) {
-      const bundle = '<strong>10の たば</strong>'+frame(Array.from({length:10},()=>cell()).join(""));
+      const bundle = '<strong>10の たば</strong><span class="ten early-tens-bundle" aria-hidden="true">'+
+        '<i class="dot"></i>'.repeat(10)+'</span>';
       return button("try-open", bundle, ' data-guide aria-label="10の たばを ほどく"', "quiet-button borrow-bundle");
     }
+    const removed = state.warmup-1;
     const cells = Array.from({length:10},(_,i)=>{
-      if (i !== 0) return cell();
-      return state.warmup === 1 ? button("try-remove",tile,' data-guide aria-label="ブロックを ひとつ とる"', "carry-piece") :
-        cell("×", ' data-cut role="img" aria-label="とった あと"');
+      if (i < removed) return cell("×", ' data-cut role="img" aria-label="とった あと"');
+      if (i === removed && removed < 3) {
+        return button("try-remove",tile,' data-guide aria-label="'+(i+1)+'こめの ブロックを とる"', "carry-piece");
+      }
+      return cell();
     }).join("");
-    return frame(cells)+(state.warmup === 2 ? button("begin", "れんしゅうへ", "", "primary") : "");
+    return frame(cells);
   }
 
   function renderWarmup(focus) {
@@ -161,8 +167,11 @@ const BorrowLesson = (() => {
       '<p>おためし</p>'+(bridge() ?
         '<div class="bridge-preview">'+bridgeBoard(q, step === 0 ? "rest" : "carry", step === 0)+'</div>'+
         (step === 0 ? "" : bridgeSteps(q, step === 1 ? "carry" : "total", "try-carry"))+
+        (step === 2 ? '<p>わくに のこった 2こと、もとの ばら 2こを あわせたよ。</p>' : "")+
         (step === 2 ? button("begin", "れんしゅうへ", "", "primary") : "") :
-        '<div class="bridge-preview">'+tryBorrow()+'</div>');
+        '<p class="borrow-equation-line">12 − 3</p><div class="carry-board"><div class="borrow-group">'+tryBorrow()+'</div>'+
+          '<div class="borrow-group carry-second"><strong>もとの ばら 2こ</strong><div class="carry-grid">'+pile(2)+'</div></div></div>'+
+          (step === 4 ? '<p>10 − 3 ＝ 7。7 ＋ 2 ＝ 9。</p>'+button("begin", "れんしゅうへ", "", "primary") : ""));
     if (focus) panel.querySelector("#"+focus)?.focus();
   }
 
@@ -311,7 +320,8 @@ const BorrowLesson = (() => {
         case "try-open":
         case "try-remove":
           state.warmup++;
-          focus = state.warmup === 1 ? (bridge() ? "borrow-try-carry" : "borrow-try-remove") : "borrow-begin";
+          focus = bridge() ? (state.warmup === 1 ? "borrow-try-carry" : "borrow-begin") :
+            (state.warmup < 4 ? "borrow-try-remove" : "borrow-begin");
           say(spoken());
           break;
         case "begin":

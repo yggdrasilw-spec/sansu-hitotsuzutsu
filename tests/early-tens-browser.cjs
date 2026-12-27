@@ -43,6 +43,15 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await reload();
       await keyboard("begin");
     }
+    if (i === 4 || i === 5) {
+      assert.equal(await evalIn('document.querySelectorAll(".early-tens-bundle").length'),1);
+      await touch(id("try"));
+      assert.match(await text(".early-tens-equation"), i === 4 ? /13 ＋ 1 ＝ 14/ : /13 − 1 ＝ 12/);
+      assert.equal(await evalIn('document.querySelectorAll(".early-tens-bundle").length'),1);
+      assert.ok(await noOverflow());
+      await reload();
+      await keyboard("begin");
+    }
     assert.equal(await text("#stage-title"), stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'), stage.topics[0]);
     for (const [j, q] of stage.rows.entries()) {

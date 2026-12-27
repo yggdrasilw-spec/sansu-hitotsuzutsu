@@ -144,7 +144,28 @@ const NumbersPracticeLesson = (() => {
       '<a class="primary" href="#numbers/'+(index+2)+'">つぎの ステップ</a></div></div>';
   }
 
+  function introduction() {
+    const placing = stage.kind === "place";
+    const shown = state.intro === 1;
+    const caption = placing ? "たばを 十の くらいに。ばらを 一の くらいに。" :
+      "10こ そろったら、ひとつの たばに しよう。";
+    const board = placing ?
+      '<div class="np-places"><div>十'+passiveGroup(1,0)+(shown ? '<strong>1</strong>' : '')+'</div><div>一'+
+        passiveGroup(0,2)+(shown ? '<strong>2</strong>' : '')+'</div></div>' :
+      '<div class="np-places"><div>'+(shown ? '10の たば' : 'まとめる 10こ')+
+        passiveGroup(shown ? 1 : 0,shown ? 0 : 10)+'</div><div>のこす ばら'+passiveGroup(0,2)+'</div></div>';
+    return '<div class="question np-question"><small>べつの みほん</small><h3 id="np-prompt">'+caption+'</h3>'+
+      board+(shown ? '<p>10と ばらの 2こで、12。</p>'+button("begin","れんしゅうへ","","primary") :
+      button("model",placing ? "くらいに かずを いれる" : "10こを たばに する"," data-guide"))+'</div>';
+  }
+
   function render(focus) {
+    if (state.intro !== undefined) {
+      host.querySelector("#np-progress").textContent = "";
+      panel.innerHTML = introduction();
+      if (focus) panel.querySelector("#np-"+focus)?.focus();
+      return;
+    }
     const done = !row();
     host.querySelector("#np-progress").textContent = Math.min(state.results.length+1,stage.rows.length)+" / "+stage.rows.length;
     panel.innerHTML = done ? finish() : '<div class="question np-question">'+exercise()+'</div>';
@@ -213,7 +234,13 @@ const NumbersPracticeLesson = (() => {
       return;
     }
     let focus = control.id.slice(3);
-    if (action==="dot") {
+    if (action==="model") {
+      state.intro = 1;
+      focus = "begin";
+    } else if (action==="begin") {
+      delete state.intro;
+      focus = grouping() ? "dot-0" : "digit-0";
+    } else if (action==="dot") {
       const id = Number(arg);
       state.selected = state.selected.includes(id) ? state.selected.filter(i=>i!==id) : [...state.selected,id];
       state.issue = "";
@@ -255,6 +282,7 @@ const NumbersPracticeLesson = (() => {
     say = speak;
     record = load();
     state = record[index] || fresh();
+    if (!record[index] && (index === 0 || index === 2)) state.intro = 0;
     host.innerHTML = '<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+unit.stages[index][0]+
       '</h2><div id="np-progress" class="progress"></div></div><div id="np-content"></div></section>'+

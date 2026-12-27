@@ -282,9 +282,9 @@ grade	route	classification	title
 3	weight/9	teaching-sequence	重さの 見当を つけ、はかりを えらんで はかる
 3	weight/10	order	別の 品物の 重さを 見当から 自分で はかる
 3	division/1	teaching-sequence	同じ数ずつ 配る
-3	division/2	teaching-sequence	同じ大きさの 組を かこむ
+3	division/2	teaching-sequence	同じ 数の 玉で 組を 作る
 3	division/3	teaching-sequence	配った 図から 式へ
-3	division/4	teaching-sequence	かこんだ 図から 式へ
+3	division/4	teaching-sequence	玉の 組を 見て 式を 書く
 3	division/5	teaching-sequence	同じ 式で 何を もとめるか
 3	division/6	teaching-sequence	かけ算で 答えを たしかめる
 3	division/7	teaching-sequence	0や 1が ある わり算
@@ -323,7 +323,7 @@ grade	route	classification	title
 3	written/8	teaching-sequence	のこりか 合わせた 数かを 考える
 3	written/9	teaching-sequence	逆の 計算で たしかめる
 3	written/10	teaching-sequence	自分で たしかめよう
-3	multiply/1	teaching-sequence	一つ分を かこんで 式にする
+3	multiply/1	teaching-sequence	一つ分の 列を えらんで 式にする
 3	multiply/2	teaching-sequence	式に 合う まとまりを 作る
 3	multiply/3	teaching-sequence	一組ふえると いくつふえるか
 3	multiply/4	teaching-sequence	たてと 横を 入れかえる
@@ -514,7 +514,7 @@ grade	route	classification	title
 3	large-number/7	teaching-sequence	位を うつして 数を かえる
 3	large-number/8	review-required	10倍・100倍・1000倍と 10分の1を たしかめる
 3	times-comparison/1	teaching-sequence	1倍に する 方を えらぶ
-3	times-comparison/2	teaching-sequence	もとの 長さを くり返し かこむ
+3	times-comparison/2	teaching-sequence	同じ 長さずつ 区切る
 3	times-comparison/3	teaching-sequence	何倍かを わり算で 求める
 3	times-comparison/4	teaching-sequence	何倍かした 長さを 求める
 3	times-comparison/5	teaching-sequence	もとに する 長さを 求める

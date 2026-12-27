@@ -626,6 +626,70 @@ async function verifyShapeModels(page,activate) {
   }
 }
 
+async function verifyNewIntroductions(page, activate) {
+  const act = selector => activate(page.locator(selector));
+  const read = selector => page.locator(selector).innerText();
+  const count = selector => page.locator(selector).count();
+  await go(page,"numbers/1");
+  await act("#np-model");
+  await page.reload();
+  assert.equal(await count("#np-content .ten"),1);
+  assert.equal(await count("#np-content .loose .dot"),2);
+  await act("#np-begin");
+  assert.equal(await count("#np-content .early-tens-token"),17);
+  await go(page,"numbers/3");
+  await act("#np-model");
+  assert.deepEqual(await page.locator(".np-places strong").allTextContents(),["1","2"]);
+  await act("#np-begin");
+  assert.equal(await page.locator("#np-digit-0").inputValue(),"");
+
+  await go(page,"borrow/1");
+  await act("#borrow-try-open");
+  for (let step=1; step<=3; step++) {
+    await act("#borrow-try-remove");
+    assert.equal(await count("[data-cut]"),step);
+  }
+  assert.match(await read(".borrow-lesson"),/もとの ばら 2こ[\s\S]*7 ＋ 2 ＝ 9/);
+  await act("#borrow-begin");
+  assert.equal(await count("#borrow-bundle"),1);
+
+  for (const step of [1,2,3]) {
+    await go(page,"solid/"+step);
+    await act("#solid-model");
+    assert.equal(await count(".solid-target svg"),2);
+    await act("#solid-begin");
+    assert.equal(await count(".solid-target svg"),1);
+  }
+  const tenModels = [["early-tens/5",/13 ＋ 1 ＝ 14/],["early-tens/6",/13 − 1 ＝ 12/],
+    ["make-ten/1",/9 ＋ 1 ＝ 10/],["take-ten/1",/10 − 1 ＝ 9/]];
+  for (const [route,equation] of tenModels) {
+    await go(page,route);
+    await act("#early-tens-try");
+    assert.match(await read(".early-tens-equation"),equation);
+    await act("#early-tens-begin");
+    assert.equal(await count("#early-tens-begin"),0);
+  }
+  await go(page,"ten-bridge/1");
+  await act("#borrow-try-take");
+  await act("#borrow-try-carry");
+  assert.match(await read(".borrow-lesson"),/のこった 2こ/);
+  await act("#borrow-begin");
+
+  await go(page,"review-one/1");
+  await act('summary:text-is("れんしゅうの みほん")');
+  assert.ok(await page.locator(".review-mix-measure").isVisible());
+  await act(".review-mix-start");
+  await page.locator("#review-mix-prompt").waitFor();
+  assert.equal(await count(".review-one-area"),0);
+  for (const [route,selector] of [["numbers/11","#np-model"],["solid/4","#solid-model"],
+    ["early-tens/7",".early-tens-pieces"],["borrow/4",".borrow-model"],["make-ten/2",".make-ten-frame"],
+    ["take-ten/2",".take-ten-frame"],["ten-bridge/2",".carry-frame"]]) {
+    await go(page,route);
+    assert.equal(await count(selector),0,route);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route);
+  }
+}
+
 async function audit() {
   const browser = await chromium.launch({channel:"chrome"});
   try {
@@ -698,7 +762,8 @@ async function audit() {
         await verifyThreeModels(page,control=>touch ? control.tap() : control.press("Enter"));
         await verifyWrittenChoice(page,control=>touch ? control.tap() : control.press("Enter"));
         await verifyShapeModels(page,control=>touch ? control.tap() : control.press("Enter"));
-        console.log(width+"px: 37 interaction regressions");
+        await verifyNewIntroductions(page,control=>touch ? control.tap() : control.press("Enter"));
+        console.log(width+"px: 37 interaction regressions, 12 changed G1 stages, 7 self-check routes");
       } finally {
         await interactionContext.close();
       }

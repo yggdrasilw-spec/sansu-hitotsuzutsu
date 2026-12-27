@@ -34,7 +34,7 @@ const ComparisonData = (() => {
       mode==="findBase" ? b+"は "+long+" cmで、"+a+"の "+factor+"倍です。" : known+"です。"+question;
     const steps = {
       role:[role,ratio],
-      repeat:[manipulate(a+"と 同じ 長さを、左から 一つずつ かこもう。",{...aid,kind:"timesWalk",target:factor},
+      repeat:[manipulate(a+"と 同じ 長さの わくを、左から 一つずつ おそう。",{...aid,kind:"timesWalk",target:factor},
         "短い 帯 1本分を、長い 帯の 左から くり返し 置こう。"),ratio],
       formula:[choice("何倍かを 求める 式は どれ？",long+" ÷ "+base,
         reverse?[base+" ÷ "+long,long+" ÷ "+base,long+" − "+base]:[long+" − "+base,long+" ÷ "+base,base+" ÷ "+long],
@@ -90,7 +90,7 @@ const ComparisonData = (() => {
       example:"例。4 cmの 帯が 1倍なら、28 cmの 帯は 4 cmが 7つ分。28 ÷ 4 ＝ 7倍。",
       stages:[
         section("1倍に する 方を えらぶ",standard,[times(3,4,"role"),times(2,5,"role",["黄","緑"],true),times(6,1,"role",["白","青"])]),
-        section("もとの 長さを くり返し かこむ",standard,[times(4,3,"repeat"),times(5,4,"repeat",["緑","黄"]),times(7,3,"repeat",["白","赤"])]),
+        section("同じ 長さずつ 区切る",standard,[times(4,3,"repeat"),times(5,4,"repeat",["緑","黄"]),times(7,3,"repeat",["白","赤"])]),
         section("何倍かを わり算で 求める",standard,[times(8,4,"formula"),times(3,7,"formula",["黄","青"],true),times(9,3,"formula")]),
         section("何倍かした 長さを 求める",standard,[times(4,8,"findLong"),times(6,5,"findLong"),times(7,4,"findLong")]),
         section("もとに する 長さを 求める",standard,[times(9,5,"findBase"),times(8,6,"findBase"),times(5,7,"findBase")]),

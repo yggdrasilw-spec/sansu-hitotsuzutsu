@@ -41,7 +41,7 @@ async function run(){
   for(const id of Object.keys(courses)){
    const unit=page.locator('details[data-unit="'+id+'"]');
    await unit.locator("summary").tap();
-   await unit.locator('a[href="#'+id+'/1"]').waitFor();
+   await unit.locator('a.contents-strong[href="#'+id+'/1"]').waitFor();
   }
   let questions=0,decisions=0;
   for(const [id,course] of Object.entries(courses)){

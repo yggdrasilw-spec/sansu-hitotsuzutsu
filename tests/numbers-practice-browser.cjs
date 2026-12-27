@@ -36,6 +36,13 @@ async function run(page,width,touch) {
   }
   await page.goto(url+"#numbers/1");
   assert.equal(await page.locator(".lesson-db a").getAttribute("href"),"https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=s1-tens");
+  await get("model").waitFor();
+  assert.equal(await get("content").locator(".ten").count(),0);
+  await press("model");
+  assert.equal(await get("content").locator(".ten").count(),1);
+  assert.equal(await get("content").locator(".loose .dot").count(),2);
+  await page.reload();
+  await press("begin");
   const size = await get("dot-0").boundingBox();
   assert.ok(size.width>=44 && size.height>=44);
   if (touch) {
@@ -66,6 +73,9 @@ async function run(page,width,touch) {
   await fits();
 
   await page.goto(url+"#numbers/3");
+  await press("model");
+  assert.equal(await get("content").locator(".np-places strong").allTextContents().then(parts=>parts.join("")),"12");
+  await press("begin");
   for (const [total,,retryTotal] of lessons[2].rows) {
     const {tens,ones} = split(total);
     await fill(0,tens);

@@ -39,7 +39,7 @@ const ComparisonModel = (() => {
     return '<div class="cp-tapes" style="--parts:'+p.factor+'"><p>'+p.a+'　'+(unknownBase?"？":p.base)+" "+unitLabel+(p.unit?"":"（1倍）")+"</p>"+
       '<div class="cp-tape cp-tape-base">'+top+'</div><p>'+p.b+'　'+(unknownLong?"？":(p.long??p.base*p.factor))+" "+unitLabel+"</p>"+
       '<div class="cp-tape">'+bottom.join("")+'</div>'+
-      (active?'<p>かこんだ 長さ '+marked+'つ分</p>':"")+'</div>';
+      (active?'<p>しるしを つけた 長さ '+marked+'つ分</p>':"")+'</div>';
   }
 
   function chart(p,{selected,button}) {

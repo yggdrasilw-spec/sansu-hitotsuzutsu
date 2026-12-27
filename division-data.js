@@ -27,11 +27,11 @@ const DivisionData = (() => {
   const stages = [
     {title:"同じ数ずつ 配る", topics:["b-share","tb-n1-equal-share"], phases:["board","number"],
       rows:[share(2,3),share(3,2,"まつぼっくり"),share(4,3,"紙の星")]},
-    {title:"同じ大きさの 組を かこむ", topics:["b-group"], phases:["board","number"],
+    {title:"同じ 数の 玉で 組を 作る", topics:["b-group"], phases:["board","number"],
       rows:[group(2,4),group(3,3,"ボタン"),group(4,2,"貝がら")]},
     {title:"配った 図から 式へ", topics:["b-share","b-basic"], phases:["board","equation"],
       rows:[share(3,4,"小石"),share(2,5,"ビーズ"),share(4,4,"青い玉")]},
-    {title:"かこんだ 図から 式へ", topics:["b-group","b-basic"], phases:["board","equation"],
+    {title:"玉の 組を 見て 式を 書く", topics:["b-group","b-basic"], phases:["board","equation"],
       rows:[group(3,5,"紙の花"),group(5,2,"木の玉"),group(4,5,"木の葉")]},
     {title:"同じ 式で 何を もとめるか", topics:["b-share","b-group"], phases:["role"],
       rows:[compare(5,3,"share"),compare(5,3,"group"),compare(3,6,"group")]},

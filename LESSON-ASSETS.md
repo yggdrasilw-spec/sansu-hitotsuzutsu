@@ -31,3 +31,9 @@
 `#combine/1`、`#carry/1–2`、`#capacity/2` では、既存のまとまり・10の枠・カップの描画を使う。合体は枠全体の選択、繰り上がりは10のまとまりの確定、かさは組に入らないカップの印が出力。判定は各教材に既存の入力を渡す。
 
 現時点のHTML描画は各練習コントローラ内にあり、JavaScriptの公開APIは設けていない。埋め込みが必要になった場合は、まず図だけを既存の表示モデルから切り出せる。現在の練習状態、判定、支援履歴の保存はそれぞれの呼び出し元で管理する。見本を最初から表示した問題は支援ありで記録し、次の別問題は見本なしで判定する。診断の自力記録には見本付き練習の結果を転記しない。
+
+## 小1の追加見本
+- numbers/1,3（s1-tens、tb-n1-two-digit）。別例の10個と2個が、束1つとばら2個になる。numbers-practice-app.js の passiveGroup に束とばらの個数を渡す。
+- borrow/1、ten-bridge/1（as-sub-transfer）。別例で束をほどいてブロックを取る。borrow-app.js の frame、pile、bridgeSteps を利用。
+- early-tens/5–6（tb-o1-addsub-2digit-simple）、make-ten/1（a-complement）、take-ten/1（as-sub-ten）。early-tens-app.js の pieces、tenFrame、subtractionFrame に個数と操作後の状態を渡す。
+- solid/1–3。solid-app.js の picture(item,turn) と description(item,turn) に同じ別例の立体と異なる向きを渡して並べる。

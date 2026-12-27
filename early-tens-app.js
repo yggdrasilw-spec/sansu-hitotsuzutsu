@@ -69,6 +69,7 @@ const EarlyTensLesson = (() => {
   const phase = () => stage().phases[state.phaseIndex];
   const tenCourse = () => courseId === "make-ten" || courseId === "take-ten";
   const lineIntro = () => courseId === "early-tens" && index === 2;
+  const arithmeticIntro = () => courseId === "early-tens" && (index === 4 || index === 5);
   const independentArithmetic = () => courseId === "early-tens" && index === 6;
   const drawingTen = () => phase() === "circle" && state.enclosureMode !== "tap";
   const warmup = () => state.warmup === 0 || state.warmup === 1;
@@ -100,6 +101,10 @@ const EarlyTensLesson = (() => {
   function spoken() {
     if (index === undefined) return "れんしゅうを えらぼう。";
     if (warmup()) {
+      if (arithmeticIntro()) {
+        return state.warmup === 1 ? "10の たばは そのまま。ばらだけ かわったね。" :
+          index === 4 ? "ばらを 1こ ふやそう。" : "ばらを 1こ へらそう。";
+      }
       if (lineIntro()) return state.warmup === 0 ? "0から みぎへ、てんせんの めもりを おそう。" : "となりの めもりは 1。ひとつ すすんだね。";
       if (state.warmup === 1) return courseId === "make-ten" ? "1こ おいて、10こに なったね。" : "1こ とると、そこに ×が つくよ。";
       return courseId === "make-ten" ? "＋の ますを おして、1こ おこう。" : "てんせんの ところを おして、1こ とろう。";
@@ -218,11 +223,19 @@ const EarlyTensLesson = (() => {
   function renderWarmup(focus) {
     const tried = state.warmup === 1;
     const adding = courseId === "make-ten";
-    const board = lineIntro() ? tryLine(tried) : adding ? tenFrame(9, tried ? 1 : 0, tried ? -1 : 9) :
+    const arithmetic = arithmeticIntro();
+    const addingLoose = index === 4;
+    const loose = 3+(tried ? (addingLoose ? 1 : -1) : 0);
+    const board = arithmetic ? '<p>10の たば 1つと ばら 3こ から</p>'+pieces(1, loose)+
+      (tried ? '<p class="early-tens-equation">'+(addingLoose ? "13 ＋ 1 ＝ 14" : "13 − 1 ＝ 12")+'</p>' :
+        button("try", addingLoose ? "ばらを 1こ おく" : "ばらを 1こ とる", "quiet-button", guide(true))) :
+      lineIntro() ? tryLine(tried) : adding ? tenFrame(9, tried ? 1 : 0, tried ? -1 : 9) :
       subtractionFrame(tried ? [9] : [], false, undefined, tried ? -1 : 9);
     panel.innerHTML = '<a class="back-link" href="#'+courseId+'">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       '<h3 id="early-tens-prompt" tabindex="-1">'+spoken()+'</h3>'+board+
+      (tenCourse() ? '<p class="early-tens-equation">'+(adding ? (tried ? "9 ＋ 1 ＝ 10" : "9こと あき 1つ") :
+        (tried ? "10 − 1 ＝ 9" : "はじめは 10こ"))+'</p>' : "")+
       (tried ? button("begin", "れんしゅうへ", "primary") : "");
     panel.querySelector("#"+(focus || "stage-title"))?.focus({ preventScroll: true });
   }
@@ -529,7 +542,7 @@ const EarlyTensLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
-    if (!prior[index] && ((index === 0 && tenCourse()) || lineIntro())) state.warmup = 0;
+    if (!prior[index] && ((index === 0 && tenCourse()) || lineIntro() || arithmeticIntro())) state.warmup = 0;
     panel.addEventListener("click", handle);
     EnclosureInput.bindTouchConfirm(panel,"#early-tens-check",drawingTen,handle);
     const saveInput = event => {

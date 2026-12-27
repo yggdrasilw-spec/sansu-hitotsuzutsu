@@ -199,8 +199,12 @@ const GradeOneReview = (() => {
         SansuDbLinks.steps.some(([route, , ...topics]) => route === check && topics.includes(selectedTopic)));
       const mixed = loadMix();
       const continuing = mixed.choice !== null || mixed.results.length > 0 || mixed.hint || mixed.set > 0;
-      content = '<a class="primary review-mix-start" href="'+skillHash(mixId)+'">'+
+      content = '<p>かず・ながさ・たしざんを、1もんずつ たしかめよう。</p>'+
+        '<a class="primary review-mix-start" href="'+skillHash(mixId)+'">'+
         (continuing?"いろいろな もんだいの つづき":"いろいろな もんだいを はじめる")+'</a>'+
+        '<details class="review-one-area"><summary>れんしゅうの みほん</summary>'+
+        '<p>ひだりを そろえて、みぎの はしを くらべるよ。</p>'+mixFigure(length(3,6),false)+
+        '<a class="back-link" href="'+skillHash("length")+'">ながさを れんしゅう</a></details>'+
         '<p>れんしゅう したい ところを えらぶ</p>'+
         (recommended ? '<p><a class="back-link" href="'+skillHash(recommended[0])+'">'+recommended[2]+'</a></p>' : "")+
         areas.map(area => '<details class="review-one-area"><summary>'+area+'</summary><ul>'+

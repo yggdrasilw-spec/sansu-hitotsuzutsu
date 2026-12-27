@@ -58,7 +58,7 @@ const DivisionLesson = (() => {
       case "subtract": return "一組分ずつ ひこう。もう 一組 作れない ときに、たしかめよう。";
       case "number": return p.repeat?"同じ 数を 何回 ひいた？":p.mode?"答えを 数で 書こう。":"わり算の 答えを 書こう。";
       case "board": return p.mode==="share" ? "配る 先を えらんで、玉を 1こずつ 配ろう。" :
-        "玉を えらぶか、なぞって つなぎ、一組ずつ かこもう。";
+        "同じ 数ずつ 玉を えらんで、一組に しよう。";
       case "role": return "何を もとめますか。";
       case "equation": return "わり算の 式と 答えを 書こう。";
       case "inverse": return "□に 入る 数を 書こう。";
@@ -92,7 +92,7 @@ const DivisionLesson = (() => {
       ' data-piece="'+i+'" aria-label="のこりの 玉 '+(i+1)+'" aria-pressed="'+state.selected.includes(i)+'"',
       "quiet-button dv-piece")).join("") : dots(available.length);
     const action = !active ? "" : '<div class="written-tools">'+
-      (share?"":button("circle","えらんだ 玉を かこむ"," data-circle","quiet-button"))+
+      (share?"":button("circle","えらんだ 玉を 一組に する"," data-circle","quiet-button"))+
       button("undo","一手 もどす",used||state.selected.length?"":" disabled")+
       button("board-check","図を たしかめる","","primary")+'</div>';
     return '<div class="dv-board" role="group" aria-label="玉の 図"><div class="dv-pool"><p>まだ '+available.length+'こ'+
@@ -170,14 +170,14 @@ const DivisionLesson = (() => {
     } else if (state.level===2) {
       text = !p.mode ? "同じ数を くり返し 足す かわりに、九九で 全部の 数を 作ってみよう。" :
         isShare ? "配る 先の 人数は そのまま。一人に 1こずつ 順に 配り、一人分を 数えよう。" :
-          "一組の 大きさは そのまま。同じ 大きさに かこんでから、組の 数を 数えよう。";
+          "一組の 大きさは そのまま。同じ 数の 玉で 組を 作ってから、組の 数を 数えよう。";
     } else if (state.level===3) {
       text = p.mode ?
         "「全部 ÷ "+(isShare?"人数 ＝ 一人分":"一組分 ＝ 組の数")+"」の 順に 書くよ。" :
         "わる 数 × わり算の 答え ＝ はじめの 数。□の 場所を 見よう。";
     } else {
       text = isShare ? "見本。27この 玉を 3人に 同じ数ずつ 配ると、一人に 9こ。27 ÷ 3 ＝ 9。" :
-        "見本。27この 玉を 3こずつ かこむと 9組。27 ÷ 3 ＝ 9。3 × 9 ＝ 27で たしかめられる。";
+        "見本。27この 玉を 3こずつ 一組に すると 9組。27 ÷ 3 ＝ 9。3 × 9 ＝ 27で たしかめられる。";
     }
     return '<div class="written-help" id="dv-help" tabindex="-1"><p>'+text+'</p>'+
       (state.level<4?button("more","つぎの ヒント"):"")+'</div>';

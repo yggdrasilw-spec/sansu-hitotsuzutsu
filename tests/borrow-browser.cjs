@@ -44,6 +44,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await wait('!!document.querySelector("#borrow-try-remove")');
       await press("try-remove");
       assert.equal(await count("[data-cut]"), 1);
+      await tap("try-remove");
+      await press("try-remove");
+      assert.equal(await count("[data-cut]"), 3);
+      assert.match(await text(".borrow-lesson"),/7 ＋ 2 ＝ 9/);
       await tap("begin");
     }
     assert.equal(await text("#stage-title"), stage.title);

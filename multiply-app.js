@@ -112,7 +112,7 @@ const MultiplyLesson = (() => {
     if (active) {
       if (kind === "build") controls = buildControls();
       if (kind === "grow") controls = button("change",changed ? "足した 一組を もどす" : "一組 足す",pressed(changed));
-      if (kind === "swap") controls = button("change",changed ? "横の 列に もどす" : "たての 列を かこむ",pressed(changed));
+      if (kind === "swap") controls = button("change",changed ? "横の 列に もどす" : "たての 列に 切りかえる",pressed(changed));
       if (kind === "cols" || kind === "rows") {
         const label = kind === "cols" ? "左から " : "上から ";
         const unit = kind === "cols" ? "こ" : "列";
