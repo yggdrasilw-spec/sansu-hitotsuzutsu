@@ -59,7 +59,11 @@ const G5TreatmentLesson = (() => {
       const x=points.map(p=>p[0]), y=points.map(p=>p[1]);
       const originX=Math.min(...x,0)-1,originY=Math.min(...y,0)-1;
       const bounds=[originX,originY,Math.max(...x)+1-originX,Math.max(...y)+1-originY];
-      const labels=saved.selected<0?"":q.pockets.map(({pin:[a,b]},i)=>'<text x="'+a+'" y="'+b+'">'+(i+1)+'</text>').join("");
+      const gradeFour=key==="g4-tile";
+      const labels=saved.selected<0 && !gradeFour ? "" : q.pockets.map(({pin:[a,b]},i)=>{
+        if (gradeFour && saved.placed.includes(i)) return "";
+        return '<text x="'+a+'" y="'+b+'">'+(i+1)+'</text>';
+      }).join("");
       const preview=proposed.length?polygon(proposed,"g5t-proposed"):"";
       const description=q.shapeName+"。置いた枚数 "+saved.placed.length+" / 4"+
         (saved.selected<0?"":"。仮置き "+(saved.selected+1)+"番、向き "+saved.angle+"度");
@@ -77,7 +81,10 @@ const G5TreatmentLesson = (() => {
       const pins=q.pockets.map((_,i)=>button("pin-"+i,String(i+1),"quiet-button",
         'aria-label="置く場所 '+(i+1)+'" aria-pressed="'+(saved.selected===i)+'"'+(saved.placed.includes(i)?" disabled":""))).join("");
       const hasMoves=saved.placed.some(p=>p!==q.seeded);
-      return '<fieldset class="g5t-fields"><legend>置く 場所</legend><div class="g5t-pins">'+pins+'</div></fieldset>'+
+      const cue=key==="g4-tile" ? '<p data-action-cue="action">'+(saved.selected<0 ?
+        "図の 番号と ボタンを 合わせ、空いている 場所を えらぼう。" :
+        "図の 番号で 置く 場所を かえられます。仮の 形と ふちを 見くらべ、向きが ちがえば 回そう。")+'</p>' : "";
+      return cue+'<fieldset class="g5t-fields"><legend>置く 場所</legend><div class="g5t-pins">'+pins+'</div></fieldset>'+
         '<div class="action-row">'+button("turn","180° 回す")+button("put","ここに 置く","primary")+
         button("undo","1枚 もどす","quiet-button",hasMoves?"":"disabled")+'</div>';
     }

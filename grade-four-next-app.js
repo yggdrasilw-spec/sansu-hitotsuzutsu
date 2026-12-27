@@ -114,7 +114,7 @@ const GradeFourNextLesson = (() => {
     }
     if (state.hint===4 && worked) {
       body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial,full:true}) ||
-        '<p>今の 手は 上の 図で たしかめ、ほかの 例は 最初の 見本で 見直せます。</p>';
+        '<p>今の 手を、上の 図と 最初の ヒントで もう一度 たしかめよう。</p>';
     } else if(state.hint===4) {
       const sample=stage.example?.(seed(),4) ?? stage.build(9);
       body+='<p>べつの 問題の 見本</p>'+model(sample.model,{view:initial(sample.model)??0,completed:sample.steps})+

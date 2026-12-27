@@ -90,7 +90,7 @@ test("only one rule fits all plotted points, even when two rules fit the same po
 
 test("drawing only renders confirmed marks and a broken axis stays labelled",()=>{
   const {model,steps}=stages[1].build(1);
-  assert.doesNotMatch(view.render(model,{current:steps[0],guide:true}),/data-g4-plot/);
+  assert.match(view.render(model,{current:steps[0],guide:true}),/data-g4-plot/);
   const first=view.render(model,{current:steps[0],guess:steps[0].answer});
   assert.doesNotMatch(first,/class="series-a-point"/);
   assert.match(first,/class="preview-point"/);

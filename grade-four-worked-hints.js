@@ -13,6 +13,31 @@ const GradeFourWorkedHints = (() => {
     net: "つながった ふちを 軸に 折る。ふたと 底に なる面が、同じ場所に 重ならないか 見よう。",
     "net-build": "先に 横の面が つながる 帯を 見る。ふたと 底が 別の 側に つくように 置く。",
     "box-sketch": "まず 頂点を 二つ 見つける。結ぶ 辺が 手前なら 実線、かくれるなら 点線。",
+    "round-line": "点の 左右に ある、丸める 単位の 数を 先に 見る。真ん中との 位置を 比べる。",
+    "round-place": "残す 位に 印を つけ、すぐ 右の 一けたを 見る。5以上なら 残す 位を 一つ 上げる。",
+    "round-range": "丸めた 数の 前後に 境目を 置く。下の 境目を 含み、上の 境目を 含まない。",
+    "round-buy": "代金の だいたいの 大きさを たす。買えるかを 安全に 見積もるときは、どちら向きに 丸めるか 考える。",
+    "round-expression": "記号を 見て 何を 計算するか 先に 決める。丸める 位を そろえてから 計算する。",
+    "multiply-bars": "1倍の 帯を 決める。その 帯が いくつ分 入るか、同じ 端から 比べる。",
+    "multiply-pairs": "差は 長い方から 短い方を 取った 長さ。倍は 1倍の 帯で 何組分かを 比べる。",
+    "multiply-chain": "最初の 1倍を 決める。次の 量が その 何倍、さらに その 何倍かを 順に たどる。",
+    "multiply-decimal": "1倍の 帯に 印を つけ、0.1倍の 長さを 区切る。比べる 帯が 何区切り分か 見る。",
+    "multiply-growth": "最初と 後の 量を 一組に する。増えた 長さと、何倍に なったかを 別々に 比べる。",
+    "calc-order": "かっこの 中を 一つに する。かっこが なければ、×と ÷の まとまりを 先に 見る。",
+    "calc-story": "一箱の 数と 箱の 数を 見つける。全部を 出す 部分と、そこから 取る 部分に 分ける。",
+    "calc-array": "点の 並びを、同じ 行の 数の まま 二つに 区切る。それぞれを かける。二つの 部分を 合わせたのか、片方を 取ったのかも 図で 見る。",
+    "calc-compare": "二つの 式で、位置を 変えた 数と 記号を 見る。同じ まとまりとして 扱えるか 確かめる。",
+    "change-shape": "図を 一つ分 だけ 変える。変えた 後の 二つの 量を、表の 同じ 列で 見る。",
+    "large-place": "一の 位から 左へ 4けたずつ 区切る。右から 一・万・億・兆の まとまり。",
+    "large-bundle": "一箱の 数を 確かめ、箱を 一つずつ 足す。大きい まとまりに 変わる ところを 見る。",
+    "large-line": "数直線の 両端の 差を 目盛りの 間の 数で 分ける。点まで 何目盛りか 数える。",
+    "large-compare": "同じ 位を 左から たどり、最初に ちがう 数字を 比べる。",
+    "large-arithmetic": "共通の 単位に 直す。同じ 大きさの まとまりが いくつかで 式を 読む。",
+    "large-cards": "いちばん 左の 位から カードを 置く。位置を 入れかえると 大きさが どう 変わるか 見る。",
+    "g4bridge-grid": "一行の マス数と 行の 数を 別々に 数える。行を 動かし、同じ かけ算の 形に なるか 見る。",
+    "g4bridge-symbols": "記号が 表す 量を 一つずつ 確かめ、同じ 記号に 同じ 数を 入れる。",
+    "g4bridge-assemble": "□と △が 表す 量を 確かめる。式を 作ってから それぞれの 数を 入れる。",
+    "g4bridge-check": "まず 答えの 大きさを 見積もり、次に 商と 組の 数を かけて 元の 全体と 比べる。",
     "g4dec-partition": "1全体を 見つけ、同じ 大きさの 区切りを 一つずつ 数える。1より 小さい 位は、区切りの 細かさで 決まる。",
     "g4dec-place": "小数点から 右へ、十分の一・百分の一・千分の一。使う 位の 列を 指で たどる。",
     "g4dec-exchange": "小さい まとまり 10こを、すぐ 左の 位の 1こと 取りかえる。",
@@ -30,10 +55,12 @@ const GradeFourWorkedHints = (() => {
   };
   const course = new Set(["angle-size","division-column","solid-space",
     "decimal-place","grade-four-decimal-add-sub","decimal-multiply","decimal-divide",
-    "fraction-meaning","fraction-add-sub","line-graph"]);
+    "fraction-meaning","fraction-add-sub","line-graph",
+    "rounding","multiples","calculation-rules","change-patterns","large-numbers","concept-bridges"]);
   function cueFor(model,step) {
     if (model.kind==="g4op-multiply") {
       if (model.mode==="groups") return "小さい 一ますの 量を 確かめ、同じ 量を 一組ずつ ならべる。";
+      if (model.mode==="story") return "一つ分の 長さを 見つける。同じ 長さが 何組 あるかを 帯で たしかめる。";
       if (step.kind==="op-mul-dot") return "使った 小数の 位を 確かめ、整数として 計算した 積の 右から 小数点の 位置を 決める。";
       if (model.mode==="estimate") return "もとの 小数を 二つの 整数で はさむ。それぞれを 同じ 数だけ かけて 積の 範囲を 見る。";
       return "わくで 囲んだ 位の 計算を 先に 見る。10こに なったら、左の 位へ 一つ 送る。";
@@ -49,20 +76,32 @@ const GradeFourWorkedHints = (() => {
       return "曜日と 数を 表で 確かめる。曜日から 上に 進み、数と 同じ 高さの 目盛りを 押す。つまみでも 動かせます。";
     return cues[model.kind];
   }
+  const stable = value => typeof value === "bigint" ? value.toString() : value;
   const sceneKey = model => JSON.stringify(model, (key, value) =>
-    key === "n" && model.kind === "protractor" ? undefined : value);
-  const stepKey = step => JSON.stringify([step.prompt,step.options,step.answer,step.why]);
+    key === "n" && model.kind === "protractor" ? undefined : stable(value));
+  const stepKey = step => JSON.stringify([step.prompt,step.options,step.answer,step.why],(_,value)=>stable(value));
 
   function alternative(stage, question, step, seed, move) {
     const locate = sample => {
       if (sample.steps[move]?.kind === step.kind) return move;
       return sample.steps.findIndex(candidate => candidate.kind === step.kind);
     };
-    const built = [8,9,7,6,5,4,3,2,1,0].map(value => stage.build(value));
-    const candidates = stage.example ? [stage.example(seed,3),...built] : built;
-    return candidates.map(sample => [sample,locate(sample)]).find(([sample,at]) =>
-      at >= 0 && sceneKey(sample.model) !== sceneKey(question.model) &&
-      stepKey(sample.steps[at]) !== stepKey(step));
+    const original = sceneKey(question.model);
+    const originalStep = stepKey(step);
+    const matches = sample => {
+      if (!sample || sceneKey(sample.model) === original) return null;
+      const at = locate(sample);
+      const newOperands = /^g4op-/.test(sample.model.kind) &&
+        (sample.model.a!==question.model.a || sample.model.b!==question.model.b);
+      return at >= 0 && (newOperands || stepKey(sample.steps[at]) !== originalStep) ? [sample,at] : null;
+    };
+    const example = matches(stage.example?.(seed,3));
+    if (example) return example;
+    for (const value of [8,9,7,6,5,4,3,2,1,0]) {
+      const other = matches(stage.build(value));
+      if (other) return other;
+    }
+    return null;
   }
 
   function show({stage,question,step,seed,move,model,initial,full=false}) {

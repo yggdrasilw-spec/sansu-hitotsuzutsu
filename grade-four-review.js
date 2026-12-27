@@ -15,14 +15,14 @@ const GradeFourReviewData = (() => {
     const radians=angle*Math.PI/180;
     const ray=[160-126*Math.cos(radians),160-126*Math.sin(radians)];
     return [
-      {area:"計算",practice:"division-column/1",prompt:(side*quotient+remainder)+" ÷ "+side+" の 商は いくつですか。",
+      {area:"計算",practice:"division-column/9",prompt:(side*quotient+remainder)+" ÷ "+side+" の 商は いくつですか。",
         model:"<p>商だけを 入れよう。</p>",answer:String(quotient)},
-      {area:"図形",practice:"angle-size/1",prompt:"角Bは 何度ですか。",
+      {area:"図形",practice:"angle-size/4",prompt:"角Bは 何度ですか。",
         model:'<svg class="g4line-chart" viewBox="0 0 320 216" role="img" aria-label="直線上に となり合う 角Aと 角B。角Aは '+angle+
           '度。"><path d="M35 160 H285 M160 160 L'+ray.join(" ")+'" fill="none" stroke="#174684" stroke-width="4"/>'+
           '<text x="78" y="139">A '+angle+'°</text><text x="195" y="127">B</text></svg>',
         answer:String(180-angle)},
-      {area:"面積",practice:"area-measure/1",prompt:"この 長方形の 面積は 何平方センチメートルですか。",
+      {area:"面積",practice:"area-measure/3",prompt:"この 長方形の 面積は 何平方センチメートルですか。",
         model:'<svg class="g4line-chart" viewBox="0 0 320 216" role="img" aria-label="横 '+w+'センチ、たて '+h+
           'センチの 長方形。"><rect x="56" y="39" width="'+(w*16)+'" height="'+(h*15)+
           '" fill="#d5e8fa" stroke="#174684" stroke-width="3"/><text x="68" y="27">'+w+' cm</text><text x="'+(67+w*16)+

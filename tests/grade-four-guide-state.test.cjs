@@ -25,7 +25,7 @@ function harness(){
     document:{}, Event:class{constructor(type){this.type=type;}},
   };
   const context=vm.createContext(globals);
-  for(const file of ["replay-practice.js","lesson-runs.js","grade-four-data.js","grade-four-model.js","grade-four-app.js","grade-four-angle.js","grade-four-decimals.js","grade-four-next-app.js"]){
+  for(const file of ["replay-practice.js","lesson-runs.js","grade-four-data.js","grade-four-model.js","grade-four-app.js","grade-four-angle.js","grade-four-decimals.js","grade-four-worked-hints.js","grade-four-next-app.js"]){
     vm.runInContext(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),context);
   }
   const old=vm.runInContext("GradeFourLesson",context);

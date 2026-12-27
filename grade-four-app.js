@@ -57,6 +57,10 @@ const GradeFourLesson = (() => {
         p?.kind==="quad" ? "べつの 例で、ABと CDが 平行 なら、まず 1組。つぎに BCと DAを しらべるよ。" :
         p?.kind==="lines" ? "べつの 例で、たての 線と 横の 線が 交わると、直角が できるよ。" :
         "べつの 例で、運動場なら 1 mずつ たてと 横に 区切った 正方形を 一つ分に できるよ。";
+      const sample=workedExample(stage,q);
+      if (sample.picture && JSON.stringify(sample.picture)!==JSON.stringify(p))
+        return '<div class="g4-worked-step"><p><strong>べつの 図で 一手を 見る</strong></p><p>'+sample.prompt+'</p>'+
+          diagram(sample,{tool:true,choice:null})+'<p>'+sample.clue+'</p></div>';
       return "<p>"+cue+"</p>";
     }
     const sample=workedExample(stage,q);

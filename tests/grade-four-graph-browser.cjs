@@ -97,8 +97,12 @@ async function main(){
     }
     console.log(models+" guided introductions and "+solved+" new first-attempt problems");
     async function showWork(route){
+      // These assertions use the original sequence and its exact numeric fixtures.
+      // The replay button now intentionally navigates to a varied ?run set.
+      await page.goto(appHome+"#home");
+      await page.evaluate(unit=>localStorage.removeItem("sansu-hitotsuzutsu-"+unit+"-v1"),route.split("/")[0]);
       await go(route);
-      await button("restart").tap();
+      await button("trace").waitFor();
       await page.evaluate(()=>{for(let btn; (btn=document.querySelector("#g4next-trace"));) btn.click();});
       await button("next").tap();
     }
@@ -180,7 +184,7 @@ async function main(){
     await save("line-graph-classification-320");
 
     await page.goto(appHome+"#grade/4");
-    await page.locator('a[data-unit="grade-four-review"]').tap();
+    await page.locator('[data-unit="grade-four-review"] a').tap();
     const entry=page.locator(".g4review-form input");
     await entry.waitFor();
     assert.equal(await page.locator(".carry-help").count(),0);
@@ -199,9 +203,9 @@ async function main(){
     assert.equal(await page.getByText("自分で できた",{exact:false}).count(),3);
     assert.equal(await page.locator(".g4review-list a").count(),3);
     await save("grade-four-review-result-320");
-    await page.locator('.g4review-list a[href="#angle-size/1"]').tap();
+    await page.locator('.g4review-list a[href="#angle-size/4"]').tap();
     await page.locator("#stage-title").waitFor();
-    assert.match(page.url(),/#angle-size\/1$/);
+    assert.match(page.url(),/#angle-size\/4$/);
     await go("grade-four-review");
     await page.locator("#g4review-restart").tap();
     await entry.waitFor();
@@ -268,8 +272,7 @@ async function main(){
       await go("line-graph/9");
       assert.ok(await fits());
     }
-    await go("line-graph/1");
-    await button("restart").tap();
+    await showWork("line-graph/1");
     await page.locator("#read-aloud").click();
     await page.waitForFunction(()=>qa.speech.length>0);
     await page.locator("#audio-settings summary").click();

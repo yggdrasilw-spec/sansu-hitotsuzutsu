@@ -21,6 +21,36 @@ async function plotWithTouch(page) {
   assert.notEqual(await slider.inputValue(),expected);
 }
 
+async function tiling(page) {
+  await page.goto(base+"#g4-tile/1");
+  const board=page.locator(".g5t-board");
+  const cues=page.locator("#g5t-exercise [data-action-cue]");
+  assert.equal(await board.locator("text").count(),3);
+  assert.match(await cues.innerText(),/図の 番号/);
+  await page.locator(".g5t-pins button:enabled").first().tap();
+  assert.equal(await board.locator(".g5t-proposed").count(),1);
+  assert.match(await cues.innerText(),/ふちを 見くらべ/);
+  const before=await board.locator(".g5t-proposed").getAttribute("points");
+  await page.locator("#g5t-turn").tap();
+  assert.notEqual(await board.locator(".g5t-proposed").getAttribute("points"),before);
+}
+
+async function areaAndReview(page) {
+  await page.goto(base+"#area-measure/3");
+  await page.locator("#g4-hint").press("Enter");
+  await page.locator("#g4-hint-more").press("Enter");
+  await page.locator("#g4-hint-more").press("Enter");
+  assert.equal(await page.locator(".g4-worked-step svg").count(),1);
+  await page.goto(base+"#grade-four-review");
+  for(let i=0;i<6;i++) await page.locator("#g4review-skip").press("Enter");
+  const links = await page.locator(".g4review-practice").evaluateAll(items=>items.map(link=>link.hash));
+  assert.deepEqual(links,["#division-column/9","#angle-size/4","#area-measure/3","#change-patterns/4","#large-numbers/5","#line-graph/3"]);
+  for (const link of links) {
+    await page.goto(base+link);
+    assert.ok(await page.locator("#stage-title").isVisible(),link);
+  }
+}
+
 async function exercise(page, route, touch) {
   const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).press("Enter");
   await page.goto(base+"#"+route);
@@ -37,7 +67,8 @@ async function exercise(page, route, touch) {
   await sample.waitFor();
   const text = await sample.innerText();
   assert.match(text,/べつの 問題で 一手/);
-  assert.ok(await sample.locator("svg,figure,.g4op-paper,[aria-label]").count()>0,route);
+  if (route!=="rounding/1")
+    assert.ok(await sample.locator("svg,figure,.g4op-paper,[aria-label]").count()>0,route);
   assert.equal(await sample.locator("[id],[data-g4-plot]").count(),0);
   assert.equal(await page.locator("#g4next-prompt").innerText(),realPrompt);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
@@ -64,6 +95,9 @@ async function exercise(page, route, touch) {
     await exercise(keyboard,"fraction-add-sub/7",false);
     await exercise(mobile,"decimal-multiply/1",true);
     await plotWithTouch(mobile);
+    await exercise(keyboard,"rounding/1",false);
+    await areaAndReview(keyboard);
+    await tiling(mobile);
     assert.deepEqual(errors,[]);
     console.log("Grade four worked hints: angles, written division, solids, fractions, decimals and direct graph plotting; real guide, separate visual, touch/keyboard and restored support");
   } finally {

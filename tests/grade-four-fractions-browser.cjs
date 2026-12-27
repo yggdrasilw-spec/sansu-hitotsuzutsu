@@ -98,8 +98,12 @@ async function main(){
     }
     console.log(models+" guided introductions and "+solved+" new first-attempt problems");
     async function showWork(route){
+      // These assertions use the original sequence and its exact numeric fixtures.
+      // The replay button now intentionally navigates to a varied ?run set.
+      await page.goto(appHome+"#home");
+      await page.evaluate(unit=>localStorage.removeItem("sansu-hitotsuzutsu-"+unit+"-v1"),route.split("/")[0]);
       await go(route);
-      await button("restart").tap();
+      await button("trace").waitFor();
       await page.evaluate(()=>{for(let b; (b=document.querySelector("#g4next-trace"));)b.click();});
       await button("next").tap();
     }
