@@ -180,7 +180,10 @@ const FoundationOperationsLesson = (() => {
           '<p>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
           (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':""))+
         '<p id="fo-status" role="status">'+message+'</p>';
-      if (focusTarget) (panel.querySelector(focusTarget)||panel.querySelector("#stage-title")).focus({preventScroll:true});
+      if (focusTarget) {
+        const control=panel.querySelector(focusTarget);
+        (control&&!control.disabled?control:panel.querySelector("#stage-title")).focus({preventScroll:true});
+      }
     }
 
     const toggleIndex = (list,i) => list.includes(i) ? list.filter(x=>x!==i) : [...list,i];
@@ -243,6 +246,13 @@ const FoundationOperationsLesson = (() => {
       }
       if (op==="unbundle") d.groups.pop();
       if (isNumber(q)) numbers.act(q,d,op,i,second);
+      if (q.kind==="number-sort-groups"&&op==="sortput") {
+        const next=q.cards.split("").findIndex((_,card)=>d.number.sorted[card]===undefined);
+        focusTarget=next<0?'[data-action="sortgroup-'+i+'"]:not(:disabled), input[data-answer="sum"]':'[data-action="sortpick-'+next+'"]';
+      }
+      if (q.kind==="number-inverse"&&op==="inverse") {
+        focusTarget=i===1?'input[data-answer="forward"]':i===2?'input[data-answer="swapped"]':'input[data-answer="remain"]';
+      }
       if (op==="hint") d.help = !d.help;
       if (op==="check") {
         if (correct(q,d)) {

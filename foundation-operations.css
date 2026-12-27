@@ -32,3 +32,9 @@
 .fo-relative-cell { display:flex; align-items:center; justify-content:center; gap:.25rem; border:1px solid #637489; border-radius:.35rem; min-height:2rem; }
 .fo-relative-mark { color:#1d496f; font-weight:700; }
 .fo-relative-mark.red { color:#a12626; }
+
+.g2-inverse-bar { display:flex; max-width:24rem; margin-block:.5rem; gap:1rem; }
+.g2-inverse-joined { gap:.1rem; }
+.g2-inverse-part { display:grid; place-items:center; min-height:2.5rem; border:2px solid #296195; border-radius:.3rem; background:#dceffd; }
+.g2-inverse-part-1 { border-color:#865413; background:#fff0cb; }
+.g2-inverse-part.g2-inverse-removed { border-style:dashed; background:#f4f4f4; text-decoration:line-through; }

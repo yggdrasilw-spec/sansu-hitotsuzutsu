@@ -1,7 +1,7 @@
 "use strict";
 
 const BoxLesson = (() => {
-  const {title,topic,labels,faces,ids,words,models,stages,view,visible,isMark,phases,prompt,notes,issueFor} = BoxData;
+  const {buildState,built,fits,sideNames,title,topic,labels,faces,ids,words,models,stages,view,visible,isMark,phases,prompt,notes,issueFor} = BoxData;
   const storage = "sansu-hitotsuzutsu-box-v1";
   const help = {
     face:["手の ひらを ぺたっと おける ところを 見よう。","色が かわる ふちは、となりの 面との さかいめ。","点線で かこんだ ところを ひとつ おそう。"],
@@ -26,6 +26,7 @@ const BoxLesson = (() => {
     phase() ? prompt(row(),phase()) : "できたね。";
   const fresh = (q,results = [],keys = false) => ({
     results,keys,levels:[],marks:[],back:!!q?.back,choice:"",value:"",hint:0,level:0,issue:"",fold:false,
+    ...(q?.kind==="build"?{build:buildState(q)}:{}),
   });
   const button = (id,label,attrs = "",cls = "quiet-button") =>
     '<button type="button" id="box-'+id+'" class="'+cls+'"'+attrs+'>'+label+'</button>';
@@ -48,8 +49,9 @@ const BoxLesson = (() => {
       (guide ? ' data-guide' : '')+' style="--x:'+x/3.2+'%;--y:'+y/2.2+'%"',"box-marker");
   }
 
-  function picture(model, back, {part, marks = [], targets, guide, star, faceNames} = {}) {
-    const [w,d,h,s] = models[model];
+  function picture(model, back, {part, marks = [], targets, guide, star, faceNames, sizes, partial} = {}) {
+    const scale=sizes?Math.min(220/(sizes[0]+.65*sizes[1]),146/(sizes[2]+.45*sizes[1])):0;
+    const [w,d,h,s] = sizes?[sizes[0]*scale,sizes[1]*scale*.65,sizes[2]*scale,sizes[1]*scale*.45]:models[model];
     const ox = (320-w-d)/2;
     const oy = (220-h-s)/2+s;
     const points = ids.vertex.map((_,i) => {
@@ -61,7 +63,7 @@ const BoxLesson = (() => {
       const selected = part === "face" && marks.includes(String(id));
       const vs = faces[id].map(v => points[v]);
       return '<polygon class="box-side box-side-'+i+(selected ? ' box-marked' : '')+
-        (id === star ? ' box-reference' : '')+'" points="'+vs.map(p => p.join(",")).join(" ")+'"/>';
+        (id === star ? ' box-reference' : '')+(partial&&!partial.includes(id) ? ' box-build-empty' : '')+'" points="'+vs.map(p => p.join(",")).join(" ")+'"/>';
     }).join("");
     if (part === "edge") drawing += marks.filter(id => visible("edge",back).includes(id)).map(([a,b]) =>
       '<line class="box-line" x1="'+points[a][0]+'" y1="'+points[a][1]+'" x2="'+points[b][0]+'" y2="'+points[b][1]+'"/>').join("");
@@ -112,6 +114,9 @@ const BoxLesson = (() => {
 
   function hintPanel(kind) {
     if (!state.hint) return "";
+    if(kind==="build")return '<div class="carry-help" id="box-help" tabindex="-1"><p>'+
+      '板と 面の よこと たてが どちらも 同じなら はまるよ。たてと よこが 反対なら 90° まわそう。'+
+      '</p></div>';
     const level = state.hint;
     return '<div class="carry-help" id="box-help" tabindex="-1"><p>'+
       (level === 4 ? examples[kind] : level === 1 && notes[state.issue] || help[kind][level-1])+
@@ -128,7 +133,40 @@ const BoxLesson = (() => {
       '<button type="submit" id="box-check" class="primary">たしかめる</button></form>';
   }
 
+  function buildDiagram(q,kind){
+    const b=state.build;
+    const placed=b.slots.flatMap((entry,i)=>entry&&!b.removed.includes(i)?[i]:[]);
+    const turn=button("turn","うらを 見る",pressed(state.back));
+    const model=picture(null,state.back,{part:"face",sizes:q.sizes,partial:placed,faceNames:sideNames,
+      marks:placed.map(String)});
+    const sizeText=([w,h])=>w+" × "+h;
+    const small=([w,h])=>'<span class="box-build-plate" aria-hidden="true" style="width:'+w*.54+
+      'rem;height:'+h*.54+'rem"></span>';
+    if(!kind)return model;
+    if(b.opening){
+      return model+turn+'<p>'+q.remove.map(i=>sideNames[i]).join("と")+'の 面を はずそう。</p><div class="box-build-grid">'+
+        sideNames.map((side,i)=>button("build-remove-"+i,side+'<br>'+(b.removed.includes(i)?"面を もどす":"面を はずす"))).join("")+
+        '</div><p>はこに のこった 面 '+placed.length+'まい</p>';
+    }
+    const slots=sideNames.map((side,i)=>button("build-slot-"+i,side+" "+sizeText(q.dimensions[i])+
+      (b.slots[i]?" ✓":""),pressed(b.slot===i)+(b.slots[i]?" disabled":""))).join("");
+    const panels=q.panels.map((dims,i)=>{
+      if(b.slots.some(entry=>entry?.panel===i))return "";
+      const face=b.panel===i&&b.turned?dims.slice().reverse():dims;
+      return button("build-panel-"+i,small(face)+'<span>'+sizeText(face)+'</span>',
+        pressed(b.panel===i)+' aria-label="板 '+(i+1)+'：よこ '+face[0]+'、たて '+face[1]+'"');
+    }).join("");
+    return model+turn+'<p>板と はめる 場所を えらぼう。数は よこ × たて。</p>'+
+      '<div class="box-build-grid" aria-label="面を はめる 場所">'+slots+'</div>'+
+      '<p>まだ はめていない 板</p><div class="box-build-grid">'+(panels||"すべて はめたよ。")+'</div>'+
+      '<div class="box-actions">'+button("build-rotate","板を 90° まわす",b.panel===null?" disabled":"")+
+      button("build-put","はめる",b.panel===null||b.slot===null?" disabled":"")+
+      button("build-undo","最後の 板を もどす",!b.history?.length?" disabled":"")+
+      (built(q,b)?button("build-open","組み立てた はこを ひらく"):"")+'</div>';
+  }
+
   function diagram(q,kind) {
+    if(q.kind==="build")return buildDiagram(q,kind);
     if (q.kind === "net") {
       if (state.fold) return picture(q.model,state.back,{
         part:"face",star:q.face,marks:[state.choice],faceNames:q.order.map(i => labels[i]),
@@ -147,6 +185,7 @@ const BoxLesson = (() => {
 
   function controls(q,kind) {
     const turn = button("turn","はこを まわす");
+    if (kind === "build") return state.build.opening?checkButton():"";
     if (kind === "number") return (stage.solo ? "" : turn)+numberForm();
     if (kind === "name") return '<div class="box-actions">'+Object.entries(words).map(([id,label]) =>
       button("choice-"+id,label,pressed(state.choice === id))).join("")+'</div>'+checkButton();
@@ -167,9 +206,11 @@ const BoxLesson = (() => {
     let body;
     if (!q) {
       const levels = state.results.flat();
-      body = '<h3 id="box-prompt" tabindex="-1">れんしゅう おしまい</h3><p>じぶんで できた ところ '+
-        levels.filter(n => n === 0).length+' / '+levels.length+'</p><p>ヒントや やりなおし '+
-        levels.filter(n => n > 0).length+'</p>'+button("restart","はじめから");
+      body = '<h3 id="box-prompt" tabindex="-1">れんしゅう おしまい</h3><p>'+
+        (stage.construction&&!stage.solo?"てじゅんの れんしゅう ":"じぶんで できた ところ ")+
+        (stage.construction&&!stage.solo?levels.length:levels.filter(n => n === 0).length)+' / '+levels.length+'</p><p>ヒントや やりなおし '+
+        levels.filter(n => n > 0).length+'</p>'+button("restart","はじめから")+
+        (stage.construction&&!stage.solo?'<a class="primary" href="#box/8">べつの はこを 自分で 作る</a>':"");
     } else {
       const unit = {face:"まい",edge:"本",vertex:"こ"};
       const done = isMark(q.kind) ? words[q.kind]+"は "+state.marks.length+unit[q.kind]+"。できたね。" : "できたね。";
@@ -199,7 +240,7 @@ const BoxLesson = (() => {
     const issue = issueFor(row(),kind,state);
     if (issue) {
       const correctable = ["blank","number"].includes(issue);
-      state.issue = stage.solo && !correctable ? "retry" : issue;
+      state.issue = stage.solo && !correctable && kind!=="build" ? "retry" : issue;
       if (!correctable) state.level = Math.max(1,state.level);
       panel.querySelector("#box-status").textContent = notes[state.issue];
       if (state.hint === 1) panel.querySelector("#box-help p").textContent = notes[state.issue];
@@ -221,11 +262,53 @@ const BoxLesson = (() => {
     save();
   }
 
+  function buildAction(action){
+    const [,move,raw]=action.split("-"), i=Number(raw), b=state.build, q=row();
+    if (move==="panel"){
+      if(b.panel!==i)b.turned=false;
+      b.panel=i;
+    }
+    if (move==="slot")b.slot=i;
+    if (move==="rotate")b.turned=!b.turned;
+    if (move==="put"){
+      if (!fits(q,b.slot,b.panel,b.turned)){
+        state.level=Math.max(1,state.level);
+        return "よこと たての 長さを 見くらべよう。";
+      }
+      b.slots[b.slot]={panel:b.panel,turned:b.turned};
+      (b.history??=[]).push(b.slot);
+      Object.assign(b,{panel:null,slot:null,turned:false});
+    }
+    if (move==="undo"&&b.history.length){
+      b.slots[b.history.pop()]=null;
+    }
+    if (move==="open")b.opening=true;
+    if (move==="remove"){
+      b.removed=b.removed.includes(i)?b.removed.filter(id=>id!==i):[...b.removed,i];
+    }
+    return "";
+  }
+
   function click(event) {
     const control = event.target.closest("button");
     if (!control || control.type === "submit") return;
     const action = control.id.slice(4);
     let focus = control.id;
+    if (action.startsWith("build-")&&phase()==="build"){
+      const message=buildAction(action);
+      state.issue="";
+      if(action==="build-put"&&!message){
+        const next=state.build.slots.findIndex(entry=>!entry);
+        focus=next<0?"box-build-open":"box-build-slot-"+next;
+      }else if(action==="build-open")focus="box-build-remove-0";
+      save();
+      render(focus);
+      if(message){
+        panel.querySelector("#box-status").textContent=message;
+        say(message);
+      }
+      return;
+    }
     if (action.startsWith("piece-")) {
       const id = action.slice(6);
       if (isMark(phase())) state.marks = state.marks.includes(id) ? state.marks.filter(v => v !== id) : [...state.marks,id];

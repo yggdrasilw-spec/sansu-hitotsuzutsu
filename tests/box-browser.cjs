@@ -17,12 +17,12 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await dimensions(320,720,true);
   await evalIn('location.hash = "#box"');
   await wait('location.hash === "#box" && !!document.querySelector(".box-lesson details")');
-  assert.equal(await evalIn('document.querySelectorAll(".box-lesson .group-menu li").length'),6);
+  assert.equal(await evalIn('document.querySelectorAll(".box-lesson .group-menu li").length'),stages.length);
   await key('.box-lesson summary');
   assert.match(await text(".box-lesson details"),/さんすうステップ/);
   await key('a[href="#box/1"]');
   await wait('!!document.querySelector("#box-turn")');
-  for (const [i,stage] of stages.entries()) {
+  for (const [i,stage] of stages.slice(0,6).entries()) {
     if (i) await hash("#box/"+(i+1),"#box-check");
     for (const [j,q] of stage.rows.entries()) {
       if (stage.solo) {

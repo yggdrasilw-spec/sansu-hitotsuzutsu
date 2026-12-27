@@ -24,3 +24,8 @@
 .box-example-pair{display:flex;gap:.25rem}
 .box-example-pair .box-board{min-width:0;width:50%}
 .box-example-count{text-align:center;font-weight:700}
+
+.box-build-empty { fill:#fff; stroke-dasharray:4 4; }
+.box-build-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; margin-block:.4rem; }
+.box-build-grid button { min-width:0; }
+.box-build-plate { display:block; margin:.1rem auto; background:#dceffd; border:2px solid #285680; }

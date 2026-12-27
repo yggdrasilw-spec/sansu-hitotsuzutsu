@@ -2,6 +2,24 @@
 
 const GradeTwoNumberOperations = (() => {
   const units = {
+    "g2-sort-groups": {
+      title:"形で 分けて、くみで 数える", topic:"tb-n2-group-count-strategy",
+      hint:"まず同じ形を 同じ皿へ。くみに入った分と、皿にのこった ばらの 両方を 数えよう。",
+      items:[
+        {kind:"number-sort-groups",cards:"01001010",size:2},
+        {kind:"number-sort-groups",cards:"10100110101",size:3},
+        {kind:"number-sort-groups",cards:"011010101100",size:4},
+      ],
+    },
+    "g2-inverse-parts": {
+      title:"図を うごかして たし算と ひき算", topic:"tb-o2-addsub-properties",
+      hint:"二つの 部分の 場所を かえても、ぜんぶは 同じ。ぜんぶから 一つの 部分を とると、もう一つが のこるよ。",
+      items:[
+        {kind:"number-inverse",parts:[8,5],take:0},
+        {kind:"number-inverse",parts:[6,9],take:1},
+        {kind:"number-inverse",parts:[7,11],take:0},
+      ],
+    },
     "g2-number-range": {
       title:"二つの 条件で 数を 分ける", topic:"tb-n2-classify-number",
       hint:"左の 条件と 右の 条件を 一つずつ 見よう。「より 大きい」「より 小さい」の 端は 入らないよ。",
@@ -35,18 +53,40 @@ const GradeTwoNumberOperations = (() => {
   const counts=n=>Array.from({length:n},(_,i)=>i);
   const belongs=(q,n)=>(q.lowIn?n>=q.low:n>q.low)&&n<q.high;
   const handled=q=>q.kind.startsWith("number-");
-  const fields=q=>q.kind==="number-groups"?["rest0","rest1","total"]:
+  const sortFields=["sum"];
+  const inverseFields=["forward","swapped","remain","part"];
+  const fields=q=>q.kind==="number-sort-groups"?sortFields:q.kind==="number-inverse"?inverseFields:q.kind==="number-groups"?["rest0","rest1","total"]:
     q.kind==="number-hundreds"?["hundreds","total"]:[];
   const tray=()=>({size:0,groups:0});
   const state=(q,guided)=>({
+    sorted:q.kind==="number-sort-groups"&&guided?{"0":Number(q.cards[0])}:{},
+    bundles:[[],[]], selected:null,
+    inverse:q.kind==="number-inverse"?{phase:guided?1:0,removed:null}:null,
     cards:q.kind==="number-range"&&guided?{0:"out"}:{},
     trays:q.kind==="number-groups"&&guided?[{size:q.choices[0],groups:1},tray()]:[tray(),tray()],
     parts:q.kind==="number-hundreds"&&guided?[1,0,0]:[0,0,0],
   });
   const leftover=(q,board)=>q.total-board.size*board.groups;
 
+  const symbols=["●","▲"], names=["丸","三角"];
+  const sortedCards=(q,s,kind)=>counts(q.cards.length).filter(i=>s.sorted[i]===kind);
+  const looseCards=(q,s,kind)=>sortedCards(q,s,kind).filter(i=>!s.bundles[kind].flat().includes(i));
+  const correctGroup=(q,s,kind)=>s.bundles[kind].every(bundle=>bundle.length===q.size&&
+    bundle.every(i=>Number(q.cards[i])===kind))&&looseCards(q,s,kind).length<q.size;
+
   function correct(q,d){
     const s=d.number;
+    if(q.kind==="number-sort-groups") {
+      const grouped=s.bundles.flat(2);
+      return counts(q.cards.length).every(i=>s.sorted[i]===Number(q.cards[i]))&&
+        new Set(grouped).size===grouped.length&&[0,1].every(kind=>correctGroup(q,s,kind))&&d.answers.sum===String(q.cards.length);
+    }
+    if(q.kind==="number-inverse"){
+      const [a,b]=q.parts, sum=a+b;
+      return s.inverse.phase===3&&s.inverse.removed===q.take&&
+        d.answers.forward===String(sum)&&d.answers.swapped===String(sum)&&
+        d.answers.remain===String(q.parts[1-q.take])&&d.answers.part===String(q.parts[q.take]);
+    }
     if(q.kind==="number-range")return q.cards.every((n,i)=>s.cards[i]===(belongs(q,n)?"in":"out"));
     if(q.kind==="number-groups")return s.trays[0].size!==s.trays[1].size&&
       s.trays.every((t,i)=>q.choices.includes(t.size)&&leftover(q,t)>=0&&leftover(q,t)<t.size&&
@@ -55,8 +95,55 @@ const GradeTwoNumberOperations = (() => {
       d.answers.total===String(q.parts.reduce((sum,n,i)=>sum+n*weights[i],0));
   }
 
+  function sortActivity(q,d,{button,input}){
+    const s=d.number;
+    const card=i=>button("sortpick-"+i,symbols[Number(q.cards[i])],
+      'aria-label="'+names[Number(q.cards[i])]+'の カード '+(i+1)+'" aria-pressed="'+(s.selected===i)+'"');
+    const unsorted=counts(q.cards.length).filter(i=>s.sorted[i]===undefined);
+    const bins=names.map((name,k)=>{
+      const loose=looseCards(q,s,k);
+      const groups=s.bundles[k].map((bundle,i)=>
+        button("sortundo-"+k+"-"+i,bundle.map(id=>symbols[Number(q.cards[id])]).join(""),
+          'class="fo-bundle" aria-label="'+name+'の '+(i+1)+'くみ目を ほどく"')).join("");
+      return '<fieldset><legend>'+name+'の 皿</legend><div class="fo-entry">'+
+        button("sortput-"+k,"この皿に 置く",s.selected===null?"disabled":"")+
+        button("sortgroup-"+k,q.size+"こで 一くみ",loose.length<q.size?"disabled":"")+'</div>'+
+        '<div class="fo-entry" aria-label="'+name+'の ばら">'+loose.map(card).join("")+'</div>'+
+        '<div class="fo-entry" aria-label="'+name+'の くみ">'+groups+'</div></fieldset>';
+    }).join("");
+    return '<p>丸と 三角に 分けよう。それぞれ '+q.size+'こずつの くみを 作ろう。</p>'+
+      '<div class="fo-entry" aria-label="まだ 分けていない カード">'+unsorted.map(card).join("")+
+      (unsorted.length?"":"すべての カードを 置いたよ。")+'</div>'+
+      '<div class="g2-number-boards">'+bins+'</div>'+input(d,"sum","くみと ばらを 合わせて 何こ？");
+  }
+
+  function inverseActivity(q,d,{button,input}){
+    const {phase,removed}=d.number.inverse, [a,b]=q.parts;
+    const whole=d.answers.forward||"ぜんぶ";
+    const fields=[
+      input(d,"forward",a+" ＋ "+b+" ＝"),
+      input(d,"swapped",b+" ＋ "+a+" ＝"),
+      input(d,"remain",whole+" − "+q.parts[q.take]+" ＝"),
+      input(d,"part",whole+" − "+q.parts[1-q.take]+" ＝"),
+    ];
+    const bars=phase===0?[0,1]:[1,0];
+    const model='<div class="g2-inverse-bar'+(phase?" g2-inverse-joined":"")+'" role="img" aria-label="'+
+      bars.map(i=>q.parts[i]+(i===removed?"（とった）":"")).join(" と ")+'">'+bars.map(i=>
+      '<span class="g2-inverse-part'+(i===removed?" g2-inverse-removed":"")+
+      ' g2-inverse-part-'+i+'" style="flex-grow:'+q.parts[i]+'">'+q.parts[i]+'</span>').join("")+'</div>';
+    const inverse=phase>=2?'<p>'+q.parts[q.take]+'の 部分を とろう。</p><div class="fo-entry">'+
+      bars.map(i=>button("inverse-3-"+i,q.parts[i]+"を とる")).join("")+'</div>':"";
+    return '<p>二つの 部分を つないで、順番を かえよう。つぎに 一つの 部分を とって たしかめよう。</p>'+
+      model+(!phase?button("inverse-1","二つを つなぐ"):fields[0])+
+      (phase===1?button("inverse-2","二つの 順番を かえる"):"")+
+      (phase>=2?fields[1]:"")+inverse+(phase===3?'<p>のこった 部分と、とった 部分を、ひき算で たしかめよう。</p>'+
+        '<div class="fo-entry">'+fields.slice(2).join("")+'</div>':"");
+  }
+
   function activity(q,d,{button,toggle,input}){
     const s=d.number;
+    if(q.kind==="number-sort-groups")return sortActivity(q,d,{button,input});
+    if(q.kind==="number-inverse")return inverseActivity(q,d,{button,input});
     if(q.kind==="number-range"){
       const left=q.low+(q.lowIn?" 以上":" より 大きい");
       const condition=left+"、"+q.high+" より 小さい";
@@ -95,7 +182,29 @@ const GradeTwoNumberOperations = (() => {
 
   function act(q,d,op,i,value){
     const s=d.number;
-    if(q.kind==="number-range"&&op==="range"&&q.cards[i]!==undefined&&["in","out"].includes(value)){
+    if(q.kind==="number-sort-groups"){
+      if(op==="sortpick"&&q.cards[i]!==undefined)s.selected=s.selected===i?null:i;
+      if(op==="sortput"&&(i===0||i===1)&&s.selected!==null){
+        s.sorted[s.selected]=i;
+        s.selected=null;
+      }
+      if(op==="sortgroup"&&(i===0||i===1)){
+        const loose=looseCards(q,s,i);
+        if(loose.length>=q.size){
+          s.bundles[i].push(loose.slice(0,q.size));
+          if(s.bundles[i].at(-1).includes(s.selected))s.selected=null;
+        }
+      }
+      if(op==="sortundo"&&s.bundles[i]?.[Number(value)])s.bundles[i].splice(Number(value),1);
+    }else if(q.kind==="number-inverse"&&op==="inverse"){
+      const move=value===undefined?null:Number(value);
+      if(i===1&&s.inverse.phase===0)s.inverse.phase=1;
+      if(i===2&&s.inverse.phase===1)s.inverse.phase=2;
+      if(i===3&&s.inverse.phase>=2&&(move===0||move===1)){
+        s.inverse.phase=3;
+        s.inverse.removed=move;
+      }
+    }else if(q.kind==="number-range"&&op==="range"&&q.cards[i]!==undefined&&["in","out"].includes(value)){
       s.cards[i]=value;
     }else if(q.kind==="number-groups"&&s.trays[i]){
       const board=s.trays[i];

@@ -26,6 +26,25 @@ const BoxData = (() => {
   const net = (face,above,below,order) => ({kind:"net",face,above,below,order:Array.from(order,Number),model:2});
   const number = (part,model,back=false) => ({kind:"number",part,model,back});
   const name = (part,piece,model,back=false) => ({kind:"name",part,piece,model,back});
+  const sideNames=["左","右","手前","奥","上","下"];
+  const pairs=[[1,2],[1,2],[0,2],[0,2],[0,1],[0,1]];
+  function build(sizes,order,flip,remove,seed=false){
+    const dimensions=pairs.map(pair=>pair.map(i=>sizes[i]));
+    const panels=order.map((face,i)=>flip.includes(i)?dimensions[face].slice().reverse():dimensions[face]);
+    return {kind:"build",sizes,dimensions,panels,remove:remove.slice().sort(),seed:seed?order.indexOf(2):null};
+  }
+  const buildState=q=>({
+    slots:q.dimensions.map((_,i)=>i===2&&q.seed!==null?{panel:q.seed,turned:false}:null),
+    panel:null,slot:null,turned:false,opening:false,removed:[],
+  });
+  function fits(q,slot,panel,turned){
+    const card=q.panels[panel], dims=q.dimensions[slot];
+    return Boolean(card&&dims)&&card[Number(turned)]===dims[0]&&card[1-Number(turned)]===dims[1];
+  }
+  function built(q,state){
+    return state.slots.length===6 && new Set(state.slots.map(entry=>entry?.panel)).size===6 &&
+      state.slots.every((entry,i)=>entry&&fits(q,i,entry.panel,entry.turned));
+  }
   const stages = [
     {title:"面に しるしを つける",rows:[mark("face",0),mark("face",1,true)]},
     {title:"辺を 1本ずつ たどる",rows:[mark("edge",3),mark("edge",1,true)]},
@@ -36,6 +55,13 @@ const BoxData = (() => {
       name("edge","13",2),name("vertex","6",3,true),number("edge",0,true),number("vertex",3),
       net(1,3,1,"413052"),net(4,1,0,"501234"),
     ]},
+    {title:"板を あわせて はこを 作り、面を はずす",construction:true,rows:[
+      build([4,3,2],[5,1,2,0,4,3],[0,1,3,5],[4,5],true),
+    ]},
+    {title:"別の はこを 自分で くみ立てて ひらく",construction:true,solo:true,rows:[
+      build([3,2,5],[2,0,5,4,1,3],[1,3,5],[0,1]),
+      build([5,4,3],[4,3,0,5,2,1],[0,2,4],[2,3]),
+    ]},
   ];
   const isMark = kind => Object.hasOwn(ids,kind);
   const phases = q => ["edge","vertex"].includes(q.kind) ? [q.kind,"number"] : [q.kind];
@@ -45,6 +71,7 @@ const BoxData = (() => {
     vertex:"辺が あつまる ちょう点を、ぜんぶ おそう。",
     across:"★の 面と むかい合う 面を おそう。",
     net:"はこに すると、★の むかいは どの 面かな。",
+    build:"板を 合う ところに はめよう。はこが できたら、二つの 面を はずそう。",
     name:"太い しるしが ついた ところの 名前は？",
   };
   const prompt = (q,kind) => kind === "number" ? words[q.part || q.kind]+"は、はこに ぜんぶで いくつ？" : prompts[kind];
@@ -60,10 +87,16 @@ const BoxData = (() => {
     vertex:"それは 線が あつまる 点の 数だよ。",
     number:"すうじを いれよう。",
     count:"しるし 1つを、1と かぞえよう。",
+    buildmissing:"板を 6まい はめてから、面を はずそう。",
+    buildremove:"はずした 面の 場所を たしかめよう。",
     retry:"もういちど たしかめよう。",
   };
 
   function issueFor(q, kind, state) {
+    if (kind === "build"){
+      if (!built(q,state.build)||!state.build.opening) return "buildmissing";
+      return q.remove.length===state.build.removed.length&&q.remove.every(id=>state.build.removed.includes(id))?"":"buildremove";
+    }
     if (isMark(kind)) {
       if (!state.marks.length) return "blank";
       if (state.marks.length === totals[kind]) return "";
@@ -84,7 +117,7 @@ const BoxData = (() => {
     return state.choice === String(q.face ^ 1) ? "" : state.choice === String(q.face) ? "start" : "adjacent";
   }
 
-  return {title,topic,labels,faces,edgeId,faceEdges,ids,words,totals,view,visible,models,stages,isMark,phases,prompt,notes,issueFor};
+  return {buildState,built,fits,sideNames,title,topic,labels,faces,edgeId,faceEdges,ids,words,totals,view,visible,models,stages,isMark,phases,prompt,notes,issueFor};
 })();
 
 if (typeof module !== "undefined") module.exports = BoxData;
