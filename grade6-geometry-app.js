@@ -22,7 +22,7 @@ const GradeSixGeometryLesson = (() => {
   const choiceLabels = {...geometry.choiceLabels,...measurement.choiceLabels};
   const numeric = new Set([...geometry.numeric,...measurement.numeric,...scaleCases.numeric,...relationsStats.numeric,...estimatesFractions.numeric,...letters.numeric]);
   const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board,...estimatesFractions.board,...letters.board]);
-  const {circleVariant,mirror,targets} = geometry;
+  const {circleVariant,circleAt,circleHistory,restoreCircleRecovery,mirror,targets} = geometry;
   const clues = {
     lawOneSide:"かっこの中の二つの量のうち、まだ分数をかけていない方を確かめよう。",
     constantAtZero:"x が 0 の行では、y を x で割ることができません。x が 0 でない行を見よう。",
@@ -165,11 +165,13 @@ const GradeSixGeometryLesson = (() => {
   const stage = () => unit()?.stages[stageIndex];
   const mode = () => state?.recovery?.mode;
   const solo = () => stage().solo && mode()!=="practice";
+  const originalQuestion = () => stage().rows[state.results.length];
+  const circleSeen = () => circleHistory(unit().stages,read(key()),stageIndex,state);
   const q = () => {
-    const original=stage().rows[state.results.length];
+    const original=originalQuestion();
     if (!original || !state.recovery?.round) return original;
     if (unitId==="fraction-distributive") return distributive.variant(original,state.recovery.round,mode()==="practice");
-    return circleVariant(original,state.recovery.round,mode()==="practice",state.recovery.issue);
+    return circleVariant(original,state.recovery.round,mode()==="practice",state.recovery.issue,state.recovery.offset);
   };
   const phase = () => q()?.phases[state.done.length];
   const done = () => state.results.length === stage().rows.length;
@@ -406,7 +408,9 @@ const GradeSixGeometryLesson = (() => {
     return '<form id="g6-form" novalidate><p data-read-question>'+information()+'</p>'+
       '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+(offer?"":controls())+
       (attempt?'<p data-read-question>あなたの 答え　'+attempt+'</p>':"")+
-      '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+actions+'</div>'+model()+'</form>';
+      '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+actions+'</div>'+model()+'</form>'+
+      (mode()==="practice" && state.recovery.firstAttempt ?
+        '<details id="g6-first-attempt"><summary>最初の問題と答えを見る</summary><p></p><p></p><p></p></details>' : "");
   }
   function solved() {
     const a=q();
@@ -429,25 +433,39 @@ const GradeSixGeometryLesson = (() => {
   }
 
   function completed() {
+    const circleResults=unitId==="circle-area" ? state.results.map(result=>result.retryIndependent&&!result.visits?.length ?
+      {...result,retryIndependent:false} : result) : null;
     const count=type=>state.results.filter(result=>result.type===type).length;
     return '<h3 id="g6-prompt" tabindex="-1">この練習はおわり</h3><p>初回に自分でできた問題 '+count("independent")+' 問</p>'+
       '<p>解き直してできた問題 '+count("retry")+' 問 ／ 支援を使ってできた問題 '+count("supported")+' 問</p>'+
-      (state.results.some(result=>result.retryIndependent) ?
+      (circleResults ? SansuPractice.summary(circleResults) : state.results.some(result=>result.retryIndependent) ?
         '<p>別の 問題で 自分で できたのは '+state.results.filter(result=>result.retryIndependent).length+'問。</p>' : "")+
+      (circleResults && state.results.some(result=>result.retryIndependent&&!result.visits?.length) ?
+        '<p>出題履歴のない再確認は、別の問題での自力確認数に含めていません。</p>' : "")+
       '<div class="action-row">'+(unit().stages[stageIndex+1]?'<a class="back-link" href="#'+unitId+'/'+(stageIndex+2)+'">次の段階へ</a>':"")+
       button("restart","もう一度取り組む")+'</div>';
   }
   function render(focus) {
     const wasOpen=host.querySelector(".geo-coordinate-picker")?.open;
+    const wasFirstOpen=host.querySelector("#g6-first-attempt")?.open;
     const title=mode()==="practice" ? "ヒントつきの 練習" : stage().title;
     host.innerHTML='<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+title+'</h2><span class="progress">'+
       (done()?stage().rows.length:state.results.length+1)+' / '+stage().rows.length+' 問</span></div>'+
       '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
-      (mode()==="retry"?'<p>新しい 問題を 自分で</p>':"")+
+      (mode()==="retry"?'<p>'+(state.recovery.repeated?"復習問題を自分で":"新しい 問題を 自分で")+'</p>':"")+
       (done()?completed():phase()?body():'<h3 id="g6-prompt" tabindex="-1">できました</h3>'+solved()+
         ((unitId==="shape-symmetry" || q().mode==="scale-plot") && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
         (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
-        button("next",mode()==="practice"?"新しい 問題へ":"次へ","","primary"));
+        button("next",mode()==="practice" ? unitId==="circle-area" ? "確認の問題へ" : "新しい 問題へ" : "次へ","","primary"));
+    const first=host.querySelector("#g6-first-attempt");
+    if(first) {
+      first.open=Boolean(wasFirstOpen);
+      const attempt=state.recovery.firstAttempt;
+      const [context,question,answer]=first.querySelectorAll("p");
+      context.textContent=attempt.context;
+      question.textContent=attempt.question;
+      answer.textContent="あなたの答え "+attempt.input;
+    }
     const picker=host.querySelector(".geo-coordinate-picker");
     if (picker) picker.open=Boolean(wasOpen);
     const input=host.querySelector("#g6-value");
@@ -472,7 +490,10 @@ const GradeSixGeometryLesson = (() => {
       state.error=issue;
       if (!["format","empty","ratioFormat","formValue","dimensions"].includes(issue)) {
         state.misses.push({phase:k,issue});
-        if (["circle-area","fraction-distributive"].includes(unitId) && solo()) SansuPractice.miss(state,issue);
+        if (["circle-area","fraction-distributive"].includes(unitId) && solo()) {
+          SansuPractice.miss(state,issue);
+          if(unitId==="circle-area") state.recovery.firstAttempt ??= {phase:k,input:answer,context:information(),question:prompt()};
+        }
       }
       save();
       render(mode()==="offer"?"g6-practice":numeric.has(k)?"g6-value":"g6-check");
@@ -499,8 +520,10 @@ const GradeSixGeometryLesson = (() => {
     if (!trigger) return;
     const action=trigger.dataset.geometry;
     if (action==="practice" || action==="next" && mode()==="practice") {
-      const recovery=SansuPractice.advance(state.recovery);
-      state={...fresh(),results:state.results,previous:state.previous,recovery};
+      const recovery=unitId==="circle-area" ?
+        SansuPractice.advance(state.recovery,offset=>circleAt(originalQuestion(),offset),circleSeen()) :
+        SansuPractice.advance(state.recovery);
+      state={...fresh(),results:state.results,previous:state.previous,seen:state.seen,recovery};
       if (action==="practice") {
         state.hint=true;
         state.level=1;
@@ -511,11 +534,11 @@ const GradeSixGeometryLesson = (() => {
       return;
     }
     if (action==="next") {
-      const {results,uses,misses,previous,recovery} = state;
+      const {results,uses,misses,previous,seen,recovery} = state;
       const type=recovery||uses.length?"supported":misses.length?"retry":"independent";
-      state={...fresh(),previous,results:[...results,{type,uses,misses,solo:stage().solo,...SansuPractice.outcome(recovery)}]};
+      state={...fresh(),previous,seen,results:[...results,{type,uses,misses,solo:stage().solo,...SansuPractice.outcome(recovery)}]};
     } else if (action==="restart") {
-      state={...fresh(),previous:state.results};
+      state={...fresh(),previous:state.results,seen:unitId==="circle-area"?circleSeen():undefined};
     } else if (action==="hint" || action==="more" || action==="close") {
       state.hint=action!=="close";
       if (state.hint) {
@@ -615,6 +638,12 @@ const GradeSixGeometryLesson = (() => {
       return null;
     }
     state=read(key())[index] || fresh();
+    if(unitId==="circle-area" && state.recovery && originalQuestion()) {
+      const first=mode()==="offer" && !state.recovery.round && state.draft ?
+        {phase:phase(),input:state.draft,context:information(),question:prompt()} : null;
+      state.recovery=restoreCircleRecovery(originalQuestion(),state.recovery,circleSeen(),first);
+      save();
+    }
     host.addEventListener("click",interact);
     host.addEventListener("keydown",arrow);
     host.addEventListener("submit",event=>{event.preventDefault();attempt();});

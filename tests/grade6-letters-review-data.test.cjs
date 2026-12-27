@@ -86,3 +86,18 @@ test("independent letter items use new affine models and value pairs",()=>{
   assert.equal(new Set(fresh.rows.map(key)).size,6);
   assert.ok(fresh.rows.every(q=>!trained.has(key(q))));
 });
+
+test("review recommends the initial misconception and distinguishes fresh, repeated and legacy circle checks",()=>{
+  const item=review.skills.find(skill=>skill.id==="circle-area");
+  const status=review.summarize(item,{results:[
+    {type:"supported",retryIndependent:true},
+    {type:"supported",retryIndependent:true,visits:["new prompt"]},
+    {type:"supported",reviewIndependent:true,firstIssue:"perimeter",firstAttempt:{phase:"area"},visits:["seen prompt"]},
+  ]});
+  assert.deepEqual(status.counts,{independent:0,retried:0,assisted:3});
+  assert.equal(status.practice,3);
+  assert.deepEqual([status.freshChecks,status.reviewChecks,status.unknownChecks],[1,1,1]);
+  const pending=review.summarize(item,{results:[],recovery:{firstIssue:"subtract"}});
+  assert.equal(pending.practice,6);
+  assert.equal(pending.started,true);
+});

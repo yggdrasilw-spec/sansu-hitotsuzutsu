@@ -8,7 +8,7 @@ const GradeSixReview=(()=>{
   const skills=[
     skill("fraction-multiply","数と計算",8,4,{compare:2,columns:1,area:1,cancel:5,reduced:5,convert:6,operation:7}),
     skill("fraction-divide","数と計算",8,4,{compare:3,unit:1,groups:1,role:4,reciprocal:4,inverse:5,convert:6,operation:7}),
-    skill("circle-area","図形",8,3,{radius:4,diameter:4,portion:5,subtract:6,ring:6,factor:7}),
+    skill("circle-area","図形",8,3,{radius:4,diameter:4,perimeter:3,portion:5,subtract:6,ring:6,factor:7}),
     skill("shape-symmetry","図形",8,2,{axis:1,point:2,distance:2,turn:4,classify:7}),
     skill("prism-volume","図形",8,3,{layers:1,baseFaces:2,heightChoice:2,heightLine:2,baseArea:3,heightFromVolume:6,notHalved:3}),
     skill("ratio","変化と関係",8,3,{ratioWrite:2,ratioReverse:2,ratioValue:3,scaledRatio:4,simpleRatio:5,pairedAmount:6,leftShare:7,rightShare:7}),
@@ -36,13 +36,20 @@ const GradeSixReview=(()=>{
       const label=result?.type||result?.outcome;
       if(Object.hasOwn(validState,label)) counts[validState[label]]++;
     }
-    const current=missList(record).at(-1);
-    const latest=current||results.findLast(result=>missList(result).length)?.misses.at(-1);
+    const recoveryMiss=value=>value?.firstIssue?{issue:value.firstIssue,phase:value.firstAttempt?.phase}:null;
+    const current=missList(record).at(-1)||recoveryMiss(record?.recovery);
+    const previous=results.findLast(result=>result.firstIssue||missList(result).length);
+    const latest=current||(previous && (recoveryMiss(previous)||missList(previous).at(-1)));
     const issues=item.issues;
     const practice=latest?
       (Object.hasOwn(issues,latest.issue)?issues[latest.issue]:Object.hasOwn(issues,latest.phase)?issues[latest.phase]:item.practice):
       item.practice;
-    return {counts,seen:results.length,started:!!current,practice,hasDifficulty:!!latest||counts.assisted>0||counts.retried>0};
+    const freshChecks=results.filter(result=>result?.retryIndependent===true &&
+      (item.id!=="circle-area" || result.visits?.length)).length;
+    const reviewChecks=results.filter(result=>result?.reviewIndependent===true).length;
+    const unknownChecks=item.id==="circle-area" ? results.filter(result=>result?.retryIndependent===true&&!result.visits?.length).length : 0;
+    return {counts,seen:results.length,started:!!current,practice,freshChecks,reviewChecks,unknownChecks,
+      hasDifficulty:!!latest||counts.assisted>0||counts.retried>0};
   }
   function read(item) {
     try {
@@ -80,9 +87,12 @@ const GradeSixReview=(()=>{
     if(item) nav.firstElementChild.href=returnLink(item);
   }
   function outcomeText(status) {
-    const {counts,seen,started}=status;
+    const {counts,seen,started,freshChecks,reviewChecks,unknownChecks}=status;
     if(!seen) return started?"取り組み中":"未確認";
-    return "自力 "+counts.independent+"問、見直し後 "+counts.retried+"問、支援あり "+counts.assisted+"問";
+    const initial="自力 "+counts.independent+"問、見直し後 "+counts.retried+"問、支援あり "+counts.assisted+"問";
+    return initial+(freshChecks?" ／ 別の問題で自力 "+freshChecks+"問":"")+
+      (reviewChecks?" ／ 既出の復習で自力 "+reviewChecks+"問":"")+
+      (unknownChecks?" ／ 出題履歴のない再確認 "+unknownChecks+"問":"");
   }
   function render(app,id,shouldFocus) {
     const item=getSkill(id);

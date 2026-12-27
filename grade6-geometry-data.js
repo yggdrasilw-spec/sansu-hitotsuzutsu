@@ -10,8 +10,8 @@ const GradeSixGeometryData = (() => {
   const portion = (r,den) => ({r,den,phases:["portion","area"],mode:"portion"});
   const ring = (r,inner) => ({r,inner,phases:["subtract","area"],mode:"ring"});
   const scale = (r,factor) => ({r,factor,phases:["factor"],mode:"scale"});
-  function circleVariant(original,round,practice,issue) {
-    const offset = 1+(2*(round-1)+Number(!practice))%8;
+  const legacyCircleOffset = (round,practice) => 1+(2*(round-1)+Number(!practice))%8;
+  function circleVariant(original,round,practice,issue,offset=legacyCircleOffset(round,practice)) {
     const r = original.r+offset;
     let next;
     if (original.mode==="scale") next=scale(r,2+(original.factor-2+offset)%9);
@@ -23,6 +23,41 @@ const GradeSixGeometryData = (() => {
       next=disk(r,8,steps);
     }
     return practice ? next : {...next,phases:original.phases};
+  }
+
+  // Compare the mathematical conditions, regardless of which scaffold was displayed.
+  const circleKey = q => JSON.stringify([q.mode,q.diameter??null,q.r,q.den??null,q.inner??null,q.factor??null]);
+  const circleAt = (row,offset) => circleKey(circleVariant(row,1,false,"",offset));
+
+  function legacyCircleVisits(row,count) {
+    return Array.from({length:row?Math.min(8,count):0},(_,index)=>circleAt(row,index+1));
+  }
+
+  function circleHistory(stages,saved,index,current) {
+    const seen=new Set(stages.flatMap(stage=>stage.rows.map(circleKey)));
+    for(const [i,stage] of stages.entries()) {
+      const record=i===index?current:saved[i];
+      if(!record) continue;
+      for(const key of record.seen||[]) seen.add(key);
+      for(const [n,result] of record.results.entries()) {
+        for(const key of result.visits??legacyCircleVisits(stage.rows[n],2*(result.practice||0))) seen.add(key);
+      }
+      const active=record.recovery;
+      if(i===index || !active?.round) continue;
+      const visits=active.visits??legacyCircleVisits(stage.rows[record.results.length],2*(active.round-1)+(active.mode==="practice"?1:2));
+      for(const key of visits) seen.add(key);
+    }
+    return [...seen];
+  }
+
+  function restoreCircleRecovery(row,recovery,seen,firstAttempt) {
+    if(!recovery || recovery.offset!==undefined) return recovery;
+    if(!recovery.round) return firstAttempt?{...recovery,firstAttempt}:recovery;
+    const practice=recovery.mode==="practice";
+    const offset=legacyCircleOffset(recovery.round,practice);
+    const earlier=legacyCircleVisits(row,2*(recovery.round-1)+Number(!practice));
+    const active=circleAt(row,offset);
+    return {...recovery,offset,visits:[...new Set([...earlier,active])],repeated:seen.includes(active)||earlier.includes(active)};
   }
 
   const axis = (kind,k) => ({kind,k});
@@ -199,6 +234,6 @@ const GradeSixGeometryData = (() => {
     return value === expected ? "" : value === "" ? "empty" : key;
   }
 
-  return {circleVariant,units,prompts,choiceLabels,mirror,samePolygon,classify,targets,numeric,board,check};
+  return {circleVariant,circleAt,circleHistory,restoreCircleRecovery,units,prompts,choiceLabels,mirror,samePolygon,classify,targets,numeric,board,check};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixGeometryData;

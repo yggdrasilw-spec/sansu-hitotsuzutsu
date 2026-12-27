@@ -72,3 +72,27 @@ test("authored shape classifications include every class and tolerate different 
   assert.equal(rows.length,55);
   assert.equal(rows.reduce((count,q)=>count+q.phases.length,0),90);
 });
+
+test("circle recovery excludes seen and reserved prompts and classifies exhausted repeats",()=>{
+  const data=require("../grade6-geometry-data.js");
+  const practice=require("node:vm").runInNewContext(require("node:fs").readFileSync(require.resolve("../practice-retry.js"),"utf8")+"\nSansuPractice");
+  const stages=data.units["circle-area"].stages, first=stages[7].rows[0];
+  const key=offset=>data.circleAt(first,offset);
+  const seen=data.circleHistory(stages,{},7,{results:[]});
+  const recovery={firstIssue:"perimeter",firstAttempt:{phase:"area",input:"131.88"},issue:"perimeter",mode:"offer",round:0,practice:0};
+  const context=practice.advance(recovery,key,[...seen,key(1)]);
+  assert.notEqual(context.offset,1);
+  const retry=practice.advance(context,key,[...seen,key(1)]);
+  assert.ok(!retry.repeated);
+  assert.equal(practice.outcome(retry).firstAttempt.input,"131.88");
+  const old=data.restoreCircleRecovery(first,{...recovery,mode:"practice",round:5,practice:4},seen,null);
+  assert.equal(old.offset,1);
+  assert.ok(old.repeated);
+  assert.equal(old.visits.length,8);
+  const repeat=practice.advance(old,key,seen);
+  assert.equal(practice.outcome(repeat).retryIndependent,false);
+  assert.equal(practice.outcome(repeat).reviewIndependent,true);
+  assert.notEqual(repeat.offset,old.offset);
+  const otherState={7:{results:[{practice:4}]}};
+  assert.ok(data.circleHistory(stages,otherState,0,{results:[]}).includes(key(8)));
+});

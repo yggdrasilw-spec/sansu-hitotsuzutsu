@@ -171,8 +171,7 @@ const file=pathToFileURL(path.resolve(__dirname,"../index.html")).href;
       const rounds=i===0?2:1;
       for(let round=1;round<=rounds;round++) {
         const issue=(await saved("circle-area",7)).recovery.issue;
-        const practice=circleVariant(q,round,true,issue);
-        const retry=circleVariant(q,round,false,issue);
+        const practice=circleVariant(q,round,true,issue,(await saved("circle-area",7)).recovery.offset);
         assert.match(await at("stage-title").innerText(),/ヒントつき/);
         assert.ok(await at("g6-hint-text").isVisible());
         await answerCircle(practice);
@@ -182,7 +181,10 @@ const file=pathToFileURL(path.resolve(__dirname,"../index.html")).href;
           await input("g6-value",0);
           assert.equal((await saved("circle-area",7)).recovery.firstIssue,initial);
           await act("g6-practice");
-        } else await answerCircle(retry);
+        } else {
+          const offset=(await saved("circle-area",7)).recovery.offset;
+          await answerCircle(circleVariant(q,round,false,issue,offset));
+        }
       }
       await act("g6-next");
       const record=(await saved("circle-area",7)).results[i];
