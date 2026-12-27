@@ -268,7 +268,7 @@ async function variantJourney(browser) {
 
     console.log(selected.length+" replay route entries rendered at 390px.");
     await next("group/6");
-    assert.equal(await page.locator(".group-order").getAttribute("data-read-text"),"2、3、□、5、6");
+    assert.equal(await page.locator(".group-order[data-read-question]").getAttribute("data-read-text"),"2、3、□、5、6");
     await hit(page.locator("#read-aloud"),true);
     assert.match(await page.evaluate(()=>window.readings.at(-1)),/2.*3.*しかく.*5.*6/);
     await page.locator("#group-number-input").fill("4");
@@ -287,7 +287,7 @@ async function variantJourney(browser) {
     await hit(page.locator("#group-next"),true);
     await hit(page.locator(".attempt-same"),true);
     await page.waitForURL(url=>url.searchParams.get("run")==="group/6~2");
-    assert.equal(await page.locator(".group-order").getAttribute("data-read-text"),"1、2、□、4、5");
+    assert.equal(await page.locator(".group-order[data-read-question]").getAttribute("data-read-text"),"1、2、□、4、5");
 
     await next("day-span/3");
     await page.locator("#day-value-0").fill("1");

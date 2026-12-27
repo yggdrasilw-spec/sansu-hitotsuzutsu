@@ -296,7 +296,7 @@ const OrdinalLesson = (() => {
       state.rangeAssist = true;
     }
     panel.addEventListener("click",handle);
-    EnclosureInput.bindTouchConfirm(panel,"#ordinal-check",drawing,handle);
+    EnclosureInput.bindTouchConfirm(panel,"#ordinal-check,#ordinal-undo:not(:disabled),#ordinal-method",drawing,handle);
     panel.addEventListener("input",event=>{
       if (event.target.id !== "ordinal-number") return;
       const digits = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,1);

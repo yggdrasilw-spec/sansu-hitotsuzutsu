@@ -418,6 +418,9 @@ async function verifyOrdinalRange(page,activate,touch) {
   assert.match(await page.locator("#ordinal-feedback").innerText(),/はしに いる/);
   await drawAround(page,0,{pad,touch,last:2});
   assert.equal(await page.locator(".ordinal-enclosed").count(),3);
+  await act("#ordinal-undo");
+  assert.equal(await page.locator('[data-enclose-object="0"].ordinal-enclosed').count(),0);
+  await drawAround(page,0,{pad,touch,last:2});
   await page.reload();
   assert.equal(await page.locator(".ordinal-enclosed").count(),3);
   await act("#ordinal-undo");
