@@ -10,6 +10,7 @@
 | `#capacity/1` · `tb-me1-capacity-compare` | 元の容器・移す先と水の量から、移す前後と水面を表示。同じ量を保持する。 | `capacity-app.js` と `capacity.css`、容器寸法・水面計算は `capacity-data.js`。 |
 | `#measure-tiles/1` · `tb-me1-arbitrary-unit` | 帯の始点・長さ、こまの長さ、各こまの始点を受け取り、同じ尺度で重なり・隙間をSVGに描く。 | `foundation-operations.js` の `stripDiagram` と `foundation-operations.css`。操作と採点は既存の練習が担当。 |
 | `#sugoroku/1–3` · `s1-order` / `a-basic` | 開始位置、移動数、現在位置から盤を表示。0マスはその場で確認。 | `sugoroku-app.js` と `sugoroku.css`。数列と採点は `sugoroku-data.js`。 |
+| `#half/1–2` · `tb-me1-clock` | ちょうどと半の二つの時刻から、短針または長針を強調した別の文字盤を表示する。 | `half-app.js` の `handModel` と `half.css`。盤面は既存の `app.js` の `clock` を再利用。 |
 
 ## 線で囲む
 

@@ -58,6 +58,17 @@ const HalfClockLesson = (() => {
       clock(h,m,{simple:true,placed:[short,long],focusHand:state.clue})+'</div>';
   }
 
+  function handModel() {
+    const short = kind() === "short";
+    const h = short ? 4 : 1;
+    const labels = short ? ["4の ところ","4と 5の あいだ"] : ["12の ところ","6の ところ"];
+    return '<figure class="hc-hand-model"><figcaption>みほん。'+names[kind()]+(short ? 'は、はんに なると となりの すうじへ すこし すすむ。' :
+      'は、ちょうどなら 12、はんなら 6を さす。')+'</figcaption><div>'+[0,30].map((m,i)=>
+      '<div role="img" aria-label="'+h+'じ'+(m ? 'はん' : '')+'。'+names[kind()]+'は '+labels[i]+'。">'+
+      clock(h,m,{simple:true,focusHand:kind()})+'<span aria-hidden="true">'+h+'じ'+(m ? 'はん' : '')+'</span></div>').join("")+
+      '</div></figure>';
+  }
+
   function button(id, label, pressed, disabled = false) {
     return '<button type="button" id="'+id+'"'+(pressed == null ? "" : ' aria-pressed="'+pressed+'"')+
       (disabled ? " disabled" : "")+'>'+label+'</button>';
@@ -108,9 +119,12 @@ const HalfClockLesson = (() => {
         kind() === "long" || kind() === "guided" ? data.explanation.long : "";
       const retry = state.correct && (state.phase === "practice" || stage.kind === "read" && state.phase === "base" && state.support);
       const help = guidance();
+      const showModel = state.phase === "base" && state.item === 0 && ["short","long"].includes(kind()) &&
+        state.values[kind()] == null;
       host.querySelector("#hc-question").innerHTML = '<div class="question hc-question">'+
         '<h3 id="hc-prompt" tabindex="-1">'+prompt()+'</h3>'+
         (state.phase === "retry" ? '<p class="hc-instruction">べつの とけいを よもう。</p>' : "")+
+        (showModel ? handModel() : "")+
         '<div class="hc-dial">'+dial()+'</div>'+
         (instruction ? '<p class="hc-instruction">'+instruction+'</p>' : "")+
         '<form id="hc-form">'+(reading ? inputControls() : placeControls())+

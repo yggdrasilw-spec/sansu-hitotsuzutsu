@@ -1,5 +1,9 @@
 .hc-dial { display: grid; place-items: center; margin: 0 auto 8px; }
 .hc-dial .clock-widget { width: min(206px, 100%); }
+.hc-hand-model { max-width: 21rem; margin: .45rem auto .75rem; padding: .45rem .65rem; border: 1px solid #a8bed9; border-radius: .6rem; background: #f4f8ff; }
+.hc-hand-model > div { display: flex; justify-content: center; gap: .8rem; margin-top: .3rem; }
+.hc-hand-model > div > div { width: min(6rem,46%); text-align: center; }
+.hc-hand-model .clock-art { width: 100%; display: block; }
 .hc-question .hc-instruction { line-height: 1.65; max-width: 34rem; margin: 6px auto 10px; }
 .hc-hands, .hc-positions, .hc-fields { display: grid; gap: 6px; max-width: 26rem; margin: 8px auto; }
 .hc-hands, .hc-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }

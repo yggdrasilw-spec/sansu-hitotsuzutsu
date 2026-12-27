@@ -372,6 +372,28 @@ async function verifyQueueLoops(page,activate,touch) {
   assert.ok(await page.locator("#queue-tile-"+line[2].targets[0]).isVisible());
 }
 
+async function verifyClockModels(page,activate) {
+  const act = selector => activate(page.locator(selector));
+  for (const [step,exampleHour] of [[1,4],[2,1]]) {
+    await go(page,"half/"+step);
+    const model = page.locator(".hc-hand-model");
+    assert.equal(await model.locator("svg").count(),2);
+    assert.match(await model.innerText(),new RegExp(exampleHour+"じはん"));
+    const rows = await page.evaluate(step=>HalfClockData.stages[step-1].rows,step);
+    for (const [question,[hour,minutes]] of rows.entries()) {
+      if (question) assert.equal(await model.count(),0);
+      if (step===1 && minutes) await act("#hc-align-between");
+      await act("#hc-position-"+(step===1 ? hour : minutes ? 6 : 12));
+      await act("#hc-check");
+      assert.equal(await model.count(),0);
+      await act("#hc-next");
+    }
+    assert.match(await page.locator(".complete").innerText(),/てがかりで できた 3もん/);
+  }
+  await go(page,"half/5");
+  assert.equal(await page.locator(".hc-hand-model").count(),0);
+}
+
 async function audit() {
   const browser = await chromium.launch({channel:"chrome"});
   try {
@@ -437,7 +459,8 @@ async function audit() {
         await verifyClassification(page, control => touch ? control.tap() : control.press("Enter"),touch);
         await verifyTenLoop(page,control=>touch ? control.tap() : control.press("Enter"),touch);
         await verifyQueueLoops(page,control=>touch ? control.tap() : control.press("Enter"),touch);
-        console.log(width+"px: 16 interaction regressions");
+        await verifyClockModels(page,control=>touch ? control.tap() : control.press("Enter"));
+        console.log(width+"px: 18 interaction regressions");
       } finally {
         await interactionContext.close();
       }
