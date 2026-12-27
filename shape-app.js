@@ -15,6 +15,7 @@ const ShapeLesson = (() => {
   const finished = () => state.outcomes.length === stage().rows.length;
   const current = () => problem(stage(), state.outcomes.length);
   const phases = q => q.kind === "take" || q.kind === "sticks" ? 2 : 1;
+  const firstModel = () => !state.outcomes.length && state.phase === 0;
   const prompt = q => state.phase === phases(q) ? "できたよ。" : state.phase === 0 ? q.prompt :
     q.kind === "take" ? "トレーの さんかくは なんまい？" : "しるしを つけた ぼうは なんぼん？";
   const spoken = () => index === undefined ? "れんしゅうを えらぼう。" :
@@ -197,6 +198,33 @@ const ShapeLesson = (() => {
       }).join("")+'</div>';
   }
 
+  function starterModel(kind) {
+    const step = state.modelStep || 0;
+    const notes = {
+      take: ["さかいめで 分けると、さんかくは 2まい。", "1まいを おして、トレーへ。", "もう 1まいも うつす。ばしょが かわっても 2まい。"],
+      turn: ["わくの かどと、さんかくの かどを みる。", "『まわす』を 1回 おすと、かどの むきが あう。", "あう ばしょを おすと、わくに ぴったり おける。"],
+      build: ["あいている わくを みる。まず 1まいを おく。", "ななめの へんの となりに、もう 1まい。", "へんが ぴったり つながって、すきまは ない。"],
+      sticks: ["ぼうを 1ぽん みつける。てんが りょうはし。", "てんを ひとつ おす。", "もう いっぽうの てんを おすと、その ぼうに しるしが つく。"],
+      dots: ["みほんは、ひだりしたと まんなかの うえが つながって いる。", "じぶんの ずの、ひだりしたを おす。", "まんなかの うえを おすと、おなじ せんが できる。"],
+    }[kind];
+    let drawing;
+    if (kind === "take") drawing = triangle([step>0 ? 1 : 0,0],"shape-tile")+triangle([step===2 ? 1 : 0,2],"shape-tile");
+    else if (kind === "turn") drawing = boundary([[1,3]])+triangle([step===2 ? 1 : 0,step ? 3 : 2],"shape-tile");
+    else if (kind === "build") drawing = boundary([[1,0],[1,2]])+(step ? triangle([1,0],"shape-tile") : "")+
+      (step===2 ? triangle([1,2],"shape-tile") : "");
+    else {
+      const points = [[20,38],[65,15],[90,38]];
+      const dots = points.map(([x,y],i)=>'<circle class="shape-dot" cx="'+x+'" cy="'+y+'" r="'+(step===1 && i===0 ? 7 : 4)+'"/>').join("");
+      const edge = cls=>line(points[0],points[1],cls);
+      if (kind === "dots") return '<figure class="shape-starter"><figcaption>べつの れい</figcaption><div class="shape-model-pair">'+
+        '<div>みほん'+svg(104,50,edge("shape-line")+dots)+'</div><div>じぶんの ず'+svg(104,50,(step===2 ? edge("shape-line-marked") : "")+dots)+
+        '</div></div><p role="status">'+notes[step]+'</p>'+button("model",step===2?"はじめを みる":"つぎの てを みる","quiet-button")+'</figure>';
+      drawing = edge(step===2 ? "shape-line-marked" : "shape-line")+line(points[1],points[2],"shape-line")+dots;
+    }
+    return '<figure class="shape-starter"><figcaption>べつの れい</figcaption>'+svg(104,50,drawing)+
+      '<p role="status">'+notes[step]+'</p>'+button("model",step===2?"はじめを みる":"つぎの てを みる","quiet-button")+'</figure>';
+  }
+
   function render(focus) {
     const q = finished() ? null : current();
     const live = q && state.phase < phases(q);
@@ -205,6 +233,7 @@ const ShapeLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#shape">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p class="shape-progress">'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
         '<h3 id="shape-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
+        (firstModel() && !state.open ? starterModel(q.kind) : '')+
         (q.kind === "sticks" || q.kind === "dots" ? lines(q) : tiles(q))+
         (live && state.phase === 1 ? countChoices(q) : "")+
         '<p id="shape-feedback" role="status">'+(feedback[state.error] || "")+'</p><div class="shape-actions">'+
@@ -295,7 +324,7 @@ const ShapeLesson = (() => {
         const error = check(q);
         showError(error);
         if (error) break;
-        state.levels.push(state.level);
+        state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
         state.phase++;
         Object.assign(state,{level:0, open:false, issue:"", demo:false, start:null});
         focus = "#shape-prompt";
@@ -305,6 +334,7 @@ const ShapeLesson = (() => {
       case "hint": state.open = !state.open; state.level = Math.max(1,state.level); break;
       case "more": state.level = Math.min(4,state.level+1); focus = "#shape-help"; break;
       case "demo": state.demo = !state.demo; break;
+      case "model": state.modelStep = ((state.modelStep || 0)+1)%3; break;
       case "next": state = fresh([...state.outcomes,state.levels]); focus = "#shape-prompt"; announce = true; break;
     }
     save();

@@ -585,6 +585,47 @@ async function verifyWrittenChoice(page,activate) {
   assert.ok(await page.locator("#wm-value").isVisible());
 }
 
+async function verifyShapeModels(page,activate) {
+  const act = selector=>activate(page.locator(selector));
+  const stages = await page.evaluate(()=>ShapeData.stages);
+  for (const [index,stage] of stages.entries()) {
+    await go(page,"shape/"+(index+1));
+    assert.ok(await page.locator(".shape-starter").isVisible());
+    await act("#shape-model");
+    const stepText = await page.locator(".shape-starter [role=status]").innerText();
+    await page.reload();
+    assert.equal(await page.locator(".shape-starter [role=status]").innerText(),stepText);
+    await act("#shape-model");
+    for (const [question,row] of stage.rows.entries()) {
+      if (question) assert.equal(await page.locator(".shape-starter").count(),0);
+      if (stage.kind === "take") {
+        for (const tile of row.keys()) await act("#shape-take-"+tile);
+      } else if (stage.kind === "turn" || stage.kind === "build") {
+        let orientation = 0;
+        for (const [cell,turn] of row) {
+          while (orientation!==turn) {
+            await act("#shape-rotate");
+            orientation = (orientation+1)%4;
+          }
+          await act("#shape-put-"+cell);
+        }
+      } else {
+        for (const [a,b] of row) {
+          await act("#shape-dot-"+a);
+          await act("#shape-dot-"+b);
+        }
+      }
+      await act("#shape-check");
+      if (stage.kind === "take" || stage.kind === "sticks") {
+        await act("#shape-count-"+row.length);
+        await act("#shape-check");
+      }
+      await act("#shape-next");
+    }
+    assert.match(await page.locator(".shape").innerText(),/じぶんで 2もん.*てだすけあり 1もん/);
+  }
+}
+
 async function audit() {
   const browser = await chromium.launch({channel:"chrome"});
   try {
@@ -656,7 +697,8 @@ async function audit() {
         await verifyRemainModels(page,control=>touch ? control.tap() : control.press("Enter"));
         await verifyThreeModels(page,control=>touch ? control.tap() : control.press("Enter"));
         await verifyWrittenChoice(page,control=>touch ? control.tap() : control.press("Enter"));
-        console.log(width+"px: 32 interaction regressions");
+        await verifyShapeModels(page,control=>touch ? control.tap() : control.press("Enter"));
+        console.log(width+"px: 37 interaction regressions");
       } finally {
         await interactionContext.close();
       }

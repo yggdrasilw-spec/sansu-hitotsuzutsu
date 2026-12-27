@@ -82,3 +82,8 @@
 #shape-help:not([hidden]) { padding: .65rem; border-inline-start: 3px solid var(--shape-mark); background: #edf6f4; }
 .shape button:not(.shape-cell, .shape-point, .shape-pick) { min-height: 44px; }
 .shape-count button { min-width: 44px; }
+.shape-starter { margin: .45rem 0; padding: .5rem; background: #f3f9f7; border: 1px solid #adc5bb; border-radius: .55rem; }
+.shape-starter svg { width: min(100%,9.5rem); height: auto; display: block; }
+.shape-starter figcaption { font-weight: 750; }
+.shape-starter button { min-height: 44px; }
+.shape-model-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
