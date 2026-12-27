@@ -199,6 +199,82 @@ const SansuG3Examples = (() => {
       8:[[mark("小さな 布の 袋：100gより 軽そう"),"見当を つけ、はかりが 量れる 一番 大きな 数と、目盛りの 細かさを 見る。"],[scale("read",20,5),"80gの 次へ 一つ進んだ 線。100gと、単位まで 読む。"]],
     }[index];
   }
-  return {attach,mark,columns,division,multiply,number,time,length,weight};
+
+  function written(index) {
+    const entries=[
+      [[1648,"＋",254,null,1],"一の 位の８と４を 上下に そろえる。",[1648,"＋",254,1902,1],"右はしから 同じ 位どうしを たす。"],
+      [[478,"＋",315,13,1],"８＋５で 一の13こ。",[478,"＋",315,793,2],"十に１を うつす。一の 位は３。"],
+      [[685,"＋",423,null,3],"百の 位に ６と４。すでに 十の 位からの 繰り上がり１も ある。",[685,"＋",423,1108,4],"11百の うち10百を 千へ うつす。"],
+      [[4157,"＋",2186,null,1],"右はしから 一、十、百、千を そろえる。",[4157,"＋",2186,6343,4],"一の 位から、次の 位へ 順に 進む。"],
+      [[4382,"−",602,null,3],"百の 位の３から６は ひけない。",[4382,"−",602,3780,4],"千を一つ ほどいて、百を13こに する。"],
+      [[2314,"−",786,null,1],"一の４から６を ひくには、十から１つ ほどく。",[2314,"−",786,1528,2],"次に 十の 位が 足りない ときも、その 左から 借りる。"],
+      [[5002,"−",374,null,1],"一の 位の２から４は ひけない。となりは０。",[5002,"−",374,4628,4],"千から一つを ほどく。百、十、一の 順に まとまりを うつす。"],
+      [[4389,"−",726,null,1],"4389枚から726枚を 出した。取ったので ひき算を 選ぶ。",[4389,"−",726,3663,1],"のこった 数や、合わせた 数を 聞かれているかを 先に 見る。"],
+      [[4512,"−",845,3667,1],"のこり3667に、取った845を 足して たしかめる。",[3667,"＋",845,4512,1],"元の4512に もどる。"],
+    ][index];
+    return entries&&[[columns(...entries[0]),entries[1]],[columns(...entries[2]),entries[3]]];
+  }
+  return {attach,mark,columns,division,multiply,number,time,length,weight,written};
 })();
 
+
+
+// A generic guide may name the first button even when each button is a
+// different possible answer. Replace only these Grade 3 choice cues.
+if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",()=>{
+  const host=document.getElementById("app");
+  if(!host)return;
+  const cues={
+    "time-calc/1":"時こくか 時間かを えらぶ",
+    "time-calc/9":"時こくか 時間かを えらぶ",
+    "measure-length/1":"長さを 表す たんいを えらぶ",
+    "measure-length/8":"長さを 表す たんいを えらぶ",
+    "measure-length/9":"長さの 見当や、はかる 道具を えらぶ",
+    "measure-length/10":"長さの 見当や、はかる 道具を えらぶ",
+    "weight/9":"重さの 見当や、はかりを えらぶ",
+    "weight/10":"重さの 見当や、はかりを えらぶ",
+    "multiply/2":"図に 合う 計算の しるしを えらぶ",
+    "multiply/7":"図に 合う 計算の しるしを えらぶ",
+    "multiply/9":"九九に 合う 数を えらぶ",
+    "g3-group-products/1":"まとまりに 合う かけ算の 式を えらぶ",
+    "written/2":"動かす 位の まとまりを えらぶ",
+    "written/3":"動かす 位の まとまりを えらぶ",
+    "written/6":"ほどく 位の まとまりを えらぶ",
+    "written/7":"ほどく 位の まとまりを えらぶ",
+    "written/8":"お話に 合う 計算の しるしを えらぶ",
+    "written-multiply/6":"今の 行に 使う、下の 数の 位を えらぶ",
+    "written-multiply/7":"今の 行に 使う、下の 数の 位を えらぶ",
+    "written-multiply/8":"今の 行に 使う、下の 数の 位を えらぶ",
+    "written-multiply/9":"今の 行に 使う、下の 数の 位を えらぶ",
+    "division/5":"答えが 何の 数かを えらぶ",
+    "division/8":"答えが 何の 数かを えらぶ",
+    "division/9":"答えが 何の 数かを えらぶ",
+    "division/10":"一組分として ひく 数を えらぶ",
+    "division/11":"一組分として ひく 数を えらぶ",
+    "g3-substitute/1":"式に 入れて ためす 数を えらぶ",
+    "record-context/2":"問いに 合う 項目を えらぶ",
+    "record-context/3":"問いに 合う 項目を えらぶ",
+  };
+  function isChoice(unit,step,label){
+    if(unit==="time-calc")return /^(時こく|時間)$/.test(label);
+    if(unit==="measure-length")return ["1","8"].includes(step)?/^(mm|cm|m|km)$/.test(label):/より|から.+まで/.test(label);
+    if(unit==="weight")return /より|から.+まで/.test(label);
+    if(unit==="multiply")return step==="9"?/^\d+$/.test(label):/^[＋×−÷]$/.test(label);
+    if(unit==="g3-group-products")return label.includes("×");
+    if(unit==="written")return step==="8"?/^[＋−]$/.test(label):/^[一十百千] *\d+こ$/.test(label);
+    if(unit==="written-multiply" || unit==="g3-substitute")return /^\d+$/.test(label);
+    if(unit==="division")return /^(一人分の 数|できる 組の 数|\d+こ ひく)$/.test(label);
+    return /^(いつ|どこ|何|何を|場所|時こく)$/.test(label);
+  }
+  function neutralCue(){
+    const route=location.hash.slice(1);
+    const cue=cues[route];
+    if(!cue)return;
+    const label=host.querySelector(".lesson-action-note[data-action-cue=action] > span");
+    const [unit,step]=route.split("/");
+    const match=label?.textContent.match(/^「([^」]+)」/);
+    if(match&&isChoice(unit,step,match[1]))label.textContent=cue;
+  }
+  new MutationObserver(neutralCue).observe(host,{subtree:true,childList:true});
+  neutralCue();
+});

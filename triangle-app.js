@@ -171,21 +171,40 @@ const TriangleLesson = (() => {
       ids.map(id => button("choice-"+id,labels[id],pressed(state.choice===id))).join("")+'</div>' : "";
   }
 
-  function model(kind) {
-    if (kind==="edges" || kind==="name") return "<p>べつの れい。3本の 帯が 同じ ところで おわる。3本とも 同じ 長さだね。</p>"+
-      bars(triangle("name",[4,4,4],20),[0,1,2]);
-    if (kind==="angle" || kind==="corners") return "<p>べつの れい。下の 線を そろえると、角の 開きの ちがいが 見えるよ。</p>"+
-      overlay([{size:32,index:0},{size:102,index:1}]);
-    return "<p>べつの れい。左から 3cm、右から 4cm。2本の 弧が 出会う 点に しるしを つけるよ。</p>"+
-      '<div class="tri-overlay">'+svg(line([80,170],[180,170])+
-      arc([80,170],60,0)+arc([180,170],80,1)+dot([116,122]),
-      "2本の 弧が 出会う 点の 見本")+'</div>';
+  function model(kind,slot) {
+    if(kind==="edges"||kind==="name")return bars(triangle("name",[6,4,6],12),[0,2]);
+    if(kind==="angle")return overlay([{size:32,index:0},{size:102,index:1}]);
+    if(kind==="corners"){
+      const example=triangle("name",[6,4,6],12);
+      const [a,b,c]=example.vertices;
+      return '<div class="tri-overlay">'+svg(line(a,b)+line(b,c)+line(c,a),"辺の 長さを くらべる 三角形")+'</div>'+
+        bars(example,[0,2]);
+    }
+    const centerLeft=[100,174],centerRight=[220,174];
+    const radius=slot===5?120:95;
+    const summit=[160,174-Math.sqrt(radius**2-60**2)];
+    return '<div class="tri-overlay">'+svg(line(centerLeft,centerRight)+
+      arc(centerLeft,radius,0)+arc(centerRight,radius,1)+dot(summit),
+      "同じ 半径の 二本の 弧が 出会う 点")+'</div>';
+  }
+
+  function firstExample(p) {
+    const captions={
+      0:["太い 辺を ものさしの 代わりに する。","端を そろえた 帯の もう 一方の 端が 同じ ところを 選ぶ。"],
+      1:["６cm・４cm・６cmの 三つの 辺を くらべる。","同じ 長さが 二つ。二等辺三角形と よぶ。"],
+      2:["角の 先と 下の 辺を かさねる。","辺を 長く しても、見るのは 二つの 辺の 開き。"],
+      3:["同じ 長さの 二辺を さがす。","それぞれの 辺と 向かい合う 二つの 頂点の 角を くらべる。"],
+      4:["両はしに 同じ はばの コンパスの 針を おき直す。","弧が 出会う 点を 頂点に すると、左右の 辺が 同じ 長さ。"],
+      5:["下の 辺の 長さに コンパスを 開く。","左右から 同じ はばで 弧を かく。下の 辺も ふくめて 三辺が 同じ。"],
+    }[index];
+    return captions&&[[SansuG3Examples.mark(index>=4?"同じ はばを 二つの はしから うつす":"どこを そろえる？"),captions[0]],
+      [()=>model(p.kind,index),captions[1]]];
   }
 
   function help(p) {
     if (stage.solo || state.done) return "";
     return button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+
-      (state.hint ? '<div id="tri-help" class="carry-help" tabindex="-1">'+(state.hint===4 ? model(p.kind) :
+      (state.hint ? '<div id="tri-help" class="carry-help" tabindex="-1">'+(state.hint===4 ? "<p>べつの れいで、同じ 手順を 見よう。</p>"+model(p.kind,index) :
       '<p>'+(state.hint===1 && errors[state.issue] || hints[p.kind][state.hint-1])+'</p>'+
       button("more",state.hint===3 ? "べつの れい" : "つぎの ヒント"))+'</div>' : "");
   }
@@ -213,6 +232,9 @@ const TriangleLesson = (() => {
         '<p id="tri-status" class="carry-status" role="status">'+(errors[state.issue] || "")+'</p>'+help(p);
     }
     panel.innerHTML = '<a class="back-link" href="#triangle">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    if(p && !stage.solo && !done && !progress){
+      SansuG3Examples.attach(panel.querySelector("#tri-prompt"),firstExample(p),()=>{state.level=Math.max(1,state.level);save();});
+    }
     const input = panel.querySelector("#tri-text");
     if (input) input.value = state.text;
     if (done) panel.querySelectorAll(".tri-marker").forEach(el => { el.disabled = true; });

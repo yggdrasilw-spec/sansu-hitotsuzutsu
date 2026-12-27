@@ -164,6 +164,9 @@ const WrittenLesson = (() => {
         '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):
           stage.kind==="solo"?"":button("hint","ヒント",' aria-expanded="'+state.hint+'"'))+'</div>'+
         (state.done?"":clue(p,q)));
+    if(p && stage.kind!=="solo" && !state.done && !state.results.length && !state.part){
+      SansuG3Examples.attach(panel.querySelector("#written-prompt"),SansuG3Examples.written(index),()=>{state.max=Math.max(1,state.max);save();});
+    }
     const input=panel.querySelector("#written-value");
     if (input) input.setSelectionRange(input.value.length,input.value.length);
     if (focus) (panel.querySelector("#"+focus) || panel.querySelector("#written-prompt"))?.focus({preventScroll:true});

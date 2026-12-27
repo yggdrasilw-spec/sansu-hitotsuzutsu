@@ -102,6 +102,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.equal(verified,25);
   await hash("#triangle/5","#tri-restart");
   await press("restart");
+  await wait("!!document.querySelector(\"#tri-mark-2\")");
   for (const width of [390,1024]) {
     await dimensions(width,800,false);
     assert.ok(await noOverflow());

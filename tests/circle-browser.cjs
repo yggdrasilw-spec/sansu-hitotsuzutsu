@@ -133,6 +133,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await dimensions(1024,800,false);
   await route(6,"restart");
   await press("restart");
+  await wait("!!document.querySelector(\"#circle-cut\")");
   assert.ok(await noOverflow());
   await press("cut");
   assert.equal(await count("ellipse.circle-slice"),1);

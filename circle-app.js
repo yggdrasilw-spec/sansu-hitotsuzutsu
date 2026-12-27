@@ -186,12 +186,12 @@ const CircleLesson = (() => {
     return withBoard(art,"固定した はりと、目じるし。えんぴつの 点を 回して 円を かく","compass");
   }
 
-  function sphereArt(p) {
-    const origin = [p.kind==="solid" && state.section===null ? 160 : 92,104];
+  function sphereArt(p,section=state.section) {
+    const origin = [p.kind==="solid" && section===null ? 160 : 92,104];
     const r = 59;
-    const offset = state.section ?? 0;
+    const offset = section ?? 0;
     const rad = sectionRadius(r,offset);
-    const canSeeCut = p.kind==="largest" && !stage.solo || state.section!==null;
+    const canSeeCut = p.kind==="largest" && !stage.solo || section!==null;
     let art = '<defs><radialGradient id="circle-ball-light" cx="32%" cy="26%" r="76%"><stop stop-color="#fff"/>'+
       '<stop offset="1" stop-color="#7ca9d2"/></radialGradient></defs>'+dot(origin,r,"circle-ball");
     if (p.kind!=="solid") art += dot(origin,4,"circle-center");
@@ -233,6 +233,29 @@ const CircleLesson = (() => {
         (state.hint<4 ? button("more",state.hint===3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "");
   }
 
+  function firstExample() {
+    const r=59, end=point(middle,r,0), other=point(middle,r,180);
+    const outline=dot(middle,r,"circle-outline");
+    const twoRadii=()=>withBoard(outline+line(middle,end,"circle-active")+line(middle,other,"circle-guide")+dot(middle),"中心から 左右の 円周まで、同じ 長さが 二つ");
+    const segments=()=>withBoard(outline+line(other,end,"circle-active")+
+      line(point(middle,r,-60),point(middle,r,-120),"circle-guide")+dot(middle),"中心を 通って 円の 両はしを 結ぶ 直径と、中心を 通らない 線");
+    const ball=section=>()=>sphereArt({kind:"solid"},section).replace(/<defs>.*?<\/defs>/,"");
+    return [
+      [[()=>withBoard(outline+dot(middle),"円の 中の 中心"),"円の 中から 点を 一つ 選ぶ。"],
+       [twoRadii,"点から 右と 左の ふちまでが 同じ 長さ。中心を さがす。"]],
+      [[()=>withBoard(outline+line(middle,end,"circle-active")+dot(middle),"中心から 右へ のびる 半径"),"中心を 固定し、先の 点を ふちに おく。"],
+       [()=>withBoard(outline+line(middle,point(middle,r,-80),"circle-active")+dot(middle),"半径を 上へ 回した 図"),"向きを 回しても、広げた 長さを 変えなければ 円周を たどる。"]],
+      [[()=>withBoard(outline+dot(middle),"円の 中心の 点"),"線を えらぶ 前に、中心の 点を さがす。"],
+       [segments,"ふちから ふちまでで、中心を 通るものが 直径。"]],
+      [[segments,"直径18cmの 例。真ん中の 点で 二つに 分ける。"],
+       [twoRadii,"左右は 同じ 長さ。18÷2で 半径は９cm。"]],
+      [[()=>withBoard(outline+line(middle,end,"circle-active")+dot(middle,6,"circle-center")+dot(end,6,"circle-active"),"針を 中心、えんぴつを 円周に 置く"),"針を 真ん中に 置き、えんぴつまでの はばを 決める。"],
+       [()=>withBoard(arc(r,0,85)+line(middle,point(middle,r,85),"circle-active")+dot(middle,6,"circle-center")+dot(point(middle,r,85),6,"circle-active"),"針を 動かさずに えんぴつを 回した 弧"),"針と はばは そのまま。えんぴつの 点だけを 回して いく。"]],
+      [[ball(null),"ふくらみの ある 球を、まっすぐな 面で 切る。"],
+       [ball(0),"切った 面を 正面から 見ると 円。球と 平らな 円を 言い分ける。"]],
+    ][index];
+  }
+
   function render(focus) {
     const p = row();
     const progress = state.results.length;
@@ -264,6 +287,9 @@ const CircleLesson = (() => {
         '<p id="circle-status" class="carry-status" role="status">'+(errors[state.issue] || "")+'</p>'+help(p);
     }
     panel.innerHTML = '<a class="back-link" href="#circle">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    if(p && !stage.solo && !done && !progress){
+      SansuG3Examples.attach(panel.querySelector("#circle-prompt"),firstExample(),()=>{state.level=Math.max(1,state.level);save();});
+    }
     const input = panel.querySelector("#circle-value");
     if (input) input.value = state.text;
     if (focus) {
