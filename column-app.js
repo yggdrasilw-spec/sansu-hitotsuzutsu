@@ -147,7 +147,7 @@ const ColumnLesson = (() => {
     "zero-model": [406,38],
     "zero-calculate": [603,8],
   };
-  const carrySamples = {
+  const exchangeSamples = {
     "carry-hundreds": {
       numbers:[260,170],
       text:["十の位は 6と7で 13こ。十のたば10こを 百へ うつそう。","十の位に 3こ のこり、百の位は 4こに なったね。"],
@@ -158,20 +158,33 @@ const ColumnLesson = (() => {
       text:["一の位は 8と7で 15こ。ばら10こを 十へ うつそう。","十の位は、もとの11こに 1こ ふえて 12こ。つぎは 百へ。","十の位に 2こ、一の位に 5こ。百の位は 4こに なったね。"],
       buttons:["一から 十へ うつす","十から 百へ うつす","れんしゅうへ"],
     },
+    "borrow-hundreds": {
+      numbers:[412,171], op:"−",
+      text:["一の位は 2から1を ひけるね。十の位は 1から7を ひけない。","百を 1こへらすと、十は 11こ。これなら 7こを ひけるね。"],
+      buttons:["百から 十へ 分ける","れんしゅうへ"],
+    },
+    "borrow-chain": {
+      numbers:[514,268], op:"−",
+      text:["一の位は 4から8を ひけない。となりの 十から もらおう。","一の位は 14こ。わたした 十は 0こ。つぎは 百から 十へ 分けよう。","いまは 百が4こ、十が10こ、一が14こ。この数から ひくよ。"],
+      buttons:["十から 一へ 分ける","百から 十へ 分ける","れんしゅうへ"],
+    },
   };
   const exchangeStep = () => live.exchangeExample ?? 0;
   const hasZeroSample = () => Object.hasOwn(zeroSamples,stage.id);
-  const carrySample = () => carrySamples[stage.id];
+  const exampleForStage = () => exchangeSamples[stage.id];
+  const isAlignmentExample = () => stage.id==="align-short";
   function showExchangeExample() {
-    const carry=carrySample();
-    return (hasZeroSample() || carry || ["bundle-up","bundle-down"].includes(stage.id)) && !live.done && !live.verified &&
+    const sample=exampleForStage();
+    return (hasZeroSample() || sample || isAlignmentExample() || ["bundle-up","bundle-down"].includes(stage.id)) && !live.done && !live.verified &&
       live.item===0 && live.phase===0 && !live.used && !live.retry &&
       !live.work.tiles?.length && !live.work.done && !live.work.picked && !live.value &&
-      exchangeStep()<(carry?.text.length ?? (hasZeroSample() ? 3 : 2));
+      exchangeStep()<(sample?.text.length ?? (hasZeroSample() ? 3 : 2));
   }
   function exchangeExampleText() {
-    const carry=carrySample();
-    if (carry) return carry.text[exchangeStep()];
+    const sample=exampleForStage();
+    if (sample) return sample.text[exchangeStep()];
+    if (isAlignmentExample()) return exchangeStep() ?
+      "4も 3も 一の位。たてに そろったね。" : "63の いちばん 右は 3。4を 書く ときも 一の位を そろえよう。";
     if (hasZeroSample()) {
       return [
         "一の くらいが たりないね。十の くらいは 0。百から 分けよう。",
@@ -186,16 +199,22 @@ const ColumnLesson = (() => {
   }
   function exchangeExample() {
     let drawing,label;
-    const carry=carrySample();
-    if (hasZeroSample() || carry) {
-      const [a,b]=carry?.numbers ?? zeroSamples[stage.id];
-      const op=carry ? "+" : "−";
+    const sample=exampleForStage();
+    if (isAlignmentExample()) {
+      const placed=exchangeStep()===1;
+      drawing='<p class="column-horizontal">63 ＋ 4</p>'+
+        ColumnWork.alignmentBoard({large:63,digit:4,upper:false},(i)=>'<span class="p'+i+
+          (i===2?' column-work-guide':'')+'">'+(i===2?(placed?'4':'□'):'')+'</span>',esc,names);
+      label=placed ? "れんしゅうへ" : "4を 一の位に おく";
+    } else if (hasZeroSample() || sample) {
+      const [a,b]=sample?.numbers ?? zeroSamples[stage.id];
+      const op=sample ? sample.op ?? "+" : "−";
       const {transitions}=data.analyze(a,b,op);
       const step=exchangeStep();
       const change=step ? transitions[step-1] : null;
       drawing='<p class="column-horizontal">'+a+' '+op+' '+b+'</p>'+
-        ColumnWork.exchangeLanes(change?.after || transitions[0].before,change?.before,names,stage.id==="zero-calculate");
-      label=(carry?.buttons ?? ["百から 十へ 分ける","十から 一へ 分ける","れんしゅうへ"])[step];
+        ColumnWork.exchangeLanes(change?.after || transitions[0].before,change?.before,names,stage.id==="zero-calculate"||sample?.op==="−");
+      label=(sample?.buttons ?? ["百から 十へ 分ける","十から 一へ 分ける","れんしゅうへ"])[step];
     } else {
       const grouping=stage.id==="bundle-up", moved=exchangeStep()===1;
       drawing=ColumnWork.exchangeExample(grouping,moved);

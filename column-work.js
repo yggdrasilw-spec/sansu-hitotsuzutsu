@@ -42,23 +42,27 @@ const ColumnWork = (() => {
       "小さな まとまりに するよ。えらんだ くらいの すぐ 右は どこ？";
   }
 
+  function alignmentBoard(work,cell,esc,names) {
+    const digits=String(work.large).padStart(3," ").split("");
+    const row='<div class="column-work-row"><span aria-hidden="true">'+(work.upper?"＋":"")+'</span>'+
+      digits.map((digit,i)=>'<span class="p'+i+'">'+esc(digit)+'</span>').join("")+'</div>';
+    const placement='<div class="column-work-row"><span aria-hidden="true">'+(work.upper?"":"＋")+'</span>'+
+      names.map((_,i)=>cell(i)).join("")+'</div>';
+    return '<div class="column-placement"><div class="column-work-row column-work-axis"><span></span>'+
+      names.map((name,i)=>'<span class="p'+i+'">'+name+'</span>').join("")+'</div>'+
+      (work.upper?placement+row:row+placement)+'<div class="column-work-baseline"></div></div>';
+  }
+
   function render(work,state,esc,names,fadeResult) {
     const target=(i,contents,guide=false)=>'<button type="button" id="column-work-to-'+i+'" class="column-work-target p'+i+
       (guide?' column-work-guide':'')+'" data-column-action="work-drop" data-place="'+i+'" aria-label="'+names[i]+'に おく">'+contents+'</button>';
     if (work.kind==="place") {
-      const digits=String(work.large).padStart(3," ").split("");
       const model=!state.hideModel&&(work.model||state.level>=3);
-      const row='<div class="column-work-row"><span aria-hidden="true">'+(work.upper?"＋":"")+'</span>'+
-        digits.map((digit,i)=>'<span class="p'+i+'">'+esc(digit)+'</span>').join("")+'</div>';
-      const placement='<div class="column-work-row"><span aria-hidden="true">'+(work.upper?"":"＋")+'</span>'+
-        names.map((_,i)=>state.done?'<span class="p'+i+'">'+(i===2?work.digit:"")+'</span>':
-          target(i,i===2&&model?'<span class="column-work-ghost">'+work.digit+'</span>':'<span aria-hidden="true">□</span>',
-            state.guide==="place"&&i===2)).join("")+'</div>';
+      const cell=i=>state.done?'<span class="p'+i+'">'+(i===2?work.digit:"")+'</span>':
+        target(i,i===2&&model?'<span class="column-work-ghost">'+work.digit+'</span>':'<span aria-hidden="true">□</span>',
+          state.guide==="place"&&i===2);
       return (state.done?"":'<button class="quiet-button column-work-token" type="button" id="column-work-first" data-column-action="work-pick" data-work-drag aria-pressed="'+Boolean(state.picked)+'" aria-label="'+work.digit+'を もつ">'+work.digit+'</button>')+
-        '<div class="column-placement"><div class="column-work-row column-work-axis"><span></span>'+
-        names.map((name,i)=>'<span class="p'+i+'">'+name+'</span>').join("")+'</div>'+
-        (work.upper?placement+row:row+placement)+
-        '<div class="column-work-baseline"></div></div>'+
+        alignmentBoard(work,cell,esc,names)+
         (state.done?"":'<p class="column-work-instructions">数字を おしてから わくを おす。<br>数字を はこんでも いいよ。'+
         (model?'<br>うすい 数は おく ばしょの お手本。':'')+'</p>');
     }
@@ -136,5 +140,5 @@ const ColumnWork = (() => {
     host.addEventListener("lostpointercapture",end);
   }
 
-  return {render,prompt,hint,feedback,bindPlacement,exchangeExample,exchangeLanes};
+  return {render,prompt,hint,feedback,bindPlacement,alignmentBoard,exchangeExample,exchangeLanes};
 })();

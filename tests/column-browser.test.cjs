@@ -381,7 +381,47 @@ async function run(){
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(bank.stages[s].title));
+    if(s===3){
+      await dimensions(320,800,true);
+      const ones=()=>evalIn('Array.from(document.querySelectorAll(".column-placement .column-work-row:not(.column-work-axis) > .p2"),node=>node.textContent.trim())');
+      await wait('!!document.querySelector("#column-example-next")');
+      assert.deepEqual(await ones(),["3","□"]);
+      assert.equal(await evalIn('document.querySelectorAll("[data-column-action=work-drop]").length'),0);
+      await touch("#column-example-next");
+      assert.deepEqual(await ones(),["3","4"]);
+      assert.ok(await noOverflow());
+      await focus("#column-example-next"); await enter();
+      await wait('document.querySelectorAll("[data-column-action=work-drop]").length===3');
+      await dimensions(1366,768);
+    }
     if(s===5) await exchangeDemo(false);
+    if(s===6 || s===7){
+      const [a,b,totals]=s===6 ? [412,171,[[4,1,2],[3,11,2]]] : [514,268,[[5,1,4],[5,0,14],[4,10,14]]];
+      const values=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"),e=>Number(e.dataset.count))');
+      const stage=bank.stages[s];
+      for(let item=0;item<stage.count;item++){
+        const problem=bank.problem(stage.id,item);
+        assert.notDeepEqual([problem.a,problem.b],[a,b]);
+      }
+      await dimensions(320,800,true);
+      for(const [i,places] of totals.entries()){
+        await wait('!!document.querySelector("#column-example-next")');
+        assert.deepEqual(await values(),places);
+        assert.equal(places[0]*100+places[1]*10+places[2],a);
+        assert.equal(await evalIn('document.querySelectorAll(".column-exchange-lanes del").length'),i?2:0);
+        assert.ok(await noOverflow());
+        if(s===7 && i===1){
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
+          assert.deepEqual(await values(),places);
+        }
+        if(i===0) await touch("#column-example-next");
+        else { await focus("#column-example-next"); await enter(); }
+      }
+      assert.equal(await evalIn('!!document.querySelector(".column-exchange-lanes")'),false);
+      await wait('!!document.querySelector("#column-form")');
+      await dimensions(1366,768);
+    }
     if(s===1 || s===2) {
       const totals=s===1 ? [[3,13,0],[4,3,0]] : [[3,11,15],[3,12,5],[4,2,5]];
       const values=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"), e=>Number(e.dataset.count))');
