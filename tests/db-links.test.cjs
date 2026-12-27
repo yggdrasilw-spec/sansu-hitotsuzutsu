@@ -357,7 +357,7 @@ test("grade summaries open directly from the grade menu", () => {
     { SansuDbLinks: require("../db-links.js"), PlaceData: { courses: {} } }
   );
 
-  for (const [grade, id] of [[4, "grade-four-review"], [5, "grade-five-checkup"]]) {
+  for (const [grade, id] of [[4, "grade-four-review"], [5, "grade-five-checkup"], [6, "review-six"]]) {
     const host = { innerHTML: "" };
     contents.render(host, grade, null, false);
     assert.ok(host.innerHTML.includes('data-unit="'+id+'" href="#'+id+'">'), id);

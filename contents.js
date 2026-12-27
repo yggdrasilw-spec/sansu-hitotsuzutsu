@@ -87,7 +87,7 @@ const SansuContents = (() => {
 
     function unitRow(id) {
       const name = escape(id === "grade-five-checkup" ? "まとめ" : registry.units[id]);
-      if (id === "review-one" || id === "grade-four-review" || id === "grade-five-checkup") {
+      if (id === "review-one" || id === "grade-four-review" || id === "grade-five-checkup" || id === "review-six") {
         return '<a class="contents-unit-link" data-unit="'+id+'" href="#'+id+'">'+name+'</a>';
       }
       const steps = stagesFor(id);
