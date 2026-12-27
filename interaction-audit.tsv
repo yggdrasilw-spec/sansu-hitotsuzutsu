@@ -1,0 +1,922 @@
+grade	route	first-control	visible-input-modes	title
+1	share-equally/1	type	type	おなじ かずずつ わける
+1	relative-place/1	action	action	まえ・うしろと ひだり・みぎ、うえ・した
+1	equation-scene/1	action	action	しきに あう おはなし
+1	measure-tiles/1	type	type	こまを ならべて ながさを はかる
+1	cover-colour/1	action	action	いろの ついた ところの ひろさ
+3	g3-group-products/1	action	action	かけ算の 先に まとめる 数を かえる
+3	g3-metric-compare/1	type	type	長さ・かさ・重さの キロと ミリを くらべる
+4	g4-build-general-rule/1	action	action	数量の 組を 調べて、きまりの 式を 作る
+4	g4-combined-chart/1	type	type	棒と 折れ線を 同じ グラフで 読む
+5	g5-compare-converted/1	type	type	二つの 分数を 通分して くらべる
+5	g5-choose-unit/1	action	action	くらべる 目的で 1あたりを えらぶ
+5	g5-ratio-two-bases/1	action	action	二組の 基準を えらび、割合を 比べる
+6	g6-fraction-laws/1	type	type	分数の かけ算を 入れかえ、まとめ直す
+6	g6-study-conditions/1	action	action	調べ方を 決め、条件を そろえて 比べ直す
+3	g3-substitute/1	action	action	□に 数を 入れて 式を たしかめる
+3	g3-motif/1	action	action	円と 三角形を 組み合わせて もようを 作る
+4	g4-fraction-build/1	type	type	単位分数を かえて 同じ 大きさを 作る
+2	g2-sort-groups/1	type	type	形で 分けて、くみで 数える
+2	g2-inverse-parts/1	type	type	図を うごかして たし算と ひき算
+2	g2-number-range/1	action	action	二つの 条件で 数を 分ける
+2	g2-group-count/1	type	type	くみの 大きさを 変えて 数える
+2	g2-hundreds-rest/1	type	type	百の まとまりと ばらを 合わせる
+2	make-units/1	type	type	じぶんで くみを 作って 数える
+2	choose-operation/1	action	action	お話に 合う 計算を えらぶ
+3	grade-three-operations/1	action	action	二つの 変化を あとから もどす
+3	grade-three-operations/2	action	action	増える・減る 矢印を 式に する
+3	grade-three-operations/3	action	action	mm・cm・mを いれかえて 長さを 直す
+3	grade-three-operations/4	move	move	十の はさみうちで 積の 見当を つける
+1	half/1	choose	choose	みじかい はりを おこう
+1	half/2	choose	choose	ながい はりを おこう
+1	half/3	choose	choose	2ほんの はりを おこう
+1	half/4	type	type	とけいを よんで かこう
+1	half/5	type	type	じぶんで とけいを よもう
+1	minutes/1	action	action	ふんの めもり
+1	minutes/2	type	type	おおきな めもり
+1	minutes/3	action	action	ちいさな めもり
+1	minutes/4	type	type	おなじ じこく
+1	minutes/5	choose	choose	ながい はりを おこう
+1	numbers/1	tap	tap	10こずつ まとめよう
+1	numbers/2	choose	choose	10と 1は いくつ？
+1	numbers/3	type	type	十のくらいと 一のくらい
+1	numbers/4	choose	choose	一のくらいを くらべよう
+1	numbers/5	choose	choose	おおきい かずは どちら？
+1	numbers/6	choose	choose	かずの せんを よもう
+1	numbers/7	choose	choose	おおきい かず・ちいさい かず
+1	numbers/8	choose	choose	2けたの ならびかた
+1	numbers/9	choose	choose	10が 10こで 100
+1	numbers/10	choose	choose	100を こえる かず
+1	numbers/11	choose	choose	3けたの ならびかた
+1	numbers/12	choose	choose	十の まとまりに たそう
+1	numbers/13	choose	choose	2けたと 1けたを たそう
+1	numbers/14	choose	choose	10の まとまりの たしざん
+1	numbers/15	choose	choose	ばらを ぜんぶ ひこう
+1	numbers/16	type	type	2けたから 1けたを ひこう
+1	numbers/17	choose	choose	10の まとまりの ひきざん
+2	column/1	tap	tap	十のたばを 百に
+2	column/2	tap	tap	百に くり上がる ひっ算
+2	column/3	tap	tap	2つの くり上がり
+2	column/4	move	move | tap	一のくらいを そろえる
+2	column/5	choose	choose	あわせた数を 求める
+2	column/6	tap	tap	百のまとまりを 十に
+2	column/7	tap	tap	百から くり下がる ひっ算
+2	column/8	tap	tap	2つの くり下がり
+2	column/9	choose	choose	十が 0 のとき、どこから？
+2	column/10	tap	tap	十が 0 の ひっ算
+2	column/11	choose	choose	のこり・ちがいを 求める
+2	column/12	choose	choose	さいしょの まちがいを 直す
+2	column/13	choose	choose	くり上がりを ことばに
+2	column/14	choose	choose	くり下がりを ことばに
+2	column/15	type	type	3けたの たし算・交かんなし
+2	column/16	choose	choose	3けたの たし算・くり上がりを 見分ける
+2	column/17	type	type	3けたの ひき算・交かんなし
+2	column/18	choose	choose	3けたの ひき算・くり下がりを 見分ける
+2	place/1	tap	tap	ばらを 10の たばに
+2	place/2	tap	tap	十の たばを 百に
+2	place/3	tap	tap	百を 十の たばに
+2	place/4	move	move	まとまりから 数字へ
+2	place/5	move	move	空の くらいに 0を おこう
+2	place/6	action	action	数字から まとまりへ
+2	place/7	type	type	まとまりを 式で あらわそう
+2	place/8	tap	tap | type	数の せんを 1めもりずつ
+2	place/9	action	action	1を たして 交かんしよう
+2	place/10	tap	tap	十のくらいと 十のまとまり
+2	place4/1	tap	tap	百の 板を 千に
+2	place4/2	action	action	999の つぎは？
+2	place4/3	move	move	千・百・十・一に 数字を おこう
+2	place4/4	move	move	漢字の 数を 数字に
+2	place4/5	action	action	4けたの 数を つくろう
+2	place4/6	type	type	くらいごとの 数を 式に
+2	place4/7	type	type	百の まとまりを 数に
+2	place4/8	type	type	百のくらいと 百の まとまり
+2	place4/9	type	type	十のくらいと 十の まとまり
+2	place4/10	tap	tap | type	数の せんの めもりを よもう
+2	place4/11	tap	tap	千の まとまりを 一万に
+2	place4/12	tap	tap	すぐ まえと すぐ あと
+2	place4/13	action	action	ちがう くらいを 見つけて くらべよう
+2	place4/14	move	move	カードで いちばん 大きい数・小さい数
+2	place4/15	type	type	百の まとまりを たす・ひく
+2	diagram/1	choose	choose	ふえて あとに いくつ？
+2	diagram/2	choose	choose	ふえた 分は いくつ？
+2	diagram/3	choose	choose	ふえる 前は いくつ？
+2	diagram/4	choose	choose	へって あとに いくつ？
+2	diagram/5	choose	choose	へった 分は いくつ？
+2	diagram/6	choose	choose	へる 前は いくつ？
+2	diagram/7	choose	choose	おなじ 図で □を うつそう
+2	diagram/8	choose	choose	お話に あわせて 図と 式を
+2	graph/1	move	move | tap	絵を なかまに 分けよう
+2	graph/2	tap	tap	しるしを つけて ひょうへ
+2	graph/3	tap	tap | type	0も ひょうに 書こう
+2	graph/4	tap	tap	ひょうから グラフを つくろう
+2	graph/5	tap	tap	名まえを 見て グラフへ
+2	graph/6	type	type	多い・少ない・同じを くらべよう
+2	graph/7	choose	choose	ちがいと あわせた 数
+2	graph/8	move	move | tap	絵から グラフまで まとめよう
+2	prep/1	choose	choose	横の 式から 一のくらいを
+2	prep/2	choose	choose	10こを 十の たばに
+2	prep/3	choose	choose	たばと ばらから 答えへ
+2	review/1	choose	choose	ばらを まとめて 式に
+2	review/2	choose	choose	図の □から 式に
+2	review/3	choose	choose	へんを しるして 形を 見分ける
+2	review/4	choose	choose	ものさしの どこから どこまで
+2	review/5	choose	choose	時こくの あいだを 数える
+2	review/6	choose	choose	グラフの ちがいを 式に
+2	fraction/1	choose	choose	同じ 大きさに 分ける
+2	fraction/2	choose	choose	図と 分数を よむ
+2	fraction/3	choose	choose	何分の一か 見つける
+2	fraction/4	choose	choose	線を 入れて 一つ分を ぬる
+2	fraction/5	choose	choose	テープの 一つ分を はかる
+2	fraction/6	action	action	一つ分から もとの 長さを 作る
+2	fraction/7	choose	choose	くらべる 向きを かえる
+1	queue/1	tap	tap	まえからの ばんごうと うしろ
+1	queue/2	action	action	うしろに いる かず
+1	queue/3	tap	tap	ふたつの れつを あわせる
+1	queue/4	tap	tap	たりない ぶんを みつける
+1	queue/5	tap	tap	おおい ほうの かず
+1	queue/6	tap	tap	すくない ほうの かず
+1	queue/7	action	action	まんなかの ひとも いれる
+1	shape/1	tap	tap	ばらして なんまい
+1	shape/2	tap	tap	まわして わくに いれる
+1	shape/3	tap	tap	つないで かたちを つくる
+1	shape/4	tap	tap	ぼうに しるしを つける
+1	shape/5	tap	tap	てんと てんを むすぶ
+1	group/1	tap	tap	ひとつに しるしを ひとつ
+1	group/2	tap	tap	かたちで なかまわけ
+1	group/3	tap	tap	かぞえて すうじを いれる
+1	group/4	tap	tap	ぜんぶと のこり
+1	group/5	tap	tap	くみを つくって くらべる
+1	group/6	type	type	かずの ならびを つなぐ
+1	ordinal/1	action	action	ひだり・みぎから なんばんめ
+1	ordinal/2	action	action	うえ・したから なんばんめ
+1	ordinal/3	action	action	まえ・うしろから なんばんめ
+1	ordinal/4	action	action	ならびを たどって すうじを いれる
+1	ordinal/5	action	action	なんばんめと なんにん
+1	combine/1	tap	tap	ふたつを あわせて かこむ
+1	combine/2	tap	tap	まとまりの かずを しきに
+1	combine/3	tap	tap	あとから きた ぶんを たす
+1	combine/4	tap	tap	おはなしを まとまりと しきに
+1	combine/5	tap	tap	からの まとまりも しきに
+1	sort/1	tap	tap	えを ひとつずつ ならべる
+1	sort/2	tap	tap	はしを そろえて ならべる
+1	sort/3	tap	tap	ばしょが かわっても せいりする
+1	sort/4	tap	tap	ならべて どちらが おおいか
+1	early-tens/1	tap	tap	10こを えらんで ひとたばに
+1	early-tens/2	action	action	かずを たばと ばらで つくる
+1	early-tens/3	tap	tap	めもりを たどって しるしを つける
+1	early-tens/4	tap	tap	かずの せんで くらべる
+1	early-tens/5	tap	tap	10の たばを のこして たす
+1	early-tens/6	tap	tap	10の たばを のこして ひく
+1	early-tens/7	type	type	しきだけで たす・ひく
+1	make-ten/1	tap	tap	ブロックを おいて 10に
+1	make-ten/2	type	type	しきだけで 10に
+1	take-ten/1	tap	tap	ブロックを とって かぞえる
+1	take-ten/2	type	type	しきだけで のこりを だす
+1	three/1	trace	trace	ふやして、もういちど ふやす
+1	three/2	trace	trace	へらして、もういちど へらす
+1	three/3	trace	trace	つぎは ふえる？ へる？
+1	three/4	type	type	しきから じぶんで けいさん
+1	capacity/1	move	move	おなじ いれものに うつす
+1	capacity/2	move	move	1ぱいずつ くんで しきにする
+1	capacity/3	move	move	3つの かさを くらべる
+1	capacity/4	choose	choose	かさの かずで たしかめる
+1	carry/1	tap	tap	あきを うめて 10を つくる
+1	carry/2	tap	tap	10を つくり、のこりを はこぶ
+1	carry/3	type	type	ふたつに わけて しきにする
+1	carry/4	type	type	しきだけで たしかめる
+1	borrow/1	tap	tap	10の たばを ほどく
+1	borrow/2	tap	tap	のこった ばらを あわせる
+1	borrow/3	type	type	10と ばらを しきにする
+1	borrow/4	type	type	しきだけで のこりを だす
+1	ten-bridge/1	tap	tap	のこりを たしざんへ はこぶ
+1	ten-bridge/2	type	type	しきだけで ひいて たす
+1	remain/1	tap	tap	とった ものと のこった もの
+1	remain/2	tap	tap	えを しきに しよう
+1	remain/3	type	type	おはなしから しきを つくる
+1	remain/4	type	type	じぶんで たしかめよう
+1	length/1	action	action	はしを そろえる
+1	length/2	action	action	うつして くらべる
+1	length/3	action	action	おなじ こまで はかる
+1	length/4	action	action	じぶんで たしかめよう
+1	solid/1	choose	choose	かたちの みほんを えらぶ
+1	solid/2	choose	choose	まわして たいらな ところを みる
+1	solid/3	choose	choose	おなじ かたちの なかまを あつめる
+1	solid/4	choose	choose	じぶんで たしかめよう
+1	sugoroku/1	tap	tap	はじめの マスから すすむ
+1	sugoroku/2	tap	tap	ついた マスの かずを よむ
+1	sugoroku/3	tap	tap	すすんだ ことを しきに する
+1	sugoroku/4	type	type	じぶんで たしかめよう
+2	kuku/1	tap	tap	一つ分と いくつ分
+2	kuku/2	action	action	1の段を 一組ずつ
+2	kuku/3	action	action	2の段を 一組ずつ
+2	kuku/4	action	action	3の段を 一組ずつ
+2	kuku/5	action	action	4の段を 一組ずつ
+2	kuku/6	action	action	5の段を 一組ずつ
+2	kuku/7	action	action	6の段を 一組ずつ
+2	kuku/8	action	action	7の段を 一組ずつ
+2	kuku/9	action	action	8の段を 一組ずつ
+2	kuku/10	action	action	9の段を 一組ずつ
+2	kuku/11	tap	tap	九九の表で 一組分の ちがい
+2	kuku/12	type	type	じぶんで たしかめよう
+2	rectangle/1	choose	choose	直角カードを あてる
+2	rectangle/2	tap	tap	直角に しるしを つける
+2	rectangle/3	tap	tap	同じ 長さの 辺を さがす
+2	rectangle/4	tap	tap	まわりを たどって はかる
+2	rectangle/5	choose	choose	じぶんで たしかめよう
+2	rectangle/6	action	action	方眼に 辺を かく
+2	box/1	tap	tap	面に しるしを つける
+2	box/2	tap	tap	辺を 1本ずつ たどる
+2	box/3	tap	tap	ちょう点を ひとつずつ おす
+2	box/4	tap	tap	むかいの 面を さがす
+2	box/5	action	action	くみ立てた はこを そうぞうする
+2	box/6	choose	choose	じぶんで たしかめよう
+2	box/7	action	action	板を あわせて はこを 作り、面を はずす
+2	box/8	action	action	別の はこを 自分で くみ立てて ひらく
+2	water/1	action	action	1dLずつ はかる
+2	water/2	action	action	ぴったりの たんいを えらぶ
+2	water/3	action	action	たんいを かえて 同じ かさに
+2	water/4	action	action	同じ たんい どうしで 計算
+2	water/5	action	action	10dLと 1Lを とりかえて 計算
+2	water/6	type	type	じぶんで たしかめよう
+2	ruler/1	move	move	0を そろえて cmで はかる
+2	ruler/2	move	move	小さい めもりの あいだを たどる
+2	ruler/3	move	move	cmの まとまりと のこりの mm
+2	ruler/4	move	move	ななめの 線に ものさしを あてる
+2	ruler/5	move	move	きめた 長さの 線を ひく
+2	ruler/6	type	type	じぶんで たしかめよう
+2	long-length/1	choose	choose	1mを おいて 長さの けんとうを つける
+2	long-length/2	move	move	長い ものさしの めもりを たどる
+2	long-length/3	action	action	1mと 100cmを 入れかえる
+2	long-length/4	action	action	mどうし、cmどうしで 計算する
+2	long-length/5	action	action	1mを 入れかえて 計算する
+2	long-length/6	choose	choose	じぶんで たしかめよう
+2	time/1	action	action	時こくと 時間を くらべる
+2	time/2	move	move	時を またぐ あいだを はかる
+2	time/3	move	move	あとの 時こくへ すすむ
+2	time/4	move	move	まえの 時こくへ もどる
+2	time/5	move	move	60分を 1時間に まとめる
+2	time/6	move	move	お昼の 12時を またぐ
+2	time/7	action	action	じぶんで たしかめよう
+3	triangle/1	trace	trace | tap	同じ 長さの 辺を うつす
+3	triangle/2	trace	trace | tap | choose	辺の 長さで 三角形を 分ける
+3	triangle/3	choose	choose	角を かさねて くらべる
+3	triangle/4	trace	trace | tap	同じ 大きさの 角に しるしを つける
+3	triangle/5	trace	trace | tap	二等辺三角形を かく
+3	triangle/6	trace	trace | tap	正三角形を かく
+3	triangle/7	trace	trace | tap	じぶんで たしかめよう
+3	circle/1	tap	tap | choose	円の 中心を さがす
+3	circle/2	move	move | choose	半径を 回して くらべる
+3	circle/3	trace	trace | choose	中心を 通る 直径を さがす
+3	circle/4	tap	tap | type	直径を 半径二つに 分ける
+3	circle/5	trace	trace | choose	コンパスで 円を かく
+3	circle/6	choose	choose	球の 切り口を くらべる
+3	circle/7	tap	tap | choose	じぶんで たしかめよう
+3	weight/1	choose	choose	てんびんで 重さを くらべる
+3	weight/2	choose	choose	身近な ものの 重さを 見当づける
+3	weight/3	move	move | type	はかりの 一目盛りを 調べる
+3	weight/4	move	move | type	針が さす 重さを 読む
+3	weight/5	move	move	針を 動かして 重さを 表す
+3	weight/6	type	type	kgと gを 入れかえる
+3	weight/7	type	type	二つの 重さを 合わせる
+3	weight/8	choose	choose	じぶんで たしかめよう
+3	weight/9	action	action	重さの 見当を つけ、はかりを えらんで はかる
+3	weight/10	action	action	別の 品物の 重さを 見当から 自分で はかる
+3	division/1	tap	tap	同じ数ずつ 配る
+3	division/2	tap	tap	同じ大きさの 組を かこむ
+3	division/3	tap	tap	配った 図から 式へ
+3	division/4	tap	tap	かこんだ 図から 式へ
+3	division/5	action	action	同じ 式で 何を もとめるか
+3	division/6	type	type	かけ算で 答えを たしかめる
+3	division/7	type	type	0や 1が ある わり算
+3	division/8	action	action	場面を 読んで 式を 書く
+3	division/9	action	action	自分で たしかめよう
+3	division/10	action	action	同じ 数を ひいて、できた 組を 数える
+3	division/11	action	action	別の 場面で、ひいた 回数を わり算に する
+3	division-remainder/1	action	action	同じ大きさの 組を 作る
+3	division-remainder/2	action	action	同じ数ずつ 配って 残りを 見る
+3	division-remainder/3	choose	choose	あまりで もう一組 作れるか
+3	division-remainder/4	type	type	かけ算と たし算で たしかめる
+3	division-remainder/5	type	type	あまりを どうするか 決める
+3	division-remainder/6	type	type	自分で たしかめよう
+3	unknown-equation/1	choose	choose	□に する 量を えらぶ
+3	unknown-equation/2	choose	choose	はじめと ふえた分を 入れかえて 考える
+3	unknown-equation/3	choose	choose	一組分・組の数・全部を 式にする
+3	unknown-equation/4	type	type	図から 式へ うつす
+3	unknown-equation/5	choose	choose	自分で たしかめよう
+3	written-multiply/1	action	action	一の位を そろえて 始める
+3	written-multiply/2	type	type	一の位から 一けたずつ 書く
+3	written-multiply/3	type	type	10こを まとめて 左へ うつす
+3	written-multiply/4	type	type	くり上げた 数を 足す
+3	written-multiply/5	type	type	百の位まで 同じ 手順で 書く
+3	written-multiply/6	action	action	かける数の 一の位で 一行目を 書く
+3	written-multiply/7	action	action	十の位の 段を 一つ 左から 書く
+3	written-multiply/8	action	action	二つの 部分積を 足す
+3	written-multiply/9	action	action	0が ある 筆算を 使う
+3	written-multiply/10	type	type	自分で たしかめよう
+3	written/1	action	action	同じ 位を たてに そろえる
+3	written/2	action	action	3けたの たし算で くり上げる
+3	written/3	action	action	百を まとめて 千に する
+3	written/4	type	type	4けたの たし算を 書く
+3	written/5	type	type	千の まとまりを ほどく
+3	written/6	action	action	つづけて くり下げる
+3	written/7	action	action	0の 位を またいで くり下げる
+3	written/8	action	action	のこりか 合わせた 数かを 考える
+3	written/9	type	type	逆の 計算で たしかめる
+3	written/10	type	type	自分で たしかめよう
+3	multiply/1	tap	tap	一つ分を かこんで 式にする
+3	multiply/2	action	action	式に 合う まとまりを 作る
+3	multiply/3	action	action	一組ふえると いくつふえるか
+3	multiply/4	action	action	たてと 横を 入れかえる
+3	multiply/5	tap	tap	組の数を 分けて 合わせる
+3	multiply/6	tap	tap	一つ分を 分けて 合わせる
+3	multiply/7	action	action	0と 1の かけ算を 図にする
+3	multiply/8	action	action	十の まとまりで かける
+3	multiply/9	action	action	10を かけて 位を 動かす
+3	multiply/10	type	type	自分で たしかめよう
+3	time-calc/1	action	action	時こくと 時間を 見分ける
+3	time-calc/2	move	move	同じ 時の 中の 時間を はかる
+3	time-calc/3	move	move	時を またぐ 時間を 分けて はかる
+3	time-calc/4	move	move	あとの 時こくを もとめる
+3	time-calc/5	move	move	前の 時こくを もとめる
+3	time-calc/6	move	move	正午を はさんで 時こくと 時間を 調べる
+3	time-calc/7	move	move	時間と 分を 入れかえる
+3	time-calc/8	move	move	分と 秒を 入れかえる
+3	time-calc/9	action	action	自分で たしかめよう
+3	measure-length/1	action	action	場面に 合う 長さの たんい
+3	measure-length/2	move	move	巻きじゃくの 0を はしに 合わせる
+3	measure-length/3	move	move | type	一目盛りの 長さを 調べる
+3	measure-length/4	move	move | type	0から 右はしまでの 長さを 読む
+3	measure-length/5	move	move | type	途中の 目盛りから 長さを はかる
+3	measure-length/6	type	type	kmと mを 入れかえる
+3	measure-length/7	type	type	道のりを 同じ たんいで 合わせる
+3	measure-length/8	action	action	じぶんで たしかめよう
+3	measure-length/9	action	action	長さの 見当を つけ、道具を えらんで はかる
+3	measure-length/10	action	action	別の 物の 長さを 見当から 自分で はかる
+2	strategy/1	tap	tap	二つを まとめて 何十を 作る
+2	strategy/2	tap	tap	はなれた 数を 先に まとめる
+2	strategy/3	tap	tap	何十どうしを 先に たす
+2	strategy/4	move	move	何十と いくつに 分ける
+2	strategy/5	move	move	分けて 何十まで たす
+2	strategy/6	move	move	分けて 何十まで ひく
+2	strategy/7	type	type	じぶんで たしかめよう
+5	decimal-times/1	choose	choose	もとにする 長さを えらぶ
+5	decimal-times/2	action	action	0.1倍ずつ 帯を 伸ばす
+5	decimal-times/3	type	type	1より 小さい 倍の 長さ
+5	decimal-times/4	choose	choose	比べる 長さを 求める
+5	decimal-times/5	choose	choose	何倍かを 求める
+5	decimal-times/6	choose	choose	もとの 長さを 求める
+5	decimal-times/7	choose	choose	別の 問題で たしかめる
+5	shape-angles/1	type	type	三角形の 残りの 角
+5	shape-angles/2	type	type	形の 特ちょうで 角を 求める
+5	shape-angles/3	type	type	四角形の 残りの 角
+5	shape-angles/4	tap	tap	対角線で 三角形に 分ける
+5	shape-angles/5	type	type	多角形の 角の 和
+5	shape-angles/6	type	type	正多角形の 1つの 角
+5	shape-angles/7	type	type	別の 問題で たしかめる
+4	parallel-shapes/1	action	action	直角の かどを あてて 垂直を 見つける
+4	parallel-shapes/2	choose	choose	同じ 向きに 進む 平行な 線を 見つける
+4	parallel-shapes/3	choose	choose	点を えらんで 垂直な 線を 引く
+4	parallel-shapes/4	choose	choose	点を えらんで 平行な 線を 引く
+4	parallel-shapes/5	choose	choose	四角形の 平行な 辺を 数える
+4	parallel-shapes/6	choose	choose	台形と 平行四辺形を 分ける
+4	parallel-shapes/7	choose	choose	ひし形の 4本の 辺を くらべる
+4	parallel-shapes/8	choose	choose	ひし形の 対角線を たしかめる
+4	parallel-shapes/9	choose	choose	自分で 垂直・平行と 四角形を たしかめる
+4	area-measure/1	action	action	1 cm²の 正方形で 面積を はかる
+4	area-measure/2	type	type	三角形を 合わせて 正方形の 数で はかる
+4	area-measure/3	type	type	長方形の マスを 列ごとに 数える
+4	area-measure/4	type	type	正方形の 1辺から 面積を もとめる
+4	area-measure/5	type	type	面積から 長方形の 1辺を もとめる
+4	area-measure/6	choose	choose	L字を 長方形に 分ける 線を 引く
+4	area-measure/7	type	type	2つの 長方形の 面積を 合わせる
+4	area-measure/8	type	type	大きな 長方形から すき間を ひく
+4	area-measure/9	choose	choose	cm²、m²、km²を 使い分ける
+4	area-measure/10	type	type	平方の たんいを なおす
+4	area-measure/11	type	type	aと haで 広い 土地の 面積を 表す
+4	area-measure/12	type	type	自分で 面積を たしかめる
+5	congruence/1	action	action	動かして 回して 重ねる
+5	congruence/2	action	action	裏返して 重ねる
+5	congruence/3	choose	choose	対応する 頂点を 見つける
+5	congruence/4	choose	choose	対応する 辺と 角を 見つける
+5	congruence/5	action	action	線で 折って たしかめる
+5	congruence/6	choose	choose	2つの 長さから 頂点を 決める
+5	congruence/7	choose	choose	別の 問題で 合同を たしかめる
+5	circle-perimeter/1	choose	choose	等しい 辺と 角を 見分ける
+5	circle-perimeter/2	action	action	円周に 頂点を 等間かくで 置く
+5	circle-perimeter/3	choose	choose	中心を 通る 直径を えらぶ
+5	circle-perimeter/4	action	action	円周を ほどいて 長さを くらべる
+5	circle-perimeter/5	choose	choose	円周が 直径の 何倍か 調べる
+5	circle-perimeter/6	type	type	円周や 直径を 計算する
+5	circle-perimeter/7	choose	choose	別の 問題で 形と 円周を たしかめる
+6	fraction-multiply/1	action	action	重なった面積を作る
+6	fraction-multiply/2	choose	choose	積の大きさを見当づける
+6	fraction-multiply/3	type	type	分数に整数をかける
+6	fraction-multiply/4	type	type	分子の積と分母の積を分ける
+6	fraction-multiply/5	choose	choose	計算の途中で約分する
+6	fraction-multiply/6	type	type	帯分数と小数を分数に直す
+6	fraction-multiply/7	choose	choose	場面からかけ算を選ぶ
+6	fraction-multiply/8	type	type	新しい問題を自分で解く
+6	fraction-divide/1	action	action	分数の長さを一組として測る
+6	fraction-divide/2	action	action	分数を整数で等しく分ける
+6	fraction-divide/3	choose	choose	商の大きさを見当づける
+6	fraction-divide/4	choose	choose	割る数だけ逆数にする
+6	fraction-divide/5	type	type	かけ算で商を確かめる
+6	fraction-divide/6	type	type	帯分数と小数を分数に直す
+6	fraction-divide/7	choose	choose	場面からわり算を選ぶ
+6	fraction-divide/8	type	type	新しい問題を自分で解く
+4	solid-space/1	action	action	箱を 回して 面を さがす
+4	solid-space/2	action	action	直方体と 立方体の 長さを くらべる
+4	solid-space/3	action	action	見えない ところも 面・辺・頂点を 数える
+4	solid-space/4	action	action	向かい合う 面を 見つける
+4	solid-space/5	action	action	辺と 面の 垂直・平行を たしかめる
+4	solid-space/6	action	action	6枚を 折って 立方体に なるか しらべる
+4	solid-space/7	action	action	展開図と 箱で 同じ 面を たどる
+4	solid-space/8	action	action	横・たて・高さで 点の 位置を 表す
+4	solid-space/9	choose	choose	自分で 箱と 展開図を たしかめる
+4	solid-space/10	action	action	面を 置き、点を 結んで 箱の 図を かく
+4	solid-space/11	choose	choose	別の 箱の 展開図や 見取図を かく
+4	division-column/1	action	action	百の まとまりと ばらに 分けて わる
+4	division-column/2	action	action	たてる・かける・ひくを 一けたずつ
+4	division-column/3	action	action	あまりの 右へ 次の 数を おろす
+4	division-column/4	action	action	商の さいしょの 位を 見つける
+4	division-column/5	action	action	商の 途中や 最後に 0を 書く
+4	division-column/6	action	action	商と あまりを 逆の 計算で たしかめる
+4	division-column/7	action	action	二けたの 数で わる
+4	division-column/8	action	action	ためしの 商を 大きく・小さく なおす
+4	division-column/9	action	action	二けたで わって 二けたの 商を 書く
+4	division-column/10	action	action	三けたの 数で わる
+4	division-column/11	action	action	同じ 数で わって、あまりを もどす
+4	division-column/12	action	action	文章から、商や あまりの 使い方を 決める
+4	division-column/13	type	type	別の わり算を 自分で たしかめる
+5	unit-speed/1	action	action	同じ 広さに そろえて くらべる
+5	unit-speed/2	choose	choose	1 m²あたりの 人数
+5	unit-speed/3	choose	choose	1人あたりの 広さ
+5	unit-speed/4	action	action	同じ 時間だけ 車を 進める
+5	unit-speed/5	choose	choose	1秒・1分あたりの 道のり
+5	unit-speed/6	choose	choose	速さの 単位を そろえる
+5	unit-speed/7	choose	choose	速さと 時間から 道のりを 求める
+5	unit-speed/8	choose	choose	道のりと 速さから 時間を 求める
+5	unit-speed/9	choose	choose	別の 問題で 1あたりを たしかめる
+5	unit-speed/10	action	action	単位を そろえて くらべる
+5	polygon-area/1	action	action	底辺に 直角な 高さを さがす
+5	polygon-area/2	action	action	平行四辺形を 長方形に 変える
+5	polygon-area/3	choose	choose	平行四辺形の 面積
+5	polygon-area/4	action	action	三角形を 2枚 合わせる
+5	polygon-area/5	choose	choose	底辺と 高さから 三角形の 面積
+5	polygon-area/6	choose	choose	台形の 面積
+5	polygon-area/7	choose	choose	ひし形の 面積
+5	polygon-area/8	choose	choose	かけた 形と、同じ 底辺の 形
+5	polygon-area/9	action	action	別の 図形で 面積を たしかめる
+5	percentage-ratio/1	action	action	もとにする 量を 1と見る
+5	percentage-ratio/2	action	action	線分の 右はしを 割合に 合わせる
+5	percentage-ratio/3	choose	choose	くらべる 量から 割合を 求める
+5	percentage-ratio/4	type	type	小数と 百分率を 行き来する
+5	percentage-ratio/5	choose	choose	割合から くらべる 量を 求める
+5	percentage-ratio/6	choose	choose	割合から もとの 量を 求める
+5	percentage-ratio/7	choose	choose	減った 割合と 残った 割合
+5	percentage-ratio/8	choose	choose	別の 場面で 割合を たしかめる
+5	number-representations/1	action	action	区切りを たどって 分数を 置く
+5	number-representations/2	type	type	分けた 量を 分数で 書く
+5	number-representations/3	type	type	整数を 分数で 書く
+5	number-representations/4	type	type	分数を 小数に 直す
+5	number-representations/5	type	type	小数を 分数に 直す
+5	number-representations/6	choose	choose	表し方の ちがう 数を くらべる
+5	number-representations/7	action	action	別の 数で 表し方を たしかめる
+5	number-representations/8	action	action	一つの 分数で 長さ・商・割合を 表す
+6	circle-area/1	action	action	囲まれた面を選ぶ
+6	circle-area/2	action	action	扇形に分けて交互に並べる
+6	circle-area/3	choose	choose	並べた図から式を作る
+6	circle-area/4	type	type	直径から半径を求める
+6	circle-area/5	choose	choose	円の一部の面積を求める
+6	circle-area/6	choose	choose	輪の面積を引き算で求める
+6	circle-area/7	type	type	半径と面積の変わり方を比べる
+6	circle-area/8	type	type	別の円で自分で確かめる
+6	shape-symmetry/1	action	action	折り返して対称軸を見つける
+6	shape-symmetry/2	tap	tap	縦や横の軸から同じ距離に点を置く
+6	shape-symmetry/3	tap	tap	ななめの軸の反対側に対応点を置く
+6	shape-symmetry/4	action	action	半回転させて中心と対応点を結ぶ
+6	shape-symmetry/5	tap	tap	対応点を置いて図形を完成させる
+6	shape-symmetry/6	tap	tap	軸の上や中心そのものにある点を考える
+6	shape-symmetry/7	choose	choose	線対称と点対称を区別する
+6	shape-symmetry/8	tap	tap	別の図で自分で確かめる
+3	large-division/1	tap	tap	十の たばを わける
+3	large-division/2	type	type	百の たばで 考える
+3	large-division/3	type	type	かけもどして たしかめる
+3	large-division/4	move	move	1 mを 等しく わける
+3	large-division/5	move	move	分けた うちの いくつ分
+3	large-division/6	type	type	自分で たしかめよう
+3	large-number/1	move	move	10こで 上の 位へ
+3	large-number/2	choose	choose	万の 右を 4けた 取る
+3	large-number/3	choose	choose	空いた 位に 0を 書く
+3	large-number/4	choose	choose	ちがう 位で くらべる
+3	large-number/5	type	type	目盛りと 目盛りの 間を たどる
+3	large-number/6	type	type	自分で たしかめよう
+3	large-number/7	tap	tap	位を うつして 数を かえる
+3	large-number/8	type	type	10倍・100倍・1000倍と 10分の1を たしかめる
+3	times-comparison/1	choose	choose	1倍に する 方を えらぶ
+3	times-comparison/2	move	move	もとの 長さを くり返し かこむ
+3	times-comparison/3	choose	choose	何倍かを わり算で 求める
+3	times-comparison/4	type	type	何倍かした 長さを 求める
+3	times-comparison/5	type	type	もとに する 長さを 求める
+3	times-comparison/6	type	type	自分で たしかめよう
+3	bar-table/1	tap	tap	カードを 分けて 表に まとめる
+3	bar-table/2	type	type	表で なまえと 数を つなぐ
+3	bar-table/3	type	type	目盛り 1つ分を 決めて 読む
+3	bar-table/4	choose	choose	表から 棒の 高さを えらぶ
+3	bar-table/5	type	type	棒から ちがいと 合計を 求める
+3	bar-table/6	type	type	自分で たしかめよう
+4	angle-size/1	action	action	辺の 長さと 角の 開きを くらべる
+4	angle-size/2	action	action	分度器の 中心と 基準の 辺を 合わせる
+4	angle-size/3	action	action	基準の 0°から 内側・外側の 目盛りを 読む
+4	angle-size/4	action	action	直角・半回転・1回転を 度で 表す
+4	angle-size/5	action	action	短い 辺を のばして 目盛りを 読む
+4	angle-size/6	action	action	半回転を こえる 角を はかる
+4	angle-size/7	move	move	目盛りに 合わせて 角を 作る
+4	angle-size/8	move	move	半回転より 大きい 角を 作る
+4	angle-size/9	action	action	三角定規の 角を 合わせたり 重ねたり する
+4	angle-size/10	action	action	向かい合う 角を たしかめる
+4	angle-size/11	move	move	両はしの 角を 合わせて 三角形を 作る
+4	angle-size/12	move	move	別の 角を 自分で はかったり 作ったり する
+4	rounding/1	move	move	数直線の 真ん中と 近い 数を 見つける
+4	rounding/2	action	action	切りすてて きりの よい 数に する
+4	rounding/3	action	action	切り上げて きりの よい 数に する
+4	rounding/4	action	action	四捨五入で 見る 位を 選ぶ
+4	rounding/5	action	action	くり上がる 四捨五入を 書く
+4	rounding/6	action	action	上から 2けたの がい数に する
+4	rounding/7	action	action	同じ がい数に なる はんいを もとめる
+4	rounding/8	action	action	「以上」と「未満」の はしを たしかめる
+4	rounding/9	action	action	買い物で 足りる 金がくを 見積もる
+4	rounding/10	action	action	丸めてから 合計を 見積もる
+4	rounding/11	action	action	丸めてから 積を 見積もる
+4	rounding/12	action	action	丸めてから 差を 見積もる
+4	rounding/13	action	action	丸めてから 何組かの 見当を つける
+4	rounding/14	choose	choose	自分で がい数を 使い分ける
+4	multiples/1	action	action	もとに する 一つ分の 帯を えらぶ
+4	multiples/2	action	action	くらべる 量は 一つ分の 何倍かを もとめる
+4	multiples/3	move	move	一つ分を つないで くらべる 量を 作る
+4	multiples/4	action	action	まとめた 帯を 分けて もとの 量を もとめる
+4	multiples/5	action	action	「いくつ 多い」と「何倍」を 使い分ける
+4	multiples/6	action	action	同じ 2つの 量で 一つ分を 入れかえる
+4	multiples/7	action	action	差が 同じでも 倍が ちがう ことを くらべる
+4	multiples/8	action	action	二つの 倍の 関係を つないで 考える
+4	multiples/9	type	type	別の 場面で 倍の 関係を 自分で しらべる
+4	multiples/10	action	action	帯を 10こに 分けて 小数の 倍を 表す
+4	multiples/11	type	type	別の 長さを くらべて 小数の 倍を 求める
+4	multiples/12	move	move	二つの 帯を、それぞれ もとの 何倍かで くらべる
+4	multiples/13	type	type	別の 二組を、それぞれの 倍で くらべる
+4	calculation-rules/1	action	action	かっこの 中を 先に 計算する
+4	calculation-rules/2	action	action	たし算・ひき算より かけ算・わり算を 先に
+4	calculation-rules/3	action	action	たす・ひくが ならぶ 式を 左から 進める
+4	calculation-rules/4	action	action	かける・わるが ならぶ 式を 左から 進める
+4	calculation-rules/5	action	action	4つの 数の 式を 一手ずつ 短く する
+4	calculation-rules/6	action	action	一箱分を かっこに 入れて 場面を 式に する
+4	calculation-rules/7	action	action	たす 順を 入れかえて 100を 作る
+4	calculation-rules/8	action	action	小数の まとまりで 10を 作る
+4	calculation-rules/9	action	action	かける 順を 工夫して 100を 作る
+4	calculation-rules/10	action	action	順を 入れかえられる 計算を 見分ける
+4	calculation-rules/11	move	move	点の 配列を 分けて 二つの 積を たす
+4	calculation-rules/12	action	action	取りのぞく 部分を ひいて 積を もとめる
+4	calculation-rules/13	action	action	同じ 一つ分を 見つけ、二つの 積を まとめる
+4	calculation-rules/14	action	action	何十・何百の まとまりで かける
+4	calculation-rules/15	choose	choose	自分で 計算の きまりを 使う
+5	box-volume/1	action	action	1 cm³の 立方体を 1こずつ 置く
+5	box-volume/2	action	action	奥へ 列を ならべ、底面を うめる
+5	box-volume/3	action	action	1段を 重ねて 高さを 作る
+5	box-volume/4	type	type	1段から 全体の 体積を 求める
+5	box-volume/5	type	type	底面は 同じ、高さだけ 変える
+5	box-volume/6	choose	choose	cm³と m³を つなぐ
+5	box-volume/7	choose	choose	内のりから 容積を 求める
+5	box-volume/8	type	type	別の 箱や 立方体で たしかめる
+5	prisms-cylinders/1	action	action	両はしの 同じ 形を えらぶ
+5	prisms-cylinders/2	choose	choose	底面の 形から 名前を 求める
+5	prisms-cylinders/3	type	type	側面と 辺を 数える
+5	prisms-cylinders/4	action	action	底面を つないで 展開図を 作る
+5	prisms-cylinders/5	action	action	開いて もどし、立体を たしかめる
+5	prisms-cylinders/6	choose	choose	円柱を ひらいた 帯の 長さ
+5	prisms-cylinders/7	action	action	向きや 底面が ちがう 図で たしかめる
+6	prism-volume/1	action	action	同じ底面を一層ずつ重ねる
+6	prism-volume/2	choose	choose	底面二つと、底面から底面までの高さ
+6	prism-volume/3	type	type	三角柱の底面積を先に求める
+6	prism-volume/4	type	type	円柱の底面積と高さをかける
+6	prism-volume/5	type	type	台形や切り欠きのある底面
+6	prism-volume/6	type	type	底面積と体積から高さを求める
+6	prism-volume/7	choose	choose	向きが変わっても、底面と高さの役割は同じ
+6	prism-volume/8	type	type	別の立体で自分で確かめる
+6	ratio/1	action	action	同じ組を作り、二つの数を順に読む
+6	ratio/2	type	type	前項と後項は、ことばの順に書く
+6	ratio/3	type	type	比の値は前項を後項で割る
+6	ratio/4	choose	choose	両方を同じ倍にして等しい比を作る
+6	ratio/5	type	type	整数で簡単な比にする
+6	ratio/6	type	type	片方の量から、もう片方の量を求める
+6	ratio/7	type	type	合わせた量を比で分ける
+6	ratio/8	type	type	別の場面で自分で確かめる
+3	split-division/1	type	type	十のたばと ばらを 別々に配る
+3	split-division/2	type	type	十と一を分けて 自分で たしかめる
+3	soroban-g3/1	tap	tap	珠をそのまま 動かす
+3	soroban-g3/2	tap	tap	5のまとまりを 入れかえる
+3	soroban-g3/3	tap	tap	十の位へ くり上げる・くり下げる
+3	soroban-g3/4	tap	tap	十と一に分けて 計算する
+3	soroban-g3/5	tap	tap	万の位で 計算する
+3	soroban-g3/6	tap	tap	十分の一の位で 計算する
+3	soroban-g3/7	tap	tap	自分で珠を 動かして たしかめる
+4	soroban-g4/1	tap	tap	2けたの整数を 計算する
+4	soroban-g4/2	tap	tap	億・兆の位で 計算する
+4	soroban-g4/3	tap	tap	百分の一の位で 計算する
+4	soroban-g4/4	tap	tap	自分で珠を 動かして たしかめる
+3	review-three/1	move	move	まとまりと 式を たしかめる
+3	review-three/2	move	move	時の さかいを またぐ
+3	review-three/3	choose	choose	円と 大きい数を たしかめる
+3	review-three/4	type	type	グラフで 数を くらべる
+3	review-three/5	type	type	自分で たしかめよう
+3	decimal-meaning/1	move	move	1を 10等分 した 一つ分
+3	decimal-meaning/2	type	type	1と 0.1の まとまりを つなぐ
+3	decimal-meaning/3	type	type	10分の いくつと 小数
+3	decimal-meaning/4	move	move	小数の 数直線を なぞる
+3	decimal-meaning/5	type	type	dLと Lで 同じ かさを 表す
+3	decimal-meaning/6	type	type	自分で たしかめよう
+3	decimal-meaning/7	move	move	0.1と 10分の1を 同じ 数直線で たしかめる
+3	decimal-meaning/8	type	type	同じ 点を 小数と 分数で 自分で 表す
+3	decimal-add-sub/1	choose	choose	小数点を そろえて たす
+3	decimal-add-sub/2	move	move	0.1を 10こで 1に かえる
+3	decimal-add-sub/3	move	move	同じ 位どうしを ひく
+3	decimal-add-sub/4	tap	tap	1を 0.1の 10こに 分ける
+3	decimal-add-sub/5	choose	choose	場面から 式を えらぶ
+3	decimal-add-sub/6	type	type	自分で たしかめよう
+3	fraction-three/1	choose	choose	同じ 長さに 分けた 帯を さがす
+3	fraction-three/2	move	move	一つ分・いくつ分を 分数に する
+3	fraction-three/3	move	move	数直線で 分数を 読む
+3	fraction-three/4	choose	choose	分母が ちがう 一つ分を くらべる
+3	fraction-three/5	choose	choose	分母が 同じ 分数を くらべる
+3	fraction-three/6	type	type	自分で たしかめよう
+3	fraction-three/7	move	move	同じ 大きさの 分数を たしたり ひいたり する
+3	fraction-three/8	type	type	同じ 分母の 分数の 計算を たしかめる
+4	change-patterns/1	move	move	長方形を 動かして、たてと 横を 表に する
+4	change-patterns/2	action	action	長方形の 横が どのように へるか
+4	change-patterns/3	move	move	三角形を つないで、外まわりを 表に する
+4	change-patterns/4	move	move	正方形を つなぐ とき、外の 辺と 内の 辺を 分ける
+4	change-patterns/5	action	action	階だんを 1だん ふやした ときの 長さ
+4	change-patterns/6	action	action	三角形の まい数と 外まわりを 式に する
+4	change-patterns/7	action	action	正方形の 一列の きまりを 式に する
+4	change-patterns/8	action	action	階だんの 外まわりの きまりを 式に する
+4	change-patterns/9	action	action	長方形の たてと 横を 式で つなぐ
+4	change-patterns/10	action	action	外まわりの 長さから 段数を もとめる
+4	change-patterns/11	type	type	別の 図や 表の 変わり方を 自分で しらべる
+4	large-numbers/1	move	move	万の まとまりを 集めて 億に する
+4	large-numbers/2	move	move	億の まとまりを 集めて 兆に する
+4	large-numbers/3	action	action	4けたの まとまりの 位を たしかめる
+4	large-numbers/4	action	action	億と 兆の 数を 読む
+4	large-numbers/5	action	action	空いている まとまりに 0を 入れて 書く
+4	large-numbers/6	action	action	数字と、その 数字が 表す 大きさを 分ける
+4	large-numbers/7	action	action	目盛りと 点の 大きな 数を 読む
+4	large-numbers/8	action	action	10倍で 位を 一つ うつす
+4	large-numbers/9	action	action	10分の1で 位を 一つ うつす
+4	large-numbers/10	action	action	左の 位から 大きい 数を くらべる
+4	large-numbers/11	action	action	まとまりを そろえて 大きな 数を たす・ひく
+4	large-numbers/12	action	action	まとまりで 大きな 数を かける・わる
+4	large-numbers/13	action	action	数字カードで 大きい 数や 小さい 数を 作る
+4	large-numbers/14	type	type	別の 大きな 数を 自分で 読み書きする
+4	line-graph/1	move	move	表に 合わせて 1つの 点を 打つ
+4	line-graph/2	move	move	点を 打って、となりの 点を 線で 結ぶ
+4	line-graph/3	action	action	よう日と 点の 高さを 読む
+4	line-graph/4	action	action	ふえた・へったと、数の 差を 調べる
+4	line-graph/5	action	action	数の 変化が 大きい 区間を くらべる
+4	line-graph/6	action	action	1目盛りを たしかめてから 点を 読む
+4	line-graph/7	action	action	切れ目の ある 目盛りを 読む
+4	line-graph/8	action	action	目盛りを かえて、同じ 記ろくを 見くらべる
+4	line-graph/9	action	action	2本の 折れ線を 見分けて くらべる
+4	line-graph/10	action	action	2つの 条件から 表の ますを 選ぶ
+4	line-graph/11	action	action	表の 行と 列の 合計を 求める
+4	line-graph/12	choose	choose	折れ線で 表す 記ろくを 自分で 選ぶ
+5	number-groups/1	action	action	玉を 2こずつ 組にする
+5	number-groups/2	action	action	同じ 組を 何組か 作る
+5	number-groups/3	action	action	余らず 分けられる 組を さがす
+5	number-groups/4	choose	choose	倍数と 約数の 向きを 見分ける
+5	number-groups/5	action	action	二つの 条件に 印を つけて くらべる
+5	number-groups/6	type	type	同じ 個数で 余らず 分け切る
+5	number-groups/7	type	type	次に 二つが 同時に なる 日
+5	number-groups/8	choose	choose	別の 数で きまりを たしかめる
+5	average/1	action	action	多い ところから 移して ならす
+5	average/2	type	type	ならす 前の 合計を 集める
+5	average/3	choose	choose	合計を 記録の 個数で わる
+5	average/4	choose	choose	0の 記録と 未測定を 分ける
+5	average/5	choose	choose	平均が 小数に なるとき
+5	average/6	choose	choose	回数が ちがう 記録を 平均で くらべる
+5	average/7	choose	choose	平均から 合計に もどす
+5	average/8	choose	choose	別の 記録で 平均を たしかめる
+5	part-graphs/1	type	type	グラフの全体
+5	part-graphs/2	action	action	帯に区切りを入れる
+5	part-graphs/3	type	type	帯グラフを読む
+5	part-graphs/4	action	action	円に区切りを入れる
+5	part-graphs/5	type	type	円グラフを読む
+5	part-graphs/6	choose	choose	2本の帯を比べる
+5	part-graphs/7	choose	choose	目的に合うグラフ
+5	part-graphs/8	type	type	新しいグラフを読む
+5	match-patterns/1	action	action	辺を使い合ってつなぐ
+5	match-patterns/2	type	type	1こ増えると何本増える
+5	match-patterns/3	type	type	表からきまりを見つける
+5	match-patterns/4	type	type	つなぐ・離す
+5	match-patterns/5	choose	choose	形が2倍なら本数も2倍？
+5	match-patterns/6	type	type	本数から形の数を考える
+5	match-patterns/7	type	type	新しいつなぎ方の問題
+5	simple-proportion/1	action	action	同じまとまりを置く
+5	simple-proportion/2	type	type	表のたての組を読む
+5	simple-proportion/3	type	type	一方が何倍かを表でみる
+5	simple-proportion/4	choose	choose	ことばの式に表す
+5	simple-proportion/5	type	type	全部からまとまりの数を求める
+5	simple-proportion/6	choose	choose	同じ増え方でも比例するか
+5	simple-proportion/7	type	type	新しい場面で比例をたしかめる
+5	simple-proportion/8	action	action	1袋分と 袋の数を 式にする
+5	simple-proportion/9	action	action	式の 数と 場面を むすぶ
+6	scale-drawings/1	action	action	元の点と、形が広がった先の点を結ぶ
+6	scale-drawings/2	choose	choose	二つの端から対応する辺を見つける
+6	scale-drawings/3	type	type	対応する辺の長さから倍率を求める
+6	scale-drawings/4	action	action	対応する角を重ねて確かめる
+6	scale-drawings/5	tap	tap	基準点から同じ倍率で対応点を置く
+6	scale-drawings/6	type	type	辺の倍率と面積の倍率を比べる
+6	scale-drawings/7	type	type	縮尺で図の長さと実際の長さを行き来する
+6	scale-drawings/8	type	type	別の図形で自分で確かめる
+6	counting-cases/1	action	action	場所が二つある並びを一つ作る
+6	counting-cases/2	action	action	先頭ごとに分けて並びを記録する
+6	counting-cases/3	action	action	二つのグループから一つずつ選ぶ
+6	counting-cases/4	choose	choose	順を入れ替えても同じ組を見つける
+6	counting-cases/5	choose	choose	記録の重なりと、抜けた場合を調べる
+6	counting-cases/6	action	action	条件に合う並びや組を選ぶ
+6	counting-cases/7	choose	choose	場合を分けて全体の数を考える
+6	counting-cases/8	type	type	別の場面で自分で確かめる
+6	proportional-change/1	choose	choose	表から一組を選び、上下の数直線を動かす
+6	proportional-change/2	choose	choose	比例では y ÷ x が同じになる
+6	proportional-change/3	choose	choose	比例の数の組を式に戻す
+6	proportional-change/4	choose	choose	表の一組をグラフに打ち、座標を読む
+6	proportional-change/5	choose	choose	反比例では x × y が同じになる
+6	proportional-change/6	choose	choose	比例の0と反比例の0を確かめる
+6	proportional-change/7	choose	choose	反比例の表から点を打ち、変わり方を読む
+6	proportional-change/8	choose	choose	増え方だけで決めず、表で関係を見分ける
+6	proportional-change/9	type	type	別の表・式・グラフで自分で確かめる
+6	data-investigation/1	choose	choose	値を一つずつ、重ならない階級へ入れる
+6	data-investigation/2	action	action	度数を数えて、ヒストグラムの棒を作る
+6	data-investigation/3	type	type	点を数え、分布の広がりを比べる
+6	data-investigation/4	action	action	同じ量になるよう移し替えて、平均を求める
+6	data-investigation/5	action	action	順に並べて中央値を求める
+6	data-investigation/6	type	type	最頻値と、代表値に適した見方を選ぶ
+6	data-investigation/7	choose	choose	データで言える範囲を選ぶ
+6	data-investigation/8	type	type	別のデータで自分で確かめる
+3	multiply/11	type	type	0が どちらに入るか 自分でたしかめる
+4	comma-place/1	action	action	右から数えて 区切りを入れる
+4	comma-place/2	choose	choose	区切りを見て 億や兆で読む
+4	comma-place/3	type	type	別の数を 区切って読む
+5	g5-wari/1	type	type	1割・1分・1厘を 組み合わせる
+5	g5-wari/2	type	type	別の割合を 割・分・厘と％で表す
+4	g4-tile/1	action	action	台形・平行四辺形・ひし形を ならべる
+4	g4-tile/2	action	action	別の 台形・平行四辺形・ひし形を 自分で しきつめる
+5	g5-tile/1	action	action	回して となりへ つなげる
+5	g5-tile/2	action	action	別の図形で すき間をうめる
+2	day-span/1	type	type	朝と夜を つないで 1日を作る
+2	day-span/2	choose	choose | type	時と分を 進めて 日が変わる所を 見る
+2	day-span/3	type	type	別の場面で 日・時・分を たしかめる
+6	case-repair/1	action	action	記録の 重なりや ぬけを 一つずつ直す
+6	case-repair/2	action	action	別の記録を 自分で 直す
+4	decimal-place/1	move	move	1を 10に 分け、0.1ずつ ぬる
+4	decimal-place/2	move	move	0.1を 分け、0.01ずつ ぬる
+4	decimal-place/3	move	move	0.01を 分け、0.001ずつ ぬる
+4	decimal-place/4	action	action	空いている 位に 0を 入れる
+4	decimal-place/5	action	action	数字の 位と 0.001の いくつ分を 分ける
+4	decimal-place/6	action	action	大きい まとまりを 小さい 10こに かえる
+4	decimal-place/7	action	action	1目盛りを 調べて 小数を 読む
+4	decimal-place/8	action	action	位を そろえて 小数の 大きさを くらべる
+4	decimal-place/9	action	action	10倍と 10分の1で 数字を うつす
+4	decimal-place/10	action	action	長さ・かさ・重さを 小数で 表す
+4	decimal-place/11	type	type	別の まとまりを 自分で 小数に する
+4	grade-four-decimal-add-sub/1	action	action	小数点を そろえて、位を 合わせる
+4	grade-four-decimal-add-sub/2	action	action	同じ 位どうしを たす
+4	grade-four-decimal-add-sub/3	action	action	10こを まとめて 左どなりへ うつす
+4	grade-four-decimal-add-sub/4	action	action	同じ 位どうしを ひく
+4	grade-four-decimal-add-sub/5	action	action	一つ 左の 位から 10こに かえて ひく
+4	grade-four-decimal-add-sub/6	action	action	0の 位を とおって、右の 位へ うつす
+4	grade-four-decimal-add-sub/7	action	action	答えの 末尾の 0を たしかめる
+4	grade-four-decimal-add-sub/8	action	action	百分の一と 千分の一までの 数を 計算する
+4	grade-four-decimal-add-sub/9	action	action	整数に なる 組を 作って、3つ たす
+4	grade-four-decimal-add-sub/10	choose	choose	場面に 合う 計算を 自分で 選ぶ
+4	decimal-multiply/1	move	move	0.1を 単位に して、同じ 組を 集める
+4	decimal-multiply/2	move	move	0.01を 単位に して、全部の 大きさを 求める
+4	decimal-multiply/3	action	action	整数を 手がかりに、積の 大きさを 見当づける
+4	decimal-multiply/4	action	action	一けたを かけて、位ごとに くり上げる
+4	decimal-multiply/5	action	action	1より 小さい 積に、小数点と 0を 置く
+4	decimal-multiply/6	action	action	積の 右はしに ある 0を たしかめる
+4	decimal-multiply/7	action	action	二けたを かけて、途中の 積の 位置を 決める
+4	decimal-multiply/8	action	action	0.01の まとまりに、十の 位の 数を かける
+4	decimal-multiply/9	action	action	長さの 場面から、かけ算の 式を 作る
+4	decimal-multiply/10	choose	choose	別の 場面で、自分で かけ算を 使う
+4	decimal-divide/1	move	move	0.1の まとまりを、一人ずつ 同じ 数に 分ける
+4	decimal-divide/2	action	action	かけ算を 手がかりに、商の 大きさを 見当づける
+4	decimal-divide/3	action	action	商の 小数点を そろえて、筆算で わる
+4	decimal-divide/4	action	action	1より 小さい 商を 0から 書く
+4	decimal-divide/5	action	action	わられる 数に 0を つけ、わり進む
+4	decimal-divide/6	action	action	商を 十分の一まで 求め、余りを 書く
+4	decimal-divide/7	action	action	商を 一つ 下の 位まで 求めて、四捨五入する
+4	decimal-divide/8	action	action	二けたの 整数で わる
+4	decimal-divide/9	action	action	かさの 場面から、わり算の 式を 作る
+4	decimal-divide/10	choose	choose	別の 場面で、自分で わり算を 使う
+5	decimal-structure/1	action	action	数字を位取り表で動かす
+5	decimal-structure/2	choose	choose	小数の数字が入る位を見つける
+5	decimal-structure/3	type	type	数字が表す大きさを考える
+5	decimal-structure/4	type	type	空いた位に0を入れて書く
+5	decimal-structure/5	type	type	10倍・100倍・1000倍とその逆
+5	decimal-structure/6	choose	choose	数字の位から変化の向きを読む
+5	decimal-structure/7	choose	choose	小数点をそろえて比べる
+5	decimal-structure/8	choose	choose	別の小数で位のきまりを確かめる
+5	decimal-multiplication/1	action	action	整数にしてかけ、積の位を戻す
+5	decimal-multiplication/2	type	type	小数を整数に直す倍率
+5	decimal-multiplication/3	type	type	筆算で十の位の部分積を作る
+5	decimal-multiplication/4	type	type	積の小数点の位置を決める
+5	decimal-multiplication/5	choose	choose	積の大きさに見当をつける
+5	decimal-multiplication/6	choose	choose	分けてかけても積は同じ
+5	decimal-multiplication/7	type	type	小数の積を計算する
+5	decimal-multiplication/8	type	type	別の計算でかけ算を確かめる
+5	decimal-multiplication/9	action	action	小数の かける 順を 入れかえる
+5	decimal-multiplication/10	action	action	小数の 先に かける まとまりを 変える
+5	decimal-division/1	action	action	二つの数を同じ倍率で動かす
+5	decimal-division/2	choose	choose	商が変わらない式を選ぶ
+5	decimal-division/3	action	action	筆算で商を一けたずつ立てる
+5	decimal-division/4	type	type	仮の商を見直す
+5	decimal-division/5	type	type	商の小数点と途中の0
+5	decimal-division/6	choose	choose	わられる数と商の大きさを比べる
+5	decimal-division/7	action	action	あまりを元の位に戻す
+5	decimal-division/8	choose	choose	別のわり算で確かめる
+5	fraction-add-subtract/1	action	action	同じ広さを細かく分ける
+5	fraction-add-subtract/2	type	type	同じ広さをまとめて約分する
+5	fraction-add-subtract/3	type	type	一番小さい共通の分母
+5	fraction-add-subtract/4	type	type	通分してたし算
+5	fraction-add-subtract/5	type	type	通分してひき算
+5	fraction-add-subtract/6	type	type	帯分数を仮分数に直して計算する
+5	fraction-add-subtract/7	type	type	別の分数で確かめる
+5	fraction-add-subtract/8	action	action	分母を そろえて 大小を くらべる
+6	approximate-measures/1	choose	choose	形に重ねる長方形と面積の単位を選ぶ
+6	approximate-measures/2	choose	choose	内側と外側を重ね、たてと横を測る
+6	approximate-measures/3	type	type	一ますの面積から、上下の目安を求める
+6	approximate-measures/4	type	type	面積の見積もりを選び、範囲で確かめる
+6	approximate-measures/5	choose	choose	底面に高さを重ねて、体積の単位を選ぶ
+6	approximate-measures/6	type	type	底面と高さから体積の目安を求める
+6	approximate-measures/7	type	type	別の形で、自分で見積もる
+6	fraction-multiples/1	choose	choose	もとにする量を一つの帯にする
+6	fraction-multiples/2	action	action	一つ分を取り、1より小さい倍を作る
+6	fraction-multiples/3	action	action	1をこえる分数倍を帯の先まで伸ばす
+6	fraction-multiples/4	choose	choose	もとの量で割って、何倍かを求める
+6	fraction-multiples/5	action	action	比べる量から、もとの量へ戻す
+6	fraction-multiples/6	choose	choose	基準を入れ替えると何倍かが変わる
+6	fraction-multiples/7	type	type	別の場面で、基準と分数倍を自分で読む
+6	letter-expressions/1	choose	choose	変わる量を選び、文字の場所に数を入れる
+6	letter-expressions/2	choose	choose	同じ式に別の数を入れる
+6	letter-expressions/3	choose	choose	一つ分、個数、別にある量を式で表す
+6	letter-expressions/4	choose	choose	残る量や、一人分を文字の式で表す
+6	letter-expressions/5	choose	choose	同じ量を表す別の書き方を確かめる
+6	letter-expressions/6	choose	choose	式と、入れる数と、答えの量を結ぶ
+6	letter-expressions/7	choose	choose	別の場面を、文字と式で自分で確かめる
+2	graph-perspective/1	action	action	調べたいことに 合う 分け方を えらぶ
+2	graph-perspective/2	action	action	同じ 札を べつの 分け方で 整理する
+2	graph-perspective/3	action	action	べつの 札で 分け方と 根拠を たしかめる
+4	cross-classification/1	tap	tap	札を 行と 列が 重なる ところに おく
+4	cross-classification/2	action	action	調べたいことに 合う 表を 作る
+4	cross-classification/3	action	action	別の 資料を 表に 整理して 答える
+3	record-context/1	tap	tap	記録を 一つずつ 分けて 表にする
+3	record-context/2	action	action	調べたいことに 合う 表と 棒グラフを 使う
+3	record-context/3	action	action	別の 記録から 自分で 根拠を たしかめる
+4	fraction-meaning/1	action	action	同じ 大きさに 等分する
+4	fraction-meaning/2	move	move	単位分数を いくつか 集める
+4	fraction-meaning/3	action	action	分ける 前の 全体の 大きさを 見る
+4	fraction-meaning/4	move	move	数直線で 1より 小さい 分数を 動かす
+4	fraction-meaning/5	move	move	数直線で 1を こえるところまで 進む
+4	fraction-meaning/6	move	move	仮分数を 1の まとまりと 残りに 分ける
+4	fraction-meaning/7	move	move	帯分数を 同じ 小片に かえる
+4	fraction-meaning/8	action	action	同じ 分母の 分数の 大きさを くらべる
+4	fraction-meaning/9	action	action	同じ 1を 分け方を かえて 比べる
+4	fraction-meaning/10	choose	choose	真分数・仮分数・帯分数を 見分ける
+4	fraction-add-sub/1	action	action	同じ 大きさの 小片だけを たす
+4	fraction-add-sub/2	action	action	同じ 大きさの 小片だけを ひく
+4	fraction-add-sub/3	action	action	帯分数の 整数と 小片を 分けて たす
+4	fraction-add-sub/4	move	move	小片を 1に まとめて たす
+4	fraction-add-sub/5	move	move	残りの 小片が 0になる たし算
+4	fraction-add-sub/6	action	action	帯分数の 整数と 小片を 分けて ひく
+4	fraction-add-sub/7	move	move	1を 小片に くずして ひく
+4	fraction-add-sub/8	move	move	整数を 小片に くずして 分数を ひく
+4	fraction-add-sub/9	choose	choose	テープの 場面で、式と 答えを 自分で 決める
+4	concept-bridges/1	move	move	長方形を 変えても 使える 面積の 式
+4	concept-bridges/2	move	move	○と △を 使って 数の 関係を 式にする
+4	concept-bridges/3	action	action	見積もりと かけ算で わり算の 答えを たしかめる
+4	concept-bridges/4	action	action	□と △を 並べ、式に 数を 入れる
+4	concept-bridges/5	choose	choose	別の 場面で 式を 作り、数を 入れて 答える
+6	compare-conditions/1	tap	tap	記録から 同じ条件のものを えらぶ
+6	compare-conditions/2	action	action	条件を そろえ、発表を 見直す
+6	compare-conditions/3	action	action	別の記録で 根拠と 結論を たしかめる
+4	line-graph/13	move	move	折れ線の 点を たどって、全部に 合う 式を 選ぶ
+6	fraction-distributive/1	choose	choose	面積図を分けて、二つの積にする
+6	fraction-distributive/2	choose	choose	別の場面で、同じ量を表す式を選ぶ
+3	paired-bars/1	tap	tap	同じ なまえの 二つの 棒を 見つける
+3	paired-bars/2	tap	tap	1目盛りが 20や50の 棒を 読む
+3	paired-bars/3	tap	tap	別の 図の 棒を 選び、数を くらべる
+2	g2-factor-pairs/1	action	action	同じ 数に なる まとまりを 作る
+2	g2-factor-pairs/2	action	action	ちがう かけ算を 自分で 二つ 作る
+2	g2-equal-jumps/1	tap	tap	同じ はばで くりかえし 進む
+2	g2-add-estimate/1	tap	tap	たし算の こたえの 見当
+2	g2-tiling/1	tap	tap	正方形を すき間なく 置く
+2	g2-tiling/2	tap	tap	長方形を 回して しきつめる
+2	g2-tiling/3	tap	tap	別の わくを 自分で うめる

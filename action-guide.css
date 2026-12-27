@@ -1,0 +1,55 @@
+#app .lesson-action-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 6px;
+  color: #164e49;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.lesson-action-note svg {
+  flex: none;
+  width: 25px;
+  height: 25px;
+}
+
+#app [data-lesson-target]:is(button,input,textarea,select):not(:disabled):not(:focus-visible) {
+  outline: 2px solid #47657a;
+  outline-offset: -2px;
+}
+
+#app [data-lesson-target]:is(button,input,textarea,select):focus-visible {
+  outline: 3px solid #84520b;
+  outline-offset: 2px;
+}
+
+#app [data-lesson-target][aria-pressed="true"]:not(:focus-visible) {
+  outline: 3px double #203b5a;
+  outline-offset: -3px;
+}
+
+#app [data-lesson-target]:is([data-gesture],[data-dial],[data-trace],svg) {
+  outline: 2px dashed #47657a;
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+#app button[data-lesson-target]:active:not(:disabled) {
+  filter: brightness(.88);
+}
+
+#app :is(.shape-pick,.group-tile,.sort-tile,.queue-tile,.hc-positions button,.choice-row button)[data-lesson-target] {
+  min-height: 44px;
+}
+
+#app .attempt-repeat .math-icon {
+  width: 18px;
+  height: 18px;
+}
+
+#app .place-lesson .complete:has(.attempt-finish) [data-place-action=restart] {
+  display: none;
+}

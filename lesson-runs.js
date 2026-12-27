@@ -160,7 +160,7 @@ const LessonRuns = (() => {
         const completed = history(route).repeats.filter(item => item.complete).length;
         finish.innerHTML = '<span class="attempt-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><strong>'+
           (scope ? (completed+1)+"回 れんしゅう できた！" : "できたね！")+'</strong>'+
-          '<button class="attempt-repeat" type="button" data-new-run="'+route+'">もういちど</button>';
+          '<button class="attempt-repeat" type="button" data-new-run="'+route+'">'+MathIcons.action("again")+'<span>もういちど</span></button>';
         if (scope) {
           const initial = document.createElement("a");
           initial.className = "quiet-button attempt-initial";

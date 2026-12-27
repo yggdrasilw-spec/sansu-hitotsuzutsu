@@ -70,3 +70,71 @@
 .place-demo-tiles .place-tile { width: 12px; height: 10px; }
 .place-demo-arrival { display: inline-flex; position: relative; z-index: 1; }
 .place-comparison-expression { font-size: 1.3rem; }
+
+
+.place-transfer-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 800;
+  color: #164e49;
+  margin: 8px 0 0;
+}
+.place-transfer { align-items: stretch; }
+.place-transfer-source { grid-column: 2 / -1; }
+.place-transfer-target { grid-column: 1; grid-row: 1; }
+.place-transfer-source .place-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 44px);
+  gap: 4px;
+  margin: 8px 0;
+}
+.place-transfer .place-tile.p1 {
+  width: 32px;
+  height: 9px;
+  background-size: 3px auto;
+}
+.place-transfer .place-tile.p2 {
+  width: 32px;
+  height: 32px;
+  background-size: 3px 3px;
+}
+.place-transfer-tray {
+  background: #eff7fd;
+  border: 2px dashed #527997;
+  border-radius: 12px;
+  width: min(100%, 235px);
+  margin: 5px auto 0;
+  padding: 4px;
+  touch-action: none;
+}
+.place-transfer-tray[data-work-drag] { cursor: grab; }
+.place-transfer-tray.column-work-moving { cursor: grabbing; }
+.place-transfer-pack {
+  display: grid;
+  justify-content: center;
+  grid-template-columns: auto;
+  gap: 0;
+  min-height: 16px;
+  margin-block: 3px;
+}
+.place-transfer-pack .place-tile.p1 { height: 4px; }
+.place-transfer-pack:has(.p2,.p3,.p4) { grid-template-columns: repeat(5, auto); gap: 2px; }
+.place-transfer-tray small, .place-transfer-help { color: var(--muted); }
+.place-transfer-help { font-size: .9rem; margin: 7px 0; }
+.place-transfer-ready {
+  border: 2px dashed #237357;
+  background: #edf8ef;
+}
+.place-transfer-target .place-drop { font-size: 1rem; min-width: 0; }
+.place-transfer-arrival { display: inline-flex; position: relative; z-index: 1; }
+.place-removed { width: 32px; border-top: 2px dashed #527997; }
+@media (max-width: 650px) {
+  .place-transfer { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .place-transfer :is(.place-transfer-source,.place-transfer-target) { grid-column: auto; grid-row: auto; }
+  .place-transfer .place-cell:not(.place-transfer-source) .place-tiles {
+    min-height: 0;
+    margin-block: 3px;
+  }
+}

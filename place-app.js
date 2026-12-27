@@ -164,13 +164,14 @@ const PlaceLesson = (() => {
   function tile(place) {
     return '<span class="place-tile p'+(names.length-1-place)+'" aria-hidden="true"></span>';
   }
-  function tiles(count, place, mode) {
+  function tiles(count, place, mode, transfer = false) {
     const selection = mode === "select" ? live.selected : live.marks;
     return '<div class="place-tiles" role="group" aria-label="'+weights[place]+'の まとまり '+count+'こ">'+
       Array.from({ length: count }, (_, i) => {
         const id = place+"-"+i;
         return mode ? '<button type="button" id="place-tile-'+id+'" data-place-action="'+mode+'" data-place="'+place+'" data-tile="'+i+
-          '" aria-label="'+weights[place]+'の まとまり '+(i+1)+'こめ" aria-pressed="'+selection.includes(id)+'">'+tile(place)+'</button>' : tile(place);
+          '" aria-label="'+weights[place]+'の まとまり '+(i+1)+'こめ" aria-pressed="'+selection.includes(id)+'">'+
+          (transfer && selection.includes(id) ? '<span class="place-removed" aria-hidden="true"></span>' : tile(place))+'</button>' : tile(place);
       }).join("")+'</div>';
   }
 
@@ -183,7 +184,47 @@ const PlaceLesson = (() => {
     return '<button id="place-to-'+place+'" class="quiet-button place-drop" type="button" data-place-action="drop" data-place="'+place+'" aria-label="'+label+'">'+content+'</button>';
   }
 
+  function transfersBundle(q) {
+    return q.kind === "exchange" && q.take === 10 && weights[q.from] >= 10;
+  }
+
+  function bundleExchange(q) {
+    const size = live.selected.length;
+    const counts = live.correct ? q.after : q.before;
+    const source = weights[q.from] === 10 ? "十の たば" : weights[q.from]+"の まとまり";
+    const counter = weights[q.from] === 10 ? "本" : weights[q.from] === 100 ? "まい" : "こ";
+    const destination = names[q.to];
+    const instruction = size === q.take ? "えらんだ まとまりを "+destination+"へ はこぶ" : source+"を "+q.take+counter+" えらぶ";
+    const tray = '<div class="place-transfer-tray"'+(size ? ' data-work-drag' : '')+'>'+
+      '<strong>えらんだ '+size+' / '+q.take+'</strong><div class="place-transfer-pack" aria-hidden="true">'+
+      tile(q.from).repeat(size)+'</div>'+(size === q.take ? '<small>ここから はこぶ</small>' : '')+'</div>';
+    const guide = live.correct ? '' : '<p class="place-transfer-guide" data-action-cue="'+(size === q.take ? 'move' : 'tap')+'">'+
+      MathIcons.action(size === q.take ? "move" : "tap")+'<span>'+instruction+'</span></p>';
+    const order = live.correct ? counts.map((_,i)=>i) : [q.from,q.to,...counts.map((_,i)=>i).filter(i=>i!==q.from && i!==q.to)];
+    const cells = order.map(i=>{
+      const count = counts[i];
+      if (live.correct && i === q.to) {
+        return cell(q,i,'<div class="place-tiles" aria-label="'+weights[i]+'の まとまり '+count+'こ">'+
+          '<span class="place-transfer-arrival">'+tile(i)+'</span>'+tile(i).repeat(count-q.give)+'</div><small>'+count+'こ</small>');
+      }
+      if (!live.correct && i === q.from) {
+        return '<section class="place-cell place-transfer-source'+(live.shown && guidedPlace(q)===i ? ' place-guide' : '')+'"><h4>'+names[i]+'</h4>'+tiles(count,i,"select",true)+tray+'</section>';
+      }
+      const content = tiles(count,i,"")+'<small>'+count+'こ</small>';
+      if (live.correct || i !== q.to) return cell(q,i,content);
+      return '<section class="place-cell place-transfer-target'+(size === q.take ? ' place-transfer-ready' : '')+
+        '" data-place-slot data-place="'+i+'"><h4>'+destination+'</h4>'+content+
+        drop(i,destination+"へ はこす","ここへ はこす")+'</section>';
+    }).join("");
+    return guide+'<div class="place-grid place-transfer">'+cells+'</div>'+
+      (live.correct ? '<p>'+source+' '+q.take+counter+'が、'+weights[q.to]+'の まとまり '+q.give+'こに。ぜんぶで '+q.number+'の まま。</p>' :
+        '<p class="place-transfer-help">'+(size === q.take ? '「ここへ はこす」を おしても はこせるよ。' :  'もう 一度 おすと、えらびなおせるよ。')+'</p>')+
+      (q.width && !live.correct ? (live.shown && live.level === 4 ? exchangeExample(q) :
+        '<button type="button" class="quiet-button" id="place-example" data-place-action="example">交かんの れいを 見る</button>') : "");
+  }
+
   function exchange(q) {
+    if (transfersBundle(q)) return bundleExchange(q);
     const counts = live.correct ? q.after : q.before;
     return (q.series === "boundary" ? '<p>たした あと</p>' : q.series === "relative" ? '<p>百の 板を 1まいずつ ほどこう。</p>' : "")+
       '<div class="place-grid place-exchange">'+counts.map((count, i) =>
@@ -368,6 +409,7 @@ const PlaceLesson = (() => {
     const done = live.outcomes.length === stages[index].items.length;
     const q = done ? null : current();
     const lesson = host.querySelector("#place-body");
+    if (q && transfersBundle(q) && !live.correct) live.selected = live.selected.filter(id=>id.startsWith(q.from+"-"));
     host.querySelector("#place-progress").textContent = done ? live.outcomes.length+"もん おわり" : (live.outcomes.length+1)+" / "+q.items.length;
     if (done) {
       const solo = live.outcomes.filter(item => !item.aids.length).length;
@@ -399,11 +441,26 @@ const PlaceLesson = (() => {
         arrival.animate([{ transform: "translateX("+x+"px)" }, { transform: "translateX(0)" }], { duration: 520, easing: "ease-in-out" });
       }
     }
+    animateTransfer(lesson);
     const status = host.querySelector("#place-status");
     const announcement = message || (q && live.shown && !live.correct ? hint(q) : "");
     if (status.textContent !== announcement) status.textContent = announcement;
     if (focus) (host.querySelector("#"+focus) ?? host.querySelector("#place-prompt"))?.focus({ preventScroll: true });
     store();
+  }
+
+  let transferOrigin;
+  function animateTransfer(lesson) {
+    const origin = transferOrigin;
+    transferOrigin = undefined;
+    const result = lesson.querySelector(".place-transfer-arrival");
+    if (!origin || !result || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = result.getBoundingClientRect();
+    result.animate([
+      {transform:"translate("+(origin.left+origin.width/2-to.left-to.width/2)+"px,"+
+        (origin.top+origin.height/2-to.top-to.height/2)+"px) scale(.72)",opacity:.65},
+      {transform:"translate(0,0) scale(1)",opacity:1}
+    ],{duration:380,easing:"ease-out"});
   }
 
   function verify() {
@@ -476,12 +533,13 @@ const PlaceLesson = (() => {
       message = weights[q.from]+"の まとまりだけを えらぼう。";
       live.focus = q.from;
     } else if (live.selected.length !== q.take) {
-      message = "わくには "+q.take+"こ 入れよう。";
+      message = transfersBundle(q) ? "いま "+live.selected.length+"こ。"+q.take+"こ えらぼう。" : "わくには "+q.take+"こ 入れよう。";
       live.focus = q.from;
     } else if (to !== q.to) {
       message = q.take === 10 ? "大きい まとまりに するよ。左の くらいへ。" : "小さい まとまりに するよ。右の くらいへ。";
       live.focus = q.to;
     } else {
+      if (transfersBundle(q)) transferOrigin = host.querySelector(".place-transfer-pack")?.getBoundingClientRect();
       act();
       if (q.series === "relative" || (q.series === "boundary" && live.phase+1 < q.moves.length)) {
         nextExchange();
@@ -592,7 +650,7 @@ const PlaceLesson = (() => {
     });
     ColumnWork.bindPlacement(view, (token, target) =>
       move(Number(target.dataset.place), token.dataset.digit === undefined ? undefined : Number(token.dataset.digit)),
-      "[data-place-action=drop]");
+      "[data-place-action=drop],[data-place-slot]");
     render(focus ? "place-prompt" : null);
     if (focus) say(prompt());
     return index;

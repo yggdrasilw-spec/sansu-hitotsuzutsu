@@ -20,7 +20,9 @@ const MathIcons = (() => {
   const actions = {
     play:'<path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/>',
     resume:'<path d="M6 5v14m6-14 10 7-10 7Z" fill="none"/>',
-    again:'<path d="M7 6a8 8 0 1 1-2 10M7 3v6H1" fill="none"/>',
+    tap:'<path d="M10 11V6a2 2 0 0 1 4 0v6l4 1a2 2 0 0 1 1.5 2.4L18 21h-7l-5-6a2 2 0 0 1 3-2l1 1" fill="none"/>',
+    move:'<path d="M3 12h18m-14-4-4 4 4 4m10-8 4 4-4 4" fill="none"/>',
+    again:'<path d="M4 11a8 8 0 1 1 2 6M4 5v6h6" fill="none"/>',
     choose:'<path d="m9 5 7 7-7 7" fill="none"/>',
     book:'<path d="M3 5c4-2 7-1 9 1 2-2 5-3 9-1v13c-4-2-7-1-9 1-2-2-5-3-9-1zM12 6v13" fill="none"/>',
     listen:'<path d="M3 9v6h4l4 4V5L7 9Zm12-1c2 2 2 6 0 8m3-11c4 4 4 10 0 14" fill="none"/>',

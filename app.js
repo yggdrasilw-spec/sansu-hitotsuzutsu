@@ -2,6 +2,7 @@
 
 const app = document.querySelector("#app");
 const attempts = LessonRuns.attach(app);
+SansuActionGuide.attach(app);
 const exerciseContents = document.querySelector("#exercise-contents");
 const replayLabel = document.querySelector("#lesson-repeat-label");
 replayLabel.hidden = !LessonRuns.ordinal;
