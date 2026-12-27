@@ -78,7 +78,28 @@ const RulerLesson = (() => {
       "左はしから、小さい めもりの あいだを たどろう。";
     return q.kind === "draw" ? label(q)+"の 線を ひこう。" : pointers[q.kind];
   }
-  const spoken = () => stage && row() ? prompt(row()) : title;
+  const demoPlans = {
+    0:{q:{kind:"align",unit:"cm",length:10}, positions:[-2,-1,0],
+      move:"ものさしを 右へ うごかす", intro:"線の 左はしに 0を 近づけよう。", finish:"線の 左はしと、0の めもりが そろったね。"},
+    1:{q:{kind:"trace",unit:"mm",length:4}, positions:[0,1,2,3,4],
+      move:"1mm すすむ", intro:"線と 線の あいだを 1つずつ たどろう。", finish:"あいだが 4つ。4mmだね。"},
+    2:{q:{kind:"trace",unit:"both",length:14}, positions:[0,10,11,12,13,14],
+      move:"1mm すすむ", first:"1cm すすむ", intro:"大きい あいだを 1つ。その先は 小さい あいだを たどろう。",
+      finish:"1cmの まとまりと、のこりの 4mmだね。"},
+    3:{q:{kind:"angle",unit:"both",length:18,angle:-12}, positions:[0,-12],
+      move:"上に まわす", intro:"青い 線に ものさしの 向きを あわせよう。", finish:"0の ばしょは そのまま。線に そろったね。"},
+    4:{q:{kind:"draw",unit:"both",length:21}, positions:[0,10,20,21],
+      move:"1cm のばす", last:"1mm のばす", intro:"青い 点を はじめに、右へ 線を のばそう。", finish:"0から 2cmと 1mmまで ひけたね。"},
+  };
+  const demoPosition = () => state.demo ?? 0;
+  const showDemo = q => q && !original && demoPlans[index] && !state.results.length &&
+    state.phase==="board" && !state.level && !state.hint && state.position===(q.offset||0) &&
+    !state.values.some(Boolean) && demoPosition()<demoPlans[index].positions.length;
+  const demoText = () => {
+    const plan=demoPlans[index];
+    return demoPosition()===plan.positions.length-1 ? plan.finish : plan.intro;
+  };
+  const spoken = () => stage && row() ? (showDemo(row()) ? demoText() : prompt(row())) : title;
   const settings = q => {
     if (q.kind === "align") return {min:-4,max:4,step:1,name:"ものさしの 場所",buttons:["左へ うごかす","右へ うごかす"]};
     if (q.kind === "angle") return {min:-24,max:24,step:12,name:"ものさしの 向き",buttons:["上に まわす","下に まわす"]};
@@ -86,15 +107,17 @@ const RulerLesson = (() => {
       buttons:["もどす",q.kind === "draw" ? "線を のばす" : "すすむ"]};
   };
   const line = (x1,y1,x2,y2,cls) => '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" class="'+cls+'"/>';
-  function picture(q, position, hint, labelText) {
+  const scale = q => extent(q) === 20 ? 14 : 5.6;
+  function picture(q, position, hint, labelText, drawSurface = false, alignExample = false) {
     const angle = q.angle || 0;
     const rulerAngle = q.kind === "angle" ? position : 0;
     const offset = q.kind === "align" ? position : 0;
     const start = q.start || 0;
     const end = start+(q.kind === "draw" ? position : q.length);
-    const zoom = extent(q) === 20 ? 14 : 5.6;
+    const zoom = scale(q);
     const x = n => 48+n*zoom;
-    const y = angle ? 132 : 40;
+    const compactAngle = angle && Math.max(Math.abs(angle),Math.abs(rulerAngle)) <= 12;
+    const y = compactAngle ? 75 : angle ? 132 : 40;
     const mk = (a,b,c,d,cls) => line(x(a),b,x(c),d,cls);
     const ticks = Array.from({length:extent(q)+1},(_,n) => {
       const h = n%10 === 0 ? 23 : n%5 === 0 ? 17 : 11;
@@ -109,7 +132,7 @@ const RulerLesson = (() => {
       return '<rect x="'+x(start+i*step)+'" y="0" width="'+zoom*step+
         '" height="'+(whole ? 23 : 13)+'" class="'+(whole ? "ruler-cm" : "ruler-mm")+'"/>';
     }).join("") : "";
-    return '<svg class="ruler-picture" viewBox="0 0 382 '+(angle ? 284 : 90)+'" role="img" aria-label="'+labelText+'">'+
+    return '<svg class="ruler-picture'+(drawSurface ? " ruler-interactive-draw" : "")+'" viewBox="0 0 382 '+(compactAngle ? 132 : angle ? 284 : 90)+'" role="img" aria-label="'+labelText+'">'+
       '<g transform="translate('+offset*zoom+' '+y+') rotate('+rulerAngle+' 48 0)">'+
       '<rect x="'+x(0)+'" y="0" width="294" height="41" rx="3" transform="translate(-7)" class="ruler-body"/>'+
       blocks+
@@ -117,20 +140,33 @@ const RulerLesson = (() => {
       (hint >= 2 ? mk(start,-7,start,23,"ruler-guide-line") : "")+'</g>'+
       '<g transform="translate(0 '+y+') rotate('+angle+' 48 0)">'+
       mk(start,-5,end,-5,"ruler-object")+mark(start,"ruler-origin")+
-      (end ? mark(end,"ruler-end") : "")+
+      (end || drawSurface ? mark(end,"ruler-end") : "")+
       (hint >= 2 && q.kind !== "draw" ? mk(end,-16,end,11,"ruler-guide-line") : "")+
-      '</g></svg>';
+      (alignExample ? mk(0,-2,0,28,"ruler-guide-line") : "")+
+      '</g>'+
+      (drawSurface ? '<rect x="32" y="9" width="315" height="57" class="ruler-draw-surface" aria-hidden="true"/>' : '')+
+      '</svg>';
   }
   function board(q) {
     const description = q.kind === "draw" ? "0から 右へ のばせる 線と ものさし" :
       "青い 線と ものさし。長い めもりに cmの かずが あります";
     const set = settings(q);
-    return '<div id="ruler-board">'+picture(q,state.position,state.hint,description)+'</div>'+
+    const canDraw = q.kind==="draw" && state.phase==="board";
+    return (canDraw ? '<p class="ruler-draw-instruction" data-action-cue>青い 点から 右へ うごかすと 線が のびるよ。下の ボタンでも のばせるよ。</p>' : '')+
+      '<div id="ruler-board">'+picture(q,state.position,state.hint,description,canDraw)+'</div>'+
       (state.phase === "board" ?
         '<div class="ruler-actions">'+button("less",set.buttons[0])+
           '<label class="ruler-slider"><span class="visually-hidden">'+set.name+'</span><input id="ruler-position" type="range" min="'+set.min+
           '" max="'+set.max+'" step="'+set.step+'" value="'+state.position+'"></label>'+
           button("more",set.buttons[1])+'</div>' : "");
+  }
+  function demoBoard() {
+    const plan=demoPlans[index], step=demoPosition();
+    const last=step===plan.positions.length-1;
+    const act=last ? "れんしゅうへ" : step===0 && plan.first ? plan.first :
+      step===plan.positions.length-2 && plan.last ? plan.last : plan.move;
+    return '<small>べつの お手本</small><h3 id="ruler-prompt" tabindex="-1">'+demoText()+'</h3>'+
+      picture(plan.q,plan.positions[step],0,demoText(),false,index===0)+button("demo",act,"","primary");
   }
   function hints(q) {
     if (!state.hint) return "";
@@ -148,9 +184,12 @@ const RulerLesson = (() => {
         "点線の ところを 見て、わくの ついた ボタンを つかおう。",
       "べつの れい。1cmと 小さい あいだ 4こで、1cm 4mm。",
     ][state.hint-1];
-    const example = {kind:"trace",unit:"mm",length:14};
-    return '<div id="ruler-help" class="carry-help" tabindex="-1"><p>'+text+'</p>'+
-      (state.hint === 4 ? picture(example,14,2,"べつの れい。1cm 4mmの 線") : "")+
+    const plan=demoPlans[index];
+    const hintText=state.hint===4 && plan ? "べつの れい。"+plan.finish : text;
+    const sample=state.hint!==4 ? "" : plan ? picture(plan.q,plan.positions.at(-1),0,plan.finish,false,index===0) :
+      picture({kind:"trace",unit:"mm",length:14},14,2,"べつの れい。1cm 4mmの 線");
+    return '<div id="ruler-help" class="carry-help" tabindex="-1"><p>'+hintText+'</p>'+
+      sample+
       (state.hint < (q.start ? 3 : 4) ? button("hint-more","つぎの ヒント") : "")+'</div>';
   }
   function form(q) {
@@ -170,6 +209,7 @@ const RulerLesson = (() => {
   }
   function render(focus) {
     const q = row();
+    const demoOn=showDemo(q);
     let body;
     if (!q) {
       const results = state.results.flat();
@@ -177,7 +217,8 @@ const RulerLesson = (() => {
         results.filter(level=>level === 0).length+' / '+results.length+'</p>'+button("restart","はじめから");
       if (original) body = '<h3 id="ruler-prompt" tabindex="-1">べつの もんだい おしまい</h3><p>'+
         (state.results.at(-1).every(level => level === 0) ? "はじめの こたえで できたよ。" : "たしかめなおして できたよ。")+'</p>';
-    } else {
+    } else if (demoOn) body=demoBoard();
+    else {
       const done = state.phase === "done";
       const controls = done ? '<p class="ruler-result">'+label(q)+'</p>'+
         button("next",original && state.results.length === 1 ? "べつの もんだいを じぶんで" :
@@ -195,7 +236,7 @@ const RulerLesson = (() => {
     panel.querySelectorAll(".ruler-fields input").forEach((input,i) => { input.value = state.values[i] || "";
       input.closest("label").toggleAttribute("data-target",state.keys && i === state.target);
     });
-    if (q) applyGuide(q);
+    if (q&&!demoOn) applyGuide(q);
     const offer = panel.querySelector("#ruler-practice");
     if (offer && state.first?.some(attempt => !attempt.correct)) offer.hidden = false;
     if (focus) {
@@ -240,7 +281,12 @@ const RulerLesson = (() => {
     if (input.id === "ruler-position") {
       state.position = Number(input.value);
       const old = panel.querySelector("#ruler-board svg");
-      old.outerHTML = picture(row(),state.position,state.hint,old.getAttribute("aria-label"));
+      const q=row();
+      if (q.kind==="draw" && state.phase==="board") {
+        const end=48+state.position*scale(q);
+        old.querySelector(".ruler-object").setAttribute("x2",end);
+        old.querySelector(".ruler-end").setAttribute("cx",end);
+      } else old.outerHTML = picture(q,state.position,state.hint,old.getAttribute("aria-label"));
       applyGuide(row());
     } else {
       state.values[Number(input.id.slice(-1))] = input.value;
@@ -272,6 +318,11 @@ const RulerLesson = (() => {
       return;
     }
     switch (action) {
+      case "demo":
+        if (!showDemo(row())) return;
+        state.demo=demoPosition()+1;
+        focus="ruler-prompt";
+        break;
       case "check": judge(); return;
       case "keys": state.keys = !state.keys; break;
       case "hint":
@@ -291,7 +342,7 @@ const RulerLesson = (() => {
         original = null;
         focus = "ruler-prompt";
         break;
-      case "restart": state = fresh(stage.rows[0],[],state.keys); focus = "ruler-prompt"; break;
+      case "restart": state = fresh(stage.rows[0],[],state.keys); state.demo=demoPlans[index]?.positions.length; focus = "ruler-prompt"; break;
       case "next": {
         const results = [...state.results,state.levels];
         const attempts = stage.solo ? [...(state.attempts || []),state.first || []] : [];
@@ -305,7 +356,47 @@ const RulerLesson = (() => {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (["next","restart","practice","return"].includes(action)) say(spoken());
+    if (["demo","next","restart","practice","return"].includes(action)) say(spoken());
+  }
+  function bindDrawing() {
+    let drag;
+    function markAt(event, board) {
+      const svg=board.querySelector("svg");
+      const inverse=svg.getScreenCTM()?.inverse();
+      if (!inverse) return null;
+      const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse);
+      return (point.x-48)/scale(row());
+    }
+    function updatePosition(pos) {
+      const input=panel.querySelector("#ruler-position");
+      input.value=Math.max(0,Math.min(extent(row()),Math.round(pos)));
+      if (Number(input.value)!==state.position) edit(input);
+    }
+    panel.addEventListener("pointerdown",event=>{
+      if (drag || !event.isPrimary || event.button!==0 || !event.target.matches(".ruler-draw-surface")) return;
+      const board=event.target.closest("#ruler-board");
+      const mark=markAt(event,board);
+      if (mark===null || (Math.abs(mark)>4 && Math.abs(mark-state.position)>4)) return;
+      drag={id:event.pointerId,board,start:state.position};
+      board.setPointerCapture(event.pointerId);
+    });
+    panel.addEventListener("pointermove",event=>{
+      if (event.pointerId!==drag?.id) return;
+      const mark=markAt(event,drag.board);
+      if (mark!==null) updatePosition(mark);
+    });
+    function finish(event) {
+      if (event.pointerId!==drag?.id) return;
+      const current=drag;
+      drag=undefined;
+      if (event.type==="pointerup") {
+        const mark=markAt(event,current.board);
+        if (mark!==null) updatePosition(mark);
+      } else updatePosition(current.start);
+    }
+    panel.addEventListener("pointerup",finish);
+    panel.addEventListener("pointercancel",finish);
+    panel.addEventListener("lostpointercapture",finish);
   }
   function route(app, requested, speak, shouldFocus) {
     say = speak;
@@ -341,6 +432,7 @@ const RulerLesson = (() => {
       state = savedPractice;
     }
     panel.addEventListener("click",click);
+    bindDrawing();
     const onInput = event => { if (event.target.matches("input") && !event.isComposing) edit(event.target); };
     panel.addEventListener("input",onInput);
     panel.addEventListener("compositionend",onInput);

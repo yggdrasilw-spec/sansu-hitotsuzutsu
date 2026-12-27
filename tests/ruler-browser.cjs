@@ -13,6 +13,42 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     await evalIn('document.querySelector("#ruler-value-'+i+'").select()');
     await send("Input.insertText",{text:String(n)});
   };
+  async function draw(method,mark,cancel=false,startAt=0) {
+    const points=await evalIn(`(() => {
+      const board=document.querySelector("#ruler-board svg");
+      board.scrollIntoView({block:"center"});
+      const ruler=board.querySelector(".ruler-body");
+      const unit=(Number(ruler.getAttribute("width"))-14)/Number(document.querySelector("#ruler-position").max);
+      return [${startAt},${mark}].map(n=>{
+        const p=new DOMPoint(48+n*unit,35).matrixTransform(board.getScreenCTM());
+        return {x:p.x,y:p.y};
+      });
+    })()`);
+    const [from,to]=points;
+    if(method==="touch"){
+      await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[from]});
+      for(const part of [.5,1]) await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:from.x+(to.x-from.x)*part,y:to.y}]});
+      await send("Input.dispatchTouchEvent",{type:cancel ? "touchCancel" : "touchEnd",touchPoints:[]});
+    } else {
+      const pressure=method==="pen" ? {force:.5} : {};
+      await send("Input.dispatchMouseEvent",{type:"mousePressed",pointerType:method,...pressure,...from,button:"left",buttons:1,clickCount:1});
+      for(const part of [.5,1]) await send("Input.dispatchMouseEvent",{type:"mouseMoved",pointerType:method,...pressure,x:from.x+(to.x-from.x)*part,y:to.y,button:"left",buttons:1});
+      await send("Input.dispatchMouseEvent",{type:"mouseReleased",pointerType:method,...to,button:"left",clickCount:1});
+    }
+  }
+  async function example(stage,steps) {
+    await wait('!!document.querySelector("#ruler-demo")');
+    for(let i=1;i<steps;i++) {
+      if(stage===0 && i===1) {
+        await touch("#ruler-demo");
+        await send("Page.reload");
+        await wait('document.readyState === "complete" && !!document.querySelector("#ruler-demo")');
+      } else await key("#ruler-demo");
+    }
+    assert.match(await text("#ruler-prompt"),[/そろった/,/4mm/,/のこりの 4mm/,/線に そろった/,/2cmと 1mm/][stage]);
+    await key("#ruler-demo");
+    await wait('!!document.querySelector("#ruler-position")');
+  }
   let judgments = 0;
   await dimensions(320,720,true);
   await evalIn('location.hash = "#ruler"');
@@ -21,9 +57,12 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await key(".ruler-lesson summary");
   assert.match(await text(".ruler-lesson details"),/ながさくらべ/);
   await key('a[href="#ruler/1"]');
-  await wait('!!document.querySelector("#ruler-position")');
+  await example(0,3);
   for (const [i,stage] of stages.entries()) {
-    if (i) await hash("#ruler/"+(i+1),"#ruler-check");
+    if ([1,2,3,4].includes(i)) {
+      await hash("#ruler/"+(i+1),"#ruler-demo");
+      await example(i,{1:5,2:6,3:2,4:4}[i]);
+    } else if (i) await hash("#ruler/"+(i+1),"#ruler-check");
     for (const [j,q] of stage.rows.entries()) {
       const answer = answers[i][j];
       if (stage.solo) {
@@ -41,7 +80,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await key("#ruler-hint-more"); await key("#ruler-hint-more");
           assert.ok(await evalIn('document.querySelector("#ruler-more").hasAttribute("data-guide")'));
           await key("#ruler-hint-more");
-          assert.match(await text("#ruler-help"),/1cm 4mm/);
+          assert.match(await text("#ruler-help"),/左はしと、0の めもり/);
           await shot("ruler-h4-320");
           await touch("#ruler-hint");
           await focus("#ruler-position");
@@ -52,6 +91,26 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await send("Page.reload");
           await wait('document.readyState === "complete" && !!document.querySelector("#ruler-position")');
           assert.equal(await pos(),-1);
+        }
+        if(q.kind==="draw" && i===4){
+          if(j===0){
+            await draw("touch",goal,false,12);
+            assert.equal(await pos(),0);
+            await draw("touch",goal,true);
+            assert.equal(await pos(),0);
+          }
+          if(j===1) await dimensions(1024,768);
+          await draw(j===1 ? "mouse" : "touch",goal);
+          assert.equal(await pos(),goal);
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#ruler-position")');
+          assert.equal(await pos(),goal);
+          if(j===1) await dimensions(320,720,true);
+        } else if(q.kind==="draw" && stage.solo) {
+          await dimensions(1024,768);
+          await draw("pen",goal);
+          assert.equal(await pos(),goal);
+          assert.ok(await evalIn('!document.querySelector("#ruler-demo, #ruler-hint, .ruler-guide-line")'));
         }
         const limit = q.kind === "angle" ? 5 : 52;
         for (let n=0; await pos() !== goal; n++) {
