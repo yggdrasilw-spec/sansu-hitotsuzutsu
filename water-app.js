@@ -23,9 +23,13 @@ const WaterLesson = (() => {
     change:["□の となりに ある たんいを 見よう。","かさは そのまま。入れものの 大きさと 数が かわるよ。","点線の ボタンを おすと、同じ かさを べつの 入れものに うつせるよ。"],
     calc:["式の Lと dLを わけて 見よう。","同じ たんい どうしを あわせたり、ひいたり するよ。10dLと 1Lは 同じ かさ。","点線の ボタンから、水を 一つずつ うつそう。"],
   };
-  const exchangeLabels = {pack:"10dLを 1Lに まとめる",openL:"1Lを 10dLに わける",openDl:"1dLを 100mLに わける"};
+  const exchangeLabels = {pack:"10dLを 1Lに まとめる",openL:"1Lを 10dLに わける",openDl:"1dLを 100mLに わける",openMl:"1Lを 1000mLに わける"};
   let panel, index, stage, state, say, original;
   const practiceRows = q => {
+    if (q?.kind === "change" && q.fields[0] === 2 && q.left[0]) return [
+      {...q,left:[1,0,20],exchange:"openMl"},
+      {...q,left:[2,0,470]},
+    ];
     if (q?.kind !== "calc") return null;
     if (q.sign === "+") return [
       {...q,left:[1,8,0],right:[1,4,0],exchange:"pack",scene:"二つの ますの 水を あわせる。"},
@@ -86,13 +90,15 @@ const WaterLesson = (() => {
         button("pour","1dL いれる",guide("pour",action)+(state.poured === 10 ? " disabled" : ""))+
         button("unpour","1dL もどす",guide("unpour",action)+(state.poured === 0 ? " disabled" : ""))+"</div>" : "");
   }
-  function tray(title, values, fields) {
+  function tray(title, values, fields, showBundles = false) {
     return '<section class="water-tray"><h4>'+title+'</h4>'+fields.map(i => {
       const n = values[i];
       // mL amounts on the model are multiples of 10. Each rectangular cell holds 10 mL.
-      const cells = i === 2 ? n/10 : n;
+      const bundles = i === 2 && showBundles ? Math.floor(n/100) : 0;
+      const cells = i === 2 ? (n-bundles*100)/10 : n;
       const shape = ["bottle","cup","drop"][i];
       return '<div class="water-tray-row"><strong>'+units[i]+'</strong><div class="water-pieces" aria-hidden="true">'+
+        '<span class="water-piece ml-bundle">100mL</span>'.repeat(bundles)+
         Array.from({length:cells},() => '<span class="water-piece '+shape+'"></span>').join("")+
         '</div><span class="visually-hidden">'+n+units[i]+'</span></div>';
     }).join("")+'</section>';
@@ -100,7 +106,7 @@ const WaterLesson = (() => {
   function modelView(q, action) {
     const {tank,pending} = state.model;
     const fields = q.kind === "calc" ? [0,1] : [0,1,2].filter(i => q.left[i] || q.fields.includes(i));
-    const current = tray(q.kind === "change" ? "同じ かさの 水" : q.sign === "+" ? "あわせる ます" : "のこりの 水",tank,fields);
+    const current = tray(q.kind === "change" ? "同じ かさの 水" : q.sign === "+" ? "あわせる ます" : "のこりの 水",tank,fields,q.exchange === "openMl");
     if (state.phase !== "try") return current;
     const other = q.kind === "calc" ? tray(q.sign === "+" ? "まだ うつして いない 水" : "あと くみ出す ぶん",pending,fields) : "";
     const actions = q.kind === "calc" ? fields.map(i => button("move-"+i,"1"+units[i]+(q.sign === "+" ? " うつす" : " くみ出す"),
@@ -119,6 +125,8 @@ const WaterLesson = (() => {
         '<p>1dLを '+(adding ? '足す。' : 'ひく。')+' Lは そのまま。</p>'+
         tray("うつした あとの ます",[1,adding ? 3 : 1,0],[0,1]);
     }
+    if (q.exchange === "openMl") return tray("1Lと 同じ かさ",[0,0,1000],[2],true)+
+      '<p>100mLが 10こで 1000mL。1Lと 同じ かさ。</p>';
     if (q.exchange === "openDl") return tray("1dLと 同じ かさ",[0,0,100],[2])+'<p>1dL = 100mL</p>';
     return tray("10この 1dL",[0,10,0],[1])+'<p>10dL = 1L</p>'+tray("一つの 1L",[1,0,0],[0]);
   }

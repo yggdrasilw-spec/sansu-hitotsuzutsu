@@ -58,6 +58,7 @@ const WaterData = (() => {
       if (q.exchange === "pack" && tank[1] >= 10) { tank[1] -= 10; tank[0]++; }
       else if (q.exchange === "openL" && tank[0] > 0) { tank[0]--; tank[1] += 10; }
       else if (q.exchange === "openDl" && tank[1] > 0) { tank[1]--; tank[2] += 100; }
+      else if (q.exchange === "openMl" && tank[0] > 0) { tank[0]--; tank[2] += 1000; }
       else return {issue:q.exchange === "pack" ? "needTen" : "empty"};
     } else {
       if (!pending[action]) return {issue:"moved"};

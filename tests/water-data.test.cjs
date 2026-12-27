@@ -42,3 +42,15 @@ test("water fields keep units, accept full-width input and distinguish common er
   assert.equal(numberIssue(stages[4].rows[2],["3","10"]),"normalize");
   assert.equal(numberIssue(stages[4].rows[2],["４Ｌ","０ｄＬ"]),"");
 });
+
+test("one litre exchanges into a thousand millilitres without changing the volume", () => {
+  const q = {kind:"change",left:[1,0,20],fields:[2],exchange:"openMl"};
+  const before = initial(q);
+  assert.equal(nextAction(q,before),"exchange");
+  const after = move(q,before,"exchange");
+  assert.deepEqual(after.tank,[0,0,1020]);
+  assert.equal(millilitres(before.tank),millilitres(after.tank));
+  assert.equal(nextAction(q,after),"check");
+  assert.equal(modelIssue(q,after),"");
+  assert.equal(move(q,after,"exchange").issue,"empty");
+});

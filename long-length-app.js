@@ -28,6 +28,9 @@ const LongLengthLesson = (() => {
   const practiceRows = q => {
     if (q?.kind === "read") return [{...q,length:110},{...q,length:330}];
     if (q?.kind === "convert") return [{...q,left:[0,120]},{...q,left:[0,460]}];
+    if (q?.kind === "calc" && q.exchange) return q.sign === "+" ?
+      [{...q,left:[1,80],right:[0,30]},{...q,left:[2,70],right:[1,60]}] :
+      [{...q,left:[2,10],right:[0,30]},{...q,left:[4,20],right:[1,60]}];
     return null;
   };
   const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
