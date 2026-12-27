@@ -16,6 +16,24 @@ const G2ActivitiesLesson=(()=>{
   const pressed=x=>' aria-pressed="'+x+'"';
   const rect=(x,y,w,h,cls)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="'+cls+'"></rect>';
 
+  const introductions={
+    "g2-equal-jumps": {
+      text:["2から 3ずつ 進むよ。ひとつ目は 5。","5からも 同じ はばで 進むと 8。矢じるし 2本で 2回。"],
+      diagram:["2　→ 3すすむ →　5","2　→ 3すすむ →　5　→ 3すすむ →　8"],
+      action:"同じ はばで もう 1回",
+    },
+    "g2-add-estimate": {
+      text:["24は 20と30の、どちらに 近いかな。17も 10と20で くらべよう。","24は20に、17は20に 近い。20＋20で、およそ40だね。"],
+      diagram:["24から 20まで4、30まで6　｜　17から 10まで7、20まで3","24 → 20　｜　17 → 20　　20 ＋ 20 ≈ 40"],
+      action:"近い 十に そろえる",
+    },
+    "g2-factor-pairs": {
+      text:["16こを、2こずつ まとめると 8くみ。","いまの 16こを、4こずつに まとめ直すと 4くみ。全部は 同じ 16こ。"],
+      diagram:["[●●] [●●] [●●] [●●] [●●] [●●] [●●] [●●]","[●●●●] [●●●●] [●●●●] [●●●●]"],
+      action:"4こずつに まとめ直す",
+    },
+  };
+
   function route(host,key,requested,speak,shouldFocus){
     const unit=data.units[key],tile=key==="g2-tiling",operation=unit.operation,storage="sansu-hitotsuzutsu-"+key+"-v1";
     let book={};
@@ -103,14 +121,27 @@ const G2ActivitiesLesson=(()=>{
         buttons(guided()?[data.nearestTen(n)]:[low,high],"ten")+undo;
     }
 
+    const sample=introductions[key];
+    const introStep=()=>s.intro??0;
+    const showIntro=()=>sample&&guided()&&introStep()<2&&!s.item&&!s.results.length&&!s.draft.length&&!s.actions.length&&!s.issues.length&&!s.hint;
+    function workedExample() {
+      const step=introStep();
+      return '<div class="question"><small>べつの 見本</small><h3 id="g2a-prompt" tabindex="-1">'+sample.text[step]+'</h3>'+
+        '<p class="fo-expression">'+sample.diagram[step]+'</p>'+button("intro",step?"れんしゅうへ":sample.action,'data-action-cue="action"',true)+'</div>';
+    }
+
     function render(focus){
-      host.querySelector("#g2a-progress").textContent=(s.item+1)+" / "+stage.rows.length;
+      const progress=host.querySelector("#g2a-progress");
+      progress.hidden=Boolean(showIntro());
+      progress.textContent=(s.item+1)+" / "+stage.rows.length;
       if(s.complete){
         const count=type=>s.results.filter(v=>v.outcome===type).length;
         exercise.innerHTML='<div class="complete"><h3 id="g2a-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
           (guided()&&!operation?"":'<p>自力 '+count("independent")+'問 ・ 見直し '+count("retry")+'問</p>')+'<div class="action-row">'+
           (operation?"":button("again","もう一度"))+(index+1<unit.stages.length?'<a class="primary" href="#'+key+'/'+(index+2)+'">次の ステップ</a>':
           '<a class="primary" href="#grade/2/'+key+'">れんしゅうを えらぶ</a>')+'</div></div>';
+      }else if(showIntro()){
+        exercise.innerHTML=workedExample();
       }else{
         const hint=operation==="jumps"?"いまの 数から、同じ はばの 目もりを 数えよう。矢じるし 1本が 1回だよ。":operation==="estimate"?"小さい 十までと 大きい 十までの きょりを くらべよう。":tile?"○の マスを ふくむように ピースを 置いてみよう。":"一つ分を かえると、同じ 全部の 数でも 組の 数が かわるよ。";
         exercise.innerHTML='<div class="question"><h3 id="g2a-prompt" tabindex="-1">'+prompt()+'</h3>'+
@@ -135,8 +166,10 @@ const G2ActivitiesLesson=(()=>{
       if(!id)return;
       const q=row();
       let focus=id;
-      if(id==="again"){
-        s.item=0;s.complete=false;s.results=[];begin();focus="prompt";
+      if(id==="intro"&&showIntro()){
+        s.intro=introStep()+1;focus="prompt";
+      }else if(id==="again"){
+        s.item=0;s.complete=false;s.results=[];s.intro=2;begin();focus="prompt";
       }else if(id==="next"&&s.done){
         if(s.item+1===stage.rows.length)s.complete=true;
         else{s.item++;begin();}
@@ -187,10 +220,10 @@ const G2ActivitiesLesson=(()=>{
         }
       }else return;
       save();render(focus);
-      if(focus==="prompt"&&!s.complete)speak(prompt());
+      if(focus==="prompt"&&!s.complete)speak(showIntro()?sample.text[introStep()]:prompt());
     });
     save();render(shouldFocus?"prompt":null);
-    if(shouldFocus&&!s.complete)speak(prompt());
+    if(shouldFocus&&!s.complete)speak(showIntro()?sample.text[introStep()]:prompt());
     return index;
   }
 

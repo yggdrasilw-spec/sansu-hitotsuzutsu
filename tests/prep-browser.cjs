@@ -17,6 +17,17 @@ module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, 
     await hash("#prep/"+(s+1),"#prep-progress");
     assert.equal(await text("#stage-title"),lesson.title);
     assert.ok(await noOverflow());
+    assert.equal(await evalIn('!!document.querySelector("#prep-form")'),false);
+    await touch("#prep-intro");
+    if(s===1){
+      await send("Page.reload");
+      await wait('document.readyState==="complete"&&!!document.querySelector("#prep-intro")');
+      assert.match(await text("#prep-prompt"),/ばらは7こ/);
+    }
+    assert.ok(await noOverflow());
+    assert.deepEqual((await read(s)).outcomes,[]);
+    await focus("#prep-intro"); await enter();
+    await wait('!!document.querySelector("#prep-form")');
     for (const [i, row] of lesson.rows.entries()) {
       const q = problem(row);
       assert.equal(await text("#prep-progress"),(i+1)+" / 4");

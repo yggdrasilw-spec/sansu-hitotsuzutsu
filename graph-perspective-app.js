@@ -67,6 +67,22 @@ const GraphPerspectiveLesson=(()=>{
       return '<b class="view-mark view-color-'+color+'" aria-hidden="true">'+data.marks[shape]+'</b><span>'+
         data.colors[color]+'・'+data.shapes[shape]+'</span>';
     }
+    const exampleSet={cards:[[0,0],[0,1],[1,1],[2,1]]};
+    const exampleStep=()=>saved.intro??0;
+    const showIntro=()=>guided&&exampleStep()<2&&!saved.complete&&!saved.item&&!saved.round&&!saved.phase&&
+      saved.axis===null&&!saved.moves.length&&!saved.issues.length&&!saved.hint;
+    function workedExample() {
+      const axis=index===0?Number(exampleStep()===0):exampleStep();
+      const introText=index===0?
+        ["形の たなを 調べるなら、色が ちがっても 同じ 形の 札を まとめるよ。","色の はこを 調べるときは、同じ 色を まとめるよ。"]:
+        ["この 4まいを 色で 分けると、赤が 2まいで いちばん 多いね。","同じ 4まいを 形で 分けると、三角が 3まい。分け方で けっかが かわるよ。"];
+      const m=data.problem(exampleSet,axis);
+      const bins=m.names.map((name,group)=>'<div class="view-bin"><strong>'+name+' '+m.counts[group]+'まい</strong><div class="view-sorted">'+
+        exampleSet.cards.map((values,i)=>values[axis]===group?'<span class="view-card">'+card(exampleSet,i)+'</span>':"").join("")+'</div></div>').join("");
+      return '<div class="question graph-perspective"><small>べつの 札の 見本</small><h3 id="view-prompt" tabindex="-1">'+introText[exampleStep()]+'</h3>'+
+        '<div class="view-bins" aria-label="'+data.axes[axis]+'で 分けた 札">'+bins+'</div>'+
+        button("intro",exampleStep()?"れんしゅうへ":index===0?"色の はこも 見る":"形で 分け直す",true,'data-action-cue="action"')+'</div>';
+    }
     function stock(q,interactive) {
       const cards=q.cards.map((_,i)=>interactive
         ? saved.sorted[i]===null?button("card-"+i,card(q,i),false,selected(saved.card===i)):""
@@ -114,7 +130,9 @@ const GraphPerspectiveLesson=(()=>{
     }
     function render(focus) {
       const q=row();
-      host.querySelector("#view-progress").textContent=(saved.item+1)+" / "+stage.rows.length+
+      const progress=host.querySelector("#view-progress");
+      progress.hidden=showIntro();
+      progress.textContent=(saved.item+1)+" / "+stage.rows.length+
         (q.goals.length>1?" ・ 分け方 "+(saved.round+1)+" / "+q.goals.length:"");
       if(saved.complete) {
         const count=label=>saved.results.filter(record=>record.outcome===label).length;
@@ -122,6 +140,8 @@ const GraphPerspectiveLesson=(()=>{
           '回 ・ 見直して正解 '+count("retry")+'回 ・ 練習 '+count("practice")+'回</p><div class="action-row">'+button("again","もう一度")+
           (index<data.stages.length-1?'<a class="primary" href="#graph-perspective/'+(index+2)+'">次のステップ</a>':
             '<a class="primary" href="#grade/2/graph-perspective">れんしゅうを えらぶ</a>')+'</div></div>';
+      }else if(showIntro()){
+        exercise.innerHTML=workedExample();
       }else{
         exercise.innerHTML='<form class="question graph-perspective"><p class="view-context">'+q.context+'</p><h3 id="view-prompt" tabindex="-1" data-read-question>'+goal().prompt+
           '</h3><p class="view-direction" id="view-direction" tabindex="-1">'+directions[phase()]+'</p>'+
@@ -171,8 +191,10 @@ const GraphPerspectiveLesson=(()=>{
       if(!action)return;
       let focus=action;
       const [type,a,b]=action.split("-");
-      if(action==="again"){
-        saved.item=0;saved.round=0;saved.complete=false;saved.results=[];begin();focus="prompt";
+      if(action==="intro"&&showIntro()){
+        saved.intro=exampleStep()+1;focus="prompt";
+      }else if(action==="again"){
+        saved.item=0;saved.round=0;saved.complete=false;saved.results=[];saved.intro=2;begin();focus="prompt";
       }else if(action==="next"&&saved.done){
         if(saved.round+1<row().goals.length){saved.round++;begin();}
         else if(saved.item+1<stage.rows.length){saved.item++;saved.round=0;begin();}

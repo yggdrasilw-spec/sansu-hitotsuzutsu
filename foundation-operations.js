@@ -62,11 +62,49 @@ const FoundationOperationsLesson = (() => {
     try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   };
 
+  const introductions={
+    "g2-sort-groups": {
+      text:["形を 見て、丸と 三角を べつの 皿に おこう。","同じ 形を 2こずつ。三角が 1こ のこっても、数に 入れるよ。"],
+      diagrams:[["● ▲ ● ▲ ▲"],["丸　[ ●● ]","三角　[ ▲▲ ] ＋ ▲"]],
+      action:"同じ 形の 皿に まとめる",
+    },
+    "g2-inverse-parts": {
+      text:["4こと6こで、ぜんぶは10こ。場所を 入れかえても、ぜんぶは 同じ。","10こから6こを とると、入れかえる 前と 同じ 4こが のこるよ。"],
+      diagrams:[["[ 4こ ] ＋ [ 6こ ] ＝ 10こ","[ 6こ ] ＋ [ 4こ ] ＝ 10こ"],["10こ − [ 6こ ] ＝ [ 4こ ]"]],
+      action:"6この 部分を とる",
+    },
+    "g2-number-range": {
+      text:["8より 大きくて、12より 小さい 数を さがそう。","8と12は 端なので 入らない。まん中の 10だけが、二つの 条件に 合うよ。"],
+      diagrams:[["8　　10　　12"],["入らない 8　｜　入る 10　｜　入らない 12"]],
+      action:"両方の 条件を たしかめる",
+    },
+    "g2-group-count": {
+      text:["玉が 11こ。2こずつ まとめるよ。1こ のこったね。","今度は 3こずつ。くみの 数と ばらの 数は かわっても、ぜんぶは 11こ。"],
+      diagrams:[["[●●] [●●] [●●] [●●] [●●] ＋ ●"],["[●●●] [●●●] [●●●] ＋ ●●"]],
+      action:"3こずつに まとめ直す",
+    },
+    "g2-hundreds-rest": {
+      text:["百の 箱が 1つ、十の たばが 2本、ばらが 3まい。","箱は 100。たばは 20。ばらは 3。ぜんぶを 合わせて 123まい。"],
+      diagrams:[["百の 箱 × 1　｜　十の たば × 2　｜　ばら × 3"],["100 ＋ 20 ＋ 3 ＝ 123"]],
+      action:"それぞれを 数で 書く",
+    },
+    "choose-operation": {
+      text:["色紙が 12まい。3まい 使うと、のこりは 何まいかな。","ぜんぶ12まいから 使った3まいを とる。これなら 12 − 3。"],
+      diagrams:[["ぜんぶ　[ 使った 3まい ｜ のこり □ ]"],["12 − 3 ＝ □"]],
+      action:"のこりを 求める 式を 見る",
+    },
+    "make-units": {
+      text:["玉が 7こ。3こを えらぶと、1くみが できるよ。","もう一度 3こを まとめると 2くみ。くみに 入らない 玉は 1こ。"],
+      diagrams:[["[●●●]　●●●●"],["[●●●] [●●●] ＋ ●"]],
+      action:"もう 1くみ つくる",
+    },
+  };
+
   function route(app,id,speak,focus) {
     const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id] || upperCurriculum.units[id] || middleCurriculum.units[id];
     const pass = read()[id];
     const state = pass && Array.isArray(pass.results) && pass.results.length <= lesson.items.length
-      ? pass : {index:0,results:[],draft:draft(lesson.items[0],true)};
+      ? pass : {index:0,results:[],intro:0,draft:draft(lesson.items[0],true)};
     const panel = document.createElement("section");
     panel.className = "lesson-panel foundation-operations";
     panel.setAttribute("aria-labelledby","stage-title");
@@ -204,20 +242,29 @@ const FoundationOperationsLesson = (() => {
         '</div><div class="fo-entry">'+input(d,"groups","何くみ？")+input(d,"loose","ばらは 何こ？")+'</div>';
     }
 
+    function introduction() {
+      const model=introductions[id], step=state.intro;
+      if(!model||state.index!==0||!(step<2)) return "";
+      return '<div class="question"><small>べつの 見本</small><p>'+model.text[step]+'</p>'+
+        model.diagrams[step].map(line=>'<p class="fo-expression">'+line+'</p>').join("")+
+        button("intro",step?"れんしゅうへ":model.action,'class="primary" data-action-cue="action"')+'</div>';
+    }
+
     function render(focusTarget, message="") {
+      const example=introduction();
       const q = lesson.items[state.index];
       const d = state.draft;
       const results = state.results;
       const firstCorrect = results.filter(row=>row.observation==="first-independent").length;
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 tabindex="-1" id="stage-title">'+lesson.title+'</h2>'+
-        (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
+        (example || (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
           ' '+(state.index+1)+' / '+lesson.items.length+'</p>' + (d.done ? button("next","つぎへ","class=\"primary\"") :
           activity(q,d)+(state.index===0?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
           (d.help?'<p>'+lesson.hint+'</p>'+(q.kind==="strip" && d.tried ?
             '<figure class="fo-strip-board fo-strip-sample">'+stripDiagram({start:0,length:4,size:2},[0,2],4)+
             '<figcaption>みほん。こまの はしと はしを そろえる。</figcaption></figure>' : ""):"")+button("check","たしかめる",'class="primary"')) :
           '<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
-          (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':""))+
+          (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':"")))+
         '<p id="fo-status" role="status">'+message+'</p>';
       if (focusTarget) {
         const control=panel.querySelector(focusTarget);
@@ -238,6 +285,12 @@ const FoundationOperationsLesson = (() => {
     panel.addEventListener("click", event => {
       const action = event.target.closest("button[data-action]")?.dataset.action;
       if (!action) return;
+      if(action==="intro"&&introduction()){
+        state.intro++;
+        save();
+        render(state.intro===1?'[data-action="intro"]':'#stage-title');
+        return;
+      }
       const [op,first,second] = action.split("-");
       const i = Number(first);
       const d = state.draft;

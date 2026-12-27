@@ -9,6 +9,19 @@ module.exports=async function scenarios(touch,keyboard,{press,open,width}){
     const stage=data.stages[index];
     await open(page,"graph-perspective/"+(index+1));
     await width(page,touch?320:1024);
+    if(!stage.independent){
+      assert.equal(await page.locator("#view-exercise form").count(),0);
+      const cards=()=>page.locator(".view-bins .view-card").allTextContents();
+      const before=(await cards()).sort();
+      await action(page,"intro",touch);
+      if(index===1) await page.reload({waitUntil:"domcontentloaded"});
+      assert.deepEqual((await cards()).sort(),before);
+      assert.equal((await state(page,index)).hint,false);
+      await action(page,"intro",touch);
+      await page.locator("#view-exercise form").waitFor();
+    } else {
+      assert.equal(await page.locator("#view-intro").count(),0);
+    }
     let first=true;
     for(const q of stage.rows)for(const goal of q.goals){
       const {axis}=goal, p=data.problem(q,axis);

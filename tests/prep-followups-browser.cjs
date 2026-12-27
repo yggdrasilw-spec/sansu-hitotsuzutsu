@@ -50,6 +50,7 @@ module.exports = async ({ hash, wait, send, evalIn, dimensions, noOverflow, focu
   };
   await dimensions(320,720,true);
   await hash("#prep/3",id("prompt"));
+  if(await has(id("intro"))) {await touch(id("intro")); await press("intro");}
   for(const row of stages[2].rows) await run(row,"");
   const before = (await state()).stages[2];
   await touch(id("mode-practice"));

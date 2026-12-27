@@ -60,6 +60,11 @@ module.exports=async function scenarios(touch,keyboard,{press,open,width}){
     await key("number-"+a);await key("number-"+b);await key("add");
   };
   await open(keyboard,"g2-factor-pairs/1");
+  assert.equal(await keyboard.locator("#g2a-number-2").count(),0);
+  await key("intro");
+  assert.match(await keyboard.locator("#g2a-prompt").textContent(),/16こ/);
+  await key("intro");
+  assert.deepEqual((await stored(keyboard,"g2-factor-pairs",0)).results,[]);
   await pair(2,6);
   await pair(6,2);
   assert.match(await status(keyboard),/同じ 組/);
