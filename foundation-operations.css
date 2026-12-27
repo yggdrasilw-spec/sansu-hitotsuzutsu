@@ -48,3 +48,10 @@
 .fo-fraction-strip span:first-child { border-inline-start:0; }
 .fo-fraction-strip .filled { background:#396d99; }
 .fo-sub-history { padding-inline-start:1.1rem; }
+
+.fo-group-picture,.fo-group-bracket { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem; margin-block:.3rem; }
+.fo-group-bracket { border:2px solid #426b92; padding:.18rem; border-radius:.3rem; }
+.fo-group-dots { display:inline-flex; gap:.14rem; padding:.18rem; border:1px solid #566275; border-radius:.2rem; }
+.fo-group-dots i { width:.35rem; height:.35rem; border-radius:50%; background:#254b6f; }
+.fo-metric-band { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; padding:.35rem; border-inline-start:3px solid #426b92; }
+.fo-combo-chart { display:block; width:100%; max-width:31rem; margin-block:.4rem; font-size:12px; }

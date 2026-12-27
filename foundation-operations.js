@@ -12,7 +12,9 @@ const FoundationOperationsLesson = (() => {
     (typeof module === "object" ? require("./curriculum-operations.js") : null) : CurriculumOperations;
   const upperCurriculum = typeof UpperCurriculumOperations === "undefined" ?
     (typeof module === "object" ? require("./upper-curriculum-operations.js") : null) : UpperCurriculumOperations;
-  const curriculumFor = q=>curriculum?.handled(q)?curriculum:upperCurriculum?.handled(q)?upperCurriculum:null;
+  const middleCurriculum = typeof MiddleCurriculumOperations === "undefined" ?
+    (typeof module === "object" ? require("./middle-curriculum-operations.js") : null) : MiddleCurriculumOperations;
+  const curriculumFor = q=>[curriculum,upperCurriculum,middleCurriculum].find(subject=>subject?.handled(q));
   const directions=[["ひだり","まんなか","みぎ"],["まえ","まんなか","うしろ"],["うえ","まんなか","した"]];
   const correct = (q,d) => {
     const subject=curriculumFor(q);
@@ -61,7 +63,7 @@ const FoundationOperationsLesson = (() => {
   };
 
   function route(app,id,speak,focus) {
-    const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id] || upperCurriculum.units[id];
+    const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id] || upperCurriculum.units[id] || middleCurriculum.units[id];
     const pass = read()[id];
     const state = pass && Array.isArray(pass.results) && pass.results.length <= lesson.items.length
       ? pass : {index:0,results:[],draft:draft(lesson.items[0],true)};
@@ -265,7 +267,7 @@ const FoundationOperationsLesson = (() => {
       }
       const subject=curriculumFor(q);
       if(subject){
-        const change=subject.act(q,d,op,subject===upperCurriculum?first:i,second);
+        const change=subject.act(q,d,op,subject===curriculum?i:first,second);
         if(change.message)message=change.message;
         if(change.focus)focusTarget=change.focus;
       }
