@@ -1,0 +1,56 @@
+.paired-unit .back-link { flex-shrink: 0; white-space: nowrap; }
+.paired-chart {
+  --label-width: 4.1rem;
+  margin: 1rem auto;
+  max-width: 34rem;
+  padding-inline: .25rem .75rem;
+  text-align: left;
+}
+.paired-group { margin-block: .5rem; }
+.paired-group h4 { margin: 0 0 .2rem; }
+.paired-group button, .paired-bar {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr);
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 44px;
+  padding: .15rem .25rem;
+  border: 2px solid transparent;
+  border-radius: .35rem;
+}
+.paired-group button[aria-pressed="true"] { border-color: #19508c; background: #eef6ff; }
+.paired-group button:focus-visible { outline: 3px solid #19508c; outline-offset: 1px; }
+.paired-series { font-size: .87rem; color: #172e4b; }
+.paired-track {
+  display: block;
+  background: repeating-linear-gradient(to right, #7e9ab9 0 1px, #edf4fb 1px var(--tick));
+  min-height: 1.25rem;
+  border-right: 1px solid #7e9ab9;
+}
+.paired-length { display: block; min-height: 1.25rem; }
+.paired-length.series-0 { background: #1a659e; }
+.paired-length.series-1 {
+  background: repeating-linear-gradient(135deg, #9f4807 0 3px, #df903f 3px 6px);
+}
+.paired-axis {
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr);
+  padding-inline: calc(.25rem + 2px);
+  font-size: .8rem;
+}
+.paired-axis div { display: grid; grid-auto-flow: column; grid-auto-columns: var(--tick); }
+.paired-axis div span { justify-self: start; transform: translateX(-50%); }
+.paired-answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem .8rem;
+  margin-block: .7rem;
+}
+.paired-answers label { display: grid; justify-items: center; gap: .25rem; }
+.paired-answers input { width: 4rem; max-width: 100%; min-height: 44px; text-align: center; font: inherit; }
+.paired fieldset { border: 0; padding: 0; }
+.paired fieldset legend { margin: auto; }
+.paired-help { margin: .45rem auto; padding: .5rem; background: #fff4d5; color: #493205; }

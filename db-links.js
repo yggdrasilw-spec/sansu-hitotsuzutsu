@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "paired-bars": "二つの 棒グラフを 組み合わせて 読む",
     "fraction-distributive": "分数の分配法則",
     "compare-conditions": "条件を そろえて 結論を 見直す",
     "concept-bridges": "式の 理由と 答えの たしかめ",
@@ -983,6 +984,9 @@ const SansuDbLinks = (() => {
     ["line-graph/13","折れ線の 点を たどって、全部に 合う 式を 選ぶ","tb-r4-linegraph-relation"],
     ["fraction-distributive/1","面積図を分けて、二つの積にする","tb-o6-frac-properties"],
     ["fraction-distributive/2","別の場面で、同じ量を表す式を選ぶ","tb-o6-frac-properties"],
+    ["paired-bars/1","同じ なまえの 二つの 棒を 見つける","tb-d3-bar-read","tb-d3-bar-scale"],
+    ["paired-bars/2","1目盛りが 20や50の 棒を 読む","tb-d3-bar-read","tb-d3-bar-scale"],
+    ["paired-bars/3","別の 図の 棒を 選び、数を くらべる","tb-d3-bar-read","tb-d3-bar-scale"],
   ];
 
   const reviewSixEntry = ["review-six/1", "6年生の まとめ",
