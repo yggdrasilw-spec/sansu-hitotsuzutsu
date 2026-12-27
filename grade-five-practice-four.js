@@ -1,0 +1,86 @@
+"use strict";
+
+const GradeFivePracticeFour = (() => {
+  const isTask=item=>item?.model?.family==="practice-four";
+  const sorted=values=>[...new Set(values)].sort((a,b)=>a-b);
+  const wrapped=html=>'<div class="written-help g5-practice-model" aria-live="polite">'+html+'</div>';
+  const fraction=(mark,n,d)=>{
+    const cells=Array.from({length:d},(_,i)=>'<span'+(i<n?' class="g5-practice-filled"':'')+'></span>').join("");
+    return '<div><p>'+mark+'　'+n+'/'+d+'</p><div class="g5-practice-bar" style="--parts:'+d+'" aria-hidden="true">'+cells+'</div></div>';
+  };
+
+  function draw(m,s) {
+    if(m.kind==="diffden-order"){
+      const d=s.selected;
+      const common=d&&d%m.b===0&&d%m.d===0;
+      return wrapped(fraction("左",common?m.a*d/m.b:m.a,common?d:m.b)+fraction("右",common?m.c*d/m.d:m.c,common?d:m.d)+
+        (d&&!common?'<p>その 数では 両方を 同じ 大きさに 分けられません。</p>':""));
+    }
+    if(m.kind==="match-measures"){
+      const result=m.count*m.factor;
+      const a=s.selected===result?result+" "+m.small:m.count+" "+m.large;
+      const b=m.units+" "+m.small;
+      return wrapped('<p>左　'+(m.flip?b:a)+'</p><p>右　'+(m.flip?a:b)+'</p>'+
+        (s.selected!==undefined&&s.selected!==result?'<p>1 '+m.large+' は '+m.factor+' '+m.small+'。何つ分かを たしかめよう。</p>':""));
+    }
+    if(m.kind==="quantity-expression"){
+      const parts=s.parts||[];
+      return wrapped('<p>1袋分の 個数 × 袋の 数</p><p>'+[parts[0]??"□",parts[1]??"□"].join(" × ")+'</p>'+
+        (s.mistake?'<p>いま 置くのは '+(parts.length?"袋の 数":"1袋分の 個数")+'です。</p>':""));
+    }
+    return wrapped('<p>［1袋分 × 袋の 数］ ＋ ばらの 個数</p>'+
+      (s.selected===undefined?"":'<p>式で 選んだ 数　'+m.terms[s.selected]+'</p>'));
+  }
+
+  function ready(item,s) {
+    const m=item.model;
+    if(m.kind==="diffden-order")return Boolean(s.selected&&s.selected%m.b===0&&s.selected%m.d===0);
+    if(m.kind==="match-measures")return s.selected===m.count*m.factor;
+    if(m.kind==="quantity-expression")return s.parts?.[0]===m.each&&s.parts?.[1]===m.count;
+    return s.selected===m.asked;
+  }
+
+  function controls(item,s,button) {
+    if(!isTask(item))return "";
+    const m=item.model;
+    const tool=(value,label,i)=>button("pc-op-"+i,label,' data-geometry="'+value+'"');
+    const reset=Object.keys(s).length?button("pc-reset","操作を もどす",' data-geometry="reset"'):"";
+    if(ready(item,s))return '<div class="written-tools">'+reset+'</div>';
+    let guide,values,labels;
+    if(m.kind==="diffden-order"){
+      guide="両方に 使える 同じ 分母を 選ぼう。";
+      values=m.guided?[m.common]:sorted([m.b,m.d,m.common,m.b+m.d]);
+      labels=values.map(n=>n+"等分");
+    } else if(m.kind==="match-measures"){
+      const correct=m.count*m.factor;
+      guide=m.count+" "+m.large+" を "+m.small+" に 直そう。";
+      values=m.guided?[correct]:sorted([m.count,correct,m.factor+m.count]);
+      labels=values.map(n=>n+" "+m.small);
+    } else if(m.kind==="quantity-expression"){
+      const parts=s.parts||[];
+      guide=parts.length?"袋の 数を 置こう。":"1袋分の 個数を 置こう。";
+      values=m.guided?[parts.length?m.count:m.each]:sorted([m.each,m.count]);
+      labels=values.map(String);
+    } else {
+      guide="式の 中から、聞かれた 数を 押そう。";
+      values=m.guided?[m.asked]:[0,1,2];
+      labels=values.map(i=>String(m.terms[i]));
+    }
+    return '<p>'+guide+'</p><div class="written-tools">'+values.map((n,i)=>tool(n,labels[i],i)).join("")+reset+'</div>';
+  }
+
+  function act(s,action,m) {
+    if(action==="reset")return {};
+    const selected=Number(action);
+    if(m.kind==="quantity-expression"){
+      const parts=s.parts||[];
+      const expected=parts.length?m.count:m.each;
+      if(selected!==expected)return {...s,mistake:true};
+      return {parts:[...parts,selected]};
+    }
+    return {selected};
+  }
+
+  return {isTask,draw,ready,controls,act};
+})();
+if(typeof module!=="undefined")module.exports=GradeFivePracticeFour;

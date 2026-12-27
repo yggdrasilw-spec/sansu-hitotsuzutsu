@@ -148,14 +148,15 @@ const GradeFiveLesson = (() => {
       button("keys","数字ボタン",' aria-expanded="'+state.keys+'"')+pad+"</form>";
   }
 
-  const manipulator = item => GradeFiveDivisionFraction.isTask(item) ? GradeFiveDivisionFraction :
+  const manipulator = item => GradeFivePracticeFour.isTask(item) ? GradeFivePracticeFour :
+    GradeFiveDivisionFraction.isTask(item) ? GradeFiveDivisionFraction :
     GradeFiveDecimalStructure.isTask(item) ? GradeFiveDecimalStructure :
     GradeFiveProportionExtension.isTask(item) ? GradeFiveProportionExtension :
     GradeFiveGraphPattern.isTask(item) ? GradeFiveGraphPattern :
     GradeFiveNumberGroup.isTask(item) ? GradeFiveNumberGroup :
     GradeFiveSolid.isTask(item) ? GradeFiveSolid : GradeFiveRatio.isTask(item) ? GradeFiveRatio :
     GradeFiveMeasure.isTask(item) ? GradeFiveMeasure : GradeFiveGeometry;
-  const onDemand = item => GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item) || GradeFiveDecimalStructure.isTask(item) || GradeFiveDivisionFraction.isTask(item);
+  const onDemand = item => GradeFivePracticeFour.isTask(item) || GradeFiveMeasure.isTask(item) || GradeFiveRatio.isTask(item) || GradeFiveSolid.isTask(item) || GradeFiveNumberGroup.isTask(item) || GradeFiveGraphPattern.isTask(item) || GradeFiveProportionExtension.isTask(item) || GradeFiveDecimalStructure.isTask(item) || GradeFiveDivisionFraction.isTask(item);
 
   function controls(target) {
     if (target.control === "scale") return '<div class="written-tools">'+
@@ -168,6 +169,7 @@ const GradeFiveLesson = (() => {
       button("check","たしかめる","","primary")+"</div>";
     const extra = manipulator(target).controls(target,state.geometry || {},button);
     if (target.control && extra) return extra;
+    if (GradeFivePracticeFour.isTask(target) && !GradeFivePracticeFour.ready(target,state.geometry || {})) return extra;
     const needFold = target.kind==="fold" && !state.geometry?.triedFold;
     if (target.choices) return extra+ '<div class="written-tools">'+target.choices.map((label,i)=>
       button("check-choice-"+i,label,' data-choice="'+i+'"'+(needFold?" disabled":""))).join("")+"</div>";
@@ -223,6 +225,7 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    if (model.family === "practice-four") return GradeFivePracticeFour.draw(model,state.geometry || {});
     if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},state.visible?state.help:0);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},state.visible?state.help:0);
@@ -274,7 +277,9 @@ const GradeFiveLesson = (() => {
         panel.querySelector('[data-geometry^="grow-"]:not(:disabled), [data-geometry="restore"]:not(:disabled), #g5-check:not(:disabled)') : null;
       const nextDivisionControl=focus.startsWith("g5-df-") && (!target || target.disabled) ?
         panel.querySelector('[data-geometry^="digit-"]:not(:disabled), #g5-check:not(:disabled)') : null;
-      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || target || panel.querySelector("#g5-prompt")).focus();
+      const practiceFocus = focus.startsWith("g5-pc-") && (!target || target.disabled) ?
+        panel.querySelector('[data-choice], [data-geometry]:not([data-geometry="reset"])') : null;
+      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || practiceFocus || target || panel.querySelector("#g5-prompt")).focus();
     }
   }
 

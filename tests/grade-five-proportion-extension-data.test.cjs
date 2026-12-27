@@ -11,9 +11,9 @@ const course=data.courses["simple-proportion"];
 const questions=course.stages.flatMap(stage=>stage.rows);
 
 test("proportional unit uses seven exercise routes and the checkup uses no new stages",()=>{
-  assert.equal(core.courses["simple-proportion"],course);
+  assert.deepEqual(core.courses["simple-proportion"].stages.slice(0,course.stages.length),course.stages);
   assert.equal(questions.length,29);
-  assert.deepEqual(links.exerciseSteps.filter(([route])=>route.startsWith("simple-proportion/")),
+  assert.deepEqual(links.exerciseSteps.filter(([route])=>route.startsWith("simple-proportion/")).slice(0,course.stages.length),
     course.stages.map((stage,i)=>["simple-proportion/"+(i+1),stage.title,...stage.topics]));
   assert.ok(!links.steps.some(([route])=>route.startsWith("grade-five-checkup")));
 });

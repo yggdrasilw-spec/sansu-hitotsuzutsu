@@ -9,6 +9,7 @@ const GradeFiveData = (() => {
   const graphPattern = typeof module !== "undefined" ? require("./grade-five-graph-pattern-data.js") : GradeFiveGraphPatternData;
   const proportional = typeof module !== "undefined" ? require("./grade-five-proportion-extension-data.js") : GradeFiveProportionExtensionData;
   const decimalStructure = typeof module !== "undefined" ? require("./grade-five-decimal-structure-data.js") : GradeFiveDecimalStructureData;
+  const practiceFour = typeof module !== "undefined" ? require("./grade-five-practice-four-data.js") : GradeFivePracticeFourData;
   const divisionFraction = typeof module !== "undefined" ? require("./grade-five-division-fraction-data.js") : GradeFiveDivisionFractionData;
   const multiplyTopic = "tb-f5-dec-mul-meaning";
   const divideTopic = "tb-f5-dec-div-meaning";
@@ -19,6 +20,7 @@ const GradeFiveData = (() => {
   const regularTopic = "tb-g5-regular-polygon";
 
   const hintSets = {
+    ...practiceFour.hints,
     ...geometry.prompts,
     ...measure.hints,
     ...ratioData.texts,
@@ -179,7 +181,13 @@ const GradeFiveData = (() => {
   };
 
   // Recovery figures change the measured angles or scale as well as their appearance.
+  for (const stage of practiceFour.stages) {
+    const course = courses[stage.course];
+    courses[stage.course] = {...course,stages:[...course.stages,stage]};
+  }
+
   function variant(course, stage, index, recovery, legacyRatioRetry = false) {
+    if (practiceFour.isStage(stage)) return practiceFour.variant(stage,index,recovery);
     if (course === courses["unit-speed"] || course === courses["polygon-area"]) return measure.variant(stage,index,recovery);
     if (course === courses["percentage-ratio"] || course === courses["number-representations"]) return ratioData.variant(stage,index,recovery,legacyRatioRetry);
     if (course === courses["box-volume"] || course === courses["prisms-cylinders"]) return solids.variant(stage,index,recovery);
