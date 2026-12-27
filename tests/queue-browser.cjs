@@ -36,6 +36,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     for (const index of stage.rows.keys()) {
       const q = problem(stage,index);
       for (const [phaseIndex,step] of q.phases.entries()) {
+        if (await evalIn('!!document.querySelector(".queue-enclosure")')) await click(id("enclose-mode"));
         assert.equal(await text(id("prompt")),step.prompt);
         assert.ok(await noOverflow(),stage.kind+" "+step.kind);
         if (!stageIndex && !index && step.kind === "who") {
@@ -87,10 +88,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await click(id("next"));
     }
     assert.equal(await text(id("prompt")),"この れんしゅうは おわったよ");
-    assert.match(await text(".queue"),stageIndex < 2 ? /じぶんで 2もん ／ てだすけあり 1もん/ : /じぶんで 3もん ／ てだすけあり 0もん/);
+    assert.match(await text(".queue"),/じぶんで 0もん ／ てだすけあり 3もん/);
     const stored = await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-queue-v1"))['+stageIndex+'].outcomes');
     assert.equal(stored[0].length,problem(stage,0).phases.length);
-    if (stageIndex === 0) assert.deepEqual(stored[0],[4,0,0,0,0,0]);
+    if (stageIndex === 0) assert.deepEqual(stored[0],[4,0,1,1,0,0]);
   }
   assert.equal(phases,105);
   console.log("Queue: 7 stages, 21 problems, "+phases+" phases, 320px, touch, mouse, keyboard and reload");

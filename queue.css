@@ -10,6 +10,13 @@
   background: #f3f8fa;
 }
 .queue-group p { margin: .25rem 0 .4rem; font-weight: 700; }
+.queue-draw-row { position: relative; width: max-content; min-width: 100%; padding: 4px; box-sizing: border-box; }
+.queue-enclosure { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.queue-tile.queue-enclosed { outline: 2px solid #185966; outline-offset: -3px; background: #dcefeb; }
+.queue-tile.queue-enclosed::after { content: "✓"; position: absolute; inset: auto 2px 0 auto; font-weight: 800; }
+.queue-draw-model { margin: .5rem 0; padding: .5rem; border: 1px solid #adc5ce; border-radius: .55rem; }
+.queue-draw-model svg { display: block; }
+#queue-scroll-buttons button { min-height: 44px; }
 .queue-tiles {
   display: grid;
   grid-auto-flow: column;

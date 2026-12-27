@@ -140,6 +140,9 @@ async function drawAround(page, targetIndex, {touch,closed = true,cancel = false
   const surface = page.locator(pad);
   await surface.scrollIntoViewIfNeeded();
   const objects = surface.locator("xpath=..");
+  if (pad.startsWith("#queue-")) {
+    await objects.locator('[data-enclose-object="'+last+'"]').scrollIntoViewIfNeeded();
+  }
   const first = await objects.locator('[data-enclose-object="'+targetIndex+'"]').boundingBox();
   const end = await objects.locator('[data-enclose-object="'+last+'"]').boundingBox();
   const left = first.x+3, right = end.x+end.width-3, top = first.y+3, bottom = end.y+end.height-3;
@@ -312,7 +315,7 @@ async function verifyTenLoop(page, activate, touch) {
   assert.equal(await marked.count(),0);
   await drawAround(page,0,{touch,pad,last:4});
   assert.equal(await marked.count(),5);
-  await page.locator("#early-tens-check").press("Enter");
+  await activate(page.locator("#early-tens-check"));
   assert.match(await page.locator("#early-tens-feedback").innerText(),/たりない|10こ/);
   await drawAround(page,0,{touch,pad,last:9});
   assert.equal(await marked.count(),10);
@@ -321,7 +324,7 @@ async function verifyTenLoop(page, activate, touch) {
   await activate(page.locator("#early-tens-undoLoop"));
   assert.equal(await marked.count(),5);
   await drawAround(page,0,{touch,pad,last:9});
-  await page.locator("#early-tens-check").press("Enter");
+  await activate(page.locator("#early-tens-check"));
   assert.equal(await page.locator(".early-tens-ring .early-tens-token").count(),10);
   await activate(page.locator("#early-tens-check"));
   await page.locator("#early-tens-value-0").fill("12");
@@ -330,6 +333,43 @@ async function verifyTenLoop(page, activate, touch) {
   assert.equal(await page.locator(".early-tens-draw-model").count(),0);
   await activate(page.locator("#early-tens-mode"));
   assert.ok(await page.locator("#early-tens-mark-0").isVisible());
+}
+
+async function verifyQueueLoops(page,activate,touch) {
+  const act = selector => activate(page.locator(selector));
+  await go(page,"queue/3");
+  const steps = await page.evaluate(()=>QueueData.problem(QueueData.stages[2],0).phases);
+  for (const id of steps[0].targets) await act("#queue-tile-"+id);
+  await act("#queue-check");
+  assert.match(await page.locator(".queue-draw-model").innerText(),/べつべつ/);
+  const upper = "#queue-enclosure-0", lower = "#queue-enclosure-1";
+  const selected = page.locator(".queue-enclosed");
+  await drawAround(page,0,{touch,pad:upper,last:2,closed:false});
+  assert.equal(await selected.count(),0);
+  await drawAround(page,0,{touch,pad:upper,last:2});
+  assert.equal(await selected.count(),3);
+  await act("#queue-check");
+  assert.match(await page.locator("#queue-feedback").innerText(),/まだ ある/);
+  await drawAround(page,20,{touch,pad:lower,last:23});
+  assert.equal(await selected.count(),7);
+  await page.reload();
+  assert.equal(await selected.count(),7);
+  await act("#queue-undo");
+  assert.equal(await selected.count(),3);
+  await drawAround(page,20,{touch,pad:lower,last:23});
+  await drawAround(page,24,{touch,pad:lower,last:27});
+  assert.equal(await selected.count(),11);
+  await act("#queue-check");
+  await page.locator("#queue-option-0").waitFor();
+  assert.match(await page.locator(".queue-count").innerText(),/ぜんぶ 11/);
+  await go(page,"queue/2");
+  const line = await page.evaluate(()=>QueueData.problem(QueueData.stages[1],0).phases);
+  for (const step of line.slice(0,2)) {
+    await act("#queue-tile-"+step.targets[0]);
+    await act("#queue-check");
+  }
+  await page.locator("#queue-enclose-mode").press("Enter");
+  assert.ok(await page.locator("#queue-tile-"+line[2].targets[0]).isVisible());
 }
 
 async function audit() {
@@ -396,7 +436,8 @@ async function audit() {
         await verifyChanges(page, control => touch ? control.tap() : control.press("Enter"));
         await verifyClassification(page, control => touch ? control.tap() : control.press("Enter"),touch);
         await verifyTenLoop(page,control=>touch ? control.tap() : control.press("Enter"),touch);
-        console.log(width+"px: 14 interaction regressions");
+        await verifyQueueLoops(page,control=>touch ? control.tap() : control.press("Enter"),touch);
+        console.log(width+"px: 16 interaction regressions");
       } finally {
         await interactionContext.close();
       }

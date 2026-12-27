@@ -63,7 +63,28 @@ const EnclosureInput = (() => {
     svg.addEventListener("lostpointercapture",event=>finish(event,true));
   }
 
-  return {selection,attach};
+  function bindTouchConfirm(panel, selector, available, confirm) {
+    let start;
+    panel.addEventListener("touchstart",event=>{
+      const button = available() && event.target.closest(selector);
+      if (!button || event.touches.length !== 1) { start = null; return; }
+      const [touch] = event.touches;
+      start = {button,x:touch.clientX,y:touch.clientY,scroll:window.scrollY};
+    },{passive:true});
+    panel.addEventListener("touchcancel",()=>{start = null;});
+    panel.addEventListener("touchend",event=>{
+      const initial = start;
+      start = null;
+      if (!initial || !event.cancelable || event.changedTouches.length !== 1 || event.touches.length) return;
+      const [touch] = event.changedTouches;
+      if (Math.hypot(touch.clientX-initial.x,touch.clientY-initial.y)>12 || window.scrollY!==initial.scroll ||
+          !initial.button.contains(document.elementFromPoint(touch.clientX,touch.clientY))) return;
+      event.preventDefault();
+      confirm(event);
+    },{passive:false});
+  }
+
+  return {selection,attach,bindTouchConfirm};
 })();
 
 if (typeof module !== "undefined") module.exports = EnclosureInput;

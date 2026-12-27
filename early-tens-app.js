@@ -531,6 +531,7 @@ const EarlyTensLesson = (() => {
     state = prior[index] || fresh();
     if (!prior[index] && ((index === 0 && tenCourse()) || lineIntro())) state.warmup = 0;
     panel.addEventListener("click", handle);
+    EnclosureInput.bindTouchConfirm(panel,"#early-tens-check",drawingTen,handle);
     const saveInput = event => {
       const field = event.target;
       if (!field.id.startsWith("early-tens-value-") || event.isComposing) return;

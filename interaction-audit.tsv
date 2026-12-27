@@ -133,8 +133,8 @@ grade	route	first-control	visible-input-modes	title
 1	queue/2	action	action	うしろに いる かず
 1	queue/3	tap	tap	ふたつの れつを あわせる
 1	queue/4	tap	tap	たりない ぶんを みつける
-1	queue/5	tap	tap	おおい ほうの かず
-1	queue/6	tap	tap	すくない ほうの かず
+1	queue/5	trace	action	おおい ほうの かず
+1	queue/6	trace	action	すくない ほうの かず
 1	queue/7	action	action	まんなかの ひとも いれる
 1	shape/1	tap	tap	ばらして なんまい
 1	shape/2	tap	tap	まわして わくに いれる
