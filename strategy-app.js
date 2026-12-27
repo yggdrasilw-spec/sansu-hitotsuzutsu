@@ -27,7 +27,26 @@ const StrategyLesson = (() => {
   };
   let panel, stage, index, state, say;
   const row = () => stage && stage.rows[state.results.length];
-  const spoken = () => row() ? StrategyData.spoken(row()) : stage ? "れんしゅう おしまい。" : title;
+  const models = [
+    {kind:"pair",numbers:[27,13,8], first:"となりの 27と13を 先に まとめよう。"},
+    {kind:"pair",numbers:[18,7,12], first:"18と12は はなれて いても、先に まとめられるよ。"},
+    {kind:"pair",numbers:[10,9,60], tens:true, first:"一の くらいが 0の 二つを 先に まとめよう。"},
+    {kind:"add",numbers:[42,25], first:"25を、何十と いくつに 分けて みよう。"},
+    {kind:"add",numbers:[29,13], bridge:true, first:"29から 30まで あと1。13から 1だけ 取ろう。"},
+    {kind:"sub",numbers:[54,16], bridge:true, first:"54から 50まで 4。16から 4だけ 先に ひこう。"},
+  ];
+  const modelStep = () => state.modelExample ?? 0;
+  const showExample = q => q && !extra && index<models.length && !state.results.length &&
+    state.phase==="work" && !state.wrong && !state.hint && !state.issue && state.undo===null &&
+    (q.kind==="pair" ? !state.choice.length : !state.choice) && modelStep()<3;
+  const sampleResult = q => work(q,q.kind==="pair" ? preferredPair(q) : target(q));
+  function sampleText(q,result) {
+    if(!modelStep())return q.first;
+    if(modelStep()===1)return "はじめの 答えは "+result.middle+"。まだ 使って いない 数は "+result.rest+"。";
+    return result.middle+"から "+result.rest+"を "+(q.kind==="sub" ? "ひいて" : "たして")+"、"+result.end+"だね。";
+  }
+  const spoken = () => row() ? showExample(row()) ? sampleText(models[index],sampleResult(models[index])) :
+    StrategyData.spoken(row()) : stage ? "れんしゅう おしまい。" : title;
   const button = (id,label,primary = false,attrs = "") =>
     '<button type="button" id="strategy-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'" '+attrs+'>'+label+'</button>';
   const fieldId = i => "strategy-value-"+i;
@@ -75,13 +94,26 @@ const StrategyLesson = (() => {
       undo:null,values:q ? labels(q,stage.solo).map(() => "") : [], field:0,hint:0,level:0,issue:"",wrong:false};
   }
   const progress = q => "のこり "+(q.numbers[1]-state.choice)+"。先に 使う 数 "+state.choice;
-  function splitStrip(q) {
-    const other = q.numbers[1]-state.choice;
-    const current = q.numbers[0]+(q.kind === "sub" ? -state.choice : state.choice);
+  function splitStrip(q,used=state.choice) {
+    const other = q.numbers[1]-used;
+    const current = q.numbers[0]+(q.kind === "sub" ? -used : used);
     return '<div class="strategy-strip" aria-hidden="true" style="--used:'+
-      (state.choice/q.numbers[1]*100)+'%"><span></span></div>'+
-      '<div class="strategy-parts"><strong>先に 使う '+state.choice+'</strong><strong>あとで 使う '+other+'</strong></div>'+
-      '<p class="strategy-path">'+q.numbers[0]+' '+sign(q)+' '+state.choice+' ＝ '+current+'</p>';
+      (used/q.numbers[1]*100)+'%"><span></span></div>'+
+      '<div class="strategy-parts"><strong>先に 使う '+used+'</strong><strong>あとで 使う '+other+'</strong></div>'+
+      '<p class="strategy-path">'+q.numbers[0]+' '+sign(q)+' '+used+' ＝ '+current+'</p>';
+  }
+  function example() {
+    const q=models[index], result=sampleResult(q), step=modelStep();
+    const pair=q.kind==="pair";
+    const selected=pair&&step ? preferredPair(q) : [];
+    const image=pair ? '<div class="strategy-tiles strategy-sample-tiles">'+q.numbers.map((n,i)=>
+      '<span'+(selected.includes(i)?' data-grouped':'')+'>'+n+'</span>').join("")+'</div>'+
+      (step ? '<p>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
+      step ? splitStrip(q,result.used) : '<p class="strategy-whole">'+q.numbers[1]+'を 分ける</p>';
+    return '<small>べつの お手本</small><h3 id="strategy-prompt" tabindex="-1">'+sampleText(q,result)+'</h3>'+
+      '<div class="strategy-model strategy-example"><p>'+expression(q)+'</p>'+image+
+      (step===2?'<p class="strategy-path">'+result.middle+' '+sign(q)+' '+result.rest+' ＝ '+result.end+'</p>':"")+
+      button("example",step===2?"れんしゅうへ":step?"のこりも 計算する":pair?"二つを まとめる":"先に 使う 数を 分ける",true)+'</div>';
   }
   function model(q) {
     const pair = q.kind === "pair";
@@ -90,7 +122,7 @@ const StrategyLesson = (() => {
       '<p>数を 二つ なぞるか、おそう。</p><div id="strategy-tiles" class="strategy-tiles">'+q.numbers.map((n,i) =>
         button("tile-"+i,n,false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"')).join("")+'</div>'+
       '<p id="strategy-move">'+pairReadout(q)+'</p>' :
-      '<div id="strategy-move">'+splitStrip(q)+'</div><label class="strategy-range">線を なぞって 分けよう'+
+      '<div id="strategy-move">'+splitStrip(q)+'</div><label class="strategy-range">つまみを うごかして 分けよう'+
       '<input id="strategy-range" type="range" min="0" max="'+q.numbers[1]+'" value="'+selected+'" aria-valuetext="'+progress(q)+'"></label>'+
       '<div class="strategy-actions">'+button("less","← 1 もどす")+button("more","1 うごかす →")+'</div>';
     return '<div class="strategy-model">'+interactive+
@@ -149,7 +181,8 @@ const StrategyLesson = (() => {
       const independent = state.results.filter(result => !result.wrong && !result.level).length;
       body = '<h3 id="strategy-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
         independent+' / '+state.results.length+' もん。</p>'+button("restart","はじめから");
-    } else {
+    } else if(showExample(q)) body=example();
+    else {
       const done = state.phase === "done";
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
         '<h3 id="strategy-prompt" class="carry-prompt" tabindex="-1">'+expression(q)+'</h3>'+
@@ -245,6 +278,10 @@ const StrategyLesson = (() => {
     if (action.startsWith("tile-")) { change(toggleTile(Number(el.dataset.tile))); return; }
     if (action.startsWith("digit-") || action === "plus" || action === "erase") { digit(action); return; }
     switch (action) {
+      case "example":
+        if(!showExample(row()))return;
+        state.modelExample=modelStep()+1;focus="strategy-prompt";
+        break;
       case "check": judge(); return;
       case "more":
       case "less": {
@@ -280,7 +317,7 @@ const StrategyLesson = (() => {
         closePractice();
         focus = "strategy-check";
         break;
-      case "restart": state = fresh([],state.keys); focus = "strategy-prompt"; break;
+      case "restart": state = fresh([],state.keys); state.modelExample=3; focus = "strategy-prompt"; break;
       default: return;
     }
     state.level = Math.max(state.level,state.hint);

@@ -12,12 +12,27 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   const exists = name => evalIn("!!document.querySelector("+JSON.stringify(sel(name))+")");
   const press = async name => { await focus(sel(name)); await enter(); };
   const points = async () => run("return [0,1,2].map(i=>{const r=document.querySelector('#strategy-tile-'+i).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})");
+  async function worked(stage) {
+    for(let turn=0;turn<2;turn++) await (turn%2?press:touch)(turn%2?"example":sel("example"));
+    assert.match(await text(sel("prompt")),new RegExp(String([48,37,79,67,42,38][stage])));
+    assert.ok(await noOverflow());
+    if(stage===1){
+      await send("Page.reload");
+      await wait('document.readyState === "complete" && !!document.querySelector("#strategy-example")');
+      assert.match(await text(sel("prompt")),/37/);
+    }
+    await press("example");
+    await wait('!!document.querySelector("#strategy-move")');
+  }
   await dimensions(320,844,true);
   await hash("#strategy",".group-menu");
   assert.equal(await evalIn("document.querySelectorAll('.group-menu a').length"),7);
-  await hash("#strategy/2",sel("tile-0"));
+  await hash("#strategy/2",sel("example"));
+  await worked(1);
+  await wait('Boolean(document.querySelector("#strategy-tile-0")?.dataset.lessonTarget)');
   await evalIn("document.querySelector('#strategy-tiles').scrollIntoView({block:'center'})");
   const [a,b,c] = await points();
+  assert.ok(await evalIn('Boolean(document.elementFromPoint('+a.x+','+a.y+')?.closest("#strategy-tile-0"))'));
   await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[a]});
   await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[b]});
   await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[c]});
@@ -35,7 +50,8 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.equal(await evalIn("document.querySelectorAll('[data-tile][data-guide]').length"),2);
   await press("hint-more");
   assert.match(await text(sel("help")),/たとえば/);
-  await hash("#strategy/5",sel("range"));
+  await hash("#strategy/5",sel("example"));
+  await worked(4);
   await press("more");
   await focus(sel("range"));
   await send("Input.dispatchKeyEvent",{type:"keyDown",key:"ArrowRight",code:"ArrowRight",windowsVirtualKeyCode:39});
@@ -51,7 +67,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   let questions = 0;
   let phases = 0;
   for (const [i,stage] of stages.entries()) {
-    await hash("#strategy/"+(i+1),stage.solo ? sel("value-0") : sel("move"));
+    if(stage.solo) await hash("#strategy/"+(i+1),sel("value-0"));
+    else {
+      await hash("#strategy/"+(i+1),sel("example"));
+      await worked(i);
+    }
     for (const q of stage.rows) {
       assert.ok(await noOverflow());
       const choice = q.kind === "pair" ? preferredPair(q) : target(q);

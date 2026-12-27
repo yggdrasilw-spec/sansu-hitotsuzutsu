@@ -352,12 +352,12 @@ grade	route	first-control	visible-input-modes	title
 3	measure-length/8	action	action	じぶんで たしかめよう
 3	measure-length/9	action	action	長さの 見当を つけ、道具を えらんで はかる
 3	measure-length/10	action	action	別の 物の 長さを 見当から 自分で はかる
-2	strategy/1	tap	tap	二つを まとめて 何十を 作る
-2	strategy/2	tap	tap	はなれた 数を 先に まとめる
-2	strategy/3	tap	tap	何十どうしを 先に たす
-2	strategy/4	move	move	何十と いくつに 分ける
-2	strategy/5	move	move	分けて 何十まで たす
-2	strategy/6	move	move	分けて 何十まで ひく
+2	strategy/1	action	action	二つを まとめて 何十を 作る
+2	strategy/2	action	action	はなれた 数を 先に まとめる
+2	strategy/3	action	action	何十どうしを 先に たす
+2	strategy/4	action	action	何十と いくつに 分ける
+2	strategy/5	action	action	分けて 何十まで たす
+2	strategy/6	action	action	分けて 何十まで ひく
 2	strategy/7	type	type	じぶんで たしかめよう
 5	decimal-times/1	choose	choose	もとにする 長さを えらぶ
 5	decimal-times/2	action	action	0.1倍ずつ 帯を 伸ばす

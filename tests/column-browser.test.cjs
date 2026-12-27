@@ -150,6 +150,11 @@ async function run(){
     assert.deepEqual(errors,[]);
     return;
   }
+  if (process.env.QA_STRATEGY_FOLLOWUPS_ONLY) {
+    await require("./strategy-followups-browser.cjs")({hash,wait,send,evalIn,dimensions,noOverflow,focus,enter,touch,text});
+    assert.deepEqual(errors,[]);
+    return;
+  }
   if (process.env.QA_STRATEGY_ONLY) {
     await require("./strategy-browser.cjs")({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot});
     assert.deepEqual(errors,[]);

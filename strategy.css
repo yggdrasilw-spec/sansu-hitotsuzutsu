@@ -104,3 +104,8 @@
   outline: 3px solid #1658a5;
   outline-offset: 3px;
 }
+
+.strategy-sample-tiles span, .strategy-whole { display:grid; place-items:center; border:2px solid #6b9186; border-radius:.5rem; }
+.strategy-sample-tiles span { flex:1; min-height:3rem; font-size:1.35rem; }
+.strategy-sample-tiles [data-grouped] { background:#174d43; color:white; text-decoration:underline; }
+.strategy-whole { min-height:3rem; }

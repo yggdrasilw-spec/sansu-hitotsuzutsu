@@ -65,6 +65,22 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await check();
           assert.match(await text("#time-help"),/ひとところ/);
         }
+        if(stage.solo&&!j){
+          await touch("#time-point");
+          await check();
+          assert.equal(await evalIn('document.querySelector("#time-check").disabled'),true);
+          await touch("#time-practice");
+          assert.match(await text("#time-prompt"),/図書室が 開いた/);
+          assert.ok(await evalIn('!!document.querySelector("#time-hint")'));
+          await touch("#time-point");
+          await check();
+          await key("#time-retry");
+          assert.match(await text("#time-prompt"),/図書室で 本を 読んだ/);
+          assert.ok(await evalIn('!document.querySelector("#time-hint,#time-trace-demo,#time-span[aria-pressed=true]")'));
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#time-check")');
+          assert.match(await text("#time-prompt"),/図書室で 本を 読んだ/);
+        }
         await touch("#time-"+answer);
       } else {
         if (!stage.solo) {
@@ -144,7 +160,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       questions++;
     }
     assert.match(await text("#time-prompt"),/おしまい/);
-    if (stage.solo) assert.match(await text(".time-lesson"),/5 \/ 5 もん/);
+    if (stage.solo) {
+      assert.match(await text(".time-lesson"),/4 \/ 5 もん/);
+      assert.match(await text(".time-lesson"),/別の 問題で 自分で できたのは 1問/);
+      assert.ok(await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-time-v1"))[6].results[0].retryIndependent'));
+    }
   }
   assert.equal(questions,23);
   assert.equal(checks,38);
