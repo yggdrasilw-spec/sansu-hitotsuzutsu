@@ -291,7 +291,8 @@ test("every lesson step has exactly one stable link entry, including its current
     multiples:require("../grade-four-multiples.js"),"calculation-rules":require("../grade-four-calculation.js"),
     "change-patterns":require("../grade-four-change.js"),"large-numbers":require("../grade-four-large.js"),"line-graph":require("../grade-four-line-graph.js"),
     "decimal-place":require("../grade-four-decimals.js").place,"grade-four-decimal-add-sub":require("../grade-four-decimals.js").arithmetic,
-    "decimal-multiply":require("../grade-four-decimal-operations.js").multiply,"decimal-divide":require("../grade-four-decimal-operations.js").divide};
+    "decimal-multiply":require("../grade-four-decimal-operations.js").multiply,"decimal-divide":require("../grade-four-decimal-operations.js").divide,
+    "fraction-meaning":require("../grade-four-fractions.js").meaning,"fraction-add-sub":require("../grade-four-fractions.js").arithmetic};
   for (const [id, course] of Object.entries(nextGradeFour)) {
     assert.equal(linkUnits[id],course.title);
     const rows=course.stages.map(({title,topics},i)=>[id+"/"+(i+1),title,...topics]);

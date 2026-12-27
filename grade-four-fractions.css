@@ -1,0 +1,17 @@
+.g4fr-note { margin-block: .55rem; }
+.g4fr-strip { display: flex; min-height: 1.65rem; margin-block: .25rem; border: 1px solid #456383; border-radius: .2rem; overflow: hidden; }
+.g4fr-strip.short { width: 65%; }
+.g4fr-strip span { flex: 1; background: #edf3f9; min-width: 0; }
+.g4fr-strip span + span { border-inline-start: 1px solid #597795; }
+.g4fr-strip .filled { background: #71b8de; box-shadow: inset 0 -.22rem #225b83; }
+.g4fr-strip.bundle { outline: 2px solid #80520d; outline-offset: -1px; }
+.g4fr-strip.bundle .filled { background: #f0cf93; box-shadow: inset 0 -.22rem #80520d; }
+.g4fr-row { position: relative; }
+.g4fr-one { position: absolute; inset-inline-end: .3rem; inset-block-start: .1rem; padding-inline: .2rem; background: #fff; border-radius: .2rem; }
+.g4fr-compare { display: grid; gap: .5rem; margin: .5rem 0; }
+.g4fr-compare > div { min-width: 0; padding: .35rem; border: 1px solid #afc3d6; border-radius: .4rem; }
+.g4fr-line { width:100%; color:#244d73; }
+.g4fr-line line, .g4fr-line path { stroke:currentColor; stroke-width:1.5; }
+.g4fr-line text { text-anchor:middle; fill:currentColor; font-size:14px; }
+.g4fr-line circle { fill:#995017; }
+.g4fr-exchange { margin-block:.4rem; }

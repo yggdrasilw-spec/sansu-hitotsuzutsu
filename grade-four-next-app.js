@@ -6,7 +6,8 @@ const GradeFourNextLesson = (() => {
     "multiples":GradeFourMultiples,"calculation-rules":GradeFourCalculation,
     "change-patterns":GradeFourChange,"large-numbers":GradeFourLarge,"line-graph":GradeFourLineGraph,
     "decimal-place":GradeFourDecimals.place,"grade-four-decimal-add-sub":GradeFourDecimals.arithmetic,
-    "decimal-multiply":GradeFourDecimalOperations.multiply,"decimal-divide":GradeFourDecimalOperations.divide};
+    "decimal-multiply":GradeFourDecimalOperations.multiply,"decimal-divide":GradeFourDecimalOperations.divide,
+    "fraction-meaning":GradeFourFractions.meaning,"fraction-add-sub":GradeFourFractions.arithmetic};
   const {render:model,initial}=GradeFourNextModel;
   const prerequisite={
     "solid-space":["box","はこの形"],"division-column":["division","わり算"],
@@ -16,6 +17,7 @@ const GradeFourNextLesson = (() => {
     "line-graph":["graph","グラフとひょう"],
     "decimal-place":["place4","4けたの数"],"grade-four-decimal-add-sub":["decimal-place","小数のしくみ"],
     "decimal-multiply":["decimal-place","小数のしくみ"],"decimal-divide":["decimal-multiply","小数のかけ算"],
+    "fraction-meaning":["fraction","分数"],"fraction-add-sub":["fraction-meaning","分数とは"],
   };
   const phases=["quotient","multiply","subtract","drop"];
   let host,id,course,stage,index,state,narrate;
@@ -46,6 +48,12 @@ const GradeFourNextLesson = (() => {
     if (value==null || String(value).trim()==="") return "blank";
     if (step.options) return step.answer===value ? "" : "wrong";
     const normalized=String(value).normalize("NFKC").trim();
+    if(step.fraction){
+      const got=GradeFourFractions.read(normalized);
+      if(!got)return "fraction-format";
+      const [n,d]=step.fraction;
+      return got[0]*d===n*got[1]?"":"wrong";
+    }
     if(step.milli){
       const actual=GradeFourDecimals.parseMillis(normalized);
       if(actual===null) return "format";
@@ -74,6 +82,7 @@ const GradeFourNextLesson = (() => {
   }
 
   function promptHint(step) {
+    if(state.note==="fraction-format") return "分数は 3/5、帯分数は 1 3/5の ように 入れよう。";
     if(state.note==="decimal-zero") return "小数点の 右で、まとまりの ない 位も 0で 表します。位を 一つずつ 見直そう。";
     if(state.note==="decimal-point") return "小数点の 位置を 見直そう。同じ 位が どこか、左から たしかめよう。";
     if(state.note==="high") return "商が 大きすぎるよ。わる数を かけると、いまの 数を こえるね。";
@@ -86,7 +95,7 @@ const GradeFourNextLesson = (() => {
     let body='<p>'+promptHint(step)+'</p>';
     if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
-    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide"].includes(q.model.kind))
+    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
       const sample=stage.build(8);
@@ -118,7 +127,8 @@ const GradeFourNextLesson = (() => {
   function keypad() {
     return state.keys ? '<div class="g4next-keys" role="group" aria-label="数字ボタン">'+
       [1,2,3,4,5,6,7,8,9,0].map(i=>button("key-"+i,i)).join("")+
-      (current()?.decimal ? button("key-dot","小数点") : "")+button("erase","けす")+"</div>" : "";
+      (current()?.decimal ? button("key-dot","小数点") : "")+
+      (current()?.fraction ? button("key-slash","/") + button("key-space","空白") : "")+button("erase","けす")+"</div>" : "";
   }
 
   function displayRange(step,value) {
@@ -137,7 +147,7 @@ const GradeFourNextLesson = (() => {
     return '<form class="g4next-form">'+(slider || (step.options ?
       '<div class="g4next-choices" role="group" aria-label="答えの 選択肢">'+step.options.map((name,i)=>
         button("option-"+i,name,'aria-pressed="'+shown(state.answer===i)+'"')).join("")+"</div>" :
-      '<label class="g4next-input">答え <input id="g4next-value" type="text" inputmode="'+(step.decimal?"decimal":"numeric")+'" autocomplete="off" maxlength="'+(step.exact?25:13)+'"></label>'+
+      '<label class="g4next-input">答え <input id="g4next-value" type="text" inputmode="'+(step.fraction?"text":step.decimal?"decimal":"numeric")+'" autocomplete="off" maxlength="'+(step.exact?25:13)+'"></label>'+
       keypad()+button("keys",state.keys?"数字ボタンを とじる":"数字ボタン",'aria-expanded="'+shown(state.keys)+'"')))+
       '<button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
   }
@@ -210,7 +220,7 @@ const GradeFourNextLesson = (() => {
     const issue=response(step,state.answer);
     if(!issue) {advance();return;}
     state.note=issue;
-    if(!["blank","format"].includes(issue)) state.wrong=true;
+    if(!["blank","format","fraction-format"].includes(issue)) state.wrong=true;
     save();
     render(step.options?"g4next-check":step.range?"g4next-range":"g4next-value");
   }
@@ -244,7 +254,7 @@ const GradeFourNextLesson = (() => {
       const field=host.querySelector("#g4next-value");
       const pos=field.selectionEnd;
       const from=action==="erase" && field.selectionStart===pos ? Math.max(0,pos-1) : field.selectionStart;
-      if(action==="erase" || field.value.length-(pos-from)<field.maxLength) field.setRangeText(action==="erase"?"":action==="key-dot"?".":action.slice(-1),from,pos,"end");
+      if(action==="erase" || field.value.length-(pos-from)<field.maxLength) field.setRangeText(action==="erase"?"":action==="key-dot"?".":action==="key-slash"?"/":action==="key-space"?" ":action.slice(-1),from,pos,"end");
       state.answer=field.value;
       state.note="";
       save();
