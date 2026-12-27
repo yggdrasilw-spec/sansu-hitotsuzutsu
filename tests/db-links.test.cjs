@@ -283,6 +283,9 @@ test("every lesson step has exactly one stable link entry, including its current
   const records = require("../record-context-data.js");
   assert.equal(linkUnits["record-context"],records.title);
   newRows.push(...records.stages.map((stage,i)=>["record-context/"+(i+1),stage.title,...stage.topics]));
+  const comparison = require("../compare-conditions-data.js");
+  assert.equal(linkUnits["compare-conditions"],comparison.title);
+  newRows.push(...comparison.stages.map((stage,i)=>["compare-conditions/"+(i+1),stage.title,...comparison.topics]));
   const supplementaryUnits = new Set(newRows.map(([route]) => route.split("/")[0]));
   assert.deepEqual(steps.filter(([route]) => supplementaryUnits.has(route.split("/")[0])),newRows);
   expected.push(...newRows.map(row=>row.slice(0,2)));

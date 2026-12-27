@@ -1,0 +1,16 @@
+.conditions-table { width:min(100%,30rem); border-collapse:collapse; table-layout:fixed; margin:.6rem auto; }
+.conditions-table caption { font-weight:650; }
+.conditions-table th,.conditions-table td { border:1px solid #adbed4; padding:.23rem; overflow-wrap:anywhere; }
+.conditions-table th { background:#edf4fb; }
+.conditions button { min-height:44px; }
+.conditions-table button { width:100%; padding-inline:.15rem; font-size:.87rem; }
+.conditions button[aria-pressed=true] { outline:2px solid #275784; color:#173e62; background:#e0eeff; }
+.conditions fieldset { border:0; padding:0; margin:.65rem 0; }
+.conditions legend { margin:auto; font-weight:650; }
+.conditions-claim,.conditions-help { background:#eaf3fc; border-radius:.45rem; padding:.5rem; max-width:29rem; margin:.55rem auto; }
+.conditions-answers { display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; }
+.conditions-answers input { width:4.1rem; min-height:44px; border:1px solid #547186; border-radius:.4rem; font:inherit; text-align:center; }
+#conditions-note { min-height:2rem; }
+.conditions-unit .back-link { flex-shrink:0; white-space:nowrap; }
+.conditions-table thead th:first-child { width:16%; }
+.conditions-table thead th:nth-child(2) { width:34%; }

@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "compare-conditions": "条件を そろえて 結論を 見直す",
     "concept-bridges": "式の 理由と 答えの たしかめ",
     "fraction-meaning": "分数とは",
     "fraction-add-sub": "分数のたし算・ひき算（帯分数など）",
@@ -974,6 +975,9 @@ const SansuDbLinks = (() => {
     ["concept-bridges/1","長方形を 変えても 使える 面積の 式","tb-x4-formula-generalize","tb-x-all-communicate"],
     ["concept-bridges/2","○と △を 使って 数の 関係を 式にする","tb-x4-symbol-expression"],
     ["concept-bridges/3","見積もりと かけ算で わり算の 答えを たしかめる","tb-m-reasonableness","tb-x-all-reflect"],
+    ["compare-conditions/1","記録から 同じ条件のものを えらぶ","tb-d6-stat-choice","tb-d6-critical"],
+    ["compare-conditions/2","条件を そろえ、発表を 見直す","tb-d6-stat-choice","tb-d6-critical"],
+    ["compare-conditions/3","別の記録で 根拠と 結論を たしかめる","tb-d6-stat-choice","tb-d6-critical"],
   ];
 
   const reviewSixEntry = ["review-six/1", "6年生の まとめ",
