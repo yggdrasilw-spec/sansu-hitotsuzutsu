@@ -20,7 +20,7 @@ const DivisionData = (() => {
   });
   const calc = (d, q) => ({d, q});
   const stages = [
-    {title:"同じ数ずつ 配る", topics:["b-share"], phases:["board","number"],
+    {title:"同じ数ずつ 配る", topics:["b-share","tb-n1-equal-share"], phases:["board","number"],
       rows:[share(2,3),share(3,2,"まつぼっくり"),share(4,3,"紙の星")]},
     {title:"同じ大きさの 組を かこむ", topics:["b-group"], phases:["board","number"],
       rows:[group(2,4),group(3,3,"ボタン"),group(4,2,"貝がら")]},

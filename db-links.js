@@ -5,6 +5,9 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "measure-tiles": "こまを ならべて ながさを はかる",
+    "cover-colour": "いろの ついた ところの ひろさ",
+    "make-units": "じぶんで くみを 作って 数える",
     "g2-factor-pairs": "同じ 数を ちがう かけ算で",
     "g2-tiling": "正方形と 長方形を しきつめる",
     "paired-bars": "二つの 棒グラフを 組み合わせて 読む",
@@ -134,6 +137,9 @@ const SansuDbLinks = (() => {
   const reviewEntry = ["review-one/1", "1年生の まとめ",
     "s1-count-visual", "tb-me1-clock", "tb-g1-shape-features", "as-sub-transfer"];
   const steps = [
+    ["measure-tiles/1","こまを ならべて ながさを はかる","tb-me1-arbitrary-unit"],
+    ["cover-colour/1","いろの ついた ところの ひろさ","tb-me1-area-compare"],
+    ["make-units/1","じぶんで くみを 作って 数える","tb-m-unitize"],
     ["half/1","みじかい はりを おこう","tb-me1-clock"],
     ["half/2","ながい はりを おこう","tb-me1-clock"],
     ["half/3","2ほんの はりを おこう","tb-me1-clock"],
@@ -254,7 +260,7 @@ const SansuDbLinks = (() => {
     ["group/4","ぜんぶと のこり","as-sub-basic","a-complement"],
     ["group/5","くみを つくって くらべる","s1-compare-visual","s1-match-visual"],
     ["group/6","かずの ならびを つなぐ","s1-order"],
-    ["ordinal/1","ひだり・みぎから なんばんめ","s1-order"],
+    ["ordinal/1","ひだり・みぎから なんばんめ","s1-order","tb-g1-position"],
     ["ordinal/2","うえ・したから なんばんめ","s1-order"],
     ["ordinal/3","まえ・うしろから なんばんめ","s1-order"],
     ["ordinal/4","ならびを たどって すうじを いれる","s1-order"],
@@ -381,10 +387,10 @@ const SansuDbLinks = (() => {
     ["weight/3","はかりの 一目盛りを 調べる","tb-me3-weight-measure"],
     ["weight/4","針が さす 重さを 読む","tb-me3-weight-measure"],
     ["weight/5","針を 動かして 重さを 表す","tb-me3-weight-measure"],
-    ["weight/6","kgと gを 入れかえる","s3-weight"],
+    ["weight/6","kgと gを 入れかえる","s3-weight","tb-me3-metric-prefix"],
     ["weight/7","二つの 重さを 合わせる","s3-weight"],
     ["weight/8","じぶんで たしかめよう","tb-me3-weight-measure","s3-weight"],
-    ["division/1","同じ数ずつ 配る","b-share"],
+    ["division/1","同じ数ずつ 配る","b-share","tb-n1-equal-share"],
     ["division/2","同じ大きさの 組を かこむ","b-group"],
     ["division/3","配った 図から 式へ","b-share","b-basic"],
     ["division/4","かこんだ 図から 式へ","b-group","b-basic"],
@@ -396,7 +402,7 @@ const SansuDbLinks = (() => {
     ["division-remainder/1","同じ大きさの 組を 作る","b-quotient","b-remainder"],
     ["division-remainder/2","同じ数ずつ 配って 残りを 見る","b-remainder"],
     ["division-remainder/3","あまりで もう一組 作れるか","b-quotient","b-remainder"],
-    ["division-remainder/4","かけ算と たし算で たしかめる","b-quotient","b-remainder"],
+    ["division-remainder/4","かけ算と たし算で たしかめる","b-quotient","b-remainder","tb-o3-check-strategy"],
     ["division-remainder/5","あまりを どうするか 決める","b-ceiling","b-quotient"],
     ["division-remainder/6","自分で たしかめよう","b-quotient","b-remainder","b-ceiling"],
     ["unknown-equation/1","□に する 量を えらぶ","tb-x3-diagram-expression","tb-x3-box-expression"],

@@ -46,6 +46,8 @@ const sugoroku = require("../sugoroku-data.js");
 const units = vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lessons.js"), "utf8") + "\nunits");
 
 test("every lesson step has exactly one stable link entry, including its current title", () => {
+  const foundation = require("../foundation-operations-data.js");
+  for (const [id,{title}] of Object.entries(foundation)) assert.equal(linkUnits[id],title);
   for (const [unit, { title }] of Object.entries(units)) assert.equal(linkUnits[unit], title);
   assert.equal(linkUnits.column, "たし算と ひき算の ひっ算");
   assert.equal(linkUnits.triangle, triangle.title);
@@ -358,6 +360,7 @@ test("every lesson step has exactly one stable link entry, including its current
     assert.deepEqual(steps.filter(([route])=>route.startsWith(id+"/")),rows);
     expected.push(...rows.map(row=>row.slice(0,2)));
   }
+  expected.push(...Object.entries(foundation).map(([id,{title}])=>[id+"/1",title]));
   assert.deepEqual(steps.map(([route, title]) => [route, title]).sort(), expected.sort());
 });
 

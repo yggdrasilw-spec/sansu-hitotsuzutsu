@@ -1,0 +1,53 @@
+"use strict";
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const data = require("../foundation-operations-data.js");
+const {correct,draft} = require("../foundation-operations.js");
+const {steps,dbUrl} = require("../db-links.js");
+
+test("equal-length tiles must cover every part once, with both ends aligned",()=>{
+  for (const q of data["measure-tiles"].items) {
+    const d = draft(q);
+    const n = q.length/q.size;
+    d.answers.tiles = String(n);
+    d.pieces = Array.from({length:n},(_,i)=>q.start+i*q.size);
+    assert.equal(correct(q,d),true);
+    d.pieces[0]++;
+    assert.equal(correct(q,d),false);
+  }
+});
+
+test("the area comparison excludes white cells and tests both directions and equality",()=>{
+  for (const q of data["cover-colour"].items) {
+    const d = draft(q);
+    d.tiles = [q.left.slice(),q.right.slice()];
+    d.answers.compare = String(Math.sign(q.left.length-q.right.length));
+    assert.equal(correct(q,d),true);
+    d.tiles[0][0] = Array.from({length:9},(_,i)=>i).find(i=>!q.left.includes(i));
+    assert.equal(correct(q,d),false);
+  }
+});
+
+test("bundle sizes, unique tokens, and leftovers are independently checked",()=>{
+  for (const q of data["make-units"].items) {
+    const d = draft(q);
+    const n = Math.floor(q.total/q.unit);
+    d.groups = Array.from({length:n},(_,b)=>Array.from({length:q.unit},(_,i)=>b*q.unit+i));
+    d.answers = {groups:String(n),loose:String(q.total%q.unit)};
+    assert.equal(correct(q,d),true);
+    d.groups[1][0] = d.groups[0][0];
+    assert.equal(correct(q,d),false);
+  }
+});
+
+test("the three operations return to their exact canonical topic",()=>{
+  for(const [id,topic] of Object.entries({
+    "measure-tiles":"tb-me1-arbitrary-unit",
+    "cover-colour":"tb-me1-area-compare",
+    "make-units":"tb-m-unitize",
+  })){
+    assert.equal(data[id].items.length,3);
+    assert.ok(steps.find(([route])=>route===id+"/1").includes(topic));
+    assert.equal(new URL(dbUrl(id+"/1")).searchParams.get("topic"),topic);
+  }
+});

@@ -8,7 +8,7 @@ const OrdinalData = (() => {
   };
   const row = (side, rank, pieces, extra = {}) => ({ side, rank, pieces, ...extra });
   const stages = [
-    { title: "ひだり・みぎから なんばんめ", topics: ["s1-order"], phases: ["start","point"], rows: [
+    { title: "ひだり・みぎから なんばんめ", topics: ["s1-order","tb-g1-position"], phases: ["start","point"], rows: [
       row("left",2,"ABCD"), row("left",3,"BDECA"), row("right",4,"ECABD"),
     ] },
     { title: "うえ・したから なんばんめ", topics: ["s1-order"], phases: ["start","point"], rows: [

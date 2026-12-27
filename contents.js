@@ -2,8 +2,8 @@
 
 const SansuContents = (() => {
   const grades = [
-    [["かずと けいさん","group ordinal combine remain early-tens make-ten take-ten carry ten-bridge borrow queue three sugoroku numbers"],["かたち・ながさ・かさ","solid shape length capacity"],["とけい","half minutes"],["たしかめ","sort review-one"]],
-    [["数と 計算","place prep column place4 diagram strategy kuku g2-factor-pairs fraction"],["図形","rectangle g2-tiling box"],["時こく・長さ・かさ","time ruler long-length water day-span"],["データと まとめ","graph review graph-perspective"]],
+    [["かずと けいさん","group ordinal combine remain early-tens make-ten take-ten carry ten-bridge borrow queue three sugoroku numbers"],["かたち・ながさ・かさ","solid shape length capacity measure-tiles cover-colour"],["とけい","half minutes"],["たしかめ","sort review-one"]],
+    [["数と 計算","place prep column place4 diagram strategy kuku g2-factor-pairs fraction make-units"],["図形","rectangle g2-tiling box"],["時こく・長さ・かさ","time ruler long-length water day-span"],["データと まとめ","graph review graph-perspective"]],
     [["図形","triangle circle"],["はかり方","weight measure-length time-calc"],["数と 計算","multiply written written-multiply division division-remainder unknown-equation large-division large-number times-comparison split-division soroban-g3 decimal-meaning decimal-add-sub fraction-three"],["データ","bar-table"],["たしかめ","review-three"],["データの 活用","record-context paired-bars"]],
     [["図形","parallel-shapes solid-space"],["はかり方","area-measure angle-size"],["数と 計算","division-column rounding multiples calculation-rules soroban-g4 large-numbers comma-place decimal-place grade-four-decimal-add-sub decimal-multiply decimal-divide fraction-meaning fraction-add-sub concept-bridges"],["変わり方","change-patterns"],["データと まとめ","line-graph grade-four-review"],["データの 活用","cross-classification"]],
     [["数と 計算","decimal-times number-representations number-groups decimal-structure decimal-multiplication decimal-division fraction-add-subtract"],["図形","shape-angles congruence circle-perimeter polygon-area box-volume prisms-cylinders g5-tile"],["測定","unit-speed"],["変化と 関係","percentage-ratio match-patterns simple-proportion g5-wari"],["データ","average part-graphs"],["たしかめ","grade-five-checkup"]],

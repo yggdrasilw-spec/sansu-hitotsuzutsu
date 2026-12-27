@@ -99,6 +99,15 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
+  const foundation = /^#(measure-tiles|cover-colour|make-units)(?:\/1)?$/.exec(location.hash);
+  if (foundation) {
+    state.unit = null;
+    const id = foundation[1];
+    const stage = FoundationOperationsLesson.route(app,id,speak,shouldFocus);
+    addDbReturn(id,stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const numberStructure = /^#(large-division|large-number|times-comparison|bar-table|review-three|decimal-meaning|decimal-add-sub|fraction-three)(?:\/(\d+))?$/.exec(location.hash);
   if (numberStructure) {
     state.unit = null;

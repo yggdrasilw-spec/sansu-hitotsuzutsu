@@ -41,7 +41,7 @@ const RelationData = (() => {
           [rem(11,4,"share","星のシール"),rem(13,3,"share","色紙の花"),rem(16,5,"share","木の玉")]),
         stage("あまりで もう一組 作れるか",["b-quotient","b-remainder"],["judge","quotient","remainder"],
           [rem(22,5,"judge"),rem(19,4,"judge","チップ",true),rem(15,5,"judge")]),
-        stage("かけ算と たし算で たしかめる",["b-quotient","b-remainder"],["quotient","remainder","used","whole"],
+        stage("かけ算と たし算で たしかめる",["b-quotient","b-remainder","tb-o3-check-strategy"],["quotient","remainder","used","whole"],
           [rem(26,7,"calc"),rem(31,6,"calc"),rem(45,8,"calc")]),
         stage("あまりを どうするか 決める",["b-ceiling","b-quotient"],["quotient","remainder","context"],
           [scene(23,4,"full","名札"),scene(23,4,"all","名札"),scene(34,6,"all","作品カード"),scene(30,6,"all","案内カード")]),

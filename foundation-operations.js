@@ -1,0 +1,170 @@
+"use strict";
+
+const FoundationOperationsLesson = (() => {
+  const key = "sansu-hitotsuzutsu-foundation-operations-v1";
+  const same = (a,b) => a.length === b.length && [...a].sort((x,y)=>x-y).every((x,i)=>x === b[i]);
+  const range = size => Array.from({length:size}, (_,i)=>i);
+  const stripTarget = q => range(q.length).map(i=>q.start+i);
+  const stripCovered = (q,pieces) => pieces.flatMap(p=>range(q.size).map(i=>p+i));
+  const correct = (q,d) => {
+    if (q.kind === "strip") {
+      return same(stripCovered(q,d.pieces),stripTarget(q)) && d.answers.tiles === String(q.length/q.size);
+    }
+    if (q.kind === "area") {
+      return same(d.tiles[0],q.left) && same(d.tiles[1],q.right) &&
+        d.answers.compare === String(Math.sign(q.left.length-q.right.length));
+    }
+    const tokens = d.groups.flat();
+    return d.groups.length === Math.floor(q.total/q.unit) &&
+      d.groups.every(g=>g.length === q.unit) &&
+      new Set(tokens).size === tokens.length && tokens.every(i=>i>=0 && i<q.total) &&
+      d.answers.groups === String(Math.floor(q.total/q.unit)) &&
+      d.answers.loose === String(q.total%q.unit);
+  };
+
+  const draft = q => ({
+    pieces:q.pieces?.slice() || [], tiles:q.tiles?.map(row=>row.slice()) || [],
+    groups:[], selected:[], answers:{}, tried:false, done:false, help:false,
+  });
+
+  const read = () => {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+  };
+
+  function route(app,id,speak,focus) {
+    const lesson = FoundationOperationsData[id];
+    const pass = read()[id];
+    const state = pass && Array.isArray(pass.results) && pass.results.length <= lesson.items.length
+      ? pass : {index:0,results:[],draft:draft(lesson.items[0])};
+    const panel = document.createElement("section");
+    panel.className = "lesson-panel foundation-operations";
+    panel.setAttribute("aria-labelledby","stage-title");
+    app.replaceChildren(panel);
+    const save = () => {
+      try { localStorage.setItem(key,JSON.stringify({...read(),[id]:state})); } catch {}
+    };
+    const button = (key,label,attrs="") => '<button type="button" data-action="'+key+'" '+attrs+'>'+label+'</button>';
+    const toggle = (key,label,on) => button(key,label,'aria-pressed="'+on+'"');
+    const input = (d,id,label) => '<label>'+label+' <input data-answer="'+id+'" inputmode="numeric" maxlength="2" value="'+
+      (d.answers[id] || '')+'"></label>';
+
+    function activity(q,d) {
+      if (q.kind === "strip") {
+        const counts = stripCovered(q,d.pieces);
+        const cells = range(10).map(i=>{
+          const on = i>=q.start && i<q.start+q.length;
+          const n = counts.filter(x=>x===i).length;
+          return '<span class="fo-segment" role="img" aria-label="'+(i+1)+'。'+(on?"おびの 中":"おびの 外")+"。こま "+n+'まい" data-on="'+on+'" data-count="'+n+'">'+(n || '・')+'</span>';
+        }).join("");
+        return '<p>こま 1まいは '+q.size+'マスの 長さ。おびを ぴったり おおう。</p>'+
+          '<div class="fo-strip" aria-label="おびと こまの かさなり">'+cells+'</div>'+
+          '<p>こまを おきはじめる マスを えらぼう。もう一度 おすと はずせるよ。</p>'+
+          '<div class="fo-starts">'+range(11-q.size).map(i=>toggle("piece-"+i,String(i+1),d.pieces.includes(i))).join("")+'</div>'+
+          '<div class="fo-entry">'+input(d,"tiles","つかった こまは 何まい？")+'</div>';
+      }
+      if (q.kind === "area") {
+        const boards = [q.left,q.right].map((target,b)=>{
+          const name = ["あ","い"][b];
+          return '<fieldset><legend>'+name+'</legend><div class="fo-grid">'+range(9).map(i=>{
+            const filled = d.tiles[b].includes(i);
+            const nameForCell = name+'の '+(i+1)+'。'+(target.includes(i)?"いろの マス":"白い マス");
+            return button("tile-"+b+"-"+i,filled?"■":"・",'aria-label="'+nameForCell+'" aria-pressed="'+filled+'" data-on="'+target.includes(i)+'"');
+          }).join("")+'</div></fieldset>';
+        }).join("");
+        return '<p>いろの ついた ところに、しかくを 1まいずつ おこう。</p><div class="fo-boards">'+boards+
+          '</div><p>どちらが ひろい？</p><div class="fo-entry">'+
+          [[1,"あ"],[-1,"い"],[0,"おなじ"]].map(([value,label])=>toggle("compare-"+(value+1),label,d.answers.compare===String(value))).join("")+'</div>';
+      }
+      const used = new Set(d.groups.flat());
+      return '<p>'+q.total+'この 玉を、'+q.unit+'こずつの くみに しよう。</p><div class="fo-tokens">'+
+        range(q.total).filter(i=>!used.has(i)).map(i=>button("token-"+i,"●",'aria-label="玉 '+(i+1)+'" aria-pressed="'+d.selected.includes(i)+'"')).join("")+
+        '</div><div class="fo-entry">'+button("bundle","えらんだ 玉を くみにする")+
+        (d.groups.length?button("unbundle","さいごの くみを もどす"):"")+'</div>'+
+        '<p>できた くみ</p><div class="fo-entry">'+d.groups.map(g=>'<span class="fo-bundle" aria-label="玉 '+g.length+'この くみ">'+g.map(()=>"●").join("")+'</span>').join("")+
+        '</div><div class="fo-entry">'+input(d,"groups","何くみ？")+input(d,"loose","ばらは 何こ？")+'</div>';
+    }
+
+    function render(focusTarget, message="") {
+      const q = lesson.items[state.index];
+      const d = state.draft;
+      const results = state.results;
+      const firstCorrect = results.filter(row=>row.observation==="first-independent").length;
+      panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 tabindex="-1" id="stage-title">'+lesson.title+'</h2>'+
+        (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
+          ' '+(state.index+1)+' / '+lesson.items.length+'</p>' + (d.done ? button("next","つぎへ","class=\"primary\"") :
+          activity(q,d)+(state.index===0?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
+          (d.help?'<p>'+lesson.hint+'</p>':"")+button("check","たしかめる",'class="primary"')) :
+          '<p>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
+          (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':""))+
+        '<p id="fo-status" role="status">'+message+'</p>';
+      if (focusTarget) (panel.querySelector(focusTarget)||panel.querySelector("#stage-title")).focus({preventScroll:true});
+    }
+
+    const toggleIndex = (list,i) => list.includes(i) ? list.filter(x=>x!==i) : [...list,i];
+    panel.addEventListener("input", event => {
+      const name = event.target.dataset.answer;
+      if (!name) return;
+      const value = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,2);
+      state.draft.answers[name] = value;
+      if(value!==event.target.value) event.target.value = value;
+      save();
+    });
+    panel.addEventListener("submit", event=>event.preventDefault());
+    panel.addEventListener("click", event => {
+      const action = event.target.closest("button[data-action]")?.dataset.action;
+      if (!action) return;
+      const [op,first,second] = action.split("-");
+      const i = Number(first);
+      const d = state.draft;
+      const q = lesson.items[state.index];
+      let message = "";
+      let focusTarget = '[data-action="'+action+'"]';
+      if (op==="piece") d.pieces = toggleIndex(d.pieces,i);
+      if (op==="tile") d.tiles[i] = toggleIndex(d.tiles[i],Number(second));
+      if (op==="compare") d.answers.compare = String(i-1);
+      if (op==="token") d.selected = toggleIndex(d.selected,i);
+      if (op==="bundle") {
+        if (d.selected.length===q.unit) {
+          d.groups.push(d.selected);
+          d.selected = [];
+          message = "くみが 一つ できたよ。";
+        } else {
+          message = "えらんだ 玉は "+d.selected.length+"こ。"+q.unit+"こで 一くみに しよう。";
+        }
+      }
+      if (op==="unbundle") d.groups.pop();
+      if (op==="hint") d.help = !d.help;
+      if (op==="check") {
+        if (correct(q,d)) {
+          d.done = true;
+          state.results.push({item:state.index,observation:state.index===0?"practice":d.tried?"retry":"first-independent"});
+          focusTarget = '[data-action="next"]';
+          message = "できたよ。";
+        } else {
+          const asked = q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
+          if (asked.some(name=>!d.answers[name])) {
+            message = "こたえを 入れてから たしかめよう。";
+          } else {
+            d.tried = true;
+            message = state.index===0 ? "もう一度。ヒントも 見られるよ。" : "もう一度 たしかめよう。";
+          }
+        }
+      }
+      if (op==="next") {
+        state.index++;
+        if (lesson.items[state.index]) state.draft = draft(lesson.items[state.index]);
+        focusTarget = "#stage-title";
+      }
+      save();
+      render(focusTarget,message);
+      if (message) speak(message);
+    });
+
+    render(focus ? "#stage-title" : "");
+    return 0;
+  }
+
+  return {route,correct,draft};
+})();
+
+if (typeof module === "object") module.exports = FoundationOperationsLesson;

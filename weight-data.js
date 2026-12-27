@@ -33,7 +33,7 @@ const WeightData = (() => {
     {title:"針を 動かして 重さを 表す",topics:[measure],rows:[
       dial("set",25,7),dial("set",100,9,16),dial("set",50,10),
     ]},
-    {title:"kgと gを 入れかえる",topics:[units],rows:[
+    {title:"kgと gを 入れかえる",topics:[units,"tb-me3-metric-prefix"],rows:[
       convert(1,0),convert(2,460),convert(3,270,true),
       relation("重い 荷物には トン（t）も 使うよ。","1tと 同じ 重さは どれ？",["100kg","1000kg","1kg"],1),
       relation("「キロ」が ついた 単位を くらべよう。","1kmは 1mを 何こ 集めた 長さ？",["1000こ","100こ","10こ"],0),
