@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
-const root = pathToFileURL(path.resolve(__dirname, "../index.html")).href;
+const root = process.env.LESSON_URL || pathToFileURL(path.resolve(__dirname, "../index.html")).href;
 const representatives = [
   "half/1", "minutes/2", "numbers/2", "queue/2", "shape/1", "group/1",
   "ordinal/1", "combine/1", "sort/1", "early-tens/2", "three/1", "capacity/1",

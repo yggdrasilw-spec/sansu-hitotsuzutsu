@@ -18,7 +18,7 @@ test("the published route inventory has one conservative classification for ever
   assert.equal(rows.length,921);
   assert.equal(new Set(rows.map(row=>row.route)).size,rows.length);
   assert.deepEqual(new Set(rows.filter(row=>row.mode).map(row=>row.grade)), new Set([1,2,3,4,5,6]));
-  const tsv=fs.readFileSync(path.join(__dirname,"../replay-audit.tsv"),"utf8").trimEnd().split("\n");
+  const tsv=fs.readFileSync(path.join(__dirname,"../replay-audit.tsv"),"utf8").trimEnd().split(/\r?\n/);
   assert.deepEqual(tsv.slice(1),rows.map(({grade,route,title,reason})=>[grade,route,reason,title].join("\t")));
   for (const entry of rows) {
     const {route,stage,mode} = entry;
