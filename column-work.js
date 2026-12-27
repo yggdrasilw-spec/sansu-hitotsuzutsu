@@ -85,6 +85,16 @@ const ColumnWork = (() => {
         '<p class="column-work-instructions">えらんだら、うつす くらいの「ここへ」を おそう。</p>')+'</div>';
   }
 
+  function exchangeExample(grouping, moved) {
+    const shape = moved === grouping ? 0 : 1;
+    const count = shape === 0 ? 1 : 10;
+    const unit = shape === 0 ? "百の まとまり" : "十の たば";
+    const name = unit+" "+count+"こ";
+    const pieces = ('<span class="unit-glyph shape'+shape+'"></span>').repeat(count);
+    return '<div class="column-exchange-demo" role="img" aria-label="'+name+'">'+
+      '<strong>'+name+'</strong><div class="column-exchange-pieces" aria-hidden="true">'+pieces+'</div></div>';
+  }
+
   function bindPlacement(host, drop, targetSelector = "[data-column-action=work-drop]") {
     let gesture;
     host.addEventListener("pointerdown",event=>{
@@ -116,5 +126,5 @@ const ColumnWork = (() => {
     host.addEventListener("lostpointercapture",end);
   }
 
-  return {render,prompt,hint,feedback,bindPlacement};
+  return {render,prompt,hint,feedback,bindPlacement,exchangeExample};
 })();

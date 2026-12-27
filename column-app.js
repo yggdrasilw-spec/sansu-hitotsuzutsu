@@ -143,6 +143,26 @@ const ColumnLesson = (() => {
       '<input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="8" id="column-value" name="column-value"'+
       (inline?' form="column-form"':'')+' value="'+esc(live.value)+'"'+(live.verified?' readonly':'')+'>';
   }
+  function showExchangeExample() {
+    return ["bundle-up","bundle-down"].includes(stage.id) && !live.done && !live.verified &&
+      live.item===0 && live.phase===0 && !live.used && !live.retry &&
+      !live.work.tiles?.length && !live.work.done && (live.exchangeExample ?? 0)<2;
+  }
+  function exchangeExampleText() {
+    const grouping = stage.id==="bundle-up";
+    return live.exchangeExample===1 ?
+      (grouping ? "十の たば10こが、百の まとまり1こに なったね。" : "百の まとまり1こが、十の たば10こに なったね。") :
+      (grouping ? "十の たばを ひとつに まとめよう。" : "百の まとまりを 十の たばに ばらそう。");
+  }
+  function exchangeExample() {
+    const grouping=stage.id==="bundle-up", moved=live.exchangeExample===1;
+    const label=moved ? "れんしゅうへ" : grouping ? "1こに まとめる" : "十の たばに ばらす";
+    return '<div class="question column-question"><small>べつの お手本</small>'+
+      '<h3 id="column-prompt" tabindex="-1">'+exchangeExampleText()+'</h3>'+
+      ColumnWork.exchangeExample(grouping,moved)+
+      '<button id="column-example-next" type="button" class="primary" data-column-action="exchange-example">'+label+'</button></div>';
+  }
+
   function render(focus) {
     const body=host.querySelector("#column-body"), p=host.querySelector("#column-progress");
     p.textContent=live.done ? stage.count+"もん おわり" : (live.item+1)+" / "+stage.count;
@@ -156,6 +176,8 @@ const ColumnLesson = (() => {
       body.innerHTML='<div class="complete"><h3 id="column-prompt" tabindex="-1">'+stage.count+'もん おわったね</h3><p>じぶんで：'+solo+'もん　てだすけあり：'+supported+'もん　ひっ算の うごきを 見て：'+observed+'もん</p>'+actionSummary+'<div class="action-row"><button type="button" data-column-action="restart" class="quiet-button">もう いちど</button>'+
         (stageIndex<data.stages.length-1?'<a href="#column/'+(stageIndex+2)+'" class="primary">つぎの ステップ</a>':'<a href="#home" class="primary">もくじへ</a>')+'</div></div>';
       host.querySelector("#column-nav").innerHTML=nav();
+    } else if (showExchangeExample()) {
+      body.innerHTML=exchangeExample();
     } else {
       const prob=current(), q=phase();
       recordAid(prob,q); save();
@@ -268,8 +290,12 @@ const ColumnLesson = (() => {
     const button=event.target.closest("[data-column-action]");
     if(!button || !host.contains(button)) return;
     const action=button.dataset.columnAction;
-    if (action==="restart") { live=fresh(); message=""; detail=false; settings=false; modelShown=false; save(); render("column-prompt"); audio(ColumnLesson.spoken()); return; }
+    if (action==="restart") { live=fresh(); live.exchangeExample=2; message=""; detail=false; settings=false; modelShown=false; save(); render("column-prompt"); audio(ColumnLesson.spoken()); return; }
     if (live.done) return;
+    if (action==="exchange-example"&&showExchangeExample()) {
+      live.exchangeExample=(live.exchangeExample??0)+1;
+      save(); render("column-prompt"); audio(ColumnLesson.spoken()); return;
+    }
     if (action==="cross"&&phase().writing==="borrow"&&live.work.done&&!live.verified) {
       live.work.crossed=true; message=""; save(); render("column-value"); return;
     }
@@ -313,5 +339,5 @@ const ColumnLesson = (() => {
     }
   }
   return {route, onInput, onSubmit, onClick, deactivate:()=>{active=false;}, active:()=>active, resumeIndex,
-    spoken:()=>active&&!live.done?(current().story?current().story+"。":"")+(phase().work&&!live.verified&&!live.work.done?ColumnWork.prompt(phase().work,live.work):phase().prompt):""};
+    spoken:()=>active&&!live.done?(showExchangeExample()?exchangeExampleText():(current().story?current().story+"。":"")+(phase().work&&!live.verified&&!live.work.done?ColumnWork.prompt(phase().work,live.work):phase().prompt)):""};
 })();

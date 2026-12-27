@@ -310,7 +310,18 @@ async function run(){
   }
   await hash("#grade/2","[data-unit=column] > summary");
   await click("[data-unit=column] > summary");
-  await click('[data-unit=column] a[href="#column/1"]');await wait('!!document.querySelector("[data-column-action=work-tile]")');
+  const exchangeDemo = async grouping => {
+    await wait('!!document.querySelector("#column-example-next")');
+    assert.equal(await evalIn('document.querySelectorAll(".column-exchange-pieces .unit-glyph").length'),grouping ? 10 : 1);
+    assert.equal(await evalIn('document.querySelectorAll(".column-work-tile").length'),0);
+    if(grouping) await touch('#column-example-next');
+    else { await focus('#column-example-next'); await enter(); }
+    assert.equal(await evalIn('document.querySelectorAll(".column-exchange-pieces .unit-glyph").length'),grouping ? 1 : 10);
+    await focus('#column-example-next'); await enter();
+    await wait('!!document.querySelector("[data-column-action=work-tile]")');
+  };
+  await click('[data-unit=column] a[href="#column/1"]');
+  await exchangeDemo(true);
   assert.equal(await text('#stage-title'),bank.stages[0].title);
   await shot('01-desktop-initial');
   await dimensions(390,680,true);
@@ -347,6 +358,7 @@ async function run(){
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(bank.stages[s].title));
+    if(s===5) await exchangeDemo(false);
     const stage=bank.stages[s];
     for(let i=0;i<stage.count;i++){
       const p=bank.problem(stage.id,i);
