@@ -15,9 +15,21 @@ const FractionLesson = (() => {
   };
   const info = () => stages[stage];
   const current = () => record.outcomes.length < info().values.length;
+  const introText = {
+    equal:["同じ 紙を 3つに 分けたよ。はばは 同じかな。","線の ばしょを かえると、同じ はばが 3つ。"],
+    read:["同じ はばに 5つ。しるしの 一つ分を 見よう。","下は 分けた 数の 5。上は 一つ分の 1。5分の1と よむよ。"],
+    cut:["6ますの 紙を、同じ 大きさの 3つに 分けよう。","2ますの ところに 線を 入れたよ。もう一つ 2ます分を さがそう。","3つとも 2ます。どこも 同じ はば。","ぬった ところは、3つの うちの 一つ分。"],
+    measure:["しるしの ある 一つ分を、下の 小さい めもりで はかろう。","線と 線の あいだが 二つ。一つ分は 2cm だね。"],
+    whole:["短い テープを、左の はしから つなごう。","もう 一つ分を、すきまなく つなごう。","あと 一つ分で 右の はしまで とどきそう。","短い テープ 3つで、もとの テープと そろったね。"],
+  };
+  const firstStep = () => record.intro ?? 0;
+  const showIntro = () => Boolean(introText[info().key]) && !record.outcomes.length && !record.steps.length &&
+    !record.picks.length && !record.hint && !record.level && !record.feedback && firstStep()<introText[info().key].length;
+
   const spoken = () => {
     if (stage === undefined) return "分数とは。やる ところを えらぼう。";
     if (!current()) return "この れんしゅうは おわったよ。";
+    if (showIntro()) return introText[info().key][firstStep()];
     const q = problem(info(), record.outcomes.length);
     return q.phases[record.steps.length]?.prompt || q.explain;
   };
@@ -133,7 +145,48 @@ const FractionLesson = (() => {
       (measured ? '<span class="fraction-caption">線と 線の あいだは 1 cm</span>' : '')+'</div>';
   }
 
+  function tapeModel(label, band, proportion, paint=[], units=false, marked=-1) {
+    return '<div class="fraction-tape"><span class="fraction-tape-label">'+label+'</span>'+
+      '<span class="fraction-tape-width" style="width:'+(band.length?proportion:100)+'%">'+
+      (band.length ? strip(band,{paint,units,marked}) : '<span class="fraction-empty-tape fraction-first-empty"></span>')+'</span></div>';
+  }
+  function firstModel() {
+    const key=info().key, i=firstStep(), messages=introText[key], last=i===messages.length-1;
+    let drawing, act;
+    if(key==="equal"){
+      drawing=strip(i?[2,2,2]:[1,3,2],{units:true});
+      act="線を おなじ はばに そろえる";
+    } else if(key==="read"){
+      drawing=strip(pieces(5),{marked:2,paint:i?[2]:[]})+
+        (i?symbol({label:"1/5",numerator:1,denominator:5}):"");
+      act="しるしの 一つ分を ぬる";
+    } else if(key==="cut"){
+      const frames=[[6],[2,4],[2,2,2],[2,2,2]];
+      drawing=strip(frames[i],{units:true,paint:i===3?[0]:[]})+
+        (i===3?symbol({label:"1/3",numerator:1,denominator:3}):"");
+      act=i===2?"一つ分を ぬる":"線を 一本 いれる";
+    } else if(key==="measure"){
+      drawing=strip(pieces(4,2),{units:true,marked:1,paint:i?[1]:[]})+
+        '<p>線と 線の あいだは 1cm</p>';
+      act="しるしの 一つ分を はかる";
+    } else {
+      drawing=tapeModel("もとの テープ",[9],100)+
+        tapeModel("短い テープを つないだ 長さ",pieces(i,3),i/3*100,range(i));
+      act="短い テープを 一つ つなぐ";
+    }
+    return '<small>べつの お手本</small><h3 id="fraction-prompt" tabindex="-1">'+messages[i]+'</h3>'+
+      '<div class="fraction-first-model">'+drawing+button("intro",last?"れんしゅうへ":act,"primary")+'</div>';
+  }
   function demo(q, phase) {
+    if(q.key==="compare"){
+      const reverse=Boolean(record.demo);
+      const n=q.n===3?4:3;
+      return '<div class="fraction-demo fraction-compare-example"><p>べつの テープで 見よう。</p>'+
+        tapeModel("長い テープ"+(reverse?"":"（もと）"),pieces(n),100)+
+        tapeModel("みじかい テープ"+(reverse?"（もと）":""),[2],100/n,[0])+
+        '<p>'+(reverse?"長い テープは みじかい テープの "+n+"倍。":"みじかい テープは 長い テープの "+reading(n)+"。")+'</p>'+
+        button("demo",reverse?"長い テープを もとに する":"みじかい テープを もとに する")+'</div>';
+    }
     const n = q.n === 3 ? 2 : 3;
     const step = record.demo;
     const useLength = ["measure","copies","count","base","relation"].includes(phase.kind);
@@ -160,7 +213,8 @@ const FractionLesson = (() => {
     let body;
     if (!current()) {
       body = history();
-    } else {
+    } else if(showIntro()) body=firstModel();
+    else {
       const q = problem(info(),record.outcomes.length);
       const phase = q.phases[record.steps.length];
       const options = phase?.options && phase.kind !== "base" ? phase.options.map((option, i) =>
@@ -192,7 +246,11 @@ const FractionLesson = (() => {
     const phase = q.phases[record.steps.length];
     let focus = "#"+control.id;
     let announce = false;
-    if (action.startsWith("pick-")) {
+    if (action==="intro"&&showIntro()) {
+      record.intro=firstStep()+1;
+      focus="#fraction-prompt";
+      announce=true;
+    } else if (action.startsWith("pick-")) {
       const pick = Number(action.slice(5));
       const multi = phase.kind === "cut" || phase.kind === "paint";
       record.picks = multi ? (record.picks.includes(pick) ? record.picks.filter(value => value !== pick) :

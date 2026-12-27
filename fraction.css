@@ -122,3 +122,8 @@
 @media (prefers-reduced-motion: reduce) {
   .fraction-demo-highlight .fraction-filled { animation: none; }
 }
+
+.fraction-first-model { max-width:27rem; }
+.fraction-first-model .fraction-symbol { margin-block:.55rem; display:grid; width:max-content; }
+.fraction-first-model .primary { margin-top:.65rem; }
+.fraction-first-empty { border:1px dashed var(--fraction-line); border-radius:4px; }

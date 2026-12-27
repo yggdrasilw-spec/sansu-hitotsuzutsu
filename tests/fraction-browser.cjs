@@ -15,9 +15,23 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   assert.equal(await evalIn('document.querySelectorAll(".fraction-menu a").length'),7);
   let checked = 0;
   for (const [stageIndex, stage] of stages.entries()) {
-    await hash("#fraction/"+(stageIndex+1),id("progress"));
+    const steps=[2,2,0,4,2,4,0][stageIndex];
+    await hash("#fraction/"+(stageIndex+1),id(steps?"intro":"progress"));
     assert.equal(await text("#stage-title"),stage.title);
     await dimensions(320,700,true);
+    if(steps){
+      for(let i=0;i<steps-1;i++){
+        await (i%2 ? click : touch)(id("intro"));
+        if(stageIndex===3&&i===0)await reload();
+        assert.ok(await noOverflow());
+      }
+      const expected=[/3つ/,/5分の1/,null,/一つ分/,/2cm/,/3つ/][stageIndex];
+      assert.match(await text(id("prompt")),expected);
+      await touch(id("intro"));
+      await wait('!!document.querySelector("#fraction-progress")');
+      assert.equal(await text(id("progress")),"1 / 3もん");
+      assert.equal(await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-fraction-v1"))['+stageIndex+'].level'),0);
+    }
     for (const index of stage.values.keys()) {
       const q = problem(stage,index);
       for (const [phaseIndex, phase] of q.phases.entries()) {
@@ -110,6 +124,19 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await click(id("next"));
     }
     assert.match(await text(".fraction"), stageIndex === 0 || stageIndex === 5 ? /じぶんで 2もん ／ てだすけあり 1もん/ : /じぶんで 3もん ／ てだすけあり 0もん/);
+    if (stageIndex===6){
+      await evalIn(`(() => {
+        const key="sansu-hitotsuzutsu-fraction-v1", all=JSON.parse(localStorage.getItem(key));
+        delete all[6];
+        localStorage.setItem(key,JSON.stringify(all));
+      })()`);
+      await reload();
+      await touch(id("hint"));
+      for(let i=0;i<3;i++)await click(id("more"));
+      assert.match(await text(".fraction-compare-example"),/3分の1/);
+      await touch(id("demo"));
+      assert.match(await text(".fraction-compare-example"),/3倍/);
+    }
     if (stageIndex === 0) {
       const saved = await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-fraction-v1"))[0].outcomes');
       assert.deepEqual(saved,[[4,0,0],[0,0,0],[0,0,0]]);
