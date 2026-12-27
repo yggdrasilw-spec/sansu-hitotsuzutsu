@@ -96,7 +96,7 @@ const MeasureLengthLesson = (() => {
 
   // The ruler and the strip share the same positions. The ruler can slide under the fixed strip.
   const x = mark => 24 + 18*mark;
-  function ruler(q, cursor = state.cursor, trace = state.trace, anchor = state.anchor) {
+  function ruler(q, cursor = state.cursor, trace = state.trace, anchor = state.anchor, example = false) {
     const align = q.kind === "align";
     const shift = align ? cursor : 0;
     const interval = q.kind === "interval";
@@ -114,20 +114,20 @@ const MeasureLengthLesson = (() => {
       "ものさし。大きい 目盛りの 数は "+[0,4,8,12].map(i=>i*q.step).join("、")+"cm。"+
       (interval ? "数字と 次の 数字の あいだに 同じ 幅が 4こ。" :
         "帯の 左はしは 0から "+q.start+"区間、右はしは "+q.end+"区間の 位置。");
-    const guide = state.hint>=1 && !solo();
+    const guide = !example && state.hint>=1 && !solo();
     if (trace && !align) label += " なぞった 区間は "+Math.abs(trace[1]-trace[0])+"こ。";
     return '<svg viewBox="0 0 264 96" role="img" aria-label="'+label+'">'+
       (!interval ? '<rect class="ml-strip" x="'+x(q.start)+'" y="13" width="'+(x(q.end)-x(q.start))+'" height="15" rx="3" />' : "")+
       '<rect class="ml-tape" x="'+(x(shift)-8)+'" y="47" width="'+(x(q.count)-x(shift)+16)+'" height="41" rx="5" />'+
-      (!solo() && state.hint>=2 && interval ? segment(q.start,q.end,"ml-range") : "")+
-      (!solo() && state.hint>=3 && !align ? segment(q.start,q.start+1,"ml-example") : "")+
+      (!example && !solo() && state.hint>=2 && interval ? segment(q.start,q.end,"ml-range") : "")+
+      (!example && !solo() && state.hint>=3 && !align ? segment(q.start,q.start+1,"ml-example") : "")+
       (trace && !align ? segment(...trace,"ml-trace") : "")+
       '<g class="ml-ticks">'+visibleTicks+'</g><text class="ml-cm" x="250" y="42">cm</text>'+
       (guide && (!interval || state.hint>=2) ? mark(q.start,"ml-guide") : "")+
       (guide && !align && state.issue!=="start" ? mark(q.end,"ml-guide") : "")+
       (align ? mark(cursor,"ml-zero") : "")+
       (!align && anchor!==null ? mark(anchor,"ml-anchor") : "")+
-      (!align && tools(q) && !state.done ? mark(cursor,"ml-cursor") : "")+'</svg>';
+      (!example && !align && tools(q) && !state.done ? mark(cursor,"ml-cursor") : "")+'</svg>';
   }
 
   function scaleBoard(q) {
@@ -210,6 +210,10 @@ const MeasureLengthLesson = (() => {
       eligible(q) && !state.done && state.firstCheck?.issue ? button("practice",state.practiceDraft ?
         "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
     panel.innerHTML = '<a class="back-link" href="#'+id+'">長さの もくじへ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
+    if(q && !stage.solo && !original && !state.done && !state.results.length){
+      const frames=SansuG3Examples.length(index,(item,cursor,trace)=>ruler(item,cursor,trace,null,true));
+      SansuG3Examples.attach(panel.querySelector("#ml-prompt"),frames,()=>{state.level=Math.max(1,state.level);save();});
+    }
     const field = panel.querySelector("#ml-value");
     if (field) field.value = state.text;
     const target = focus ? panel.querySelector("#"+focus) : null;

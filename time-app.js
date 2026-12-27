@@ -284,6 +284,9 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
             (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "");
     }
     panel.innerHTML = '<a class="back-link" href="#'+routeId+'">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    if(gradeThree && q && !solo() && state.phase!=="done" && !state.results.length && !state.recovery){
+      SansuG3Examples.attach(panel.querySelector("#time-prompt"),SansuG3Examples.time(index,face),()=>{state.level=Math.max(1,state.level);save();});
+    }
     panel.querySelectorAll(".ruler-fields input").forEach((input,i) => {
       input.value = state.values[i];
       input.closest("label").toggleAttribute("data-target",state.keys && i === state.field);

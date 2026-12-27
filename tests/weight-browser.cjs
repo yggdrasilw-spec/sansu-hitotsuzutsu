@@ -12,11 +12,8 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   const dialDrag = async (count,a,b,device) => {
     await evalIn('document.querySelector("[data-dial]").scrollIntoView({block:"center"})');
     await evalIn("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
-    const box = await evalIn('document.querySelector("[data-dial] svg").getBoundingClientRect().toJSON()');
-    for (const [i,mark] of [a,(a+b)/2,b].entries()) {
-      const turn = (150+240*mark/count)*Math.PI/180;
-      const x = box.x+(160+91*Math.cos(turn))*box.width/320;
-      const y = box.y+(124+91*Math.sin(turn))*box.height/204;
+    const centers = await evalIn('(()=>{const svg=document.querySelector("[data-dial] svg");const matrix=svg.getScreenCTM();return '+JSON.stringify([a,(a+b)/2,b])+'.map(mark=>{const angle=(150+240*mark/'+count+')*Math.PI/180;const p=new DOMPoint(160+91*Math.cos(angle),124+91*Math.sin(angle)).matrixTransform(matrix);return {x:p.x,y:p.y};});})()');
+    for (const [i,{x,y}] of centers.entries()) {
       if (device==="mouse") {
         await send("Input.dispatchMouseEvent",{type:i ? "mouseMoved" : "mousePressed",x,y,button:i ? "none":"left",buttons:1,clickCount:i ? 0:1});
         if (i===2) await send("Input.dispatchMouseEvent",{type:"mouseReleased",x,y,button:"left",clickCount:1});

@@ -168,8 +168,7 @@ const WeightLesson = (() => {
     return '<svg viewBox="0 0 320 204" role="img" aria-label="'+desc+'">'+art+'</svg>';
   }
 
-  function balance(p) {
-    const loaded = solo() ? 3 : state.loaded;
+  function balance(p, loaded = solo() ? 3 : state.loaded) {
     const tilt = loaded===3 ? [18,-18,0][p.correct] : loaded===1 ? 18 : loaded===2 ? -18 : 0;
     const height = [60+tilt,60-tilt];
     const art = '<path d="M135 129H185 M160 58V128 M90 '+height[0]+' L230 '+height[1]+'"/>'+
@@ -290,6 +289,9 @@ const WeightLesson = (() => {
       eligible(p) && !state.done && state.firstCheck?.issue ? button("practice",state.practiceDraft ?
         "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
     panel.innerHTML = '<a class="back-link" href="#weight">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
+    if(p && !stage.solo && !original && !done && !progress){
+      SansuG3Examples.attach(panel.querySelector("#weight-prompt"),SansuG3Examples.weight(index,dial,balance),()=>{state.level=Math.max(1,state.level);save();});
+    }
     const input = panel.querySelector("#weight-value");
     if (input) input.value = state.text;
     if (focus) {
@@ -427,9 +429,10 @@ const WeightLesson = (() => {
   }
 
   function dialHit(event, board, count) {
-    const box = board.querySelector("svg").getBoundingClientRect();
-    const x = (event.clientX-box.left)*320/box.width-160;
-    const y = (event.clientY-box.top)*204/box.height-124;
+    const matrix=board.querySelector("svg").getScreenCTM();
+    if (!matrix) return null;
+    const hit=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+    const x=hit.x-160, y=hit.y-124;
     if (Math.hypot(x,y)<30) return null;
     const relative = (Math.atan2(y,x)*180/Math.PI-150+360)%360;
     if (relative>260 && relative<340) return null;
