@@ -138,14 +138,20 @@ const GradeFourNextLesson = (() => {
   }
 
   function form(step) {
-    if (state.mode==="guide") {
+    const guided=state.mode==="guide";
+    if (guided && !step.range) {
       const value=step.options ? step.options[step.answer] : step.range ? displayRange(step,step.answer) : step.answer;
       return '<p class="g4next-guide">見本の 手を、指か キーで なぞろう。</p>'+
         button("trace","見本を なぞる　"+value,'aria-label="見本を なぞる '+value+'"',"primary");
     }
     const slider=step.range ? '<label class="g4measure-slider">'+(step.range.label || "位置を 動かす")+' <output id="g4next-range-value" '+
-      (state.hint>=2 || step.range.show ? "" : "hidden")+'>'+displayRange(step,state.answer)+'</output><input id="g4next-range" type="range" min="'+(step.range.min??0)+'" max="'+step.range.max+'" step="'+(step.range.step??1)+
+      (guided || state.hint>=2 || step.range.show ? "" : "hidden")+'>'+displayRange(step,state.answer)+'</output><input id="g4next-range" type="range" min="'+(step.range.min??0)+'" max="'+step.range.max+'" step="'+(step.range.step??1)+
       '" value="'+(state.answer??step.range.initial??step.range.min??0)+'" aria-valuetext="'+displayRange(step,state.answer)+'"></label>' : "";
+    if(guided){
+      const target=displayRange(step,step.answer);
+      return '<p class="g4next-guide">見本の '+target+'まで 動かそう。</p>'+slider+
+        button("trace","見本を なぞる　"+target,'aria-label="見本を なぞる '+target+'"',"primary");
+    }
     return '<form class="g4next-form">'+(slider || (step.options ?
       '<div class="g4next-choices" role="group" aria-label="答えの 選択肢">'+step.options.map((name,i)=>
         button("option-"+i,name,'aria-pressed="'+shown(state.answer===i)+'"')).join("")+"</div>" :
@@ -167,7 +173,8 @@ const GradeFourNextLesson = (() => {
 
   function questionModel(q,step,done){
     return model(q.model,{view:state.view,support:state.mode==="guide" || state.hint>=2,folded:state.folded,
-      guide:state.mode==="guide",current:step,completed:q.steps.slice(0,state.move),share:state.share,guess:state.answer,solved:done});
+      guide:state.mode==="guide",current:step,completed:q.steps.slice(0,state.move),share:state.share,
+      guess:state.answer??(state.mode==="guide" && step?.range ? step.range.initial??step.range.min??0 : null),solved:done});
   }
 
   function render(focus="") {

@@ -63,6 +63,26 @@ async function main() {
     const screenshot=async name=>{if(pictures) await page.screenshot({path:path.join(pictures,name+".png"),fullPage:true});};
     await page.goto(appHome+"#grade/4");
     assert.equal(await page.locator('details[data-unit="parallel-shapes"], details[data-unit="area-measure"]').count(),2);
+    async function finishIntro(unit){
+      const proceed=button("guide-next");
+      assert.equal(await proceed.getAttribute("aria-disabled"),"true");
+      if(unit==="parallel-shapes"){
+        await button("tool").press("Enter");
+        assert.equal(await button("tool").getAttribute("aria-pressed"),"true");
+      } else {
+        await button("mark").tap();
+        await page.reload();
+        assert.match(await page.locator(".g4-tools").innerText(),/1こ/);
+        for(let i=1;i<4;i++)await button("mark").tap();
+      }
+      assert.equal(await proceed.getAttribute("aria-disabled"),"false");
+      await proceed.tap();
+      const state=await page.evaluate(id=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-"+id+"-v1"))[0],unit);
+      assert.equal(state.level,0);
+      assert.equal(state.wrong,false);
+      assert.equal(state.marked.length,0);
+      assert.deepEqual(state.results,[]);
+    }
     let solved=0;
     for(const [route,title] of routes) {
       await page.goto(appHome+"#"+route);
@@ -73,6 +93,7 @@ async function main() {
       await page.waitForFunction(()=>qa.spoken.length>0);
       const [unit,step]=route.split("/");
       const stage=courses[unit].stages[Number(step)-1];
+      if(stage.intro)await finishIntro(unit);
       for(const q of stage.questions) {
         await answer(q);
         await button("next").click();
@@ -110,6 +131,7 @@ async function main() {
     assert.deepEqual(record.results[0].attempts,[{kind:"supported",level:4,wrong:true},{kind:"independent",level:0,wrong:false}]);
     await page.goto(appHome+"#area-measure/1");
     await button("restart").tap();
+    await finishIntro("area-measure");
     await button("mark").tap();
     await button("mark").tap();
     await button("undo").tap();

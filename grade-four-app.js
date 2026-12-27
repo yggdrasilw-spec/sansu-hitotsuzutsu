@@ -13,11 +13,13 @@ const GradeFourLesson = (() => {
     try { localStorage.setItem(key(),JSON.stringify({...load(),resume:index,[index]:state})); } catch {}
   }
 
-  const fresh = (results=[],keys=false,retry=0) => ({
-    results,keys,retry,attempts:[],answer:null,hint:0,level:0,wrong:false,tool:false,marked:[],done:false,note:""
+  const fresh = (results=[],keys=false,retry=0,intro=false) => ({
+    results,keys,retry,intro,attempts:[],answer:null,hint:0,level:0,wrong:false,tool:false,marked:[],done:false,note:""
   });
-  const question = () => (state.retry ? stage.retries[state.retry-1] : stage.questions)[state.results.length];
-  const spoken = () => stage ? (question()?.prompt || "れんしゅう おしまい。") : course?.title;
+  const question = () => state.intro ? stage.intro : (state.retry ? stage.retries[state.retry-1] : stage.questions)[state.results.length];
+  const guidePrompt = q => q.picture.kind==="tiles" ? q.prompt :
+    "2本の 線が 交わる ところに、直角カードを あてよう。";
+  const spoken = () => stage ? (state.intro ? guidePrompt(question()) : question()?.prompt || "れんしゅう おしまい。") : course?.title;
   const btn = (action,text,attrs="",kind="quiet-button") =>
     '<button type="button" id="g4-'+action+'" class="'+kind+'" '+attrs+'>'+text+'</button>';
   const gridAnswer = q => q.picture?.kind==="tiles" || q.picture?.grid;
@@ -99,10 +101,19 @@ const GradeFourLesson = (() => {
       (course.stages[index+1] ? '<a class="back-link" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>' : "");
   }
 
+  function guide(q) {
+    const tiles=tilePositions(q.picture).length;
+    const ready=tiles ? state.marked.length===tiles : state.tool;
+    return '<p class="carry-progress">見本</p><h3 id="g4-prompt" tabindex="-1">'+
+      guidePrompt(q)+'</h3>'+
+      model(q)+(ready ? '<p class="g4-success" role="status">'+q.reason+'</p>' : "")+
+      btn("guide-next","べつの 問題を 自分で やってみる",'aria-disabled="'+!ready+'"',"primary");
+  }
+
   function render(focus="") {
     const q=question();
     const progress=(state.results.length+1)+" / "+stage.questions.length+"問";
-    const body=q ? '<p class="carry-progress">'+progress+(state.retry ? "　べつの 問題で たしかめ" : "")+'</p>'+
+    const body=state.intro ? guide(q) : q ? '<p class="carry-progress">'+progress+(state.retry ? "　べつの 問題で たしかめ" : "")+'</p>'+
       '<h3 id="g4-prompt" tabindex="-1">'+q.prompt+'</h3>'+
       model(q)+
       (state.done ? '<p role="status" class="g4-success">'+q.reason+'</p>'+
@@ -140,7 +151,7 @@ const GradeFourLesson = (() => {
 
   function check() {
     const q=question();
-    if (!q || state.done) return;
+    if (!q || state.intro || state.done) return;
     const problem=issue(q,state.answer);
     state.note=problem;
     if (!problem) {
@@ -186,7 +197,8 @@ const GradeFourLesson = (() => {
     } else {
       switch(action) {
         case "next": next(); focus="g4-prompt"; break;
-        case "restart": state=fresh([],state.keys); focus="g4-prompt"; break;
+        case "restart": state=fresh([],state.keys,0,Boolean(stage.intro)); focus="g4-prompt"; break;
+        case "guide-next": state=fresh([],state.keys); focus="g4-prompt"; break;
         case "keys": state.keys=!state.keys; break;
         case "hint": state.hint=state.hint ? 0 : 1; if (state.hint) focus="g4-help"; break;
         case "hint-more": state.hint++; focus="g4-help"; break;
@@ -222,7 +234,7 @@ const GradeFourLesson = (() => {
     } else {
       index=Math.max(0,Math.min(course.stages.length-1,requested));
       stage=course.stages[index];
-      state=saved[index] || fresh();
+      state=saved[index] || fresh([],false,0,Boolean(stage.intro));
       render();
       panel.addEventListener("click",click);
       panel.addEventListener("input",event=>{ if (!event.isComposing && event.target.id==="g4-value") edit(event.target.value); });

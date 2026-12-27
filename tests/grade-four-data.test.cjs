@@ -135,3 +135,15 @@ test("construction diagrams keep the given line and selectable labels inside the
     }
   }
 });
+
+test("first stages introduce the operation with non-assessed diagrams",()=>{
+  for(const unit of ["parallel-shapes","area-measure"]){
+    const [first,...rest]=courses[unit].stages;
+    assert.ok(first.intro?.picture);
+    assert.notDeepEqual(first.intro.picture,first.example.picture);
+    for(const q of [...first.questions,...first.retries.flat()])assert.notDeepEqual(first.intro.picture,q.picture);
+    assert.ok(rest.every(stage=>stage.intro===null));
+  }
+  const {width,height}=courses["area-measure"].stages[0].intro.picture;
+  assert.equal(width*height,courses["area-measure"].stages[0].intro.answer);
+});

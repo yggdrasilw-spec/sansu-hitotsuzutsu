@@ -23,7 +23,7 @@ const GradeFourData = (() => {
 
   function lines(seed, family) {
     const type = family === "all" ? Math.floor(seed/3) % 3 : (seed % 2 ? 2 : family === "parallel" ? 1 : 0);
-    const vectors = [[4,2],[4,-2],[3,0],[2,4],[4,0],[3,1],[2,0],[3,-2],[3,2],[4,-3]];
+    const vectors = [[4,2],[4,-2],[3,0],[2,4],[4,0],[3,1],[2,0],[3,-2],[3,2],[4,-3],[5,1]];
     const base = shift(vectors[seed],family === "parallel" ? 1 : 0);
     const other = type === 0 ? [-base[1],base[0]] : type === 1 ? base : [base[0], base[1]+2];
     const center = type === 1 ? times([-base[1],base[0]],0.55) : [0,0];
@@ -184,9 +184,9 @@ const GradeFourData = (() => {
     return stage.examples?.[picture?.kind] || stage.example;
   }
 
-  function stage(title, topics, build) {
+  function stage(title, topics, build, intro=null) {
     const rows = Array.from({length:9},(_,seed) => build(seed));
-    return {title,topics,questions:rows.slice(0,3),retries:[rows.slice(3,6),rows.slice(6)],example:build(9)};
+    return {title,topics,questions:rows.slice(0,3),retries:[rows.slice(3,6),rows.slice(6)],example:build(9),intro};
   }
 
   const courses = {
@@ -194,7 +194,7 @@ const GradeFourData = (() => {
       title:"垂直、平行と四角形",
       prerequisite:["長方形と正方形","rectangle"],
       stages:[
-        stage("直角の かどを あてて 垂直を 見つける",[perpendicular], n=>lines(n,"perpendicular")),
+        stage("直角の かどを あてて 垂直を 見つける",[perpendicular], n=>lines(n,"perpendicular"),lines(10,"perpendicular")),
         stage("同じ 向きに 進む 平行な 線を 見つける",[perpendicular], n=>lines(n,"parallel")),
         stage("点を えらんで 垂直な 線を 引く",[perpendicular], n=>draw(n,false)),
         stage("点を えらんで 平行な 線を 引く",[perpendicular], n=>draw(n,true)),
@@ -210,7 +210,10 @@ const GradeFourData = (() => {
       title:"面積のはかり方と表し方",
       prerequisite:["かけ算九九","kuku"],
       stages:[
-        stage("1 cm²の 正方形で 面積を はかる",[squareUnit], gridCount),
+        stage("1 cm²の 正方形で 面積を はかる",[squareUnit], gridCount,
+          number("1辺が 1 cmの マスに、一つずつ 印を つけよう。",4,"cm²",
+            {kind:"tiles",width:2,height:2,cut:0,cutHeight:1},"1マスが 1 cm²です。",
+            "1 cm²の マスが 4こ。面積は 4 cm²です。")),
         stage("三角形を 合わせて 正方形の 数で はかる",[squareUnit],halfCells),
         stage("長方形の マスを 列ごとに 数える",[rectangle,"tb-x4-formula"],n=>areaRectangle(n,"rows")),
         stage("正方形の 1辺から 面積を もとめる",[rectangle],n=>areaRectangle(n,"square")),
