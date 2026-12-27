@@ -103,6 +103,27 @@ const GradeSixVolumeRatioData = (() => {
       ],
     },
   };
+  const ratioOffsets=Array.from({length:30},(_,i)=>i+1);
+  const ratioPrerequisite={ratioWrite:2,ratioValue:3,simpleRatio:5,pairedAmount:6,rightShare:7};
+
+  function ratioRecovery(question,offset,practice=false) {
+    const skill=question.phases[0];
+    const i=offset-1;
+    const a=2+i%4,b=7+Math.floor(i/4);
+    const labels=practice?["葉の札","花の札"]:["白いビーズ","青いビーズ"];
+    if (skill==="ratioWrite") return pair(a,b,[skill],{labels,reverse:question.reverse});
+    if (skill==="ratioValue") return pair(4+i%6,11+Math.floor(i/6),[skill],{labels,reverse:question.reverse});
+    if (skill==="simpleRatio") {
+      const first=2+i%6, factor=12+3*Math.floor(i/6);
+      return pair((first*factor/100).toFixed(2),((first+1)*factor/100).toFixed(2),[skill]);
+    }
+    if (skill==="pairedAmount") {
+      const given=question.given;
+      return pair(a,b,[skill],{labels,given,amount:(given==="left"?a:b)*(2+i%3)});
+    }
+    return pair(a,b,practice?["partsTotal","onePart",skill]:[skill],{labels,total:(a+b)*(3+i%4)});
+  }
+
   const labels=q=>q.labels||["左の量","右の量"];
   const ratioOrder=q=>q.reverse?[q.b,q.a]:[q.a,q.b];
   const shown=q=>q.phases.includes("bundles")?[q.a*q.groups,q.b*q.groups]:ratioOrder(q);
@@ -123,6 +144,15 @@ const GradeSixVolumeRatioData = (() => {
     const x=an*bd,y=bn*ad, divisor=fractions.gcd(x,y);
     return [x/divisor,y/divisor];
   }
+  function ratioIdentity(q) {
+    const skill=q.phases.at(-1);
+    if (skill==="ratioWrite") return [skill,...shown(q)].join(":");
+    if (skill==="scaledRatio") return ["ratioWrite",q.a*q.groups,q.b*q.groups].join(":");
+    if (skill==="ratioValue" || skill==="simpleRatio") return [skill,...reduced(...ratioOrder(q))].join(":");
+    if (skill==="pairedAmount") return [skill,q.given,q.amount,...reduced(q.a,q.b)].join(":");
+    return [skill,q.total,...reduced(q.a,q.b)].join(":");
+  }
+
   const prompts={
     layers:"底面と同じ形の、厚さ 1 cm の層を重ねよう。",
     perLayer:"一層には、1 cm³ の立方体がいくつある？",
@@ -200,6 +230,6 @@ const GradeSixVolumeRatioData = (() => {
     return value===expected?"":value===""?"empty":key;
   }
 
-  return {units,prompts,choiceLabels,targets,numeric,board,check,labels,ratioOrder,positions,area,volume};
+  return {units,prompts,choiceLabels,targets,numeric,board,check,labels,ratioOrder,positions,area,volume,ratioRecovery,ratioOffsets,ratioPrerequisite,ratioIdentity};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixVolumeRatioData;

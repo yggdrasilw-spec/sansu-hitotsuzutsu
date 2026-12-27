@@ -167,9 +167,16 @@ const GradeSixGeometryLesson = (() => {
   const solo = () => stage().solo && mode()!=="practice";
   const originalQuestion = () => stage().rows[state.results.length];
   const circleSeen = () => circleHistory(unit().stages,read(key()),stageIndex,state);
+  const ratioSeen = () => SansuPractice.lessonHistory(unit().stages,read(key()),stageIndex,state,measurement.ratioIdentity,
+    (_stage,original,offset)=>measurement.ratioRecovery(original,offset),measurement.ratioOffsets);
+  const ratioAt = offset => measurement.ratioIdentity(measurement.ratioRecovery(originalQuestion(),offset));
+  const ratioNext = () => SansuPractice.advance(state.recovery,ratioAt,ratioSeen(),measurement.ratioOffsets);
+  const ratioReviewLink = () => '<a class="back-link" href="#ratio/'+
+    measurement.ratioPrerequisite[originalQuestion().phases[0]]+'">この考え方をおさらいする</a>';
   const q = () => {
     const original=originalQuestion();
     if (!original || !state.recovery?.round) return original;
+    if (unitId==="ratio") return measurement.ratioRecovery(original,state.recovery.offset,mode()==="practice");
     if (unitId==="fraction-distributive") return distributive.variant(original,state.recovery.round,mode()==="practice");
     return circleVariant(original,state.recovery.round,mode()==="practice",state.recovery.issue,state.recovery.offset);
   };
@@ -286,7 +293,8 @@ const GradeSixGeometryLesson = (() => {
 
   const context = () => ({
       button,pointButton,coordinateControls,phaseIndex:state.done.length,
-      statsPiles:state.statsPiles||[],statsFrom:state.statsFrom??null,solo:stage().solo,done:state.done,pick:state.pick,value,grid,pointIndex:pointIndex(),
+      statsPiles:state.statsPiles||[],statsFrom:state.statsFrom??null,solo:stage().solo && !(unitId==="ratio" && mode()==="practice"),
+    practice:unitId==="ratio" && mode()==="practice",done:state.done,pick:state.pick,value,grid,pointIndex:pointIndex(),
     caseDraft:state.caseDraft||[],caseRows:state.caseRows||[]});
   function information() {
     const a=q();
@@ -340,7 +348,8 @@ const GradeSixGeometryLesson = (() => {
     const kind=unitId==="circle-area" ? (a.mode==="scale"?"scale":a.inner?"ring":"circle") :
       extension(a)?"":a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
     const more=extension(a)?.visuals.support(a,k);
-    const first=clues[state.error] || clues[k] || more?.examples[0];
+    const practiceIssue=unitId==="ratio" && mode()==="practice" && k===a.phases.at(-1) ? state.recovery.issue : "";
+    const first=clues[state.error] || clues[practiceIssue] || clues[k] || more?.examples[0];
     return '<aside id="g6-hint-text"><strong>'+["","見るところ","考え方","別の問題の一手","別の問題の解き方"][state.level]+
       '</strong><p>'+(state.level===1?first:more?more.examples[state.level-1]:guides[kind][state.level-2])+'</p>'+
       (state.level>=2?(more?more.visual:hintPicture(kind)):"")+
@@ -408,7 +417,7 @@ const GradeSixGeometryLesson = (() => {
     return '<form id="g6-form" novalidate><p data-read-question>'+information()+'</p>'+
       '<h3 id="g6-prompt" tabindex="-1">'+prompt()+'</h3>'+picture+(offer?"":controls())+
       (attempt?'<p data-read-question>あなたの 答え　'+attempt+'</p>':"")+
-      '<p id="g6-help" role="status">'+message+'</p><div class="action-row">'+actions+'</div>'+model()+'</form>'+
+      '<p id="g6-help" role="status"'+(unitId==="ratio" && offer?' tabindex="-1"':"")+'>'+message+'</p><div class="action-row">'+actions+'</div>'+model()+'</form>'+
       (mode()==="practice" && state.recovery.firstAttempt ?
         '<details id="g6-first-attempt"><summary>最初の問題と答えを見る</summary><p></p><p></p><p></p></details>' : "");
   }
@@ -433,14 +442,14 @@ const GradeSixGeometryLesson = (() => {
   }
 
   function completed() {
-    const circleResults=unitId==="circle-area" ? state.results.map(result=>result.retryIndependent&&!result.visits?.length ?
+    const trackedResults=["circle-area","ratio"].includes(unitId) ? state.results.map(result=>result.retryIndependent&&!result.visits?.length ?
       {...result,retryIndependent:false} : result) : null;
     const count=type=>state.results.filter(result=>result.type===type).length;
     return '<h3 id="g6-prompt" tabindex="-1">この練習はおわり</h3><p>初回に自分でできた問題 '+count("independent")+' 問</p>'+
       '<p>解き直してできた問題 '+count("retry")+' 問 ／ 支援を使ってできた問題 '+count("supported")+' 問</p>'+
-      (circleResults ? SansuPractice.summary(circleResults) : state.results.some(result=>result.retryIndependent) ?
+      (trackedResults ? SansuPractice.summary(trackedResults) : state.results.some(result=>result.retryIndependent) ?
         '<p>別の 問題で 自分で できたのは '+state.results.filter(result=>result.retryIndependent).length+'問。</p>' : "")+
-      (circleResults && state.results.some(result=>result.retryIndependent&&!result.visits?.length) ?
+      (trackedResults && state.results.some(result=>result.retryIndependent&&!result.visits?.length) ?
         '<p>出題履歴のない再確認は、別の問題での自力確認数に含めていません。</p>' : "")+
       '<div class="action-row">'+(unit().stages[stageIndex+1]?'<a class="back-link" href="#'+unitId+'/'+(stageIndex+2)+'">次の段階へ</a>':"")+
       button("restart","もう一度取り組む")+'</div>';
@@ -449,14 +458,18 @@ const GradeSixGeometryLesson = (() => {
     const wasOpen=host.querySelector(".geo-coordinate-picker")?.open;
     const wasFirstOpen=host.querySelector("#g6-first-attempt")?.open;
     const title=mode()==="practice" ? "ヒントつきの 練習" : stage().title;
+    const ratioReview=unitId==="ratio" && mode()==="retry" && state.recovery.repeated;
+    const ratioReviewNext=unitId==="ratio" && mode()==="practice" && !phase() && ratioNext().repeated;
     host.innerHTML='<div class="lesson-header"><h2 id="stage-title" tabindex="-1">'+title+'</h2><span class="progress">'+
       (done()?stage().rows.length:state.results.length+1)+' / '+stage().rows.length+' 問</span></div>'+
       '<a class="back-link" href="#grade/6/'+unitId+'">段階をえらぶ</a>'+
-      (mode()==="retry"?'<p>'+(state.recovery.repeated?"復習問題を自分で":"新しい 問題を 自分で")+'</p>':"")+
+      (mode()==="retry"?'<p>'+(ratioReview?"もう一度、自分で":state.recovery.repeated?"復習問題を自分で":"新しい 問題を 自分で")+'</p>':"")+
+      (ratioReview || ratioReviewNext ? ratioReviewLink() : "")+
       (done()?completed():phase()?body():'<h3 id="g6-prompt" tabindex="-1">できました</h3>'+solved()+
         ((unitId==="shape-symmetry" || q().mode==="scale-plot") && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
         (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
-        button("next",mode()==="practice" ? unitId==="circle-area" ? "確認の問題へ" : "新しい 問題へ" : "次へ","","primary"));
+        button("next",ratioReviewNext?"もう一度、自分で":mode()==="practice" ?
+          unitId==="circle-area" ? "確認の問題へ" : "新しい 問題へ" : "次へ","","primary"));
     const first=host.querySelector("#g6-first-attempt");
     if(first) {
       first.open=Boolean(wasFirstOpen);
@@ -490,20 +503,20 @@ const GradeSixGeometryLesson = (() => {
       state.error=issue;
       if (!["format","empty","ratioFormat","formValue","dimensions"].includes(issue)) {
         state.misses.push({phase:k,issue});
-        if (["circle-area","fraction-distributive"].includes(unitId) && solo()) {
+        if (["circle-area","fraction-distributive","ratio"].includes(unitId) && solo()) {
           SansuPractice.miss(state,issue);
-          if(unitId==="circle-area") state.recovery.firstAttempt ??= {phase:k,input:answer,context:information(),question:prompt()};
+          if(unitId==="circle-area" || unitId==="ratio") state.recovery.firstAttempt ??= {phase:k,input:answer,context:information(),question:prompt()};
         }
       }
       save();
-      render(mode()==="offer"?"g6-practice":numeric.has(k)?"g6-value":"g6-check");
+      render(mode()==="offer"?unitId==="ratio"?"g6-help":"g6-practice":numeric.has(k)?"g6-value":"g6-check");
       return;
     }
     state.done.push({key:k,value:answer,...(data===relationsStats?{index:state.done.length}:{})});
     state.statsFrom=null;
     Object.assign(state,{draft:"",pick:"",amount:null,error:"",level:0,hint:false,caseDraft:[],caseRows:[]});
     save();
-    render(phase()?"g6-prompt":"g6-next");
+    render(phase() || unitId==="ratio" && mode()==="practice"?"g6-prompt":"g6-next");
   }
 
   function interact(event) {
@@ -522,7 +535,7 @@ const GradeSixGeometryLesson = (() => {
     if (action==="practice" || action==="next" && mode()==="practice") {
       const recovery=unitId==="circle-area" ?
         SansuPractice.advance(state.recovery,offset=>circleAt(originalQuestion(),offset),circleSeen()) :
-        SansuPractice.advance(state.recovery);
+        unitId==="ratio" ? ratioNext() : SansuPractice.advance(state.recovery);
       state={...fresh(),results:state.results,previous:state.previous,seen:state.seen,recovery};
       if (action==="practice") {
         state.hint=true;
@@ -538,12 +551,16 @@ const GradeSixGeometryLesson = (() => {
       const type=recovery||uses.length?"supported":misses.length?"retry":"independent";
       state={...fresh(),previous,seen,results:[...results,{type,uses,misses,solo:stage().solo,...SansuPractice.outcome(recovery)}]};
     } else if (action==="restart") {
-      state={...fresh(),previous:state.results,seen:unitId==="circle-area"?circleSeen():undefined};
+      state={...fresh(),previous:state.results,seen:unitId==="circle-area"?circleSeen():unitId==="ratio"?ratioSeen():undefined};
     } else if (action==="hint" || action==="more" || action==="close") {
       state.hint=action!=="close";
       if (state.hint) {
         state.level=action==="more"?Math.min(4,state.level+1):Math.max(1,state.level);
         state.uses.push({phase:phase(),level:state.level});
+        if(unitId==="ratio" && state.level===4) {
+          const examples=extension(q()).visuals.support(q(),phase()).exposures || [];
+          state.seen=[...new Set([...(state.seen || []),...examples])];
+        }
       }
     } else if (action==="undo") {
       Object.assign(state,{draft:"",pick:"",amount:null,error:"",caseDraft:[]});
@@ -637,7 +654,15 @@ const GradeSixGeometryLesson = (() => {
       if (focus) host.querySelector("#stage-title").focus();
       return null;
     }
-    state=read(key())[index] || fresh();
+    const saved=read(key())[index];
+    state=saved || fresh();
+    if(unitId==="ratio") {
+      const restored=SansuPractice.restore(state.recovery,ratioAt,ratioSeen(),measurement.ratioOffsets);
+      if (restored!==state.recovery) {
+        state.recovery=restored;
+        save();
+      } else if (!saved) save();
+    }
     if(unitId==="circle-area" && state.recovery && originalQuestion()) {
       const first=mode()==="offer" && !state.recovery.round && state.draft ?
         {phase:phase(),input:state.draft,context:information(),question:prompt()} : null;

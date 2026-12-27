@@ -1,7 +1,7 @@
 "use strict";
 
 const GradeSixVolumeRatioVisuals = (() => {
-  const {labels,positions,area,volume,targets,ratioOrder}=GradeSixVolumeRatioData;
+  const {labels,positions,area,volume,targets,ratioOrder,ratioIdentity}=GradeSixVolumeRatioData;
   const names={a:"ア",b:"イ",c:"ウ"};
   const shapeName={rect:"長方形",triangle:"三角形",trapezoid:"台形",notch:"角を切り取った長方形",cylinder:"円",half:"半円"};
   const earlier=(ctx,k)=>ctx.done.find(field=>field.key===k)?.value;
@@ -16,7 +16,8 @@ const GradeSixVolumeRatioVisuals = (() => {
       if (q.total) {
         const parts=earlier(ctx,"partsTotal"), one=earlier(ctx,"onePart");
         return "合わせて "+q.total+" こ。"+left+" と "+right+" に "+q.a+":"+q.b+" で分けます。"+
-          (parts?" 全部で "+parts+" こ分。":"")+(one?" 一つ分は "+one+" こ。":"");
+          (parts?" 全部で "+parts+" こ分。":"")+(one?" 一つ分は "+one+" こ。":"") +
+          (key==="leftShare"?" 求めるのは"+left+"の数。":key==="rightShare"?" 求めるのは"+right+"の数。":"");
       }
       if (q.phases.includes("sameRule")) return left+" と "+right+" の比は "+q.a+":"+q.b+"。"+q.groups+" 倍にした場合を考えます。";
       return q.labels ? left+" "+q.a+"、"+right+" "+q.b+"。比は "+order+" の順です。" : "元の比は "+q.a+" : "+q.b+" です。";
@@ -131,9 +132,18 @@ const GradeSixVolumeRatioVisuals = (() => {
     return '<span class="vr-blocks" aria-hidden="true">'+('<i class="'+cls+'"'+style+'></i>').repeat(n)+'</span>';
   };
   function ratioPicture(q,key,ctx) {
-    if (ctx.solo || key==="simpleRatio" || key==="ratioValue") return "";
+    if (ctx.solo || key==="simpleRatio" || key==="ratioValue" && !ctx.practice) return "";
     const [left,right]=labels(q);
     const strip=(items,description)=>'<div class="vr-strips" role="img" aria-label="'+description+'">'+items+'</div>';
+    if (ctx.practice && (key==="ratioWrite" || key==="ratioValue")) {
+      const [first,last]=ratioOrder(q);
+      const [firstLabel,lastLabel]=q.reverse?[right,left]:[left,right];
+      const [firstStyle,lastStyle]=q.reverse?["vr-right","vr-left"]:["vr-left","vr-right"];
+      const diagram=blocks(first,firstStyle,firstLabel)+blocks(last,lastStyle,lastLabel);
+      return '<figure class="geo-figure vr-ratio">'+strip('<div class="vr-bundle">'+diagram+'</div>',
+        '前の量は'+firstLabel+' '+first+'、後の量は'+lastLabel+' '+last)+
+        '<figcaption>前の量は上の'+firstLabel+'。後の量は下の'+lastLabel+'。</figcaption></figure>';
+    }
     if (q.phases.includes("bundles")) {
       const repeats=ctx.value("bundles"), model='<div class="vr-bundle">'+blocks(q.a,"vr-left",left)+blocks(q.b,"vr-right",right)+'</div>';
       return '<figure class="geo-figure vr-ratio"><span>一組の見本</span><div class="vr-unit">'+model+
@@ -238,7 +248,8 @@ const GradeSixVolumeRatioVisuals = (() => {
       '<path class="vr-ray vr-ray-0" d="M18 33 V68"/></svg><figcaption>別の立体。ななめの線とは別に、同じ底面の間の高さを見る。</figcaption></figure>':
       '<figure class="geo-figure vr-ratio"><div class="vr-share">'+blocks(kind==="partition"?3:2,"vr-left")+
       blocks(kind==="partition"?1:5,"vr-right")+'</div><figcaption>別の例。線の模様で二つの量を分け、同じ大きさのますを数える。</figcaption></figure>';
-    return {examples:guide[kind],visual};
+    const exposures=kind==="ratio" ? [ratioIdentity({a:2,b:5,phases:["ratioValue"]})] : [];
+    return {examples:guide[kind],visual,exposures};
   }
 
   function solved(q,key) {

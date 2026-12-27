@@ -10,50 +10,51 @@ const SansuPractice = (() => {
 
   const pool = [1,2,3,4,5,6,7];
 
-  function keysAt(keyAt, count) {
-    return pool.slice(0,count).map(keyAt);
+  function keysAt(keyAt, count, offsets) {
+    return offsets.slice(0,count).map(keyAt);
   }
 
-  function previouslySeen(rows, results, history, identify, variant) {
+  function previouslySeen(rows, results, history, identify, variant, offsets=pool) {
     const originals = rows.slice(0,results.length+1).map(identify);
     const visits = results.flatMap((result,index) => result.visits ??
-      keysAt(offset=>identify(variant(rows[index],offset)),2*(result.practice || 0)));
+      keysAt(offset=>identify(variant(rows[index],offset)),2*(result.practice || 0),offsets));
     return [...new Set([...history,...originals,...visits])];
   }
 
-  function lessonHistory(stages, saved, index, state, identify, variant) {
+  function lessonHistory(stages, saved, index, state, identify, variant, offsets=pool) {
     return [...new Set(stages.flatMap((stage,i)=>{
       const record = i===index ? state : saved[i];
       if (!record) return [];
       const candidate = (original,offset)=>variant(stage,original,offset);
-      const known = previouslySeen(stage.rows,record.results,record.seen || [],identify,candidate);
+      const known = previouslySeen(stage.rows,record.results,record.seen || [],identify,candidate,offsets);
       if (i===index || !record.recovery?.round) return known;
       const original = stage.rows[record.results.length];
-      const recovery = restore(record.recovery,offset=>identify(candidate(original,offset)),known);
+      const recovery = restore(record.recovery,offset=>identify(candidate(original,offset)),known,offsets);
       return [...known,...recovery.visits];
     }))];
   }
 
   // Older saves stored the round, but not which variant was displayed.
-  function restore(recovery, keyAt, previouslySeen) {
+  function restore(recovery, keyAt, previouslySeen, offsets=pool) {
     if (!recovery || recovery.offset!==undefined) return recovery;
     if (!recovery.round) return recovery.firstAttempt===undefined && recovery.attempt!==undefined ?
       {...recovery,firstAttempt:recovery.attempt} : recovery;
-    const offset = variation(recovery);
+    const offset = offsets[cycleIndex(recovery)%offsets.length];
     const count = 2*(recovery.round-1)+Number(recovery.mode!=="practice");
-    const visits = keysAt(keyAt,count);
+    const visits = keysAt(keyAt,count,offsets);
     const selected = keyAt(offset);
     const firstAttempt = recovery.firstAttempt ?? (recovery.round===1 && recovery.mode!=="offer" ? recovery.attempt : null);
     return {...recovery,offset,firstAttempt,repeated:previouslySeen.includes(selected) || visits.includes(selected),
       visits:[...new Set([...visits,selected])]};
   }
 
-  function advance(recovery, keyAt, previouslySeen=[]) {
+  function advance(recovery, keyAt, previouslySeen=[], offsets=pool) {
     const next = recovery.mode === "offer" ? {...recovery,mode:"practice",round:recovery.round+1} :
       {...recovery,mode:"retry",practice:recovery.practice+1};
     if (!keyAt) return next;
-    const preferred = cyclicOffset(next);
-    const order = [...pool.slice(preferred-1),...pool.slice(0,preferred-1)];
+    const start = cycleIndex(next)%offsets.length;
+    const preferred = offsets[start];
+    const order = [...offsets.slice(start),...offsets.slice(0,start)];
     const visits = new Set(recovery.visits);
     const seen = new Set([...previouslySeen,...visits]);
     const freshOffset = order.find(offset=>!seen.has(keyAt(offset)));
@@ -83,10 +84,8 @@ const SansuPractice = (() => {
       (reviewed ? '<p>前に 解いた 問題を 自分で やり直せたのは '+reviewed+'問。</p>' : "");
   }
 
-  function cyclicOffset(recovery) {
-    return 1+(2*(recovery.round-1)+Number(recovery.mode!=="practice"))%pool.length;
-  }
-  const variation = recovery => recovery.offset ?? cyclicOffset(recovery);
+  const cycleIndex = recovery => 2*(recovery.round-1)+Number(recovery.mode!=="practice");
+  const variation = recovery => recovery.offset ?? pool[cycleIndex(recovery)%pool.length];
 
   function showAttempt(attempt) {
     if (!attempt) return "";
