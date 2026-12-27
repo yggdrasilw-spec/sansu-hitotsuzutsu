@@ -23,10 +23,15 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     const stage = stages[i];
     await dimensions(i===5?1024:i===1?390:320,844,true);
     const route = "#measure-length/"+(i+1);
-    await hash(route,"#ml-check");
+    await hash(route,stage.rows[0].kind==="offset" && stage.rows[0].scene?"#ml-plan-0":"#ml-check");
     assert.equal(await text("#stage-title"),stage.title);
     assert.ok(await noOverflow(),route);
     for (const [j,q] of stage.rows.entries()) {
+      if (q.kind==="offset" && q.scene) {
+        await focus("#ml-plan-"+q.estimate);
+        await enter();
+        await touch("#ml-plan-"+q.tool);
+      }
       if (stage.solo) assert.equal(await has("#ml-hint, #ml-trade, .ml-guide, .ml-example"),false);
       if (i===0 && j===0) {
         await touch("#ml-unit-3");
@@ -90,5 +95,5 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     }
     assert.match(await text("#ml-prompt"),/おしまい/);
   }
-  console.log("Measure length: 31 questions in 8 stages, touch and keyboard, H0–H4, resume, flexible input, and 8 independent checks.");
+  console.log("Measure length: 37 questions in 10 stages, touch and keyboard, H0–H4, resume, flexible input, and independent checks.");
 };
