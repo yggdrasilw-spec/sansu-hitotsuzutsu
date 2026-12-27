@@ -101,12 +101,21 @@ const GradeFourNextLesson = (() => {
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
     if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","net-build","box-sketch","multiply-bars","multiply-decimal","multiply-growth","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc","g4bridge-grid","g4bridge-symbols","g4bridge-assemble","g4bridge-check","g3-ops-undo","g3-ops-expr","g3-ops-metric","g3-ops-estimate"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
-    if(state.hint===3) {
+    const worked = GradeFourWorkedHints.course.has(id);
+    if (state.hint===2 && worked && GradeFourWorkedHints.cues[q.model.kind])
+      body = '<p>'+promptHint(step)+'</p><p>'+GradeFourWorkedHints.cues[q.model.kind]+'</p>';
+    if (state.hint===3 && worked) {
+      body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial}) ||
+        '<p>上の 図で いまの 手を たしかめよう。</p>';
+    } else if(state.hint===3) {
       const sample=stage.example?.(seed(),3) ?? stage.build(8);
       const example=sample.steps.find(s=>s.kind===step.kind) || sample.steps[0];
       body+='<p>べつの 例の 一手</p><p>'+example.prompt+" "+example.why+'</p>';
     }
-    if(state.hint===4) {
+    if (state.hint===4 && worked) {
+      body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial,full:true}) ||
+        '<p>今の 手は 上の 図で たしかめ、ほかの 例は 最初の 見本で 見直せます。</p>';
+    } else if(state.hint===4) {
       const sample=stage.example?.(seed(),4) ?? stage.build(9);
       body+='<p>べつの 問題の 見本</p>'+model(sample.model,{view:initial(sample.model)??0,completed:sample.steps})+
         '<ol>'+sample.steps.map(s=>'<li>'+s.why+'</li>').join("")+'</ol>';
@@ -192,9 +201,11 @@ const GradeFourNextLesson = (() => {
       const phase=step && phases.includes(step.kind) && !stage.solo ?
         '<ol class="g4next-phases" aria-label="筆算の 手順">'+["たてる","かける","ひく","おろす"].map((label,i)=>
           '<li '+(phases[i]===step.kind?'aria-current="step"':"")+'>'+label+'</li>').join("")+"</ol>" : "";
+      const cue=demo && state.move===0 && GradeFourWorkedHints.course.has(id) && GradeFourWorkedHints.cues[q.model.kind];
       const progress=demo ? "見本" : (state.results.length+1)+" / 3問"+(state.mode==="retry"?"　べつの 問題":"");
       body='<p class="carry-progress">'+progress+'</p>'+
         '<h3 id="g4next-prompt" tabindex="-1">'+(step?.prompt || (demo ? "見本を なぞれたね。" : "できたね。"))+'</h3>'+
+        (cue ? '<p class="g4next-guide">'+cue+'</p>' : "")+
         phase+'<div id="g4next-visual">'+questionModel(q,step,done)+'</div>'+
         navigator(q,done,selected!==initial(q.model))+
         (done ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>'+
