@@ -244,8 +244,8 @@ grade	route	first-control	visible-input-modes	title
 2	ruler/4	action	action	ななめの 線に ものさしを あてる
 2	ruler/5	action	action	きめた 長さの 線を ひく
 2	ruler/6	type	type	じぶんで たしかめよう
-2	long-length/1	choose	choose	1mを おいて 長さの けんとうを つける
-2	long-length/2	move	move	長い ものさしの めもりを たどる
+2	long-length/1	action	action	1mを おいて 長さの けんとうを つける
+2	long-length/2	action	action	長い ものさしの めもりを たどる
 2	long-length/3	action	action	1mと 100cmを 入れかえる
 2	long-length/4	action	action	mどうし、cmどうしで 計算する
 2	long-length/5	action	action	1mを 入れかえて 計算する

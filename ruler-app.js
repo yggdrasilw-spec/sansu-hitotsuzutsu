@@ -152,7 +152,7 @@ const RulerLesson = (() => {
       "青い 線と ものさし。長い めもりに cmの かずが あります";
     const set = settings(q);
     const canDraw = q.kind==="draw" && state.phase==="board";
-    return (canDraw ? '<p class="ruler-draw-instruction" data-action-cue>青い 点から 右へ うごかすと 線が のびるよ。下の ボタンでも のばせるよ。</p>' : '')+
+    return (canDraw ? '<p class="ruler-draw-instruction" data-action-cue="trace">青い 点から 右へ うごかすと 線が のびるよ。下の ボタンでも のばせるよ。</p>' : '')+
       '<div id="ruler-board">'+picture(q,state.position,state.hint,description,canDraw)+'</div>'+
       (state.phase === "board" ?
         '<div class="ruler-actions">'+button("less",set.buttons[0])+

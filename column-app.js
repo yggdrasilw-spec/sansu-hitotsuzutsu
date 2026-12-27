@@ -184,7 +184,7 @@ const ColumnLesson = (() => {
     }
     return '<div class="question column-question"><small>べつの お手本</small>'+
       '<h3 id="column-prompt" tabindex="-1">'+exchangeExampleText()+'</h3>'+
-      drawing+'<button id="column-example-next" type="button" class="primary" data-action-cue data-column-action="exchange-example">'+label+'</button></div>';
+      drawing+'<button id="column-example-next" type="button" class="primary" data-action-cue="action" data-column-action="exchange-example">'+label+'</button></div>';
   }
 
   function render(focus) {

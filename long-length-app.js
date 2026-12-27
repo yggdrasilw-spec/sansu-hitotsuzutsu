@@ -66,18 +66,43 @@ const LongLengthLesson = (() => {
     if (q.kind === "convert") return expression(q)+"を、"+blanks(q)+" に あらわそう。";
     return expression(q)+"。"+(q.sign === "+" ? "帯を あわせよう。" : "ひく ぶんの 帯を 取ろう。");
   }
-  const spoken = () => row() ? (row().object ? row().object+"。 " : "")+prompt(row()) : stage ? "れんしゅう おしまい。" : title;
+  const demoPositions = [[0,100,200,300],[0,100,110,120,130,140]];
+  const modelDemos = [
+    {q:{kind:"convert",left:[1,20],toCm:true}, actions:["exchange"],
+      labels:["1mを 100cmに 分ける"], messages:["1mの 帯だけを、10cmの 帯に 分けよう。","100cmと 20cmで 120cm。はしの ばしょは そのまま。"]},
+    {q:{kind:"calc",left:[2,30],right:[0,10],sign:"+"}, actions:["centimeter"],
+      labels:["10cm たす"], messages:["短い 10cmの 帯を、cmの ところに たそう。","cmだけが ふえたね。2mの まとまりは そのまま。"]},
+    {q:{kind:"calc",left:[1,90],right:[0,20],sign:"+",exchange:true}, actions:["centimeter","centimeter","exchange"],
+      labels:["10cm たす","10cm たす","100cmを 1mに まとめる"],
+      messages:["10cmずつ たそう。","もう 10cm たそう。","100cmぶんを、1mの 帯に まとめよう。","2mと のこりの 10cmに なったね。全体の 長さは そのまま。"]},
+  ];
+  const demoStep = () => state.demo ?? 0;
+  const demoLength = () => index<2 ? demoPositions[index].length : modelDemos[index-2]?.messages.length;
+  const showDemo = q => q && index<5 && !original && !state.results.length && state.phase==="try" &&
+    !state.position && state.choice===null && !state.showReference && !state.level && !state.hint &&
+    !state.history.length && demoStep()<demoLength();
+  function demoText() {
+    const done=demoStep()===demoLength()-1;
+    if(index===0) return done ? "青い 帯の 右はしは、3mの すこし 手前だね。" :
+      "同じ はしから、1mの 帯を つづけて おこう。";
+    if(index===1) return done ? "1mと 10cmの あいだが 4つ。1m 40cmだね。" :
+      demoStep()===0 ? "大きい めもりまでの 1mを たどろう。" : "1mから 先は、10cmずつ たどろう。";
+    return modelDemos[index-2].messages[demoStep()];
+  }
+  const spoken = () => row() ? showDemo(row()) ? demoText() :
+    (row().object ? row().object+"。 " : "")+prompt(row()) : stage ? "れんしゅう おしまい。" : title;
 
   // All strips in a picture use the same scale. Tick labels express position from zero.
   const percent = (n,max) => n/max*100+"%";
-  function tape(length,max,{marks = false,position = 0,reference = false,guide = false,example = false} = {}) {
+  function tape(length,max,{marks = false,position = 0,reference = false,guide = false,example = false,referenceOnly = false} = {}) {
     const labelled = example ? "べつの れい。" : "";
     const difference = position-length;
     const comparison = difference === 0 ? "青い 帯と 同じ 長さ。" :
       "青い 帯より "+Math.abs(difference)+"cm "+(difference > 0 ? "長い。" : "みじかい。");
     const description = labelled + (marks
       ? "0から "+max/100+"mまでの ものさし。1mの あいだに 小さい あいだが 10こ。青い 帯の 右はしは、0から 小さい あいだを "+length/10+"こ すすんだ ところ。"
-      : position ? "えらんだ 帯は "+position/100+"m。"+comparison : "くらべる 青い 帯。");
+      : referenceOnly ? "青い 帯と くらべる 1mの 帯を、同じ はしに そろえています。" :
+        position ? "下の 帯は "+position/100+"m。"+comparison : "くらべる 青い 帯。");
     const at = n => ' style="--at:'+percent(n,max)+'"';
     const cells = Array.from({length:position/(reference ? 100 : 10)},(_,i) => {
       const step = reference ? 100 : 10;
@@ -94,6 +119,30 @@ const LongLengthLesson = (() => {
       '<div class="long-object" style="width:'+percent(length,max)+'"></div>'+cells+ticks+
       (guide ? '<i class="long-guide"'+at(length)+'></i>' : "")+'</div></div>';
   }
+  function demo() {
+    const step=demoStep(), done=step===demoLength()-1;
+    let picture, label;
+    if(index<2){
+      const position=demoPositions[index][step];
+      picture=index===0 ? tape(280,400,{reference:true,position,example:true}) :
+        tape(140,200,{marks:true,position,example:true});
+      label=index===0 ? "1mの 帯を おく" : step===0 ? "1m すすむ" : "10cm すすむ";
+    } else {
+      const sample=modelDemos[index-2];
+      const movesTo = end => sample.actions.slice(0,end).reduce((model,action)=>move(sample.q,model,action),initial(sample.q));
+      const current=movesTo(step);
+      const packing=index===4 && done;
+      const before=packing ? pieces("まとめる まえの 帯",movesTo(step-1).pieces,300) :
+        pieces("はじめの 帯",sample.q.left,300);
+      picture='<div class="long-model-demo">'+before+
+        (step ? pieces(packing ? "まとめた あとの 帯" : "うごかした あとの 帯",current.pieces,300) : "")+
+        (current.pending.some(Boolean) ? pieces("これから うつす 帯",current.pending,300) : "")+'</div>';
+      label=sample.labels[step];
+    }
+    if(done) label="れんしゅうへ";
+    return '<small>べつの お手本</small><h3 id="long-prompt" class="carry-prompt" tabindex="-1">'+demoText()+
+      '</h3>'+picture+button("demo",label,{primary:true});
+  }
   function tracePicture(q) {
     return tape(q.length,Math.max(200,Math.ceil(q.length/100)*100),{
       marks:true,position:state.position,guide:state.hint >= 2,
@@ -109,8 +158,8 @@ const LongLengthLesson = (() => {
   function estimation(q) {
     const active = state.phase !== "done";
     const picture = solo() ? "" :
-      tape(q.length,400,{reference:true,position:state.showReference ? state.choice*100 : 0})+
-      (active && state.showReference ? '<p class="long-readout">'+state.choice+'mの 帯を おいたよ。</p>' : "");
+      tape(q.length,400,{reference:true,position:state.showReference ? state.choice*100 : 100,referenceOnly:!state.showReference})+
+      (active ? '<p class="long-readout">'+(state.showReference ? state.choice+'mの 帯を おいたよ。' : '下の 帯は 1m。')+'</p>' : "");
     return '<p class="long-scene">'+q.object+'</p>'+
       (solo() ? '<p>1mの ぼうを 3本 ならべた 長さより、すこし みじかいよ。</p>' : picture)+
       (active ? '<div class="ruler-actions" role="group" aria-label="近い 長さ">'+[1,2,3,4].map(n =>
@@ -177,6 +226,7 @@ const LongLengthLesson = (() => {
   }
   function render(focus) {
     const q = row();
+    const demoOn=showDemo(q);
     let body;
     if (!q) {
       const results = state.results.flat();
@@ -184,7 +234,8 @@ const LongLengthLesson = (() => {
       const practiceSummary = freshChecks ? '<p>べつの 問題で はじめの こたえで できたのは '+freshChecks+'問。</p>' : "";
       body = '<h3 id="long-prompt" tabindex="-1">れんしゅう おしまい</h3><p>じぶんで できた ところ '+
         results.filter(level => level === 0).length+" / "+results.length+"</p>"+practiceSummary+button("restart","はじめから");
-    } else {
+    } else if (demoOn) body=demo();
+    else {
       const done = state.phase === "done";
       const controls = done ? '<p class="ruler-result">'+expected(q).map((n,i) => n+units(q)[i]).join(" ")+
         (q.kind === "estimate" ? " くらい" : "")+"</p>"+
@@ -208,7 +259,7 @@ const LongLengthLesson = (() => {
       input.value = state.values[i] || "";
       input.closest("label").toggleAttribute("data-target",state.keys && i === state.target);
     });
-    if (q) traceGuide(q);
+    if (q&&!demoOn) traceGuide(q);
     if (focus) {
       const control = panel.querySelector("#"+focus);
       const target = control && !control.disabled ? control : panel.querySelector("#long-prompt");
@@ -288,6 +339,11 @@ const LongLengthLesson = (() => {
       if (action !== "exchange" && !result.pending[action === "meter" ? 0 : 1]) focus = "long-"+nextAction(row(),result);
     } else {
       switch (action) {
+        case "demo":
+          if (!showDemo(row())) return;
+          state.demo=demoStep()+1;
+          focus="long-prompt";
+          break;
         case "check": judge(); return;
         case "practice": {
           const {practiceDraft,...saved} = state;
@@ -345,14 +401,14 @@ const LongLengthLesson = (() => {
           focus = "long-prompt";
           break;
         }
-        case "restart": state = fresh(stage.rows[0],[],state.keys); focus = "long-prompt"; break;
+        case "restart": state = fresh(stage.rows[0],[],state.keys); state.demo=demoLength(); focus = "long-prompt"; break;
         default: return;
       }
     }
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (["next","restart","practice","retry","return"].includes(action)) say(spoken());
+    if (["demo","next","restart","practice","retry","return"].includes(action)) say(spoken());
   }
   function route(app,requested,speak,shouldFocus) {
     say = speak;
