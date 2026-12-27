@@ -13,4 +13,8 @@
 .fo-boards fieldset { min-width: 0; padding: .18rem; margin: 0; }
 .fo-tokens, .fo-entry { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .fo-entry input { width: 3rem; min-height: 44px; }
+.fo-expression { font-size: 1.65rem; font-weight: 700; }
+.fo-scene-choices { display: grid; justify-items: start; gap: .35rem; }
+.fo-scene-choices button { text-align: start; }
+.fo-scene-count span { letter-spacing: .15em; overflow-wrap: anywhere; }
 .fo-bundle { border: 2px solid #204563; border-radius: .4rem; padding: .25rem; letter-spacing: .15em; }

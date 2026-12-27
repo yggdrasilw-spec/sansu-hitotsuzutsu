@@ -7,6 +7,11 @@ const FoundationOperationsLesson = (() => {
   const stripTarget = q => range(q.length).map(i=>q.start+i);
   const stripCovered = (q,pieces) => pieces.flatMap(p=>range(q.size).map(i=>p+i));
   const correct = (q,d) => {
+    if (q.kind === "scene") {
+      if (!q.options) return d.sceneStep === 3;
+      const choice = q.options[d.sceneChoice];
+      return d.sceneStep === 3 && Boolean(choice) && choice[0] === q.start && choice[1] === q.change;
+    }
     if (q.kind === "strip") {
       return same(stripCovered(q,d.pieces),stripTarget(q)) && d.answers.tiles === String(q.length/q.size);
     }
@@ -25,6 +30,7 @@ const FoundationOperationsLesson = (() => {
   const draft = q => ({
     pieces:q.pieces?.slice() || [], tiles:q.tiles?.map(row=>row.slice()) || [],
     groups:[], selected:[], answers:{}, tried:false, done:false, help:false,
+    ...(q.kind === "scene" ? {sceneChoice:null, sceneStep:0} : {}),
   });
 
   const read = () => {
@@ -48,7 +54,34 @@ const FoundationOperationsLesson = (() => {
     const input = (d,id,label) => '<label>'+label+' <input data-answer="'+id+'" inputmode="numeric" maxlength="2" value="'+
       (d.answers[id] || '')+'"></label>';
 
+    function scene(q,d) {
+      const verb = change => change < 0 ? "とった" : "たした";
+      const [start,change] = q.options ? q.options[d.sceneChoice] || [] : [q.start,q.change];
+      const expression = q.start+(q.change < 0 ? " − " : " ＋ ")+Math.abs(q.change);
+      const direction = change < 0 ? "とる" : "たす";
+      const story = q.options
+        ? '<p>'+q.object+'の おはなしを えらぼう。</p><div class="fo-scene-choices">'+
+          q.options.map(([first,next],i)=>toggle("scene-"+i,
+            'はじめに '+first+'こ。'+Math.abs(next)+'こ '+verb(next)+'。',d.sceneChoice===i)).join("")+'</div>'
+        : '<p>'+q.object+'の おはなしを つくろう。</p>';
+      let board = "";
+      if (start !== undefined) {
+        const count = d.sceneStep === 1 ? start : start+change;
+        if (d.sceneStep > 0) board = '<p class="fo-scene-count"><span aria-hidden="true">'+q.icon.repeat(count)+
+          '</span> '+count+'こ</p>';
+        const steps = [
+          "はじめに "+start+"こ おく",
+          Math.abs(change)+"こ "+direction,
+          change < 0 ? "のこった かずを みる" : "ぜんぶの かずを みる",
+        ];
+        if (d.sceneStep < steps.length) board += button("act-scene",steps[d.sceneStep]);
+        else board += '<p>はじめ '+start+'こ → '+Math.abs(change)+'こ '+verb(change)+' → '+count+'こ</p>';
+      }
+      return '<p class="fo-expression">'+expression+'</p>'+story+board;
+    }
+
     function activity(q,d) {
+      if (q.kind === "scene") return scene(q,d);
       if (q.kind === "strip") {
         const counts = stripCovered(q,d.pieces);
         const cells = range(10).map(i=>{
@@ -119,6 +152,16 @@ const FoundationOperationsLesson = (() => {
       const q = lesson.items[state.index];
       let message = "";
       let focusTarget = '[data-action="'+action+'"]';
+      if (op==="scene") {
+        if (d.sceneChoice!==i) {
+          d.sceneChoice = i;
+          d.sceneStep = 0;
+        }
+      }
+      if (op==="act" && second===undefined && first==="scene") {
+        d.sceneStep++;
+        focusTarget = d.sceneStep===3 ? '[data-action="check"]' : '[data-action="act-scene"]';
+      }
       if (op==="piece") d.pieces = toggleIndex(d.pieces,i);
       if (op==="tile") d.tiles[i] = toggleIndex(d.tiles[i],Number(second));
       if (op==="compare") d.answers.compare = String(i-1);
@@ -142,8 +185,9 @@ const FoundationOperationsLesson = (() => {
           message = "できたよ。";
         } else {
           const asked = q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
-          if (asked.some(name=>!d.answers[name])) {
-            message = "こたえを 入れてから たしかめよう。";
+          const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
+          if (incomplete) {
+            message = q.kind==="scene" ? "おはなしを さいごまで うごかそう。" : "こたえを 入れてから たしかめよう。";
           } else {
             d.tried = true;
             message = state.index===0 ? "もう一度。ヒントも 見られるよ。" : "もう一度 たしかめよう。";

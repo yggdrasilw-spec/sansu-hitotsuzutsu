@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "equation-scene": "しきに あう おはなし",
     "measure-tiles": "こまを ならべて ながさを はかる",
     "cover-colour": "いろの ついた ところの ひろさ",
     "make-units": "じぶんで くみを 作って 数える",
@@ -137,6 +138,7 @@ const SansuDbLinks = (() => {
   const reviewEntry = ["review-one/1", "1年生の まとめ",
     "s1-count-visual", "tb-me1-clock", "tb-g1-shape-features", "as-sub-transfer"];
   const steps = [
+    ["equation-scene/1","しきに あう おはなし","tb-x1-read-expression"],
     ["measure-tiles/1","こまを ならべて ながさを はかる","tb-me1-arbitrary-unit"],
     ["cover-colour/1","いろの ついた ところの ひろさ","tb-me1-area-compare"],
     ["make-units/1","じぶんで くみを 作って 数える","tb-m-unitize"],

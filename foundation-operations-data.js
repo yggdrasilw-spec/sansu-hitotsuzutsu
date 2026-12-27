@@ -1,6 +1,17 @@
 "use strict";
 
 const FoundationOperationsData = {
+  "equation-scene": {
+    title: "しきに あう おはなし",
+    hint: "ひだりの かずは はじめの かず。＋なら ふえる。−なら へるよ。",
+    items: [
+      {kind:"scene", start:7, change:-2, object:"星", icon:"★"},
+      {kind:"scene", start:5, change:3, object:"丸い シール", icon:"●",
+        options:[[3,5],[5,-3],[5,3]]},
+      {kind:"scene", start:9, change:-4, object:"四角い カード", icon:"■",
+        options:[[3,2],[9,-4],[9,-5]]},
+    ],
+  },
   "measure-tiles": {
     title: "こまを ならべて ながさを はかる",
     hint: "おびの はしから、こまの はしを ぴったり つなごう。同じ ばしょに 2まい おかないよ。",
