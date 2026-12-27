@@ -8,8 +8,12 @@ const FoundationOperationsLesson = (() => {
   const stripCovered = (q,pieces) => pieces.flatMap(p=>range(q.size).map(i=>p+i));
   const numbers = typeof GradeTwoNumberOperations === "undefined" ? null : GradeTwoNumberOperations;
   const isNumber = q => numbers?.handled(q);
+  const curriculum = typeof CurriculumOperations === "undefined" ?
+    (typeof module === "object" ? require("./curriculum-operations.js") : null) : CurriculumOperations;
+  const isCurriculum = q=>curriculum?.handled(q);
   const directions=[["ひだり","まんなか","みぎ"],["まえ","まんなか","うしろ"],["うえ","まんなか","した"]];
   const correct = (q,d) => {
+    if(isCurriculum(q))return curriculum.correct(q,d);
     if(q.kind==="share") {
       const each=q.total/q.trays;
       return d.trays.length===q.trays && d.trays.every(count=>count===each) && Number(d.answers.each)===each;
@@ -42,6 +46,7 @@ const FoundationOperationsLesson = (() => {
 
   const draft = (q,guided=false) => ({
     ...(isNumber(q)?{number:numbers.state(q,guided)}:{}),
+    ...(isCurriculum(q)?{curriculum:curriculum.state(q)}:{}),
     pieces:q.pieces?.slice() || [], tiles:q.tiles?.map(row=>row.slice()) || [],
     trays:q.kind==="share" ? q.initial?.slice() || Array(q.trays).fill(0) : undefined,
     groups:[], selected:[], answers:{}, tried:false, done:false, help:false,
@@ -53,7 +58,7 @@ const FoundationOperationsLesson = (() => {
   };
 
   function route(app,id,speak,focus) {
-    const lesson = FoundationOperationsData[id] || numbers.units[id];
+    const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id];
     const pass = read()[id];
     const state = pass && Array.isArray(pass.results) && pass.results.length <= lesson.items.length
       ? pass : {index:0,results:[],draft:draft(lesson.items[0],true)};
@@ -96,6 +101,7 @@ const FoundationOperationsLesson = (() => {
     }
 
     function activity(q,d) {
+      if(isCurriculum(q))return curriculum.activity(q,d,{button,toggle,input});
       if(q.kind==="share"){
         const left=q.total-d.trays.reduce((sum,count)=>sum+count,0);
         return '<p>'+q.name+'が '+q.total+'こ。'+q.trays+'まいの おさらに おなじ かずずつ おこう。</p>'+
@@ -253,6 +259,11 @@ const FoundationOperationsLesson = (() => {
       if (q.kind==="number-inverse"&&op==="inverse") {
         focusTarget=i===1?'input[data-answer="forward"]':i===2?'input[data-answer="swapped"]':'input[data-answer="remain"]';
       }
+      if(isCurriculum(q)){
+        const change=curriculum.act(q,d,op,i,second);
+        if(change.message)message=change.message;
+        if(change.focus)focusTarget=change.focus;
+      }
       if (op==="hint") d.help = !d.help;
       if (op==="check") {
         if (correct(q,d)) {
@@ -261,7 +272,7 @@ const FoundationOperationsLesson = (() => {
           focusTarget = '[data-action="next"]';
           message = "できたよ。";
         } else {
-          const asked = q.kind==="operation" ? ["op","total"] : q.kind==="share" ? ["each"] : q.kind==="relative" ? ["place","read"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
+          const asked = isCurriculum(q) ? curriculum.fields(q) : q.kind==="operation" ? ["op","total"] : q.kind==="share" ? ["each"] : q.kind==="relative" ? ["place","read"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
           const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
           if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
             message = "どの カードも、入るか 入らないかを えらぼう。";

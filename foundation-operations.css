@@ -38,3 +38,13 @@
 .g2-inverse-part { display:grid; place-items:center; min-height:2.5rem; border:2px solid #296195; border-radius:.3rem; background:#dceffd; }
 .g2-inverse-part-1 { border-color:#865413; background:#fff0cb; }
 .g2-inverse-part.g2-inverse-removed { border-style:dashed; background:#f4f4f4; text-decoration:line-through; }
+
+.fo-motif-grid,.fo-motif-sample { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:18rem; gap:.3rem; }
+.fo-motif-grid button { min-width:0; padding-inline:.18rem; }
+.fo-motif-tile { display:block; width:100%; height:2.7rem; fill:none; stroke:#215779; stroke-width:2.5; }
+.fo-motif-tile polygon { stroke:#9c4f19; }
+.fo-fraction-strip { display:grid; grid-template-columns:repeat(var(--part-count),minmax(0,1fr)); width:100%; margin-block:.35rem; border:1px solid #425a73; }
+.fo-fraction-strip span { min-height:1.5rem; border-inline-start:1px solid #425a73; }
+.fo-fraction-strip span:first-child { border-inline-start:0; }
+.fo-fraction-strip .filled { background:#396d99; }
+.fo-sub-history { padding-inline-start:1.1rem; }
