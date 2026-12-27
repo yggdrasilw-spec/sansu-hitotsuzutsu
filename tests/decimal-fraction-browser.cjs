@@ -41,7 +41,7 @@ async function run(){
   assert.equal(await page.locator(".contents-grades a").count(),6);
   for(const id of Object.keys(courses)){
    const unit=page.locator('details[data-unit="'+id+'"]');
-   await unit.locator("summary").tap();await unit.locator('a[href="#'+id+'/1"]').waitFor();
+   await unit.locator("summary").tap();await unit.locator('a.contents-nav-row[href="#'+id+'/1"]').waitFor();
   }
   let questions=0,judgments=0;
   for(const [id,course] of Object.entries(courses)){

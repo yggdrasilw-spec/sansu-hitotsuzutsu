@@ -19,3 +19,6 @@
 .df-lesson .df-cut[data-cut] { background:#d6eaf8; border-inline-end:2px solid #2d5d82; }
 .df-lesson [data-guide] { outline:2px dashed #875611; outline-offset:-3px; }
 .df-trade { color:#183d59; font-weight:700; }
+
+/* Keep the extra margins of the end tick cells inside this exercise. */
+.df-lesson .ns-axis { overflow-x: clip; }

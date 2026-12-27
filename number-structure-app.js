@@ -196,6 +196,10 @@ const NumberStructureLesson = (() => {
           (complete<stage.rows.length?reviewLinks()+'<a class="back-link" href="#'+id+'">れんしゅうに もどる</a>':""):"")+
         (course.stages[index+1]?'<a class="primary" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>':"")+
         button("restart","はじめから"));
+    if(p && !stage.solo && !state.done && !state.results.length && !state.part && !state.marked){
+      const frames=SansuG3Examples.number(id,index,picture);
+      SansuG3Examples.attach(host.querySelector("#ns-prompt"),frames,()=>{state.seen=Math.max(1,state.seen);save();});
+    }
     if (focus) {
       const item = host.querySelector("#"+focus) ?? host.querySelector("#ns-prompt");
       item.focus();
@@ -281,7 +285,14 @@ const NumberStructureLesson = (() => {
 
   function bindTrace() {
     let gesture;
+    let tracedPointer;
+    host.addEventListener("click",e=>{
+      if(tracedPointer===undefined || e.detail===0 || !e.target.closest(".ns-marker[data-mark]"))return;
+      tracedPointer=undefined;
+      e.stopImmediatePropagation();
+    },true);
     host.addEventListener("pointerdown",e=>{
+      tracedPointer=undefined;
       const b = e.target.closest(".ns-marker[data-mark]");
       if (!b || !e.isPrimary || e.button!==0) return;
       const next = Number(b.dataset.mark);
@@ -302,8 +313,11 @@ const NumberStructureLesson = (() => {
     });
     host.addEventListener("pointerup",e=>{
       if (gesture?.id!==e.pointerId) return;
-      const {mark} = gesture;
+      const {mark,moved} = gesture;
       gesture = undefined;
+      // A tap is committed by the ordinary click handler. A trace commits once on release.
+      if(!moved)return;
+      tracedPointer=e.pointerId;
       state.marked = mark;
       update(mark===task().model.target?"ns-model-check":"ns-mark-"+mark);
     });
