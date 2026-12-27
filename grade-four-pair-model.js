@@ -38,6 +38,20 @@ const GradeFourPairModel = (() => {
       (amount!=null&&support ? "<p>"+amount+"つの 帯を つないで あります。</p>" : "");
   }
 
+  function decimalBars(m,ctx){
+    const {current,completed=[],guess,support=false,solved}=ctx;
+    const active=current?.kind==="basis" ? guess : rule("basis",completed)?.answer;
+    const dividing=!m.solo && current?.kind!=="basis" || support;
+    const max=m.base*2;
+    const ticks=dividing ? Array.from({length:19},(_,i)=>(i+1)*m.base/10) : [];
+    const moved=rule("tenths",completed)?.answer ?? (current?.kind==="tenths" ? guess??0 : null);
+    const scale=dividing ? '<p>もとの 帯の 10目もりが 1倍です。</p>' : "";
+    return phrase(m)+'<div class="g4pair-bars">'+m.names.map((name,i)=>
+      bar(name+"　"+m.amounts[i]+" cm"+(active===i ? "（1つ分）" : ""),m.amounts[i],max,i===active ? ticks.slice(0,9) : [],active===i)
+    ).join("")+(moved==null || solved ? "" : bar("動かす 帯　"+moved+"目もり",moved*m.base/10,max,ticks,true))+
+      scale+"</div>";
+  }
+
   function pairs(m,ctx){
     const max=Math.max(m.left,m.right)+m.difference;
     return '<div class="g4pair-collection">'+[m.left,m.right].map((n,i)=>{
@@ -107,6 +121,7 @@ const GradeFourPairModel = (() => {
   function render(m,ctx){
     switch(m.kind){
       case "multiply-bars":return bars(m,ctx);
+      case "multiply-decimal":return decimalBars(m,ctx);
       case "multiply-pairs":return pairs(m,ctx);
       case "multiply-chain":return chain(m,ctx);
       case "calc-order":return ordered(m,ctx);

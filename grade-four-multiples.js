@@ -137,6 +137,32 @@ const GradeFourMultiples = (() => {
     ]};
   }
 
+  function decimalRate(n,solo=false){
+    const [x,y]=labels[n%2];
+    const basis=n%2;
+    const names=[x,y];
+    const bank=solo?[6,17,8,5,18,9,13,7,12,16]:[14,4,16,7,15,9,12,3,13,19];
+    const tenths=bank[n%bank.length];
+    const base=10*(2+n+(solo?20:0));
+    const comparison=base/10*tenths;
+    const amounts=basis?[comparison,base]:[base,comparison];
+    const reference=names[basis], target=names[1-basis];
+    const rate=tenths/10;
+    const story=names.map((name,i)=>name+"は "+amounts[i]+" cm。").join("");
+    const model={kind:"multiply-decimal",names,amounts,basis,base,tenths,story,solo};
+    const steps=solo?[]:[
+      choose("basis",reference+"を もとに すると、1つ分の 帯は？",names,basis,
+        "「何の 何倍」の「何の」に あたる 帯です。",reference+"が 1つ分です。"),
+      {...num("tenths","下の 帯を 動かして、"+target+"の 右はしに そろえよう。",tenths,
+        "1目もりは、もとの 帯を 10こに 分けた 1こ分です。",tenths+"目もりは "+rate+"倍です。"),
+        range:{max:20,initial:0,unit:"目もり",label:"下の 帯を のばす"}},
+    ];
+    steps.push({...num("factor",target+"は "+reference+"の 何倍？ 小数で 入れよう。",rate,
+      "くらべる 量を、もとに する 量で わります。",
+      comparison+"÷"+base+"＝"+rate+"。"+rate+"倍です。"),decimal:true});
+    return {model,steps};
+  }
+
   const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
   const stages=[
     stage("もとに する 一つ分の 帯を えらぶ",[baseTopic,relatedTopic],selectBase),
@@ -149,6 +175,8 @@ const GradeFourMultiples = (() => {
     stage("二つの 倍の 関係を つないで 考える",[ratioTopic,relatedTopic],linked),
     stage("別の 場面で 倍の 関係を 自分で しらべる",[baseTopic,ratioTopic,relatedTopic],
       n=>n%3===1 ? findRate(n+14) : n%3===2 ? unknownBase(n+14) : repeated(n+14),true),
+    stage("帯を 10こに 分けて 小数の 倍を 表す",[baseTopic,ratioTopic],decimalRate),
+    stage("別の 長さを くらべて 小数の 倍を 求める",[baseTopic,ratioTopic],n=>decimalRate(n,true),true),
   ];
   return {title:"倍の見方",stages,values};
 })();

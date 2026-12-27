@@ -27,6 +27,18 @@ test("the base, comparison and rate relations are consistent in every authored b
           assert.ok(step.answer<=step.range.max);
         }
       }
+    } else if(m.kind==="multiply-decimal"){
+      const comparison=m.amounts[1-m.basis];
+      assert.equal(m.amounts[m.basis],m.base);
+      assert.equal(comparison*10,m.base*m.tenths);
+      assert.equal(steps.at(-1).answer,comparison/m.base);
+      assert.equal(steps.at(-1).decimal,true);
+      if(stage.solo) assert.equal(steps.length,1);
+      else {
+        assert.equal(steps[0].answer,m.basis);
+        assert.equal(steps[1].answer,m.tenths);
+        assert.ok(m.tenths>steps[1].range.initial && m.tenths<steps[1].range.max);
+      }
     } else if(m.kind==="multiply-pairs"){
       const a=(m.left+m.difference)/m.left,b=(m.right+m.difference)/m.right;
       assert.equal(steps[0].answer,a===b?2:a>b?0:1);
@@ -116,4 +128,14 @@ test("the area-like arrays, story formulas and decimal-friendly decompositions p
       }
     }
   }
+});
+
+test("decimal multiple checks cover both sides of one without reusing guided numbers",()=>{
+  const guided=multiples.stages[9],solo=multiples.stages[10];
+  const story=(stage,n)=>stage.build(n).model.amounts.slice().sort((a,b)=>a-b).join("/");
+  const prior=new Set(Array.from({length:10},(_,i)=>story(guided,i)));
+  const answers=[1,2,3,4,5,6].map(n=>solo.build(n).steps[0].answer);
+  assert.ok(answers.some(n=>n<1) && answers.some(n=>n>1));
+  assert.equal(new Set(answers).size,answers.length);
+  for(let n=1;n<=6;n++) assert.ok(!prior.has(story(solo,n)));
 });
