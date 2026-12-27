@@ -1,7 +1,7 @@
 "use strict";
 
 const NumberStructureLesson = (() => {
-  const {fmt,places,digits,parseNumber} = NumberStructureData;
+  const {fmt,places,digits,parseNumber,shiftValue} = NumberStructureData;
   const courses = {...NumberStructureData.courses,...ComparisonData.courses,...ReviewDecimalData.courses,...DecimalFractionData.courses};
   const {button,form,insert} = WrittenInput.create("ns-");
   let host,course,id,index,stage,state,say;
@@ -64,6 +64,20 @@ const NumberStructureLesson = (() => {
         '<div class="ns-bundle-hint" aria-hidden="true">'+"<i></i>".repeat(p.bundles)+'</div>');
   }
 
+  function shiftBoard(p,active,marked,guide) {
+    const shown=shiftValue(p.source,p.step,marked);
+    const width=Math.max(String(p.source).length,String(shiftValue(p.source,p.step,p.target)).length);
+    const cells=digits(shown,width);
+    const moved=marked===p.target;
+    const controls=active?'<div class="written-tools" role="group" aria-label="数字を うつす">'+
+      [0,1].map((direction)=>button("mark-"+direction,direction===0?"上の 位へ":"下の 位へ",
+        ' data-mark="'+direction+'"'+(moved?" disabled":"")+(guide&&direction===Number(p.step<0)?" data-guide":""))).join("")+'</div>':"";
+    return '<table class="ns-place"><caption>位取り表　今の 数 '+fmt(shown)+'</caption><thead><tr>'+
+      cells.map((_,i)=>'<th scope="col">'+places[cells.length-i-1]+'</th>').join("")+'</tr></thead><tbody><tr>'+
+      cells.map((n,i)=>'<td>'+(i<width-String(shown).length?"":n)+'</td>').join("")+
+      '</tr></tbody></table>'+controls+'<p>うつした 回数 '+marked+'</p>';
+  }
+
   function picture(p,{active=false,guide=false,marked=0}={}) {
     if (ComparisonModel.known(p)) return ComparisonModel.render(p,{active,guide,marked,selected:state.selected,marker,button});
     const review = ReviewDecimalModel.render(p,{active,guide,marked,marker,axis});
@@ -71,6 +85,7 @@ const NumberStructureLesson = (() => {
     const fraction = DecimalFractionModel.render(p,{active,guide,marked,marker,axis,button});
     if (fraction!==null) return fraction;
     switch(p.kind) {
+      case "power-shift": return shiftBoard(p,active,marked,guide);
       case "line": return axis(p);
       case "lineWalk": return axis(p,active,marked,guide);
       case "place": return table(p);
@@ -111,7 +126,7 @@ const NumberStructureLesson = (() => {
     const q = task();
     if (q.type==="model" && !state.done) {
       return '<div class="ns-board">'+picture(q.model,{active:true,marked:state.marked,guide:state.open&&state.level>=2})+
-        '<div class="written-tools">'+(!["bundles","classify","decimalBorrow","fractionCut"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
+        '<div class="written-tools">'+(!["bundles","classify","decimalBorrow","fractionCut","power-shift"].includes(q.model.kind) ? button("mark-next","次に 印を つける",state.marked===q.model.target?" disabled":"") : "")+
         button("undo","一つ もどす",state.marked?"":" disabled")+
         button("model-check","図を たしかめる","",ComparisonModel.known(q.model)&&state.marked<q.model.target?"quiet-button":"primary")+'</div></div>';
     }
@@ -206,9 +221,9 @@ const NumberStructureLesson = (() => {
   const retryMessage = "問題と 答えを もう一度 たしかめよう。";
   function mark(i,focus) {
     const model = task().model;
-    const next = model.kind==="bundles" ? state.marked%model.divisor : DecimalFractionModel.nextMark(model,state.marked)??ComparisonModel.nextMark(model,state.marked);
+    const next = model.kind==="power-shift" ? Number(model.step<0) : model.kind==="bundles" ? state.marked%model.divisor : DecimalFractionModel.nextMark(model,state.marked)??ComparisonModel.nextMark(model,state.marked);
     if (state.marked===model.target) return;
-    if (i!==next) return fail(model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":model.kind==="fractionCut"?"同じ はばに なる ように、2ます分を 数えよう。":"左から 順に たどろう。",focus);
+    if (i!==next) return fail(model.kind==="power-shift"?"位を うつす 向きを たしかめよう。":model.kind==="bundles"?"順番に 一人ずつ わたそう。":model.kind==="classify"?"いまの カードの 名まえを 見よう。":model.kind==="fractionCut"?"同じ はばに なる ように、2ます分を 数えよう。":"左から 順に たどろう。",focus);
     state.marked++;
     update(state.marked===model.target?"ns-model-check":focus);
   }

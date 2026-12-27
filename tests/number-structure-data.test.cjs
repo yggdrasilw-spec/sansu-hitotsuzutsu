@@ -7,13 +7,14 @@ const {courses,fmt,digits,firstDifferentPlace,compareSymbol,interval,labelAt,man
 const rowsOf = id=>courses[id].stages.flatMap(stage=>stage.rows);
 const numbers = row=>row.steps.filter(s=>s.type==="number").map(s=>s.answer);
 
-test("two independent sets contain novel values and no manipulation phases", () => {
-  for (const {stages} of Object.values(courses)) {
-    assert.equal(stages.length,6);
+test("independent checks contain novel values and no manipulation phases", () => {
+  for (const [id,{stages}] of Object.entries(courses)) {
+    const added=id==="large-number";
+    assert.equal(stages.length,added?8:6);
     const all=stages.flatMap(s=>s.rows);
-    assert.equal(all.length,21);
-    assert.equal(new Set(all.map(row=>row.key)).size,21);
-    assert.equal(stages.at(-1).rows.length,6);
+    assert.equal(all.length,added?29:21);
+    assert.equal(new Set(all.map(row=>row.key)).size,all.length);
+    assert.equal(stages.at(-1).rows.length,added?4:6);
     assert.ok(stages.at(-1).solo);
     assert.ok(stages.at(-1).rows.every(row=>row.steps.every(step=>step.type!=="model")));
     for (const row of all) for (const step of row.steps) {
@@ -85,4 +86,14 @@ test("full-width and grouping input stay exact at the upper bound", () => {
   assert.equal(parseNumber(" ６たば ","たば"),6);
   for(const text of ["","-1","1.5","10,00","100個","9007199254740993"])
     assert.equal(parseNumber(text,"たば"),null,text);
+});
+
+test("Grade 3 powers of ten cover four transformations before fresh unassisted inputs",()=>{
+  const [guided,solo]=courses["large-number"].stages.slice(-2);
+  assert.deepEqual(guided.rows.map(row=>row.steps[0].model.step),[1,2,3,-1]);
+  assert.deepEqual(guided.rows.map(row=>row.steps.at(-1).answer),[240,30500,42000,130]);
+  assert.deepEqual(solo.rows.map(row=>row.steps[0].answer),[610,20700,52000,408]);
+  assert.ok(solo.solo && solo.rows.every(row=>row.steps.length===1&&!row.picture));
+  assert.equal(data.shiftValue(4080,-1,1),408);
+  assert.equal(data.shiftValue(207,1,2),20700);
 });

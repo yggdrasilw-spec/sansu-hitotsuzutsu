@@ -607,6 +607,8 @@ const SansuDbLinks = (() => {
     ["large-number/4","ちがう 位で くらべる","s3-large","tb-n3-hundred-million"],
     ["large-number/5","目盛りと 目盛りの 間を たどる","tb-n3-hundred-million","s3-tick-step","s3-tick-visual"],
     ["large-number/6","自分で たしかめよう","s3-large","tb-n3-hundred-million","s3-tick-step","s3-tick-visual"],
+    ["large-number/7","位を うつして 数を かえる","s3-times10","s3-large"],
+    ["large-number/8","10倍・100倍・1000倍と 10分の1を たしかめる","s3-times10","s3-large"],
     ["times-comparison/1","1倍に する 方を えらぶ","tb-r3-relative-number","tb-m-relative"],
     ["times-comparison/2","もとの 長さを くり返し かこむ","tb-r3-relative-number","tb-m-relative"],
     ["times-comparison/3","何倍かを わり算で 求める","tb-r3-relative-number","tb-m-relative"],

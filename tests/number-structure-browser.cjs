@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
-const {chromium} = require("playwright");
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {courses} = require("../number-structure-data.js");
 const registry = require("../db-links.js");
 const url = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname,"../index.html"))).href;
@@ -86,7 +86,7 @@ async function run() {
     let questions=0, decisions=0;
     for(const [id,course] of Object.entries(courses)){
       await go(id);
-      assert.equal(await page.locator('a[href^="#'+id+'/"]').count(),6);
+      assert.equal(await page.locator('a[href^="#'+id+'/"]').count(),course.stages.length);
       for(const [i,stage] of course.stages.entries()){
         const route = id+"/"+(i+1);
         await go(route);
@@ -113,10 +113,24 @@ async function run() {
                 start=3;
                 await shot("g313-number-line");
               }
+              if(p.kind==="power-shift"&&j===0){
+                await press("mark-1");
+                assert.match(await at("status").textContent(),/向き/);
+                assert.equal((await saved(id))[i].marked,0);
+              }
               for(let n=start;n<p.target;n++){
-                const mark=p.kind==="bundles"?n%p.divisor:n;
+                const mark=p.kind==="power-shift"?Number(p.step<0):p.kind==="bundles"?n%p.divisor:n;
                 if(n%2===0) await at("mark-"+mark).tap();
                 else await press("mark-"+mark);
+              }
+              if(p.kind==="power-shift"){
+                const answer=row.steps.at(-1).answer;
+                const displayed=(await page.locator(".ns-place caption").textContent()).replaceAll(",","");
+                assert.ok(displayed.endsWith(String(answer)));
+                if(j===2){
+                  await page.reload({waitUntil:"domcontentloaded"});
+                  assert.equal((await saved(id))[i].marked,p.target);
+                }
               }
               if(p.kind==="strip"&&j===0) await shot("g312-fraction");
               await press("model-check");
@@ -149,11 +163,11 @@ async function run() {
           questions++;
         }
         assert.match(await at("prompt").textContent(),/おしまい/);
-        if(stage.solo) assert.match(await page.locator(".ns-lesson").innerText(),/6問／6問/);
+        if(stage.solo) assert.ok((await page.locator(".ns-lesson").innerText()).includes(stage.rows.length+"問／"+stage.rows.length+"問"));
       }
     }
     assert.deepEqual(errors,[]);
-    assert.equal(questions,42);
+    assert.equal(questions,50);
     assert.equal(decisions,Object.values(courses).flatMap(c=>c.stages.flatMap(s=>s.rows.flatMap(r=>r.steps))).length);
     console.log(questions+" questions, "+decisions+" judgments, distinct solo results, full-width and keypad input, touch tracing, speech and cues");
   } finally { await browser.close(); }

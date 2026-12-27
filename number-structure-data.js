@@ -76,6 +76,22 @@ const NumberStructureData = (() => {
       reason:unit+"の 10こで "+next+"の 1こ。全部で "+fmt(quantity)+"。"};
   }
 
+  function shiftValue(value,step,turns) {
+    return step<0 ? value / 10**turns : value * 10**turns;
+  }
+
+  function scaleInteger(source,step,guided) {
+    const target=Math.abs(step);
+    const model={kind:"power-shift",source,step,target};
+    const caption=step<0?"10分の1":fmt(10**step)+"倍";
+    const clue=step<0?"数字を 一つ 下の 位へ うつそう。":"10倍する ごとに、一つ 上の 位へ うつそう。";
+    const answer=shiftValue(source,step,target);
+    const steps=guided?[manipulate(fmt(source)+"を "+caption+"に しよう。",model,clue)]:[];
+    steps.push(number(fmt(source)+"の "+caption+"は いくつ？",answer,clue));
+    return {key:"scale:"+source+":"+step,story:"位を もとに 大きさを 考えよう。",steps,
+      reason:fmt(source)+"の "+caption+"は "+fmt(answer)+"。数字は "+(step<0?"下の":"上の")+" 位へ "+target+"つ うつります。"};
+  }
+
   function place(high,low,showTable) {
     const value = joinMan(high,low);
     const story = fmt(high)+"万 と "+fmt(low)+"を あわせた 数を 書きます。";
@@ -153,6 +169,12 @@ const NumberStructureData = (() => {
           place(5020,81,false),place(76,204,false),place(6009,0,false),
           compare(75_030_000,75_300_000,false),compare(9_875_004,9_875_004,false),line(97_000_000,HUNDRED_MILLION,6,5,false),
         ],true),
+        section("位を うつして 数を かえる",["s3-times10","s3-large"],[
+          scaleInteger(24,1,true),scaleInteger(305,2,true),scaleInteger(42,3,true),scaleInteger(1300,-1,true),
+        ]),
+        section("10倍・100倍・1000倍と 10分の1を たしかめる",["s3-times10","s3-large"],[
+          scaleInteger(61,1,false),scaleInteger(207,2,false),scaleInteger(52,3,false),scaleInteger(4080,-1,false),
+        ],true),
       ],
     },
   };
@@ -164,6 +186,6 @@ const NumberStructureData = (() => {
     const parsed = Number(plain.replace(/,/g,""));
     return Number.isSafeInteger(parsed) ? parsed : null;
   }
-  return {courses,fmt,places,digits,firstDifferentPlace,compareSymbol,interval,labelAt,man,joinMan,parseNumber,number,choice,manipulate,section};
+  return {shiftValue,courses,fmt,places,digits,firstDifferentPlace,compareSymbol,interval,labelAt,man,joinMan,parseNumber,number,choice,manipulate,section};
 })();
 if (typeof module==="object") module.exports = NumberStructureData;
