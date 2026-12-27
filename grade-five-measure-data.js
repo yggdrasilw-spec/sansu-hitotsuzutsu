@@ -166,6 +166,13 @@ const GradeFiveMeasureData = (() => {
 
   function variant(stage,index,recovery) {
     const [kind,original]=stage.pairs[index];
+    if (stage===courses["polygon-area"].stages[0]) {
+      const practice=recovery==="practice";
+      const item=area(kind,original+(practice?31:56));
+      // Keep the alternate triangles legible and move the perpendicular to a different choice.
+      item.model={...item.model,b:(practice?10:12)+index,h:(practice?6:8)+index};
+      return item;
+    }
     return stage.create(kind,original+(recovery==="practice"?30:54),recovery==="retry");
   }
 

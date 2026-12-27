@@ -32,7 +32,7 @@ const GradeFiveGraphPatternData = (() => {
   };
   const number=(answer,suffix)=>({answer,unit:suffix});
   const choose=(answer,choices,seed)=>({answer,choices:choices.map((_,i)=>choices[(i+seed)%choices.length])});
-  function graph(kind,seed,solo) {
+  function graph(kind,seed,solo,comparisonTotals) {
     const [title,...names]=scenarios[seed%scenarios.length];
     const first=20+5*(seed%5);
     const second=25+5*(Math.floor(seed/5)%4);
@@ -59,10 +59,11 @@ const GradeFiveGraphPatternData = (() => {
       const same=seed%3!==0;
       const bFirst=same?a[0]:a[0]-10;
       const b=[bFirst,25,75-bFirst];
-      const totals=solo?[40,80]:[20,60];
+      const totals=comparisonTotals||(solo?[40,80]:[20,60]);
       const groups=[{name:"A組",total:totals[0],values:a},{name:"B組",total:totals[1],values:b}];
       const count=seed%2===0;
-      const answer=count?"B組":same?"同じ":"A組";
+      const left=count?a[0]*totals[0]:a[0], right=count?b[0]*totals[1]:b[0];
+      const answer=left===right?"同じ":left>right?"A組":"B組";
       return {kind,model:{...chart,groups},story:"A組は"+totals[0]+"人、B組は"+totals[1]+"人。一人一つまで 選んだよ。",
         prompt:names[0]+"を 選んだ"+(count?"人数が 多い":"割合が 大きい")+"のは どちら？",...choose(answer,["A組","B組","同じ"],seed)};
     }
@@ -131,7 +132,15 @@ const GradeFiveGraphPatternData = (() => {
     const seed=stage.seed+index+offset;
     return kind.startsWith("stick")?pattern(kind,seed,review||offset>0):graph(kind,seed,review||offset>0);
   }
-  const variant=(stage,index,recovery)=>itemFor(stage,index,recovery==="practice"?13:47);
+  function variant(stage,index,recovery) {
+    const practice=recovery==="practice";
+    if (stage.kind==="chart-compare") {
+      // Keep the question about either proportions or counts throughout recovery.
+      const seed=stage.seed+index+(practice?14:48);
+      return graph(stage.kind,seed,true,practice?[40,80]:[60,100]);
+    }
+    return itemFor(stage,index,practice?13:47);
+  }
 
   function course(title,entries) {
     return {title,stages:entries.map(([kind,title,topic,count,seed])=>{

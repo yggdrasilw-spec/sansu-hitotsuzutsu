@@ -240,7 +240,7 @@ const GradeFiveLesson = (() => {
     const t = task(item);
     const active = !state.passed && !state.offer;
     const showModel = item.model;
-    const first=state.recovery==="practice" && state.volumePractice?.firstAttempt;
+    const first=state.recovery==="practice" && (state.volumePractice?.firstAttempt || state.firstAttempt);
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
@@ -278,8 +278,16 @@ const GradeFiveLesson = (() => {
     }
   }
 
-  function succeed() {
+  const keepInitialAnswer = () => unit==="polygon-area" && index===0 || unit==="part-graphs" && index===5;
+  function rememberInitial(item,result,answer) {
+    if (!keepInitialAnswer() || state.recovery || state.firstAttempt) return;
+    const input=answer ?? (item.control==="height" ? "線 "+(state.geometry.pick+1) : state.value);
+    state.firstAttempt={story:item.story||"",prompt:task(item).prompt,input,result,usedHelp:state.usedHelp};
+  }
+
+  function succeed(answer) {
     const item = current();
+    rememberInitial(item,"correct",answer);
     if (!state.phase && (item.equation || item.count)) {
       state.phase=1;
       Object.assign(state,{value:"",error:"",help:0,visible:false});
@@ -296,6 +304,7 @@ const GradeFiveLesson = (() => {
 
   function record() {
     const results=state.results;
+    const add=result=>results.push(state.firstAttempt?{...result,firstAttempt:state.firstAttempt}:result);
     if (state.recovery==="practice") {
       resetFor("retry");
       return;
@@ -303,9 +312,9 @@ const GradeFiveLesson = (() => {
     if (state.recovery==="retry") {
       const result={outcome:"supported",practice:true,retry:state.firstMiss?"retried":"independent"};
       if (state.volumePractice?.firstAttempt) result.firstAttempt=state.volumePractice.firstAttempt;
-      results.push(result);
+      add(result);
     } else if (current().guided) {
-      results.push({outcome:"supported",intro:true});
+      add({outcome:"supported",intro:true});
     } else if (state.usedHelp || state.firstMiss) {
       state.offer=true;
       state.passed=false;
@@ -314,7 +323,7 @@ const GradeFiveLesson = (() => {
       render("g5-practice");
       return;
     } else {
-      results.push({outcome:"independent"});
+      add({outcome:"independent"});
     }
     const all=results.length===stage().rows.length;
     state={...fresh(results,state.keys),done:all};
@@ -325,8 +334,12 @@ const GradeFiveLesson = (() => {
 
   function resetFor(recovery) {
     const volume=current().kind==="volume-unit";
-    const prior=state.volumePractice;
+    const prior=state.volumePractice, firstAttempt=state.firstAttempt;
     state={...fresh(state.results,state.keys),recovery,ratioRetryNotation:true};
+    if (firstAttempt) state.firstAttempt=firstAttempt;
+    if (keepInitialAnswer() && recovery==="practice") {
+      Object.assign(state,{visible:true,help:2,usedHelp:true});
+    }
     if (volume && recovery==="practice") {
       Object.assign(state,{volumePractice:prior || {},visible:true,help:2,usedHelp:true});
     } else if (prior) {
@@ -344,6 +357,7 @@ const GradeFiveLesson = (() => {
       split:"三角形だけに 分かれるか、Aからの 線を たしかめよう。",
       count:"線の 本数と、できた 三角形の 数を 分けて 考えよう。"};
     const item=current();
+    if (issue!=="format") rememberInitial(item,"incorrect",attempt);
     if (item.kind==="volume-unit" && !state.recovery && issue!=="format") {
       state.volumePractice ??= {firstAttempt:{story:item.story,prompt:task(item).prompt,input:attempt || state.value,issue}};
     }
@@ -384,7 +398,7 @@ const GradeFiveLesson = (() => {
     if (choice!==undefined) {
       const t=task(item);
       const selected=t.choices[Number(choice)];
-      if (selected===t.answer) succeed();
+      if (selected===t.answer) succeed(selected);
       else fail(t.issue,(t.issue==="equation"?"えらんだ 式　":"えらんだ 答え　")+selected);
       return;
     }
