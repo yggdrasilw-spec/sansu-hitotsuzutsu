@@ -56,6 +56,12 @@ button.group-tile:hover { border-color: #146554; }
   border-radius: 50%;
 }
 .group-dot.group-filled { background: #206459; color: white; }
+.group-mark-example { margin: .65rem 0; padding: .55rem .65rem; background: #f4faf8; border: 1px solid #c1cdc9; border-radius: .55rem; }
+.group-mark-sequence, .group-mark-step { display: flex; align-items: center; gap: .45rem; }
+.group-mark-sequence { margin-top: .3rem; }
+.group-mark-step { padding: .2rem .3rem; }
+.group-mark-linked { border: 2px solid #206459; border-radius: .45rem; }
+.group-mark-badge { display: inline-flex; align-items: center; gap: .1rem; font-weight: 800; }
 .group-selected { outline: 2px solid #1b5447; outline-offset: -2px; background: #e1f3eb; }
 .group-slot .group-guide, .group-guide { outline: 2px dashed #865d26; outline-offset: -3px; }
 .group-lesson button:focus-visible { outline: 3px solid #84520b; outline-offset: -1px; }

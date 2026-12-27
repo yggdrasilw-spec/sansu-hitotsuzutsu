@@ -81,6 +81,15 @@ const GroupLesson = (() => {
   const guide = () => state.open && state.level === 3;
   const repeat = (length,make) => Array.from({length},(_,i) => make(i)).join("");
 
+  function markExample() {
+    return '<figure class="group-mark-example"><figcaption>みほん。はっぱを おしてから、○を おす。'+
+      'どちらにも おなじ しるしが つくよ。</figcaption>'+
+      '<div class="group-mark-sequence" aria-hidden="true"><span class="group-mark-step">'+picture("leaf")+
+      '<span class="group-dot"></span></span><span>→</span><span class="group-mark-step group-mark-linked">'+
+      '<span class="group-mark-badge">'+picture("leaf")+'<small>1</small></span>'+
+      '<span class="group-dot group-filled">1</span></span></div></figure>';
+  }
+
   function markBoard(n) {
     const missing = Array.from({length:n},(_,i)=>i).find(i=>!state.pairs.some(([a])=>a===i));
     const pieces = repeat(n,i => {
@@ -102,8 +111,15 @@ const GroupLesson = (() => {
         'aria-pressed="'+Boolean(pair)+'" aria-label="'+(i+1)+'ばんめの まる'+label+'"') :
         '<span class="group-tile group-still" role="img" aria-label="'+(pair?'ぬった まる、くみ '+(state.pairs.indexOf(pair)+1):'あいている まる')+'">'+dot+'</span>';
     });
-    return '<p class="group-label group-operation"><b>1</b> かいを おす</p>'+slot("かい",pieces)+'<p class="group-label group-operation"><b>2</b> ○を ぬる</p>'+slot("ぬる まる",marks)+
-      '<p class="group-status" role="status">'+(state.phase > 0 ? "かいと ○が ひとつずつ くみに なったね。" : state.pending !== null ? "したの ○を おそう。" : state.pairs.length===n ? "ぜんぶ くみに なったよ。たしかめよう。" : "かいを ひとつ えらぼう。")+'</p>';
+    const readyForMark = state.pending !== null;
+    const readyToCheck = live() && state.pairs.length === n && !readyForMark;
+    const cue = (active, label) => '<p class="group-label group-operation"'+
+      (active ? ' data-action-cue="tap"' : '')+'>'+label+'</p>';
+    return cue(live() && !readyForMark && !readyToCheck,"かいを ひとつ おす")+slot("かい",pieces)+
+      cue(live() && readyForMark,"したの ○を ひとつ おす")+slot("ぬる まる",marks)+
+      '<p class="group-status" role="status"'+(readyToCheck ? ' data-action-cue="action"' : '')+'>'+
+      (state.phase > 0 ? "かいと ○が ひとつずつ くみに なったね。" : readyForMark ? "したの ○を おそう。" :
+        readyToCheck ? "ぜんぶ くみに なったよ。「たしかめる」を おそう。" : "かいを ひとつ えらぼう。")+'</p>';
   }
 
   function sortBoard(pattern) {
@@ -261,7 +277,9 @@ const GroupLesson = (() => {
       (done() ? '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3><p>じぶんで '+self+'もん ／ てだすけあり '+
         (state.outcomes.length-self)+'もん</p>'+(stages[index+1]?'<a href="#group/'+(index+2)+'">つぎの れんしゅうへ</a>':"") :
         '<p class="group-label">'+(state.outcomes.length+1)+' / '+rows.length+'もん</p>'+
-        '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3>'+boards[kind](row())+
+        '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3>'+
+        (kind === "mark" && !state.outcomes.length && state.phase === 0 && state.pending === null &&
+          !state.pairs.length && !state.open ? markExample() : "")+boards[kind](row())+
         (kind === "compare" && state.phase > 0 ? relationBoard() : number ? numberBoard() : "")+
         '<p id="group-feedback" class="group-status" tabindex="-1" role="status">'+(feedback[state.issue] || "")+'</p>'+
         '<div class="group-actions">'+actions+'</div>'+
@@ -364,7 +382,7 @@ const GroupLesson = (() => {
           announce = true;
           break;
         }
-        state.levels.push(state.level);
+        state.levels.push(kind === "mark" && !state.outcomes.length ? Math.max(1,state.level) : state.level);
         state.phase++;
         Object.assign(state,{level:0, open:false, demo:0, pending:null});
         if (live()) Object.assign(state,{digits:"",value:null});

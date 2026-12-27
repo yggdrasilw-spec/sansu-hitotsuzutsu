@@ -109,6 +109,24 @@ async function verifyChanges(page, activate) {
   await act('[data-action="check"]');
   await act('[data-action="next"]');
   assert.match(await page.locator("[data-stage-complete]").innerText(), /2 \/ 2/);
+
+  await go(page, "group/1");
+  assert.match(await page.locator(".group-mark-example figcaption").innerText(), /はっぱ.*○/);
+  await act("#group-right-2");
+  assert.match(await page.locator("#group-feedback").innerText(), /えと くみに/);
+  for (const [question,size] of [4,7,5].entries()) {
+    for (let object = 0; object < size; object++) {
+      await act("#group-left-"+object);
+      assert.match(await page.locator("[data-action-cue]").innerText(), /○を/);
+      if (question === 0 && object === 0) await page.reload();
+      await act("#group-right-"+(object+1));
+    }
+    assert.match(await page.locator("[data-action-cue]").innerText(), /たしかめる/);
+    await act("#group-check");
+    await act("#group-next");
+    assert.equal(await page.locator(".group-mark-example").count(), 0);
+  }
+  assert.match(await page.locator(".group-lesson").innerText(), /じぶんで 2もん.*てだすけあり 1もん/);
 }
 
 async function audit() {
@@ -173,7 +191,7 @@ async function audit() {
         await page.goto(root + "#grade/1");
         await page.locator("#contents-grade").waitFor();
         await verifyChanges(page, control => touch ? control.tap() : control.press("Enter"));
-        console.log(width+"px: 3 interaction regressions");
+        console.log(width+"px: 4 interaction regressions");
       } finally {
         await interactionContext.close();
       }
