@@ -206,10 +206,11 @@ const GradeFiveLesson = (() => {
   function help(item) {
     if (solo() || state.passed) return "";
     const hints = hintSets[item.kind];
+    const wording=state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1];
     const helpLabel = onDemand(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
       ' aria-expanded="'+state.visible+'"')+'</div>'+
-      (state.visible?'<div class="written-help" id="g5-help"><p>'+hints[state.help-1]+'</p>'+
+      (state.visible?'<div class="written-help" id="g5-help"><p>'+wording+'</p>'+
       (item.kind==="tri" && state.help>=2 ? assembleAngles(item.model) : "")+
       (state.help<4?button("more-hint","次の ヒント"):"")+"</div>":"");
   }
@@ -265,6 +266,15 @@ const GradeFiveLesson = (() => {
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a>　<a class="back-link" href="#'+unit+'">単元の ステップ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.done?summary():content(current()));
+    if (!state.done && !state.results.length && !state.phase && !state.passed && !state.offer && !solo()) {
+      const item=current();
+      const attempt=state;
+      GradeFiveWorkedExamples.attach(panel.querySelector("#g5-prompt"),unit,item,()=>{
+        if (state!==attempt || !panel.isConnected) return;
+        state.usedHelp=true;
+        save();
+      });
+    }
     if (focus) {
       const target=panel.querySelector("#"+focus);
       const nextCup=focus.startsWith("g5-ng-cup-") && target?.disabled ?
