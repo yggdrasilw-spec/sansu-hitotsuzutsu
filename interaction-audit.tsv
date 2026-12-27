@@ -122,11 +122,11 @@ grade	route	first-control	visible-input-modes	title
 2	review/4	choose	choose	ものさしの どこから どこまで
 2	review/5	choose	choose	時こくの あいだを 数える
 2	review/6	choose	choose	グラフの ちがいを 式に
-2	fraction/1	choose	choose	同じ 大きさに 分ける
-2	fraction/2	choose	choose	図と 分数を よむ
+2	fraction/1	action	action	同じ 大きさに 分ける
+2	fraction/2	action	action	図と 分数を よむ
 2	fraction/3	choose	choose	何分の一か 見つける
-2	fraction/4	choose	choose	線を 入れて 一つ分を ぬる
-2	fraction/5	choose	choose	テープの 一つ分を はかる
+2	fraction/4	action	action	線を 入れて 一つ分を ぬる
+2	fraction/5	action	action	テープの 一つ分を はかる
 2	fraction/6	action	action	一つ分から もとの 長さを 作る
 2	fraction/7	choose	choose	くらべる 向きを かえる
 1	queue/1	tap	tap	まえからの ばんごうと うしろ
@@ -770,8 +770,8 @@ grade	route	first-control	visible-input-modes	title
 4	g4-tile/2	action	action	別の 台形・平行四辺形・ひし形を 自分で しきつめる
 5	g5-tile/1	action	action	回して となりへ つなげる
 5	g5-tile/2	action	action	別の図形で すき間をうめる
-2	day-span/1	type	type	朝と夜を つないで 1日を作る
-2	day-span/2	choose	choose | type	時と分を 進めて 日が変わる所を 見る
+2	day-span/1	action	action	朝と夜を つないで 1日を作る
+2	day-span/2	action	action	時と分を 進めて 日が変わる所を 見る
 2	day-span/3	type	type	別の場面で 日・時・分を たしかめる
 6	case-repair/1	action	action	記録の 重なりや ぬけを 一つずつ直す
 6	case-repair/2	action	action	別の記録を 自分で 直す
