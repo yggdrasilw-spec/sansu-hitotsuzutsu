@@ -173,6 +173,29 @@ const GradeFourNextModel = (() => {
   function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide}={}) {
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
+    if(model.kind==="net-build") {
+      const columnNames=["ア","イ","ウ","エ"];
+      const cell=(x,y)=>[24+x*50,28+y*50];
+      const grid=Array.from({length:12},(_,i)=>{
+        const [x,y]=cell(i%4,Math.floor(i/4));
+        const placed=completed.some(s=>s.kind==="net-cell" && s.answer===i);
+        return '<rect x="'+x+'" y="'+y+'" width="50" height="50" fill="'+(placed?"#d4e9fc":"#fff")+'" stroke="#365776"/>';
+      }).join("");
+      const names=columnNames.map((name,i)=>text([cell(i,0)[0]+24,18],name)).join("")+
+        ["上","中","下"].map((name,i)=>text([5,cell(0,i)[1]+30],name)).join("");
+      const marks=completed.filter(s=>s.kind==="net-cell").map((s,i)=>{
+        const [x,y]=cell(...s.cell);
+        return text([x+24,y+31],["1","2","3","4","ふた","底"][i]);
+      }).join("");
+      return canvas(grid+names+marks,"展開図の マス。"+completed.filter(s=>s.kind==="net-cell").map(s=>s.options[s.answer]).join("、"));
+    }
+    if(model.kind==="box-sketch") {
+      const drawn=completed.filter(s=>s.kind==="sketch-edge").map(s=>line(model.points[s.edge[0]],model.points[s.edge[1]],s.dashed?"g4next-sketch-hidden":"")).join("");
+      const vertices=model.points.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#28496a"/>'+
+        text([p[0]-11,p[1]-8],model.labels[i])).join("");
+      return canvas('<g stroke="#28496a" stroke-width="3">'+drawn+'</g>'+vertices,
+        "見取図の 頂点 Aから H。"+completed.filter(s=>s.kind==="sketch-edge").map(s=>s.edge.map(i=>model.labels[i]).join("と")).join("、"));
+    }
     if(model.kind==="position") return coordinates({...model,index:current?.axis??2},support);
     if(model.kind==="chunks") return chunks(model,completed,share);
     if(model.kind==="work") return work(model,current,completed)+(support ? visual(model,current,true,guess) : "");

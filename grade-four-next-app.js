@@ -99,7 +99,7 @@ const GradeFourNextLesson = (() => {
     let body='<p>'+promptHint(step)+'</p>';
     if (state.hint===2) body += '<p>図で たしかめよう。'+(q.model.kind==="net" ? "ボタンで 帯と 残りの 面を 順に 折ると、紙の 面と 箱の 面を くらべられます。" :
       q.model.kind==="box" ? "箱を 回して、見えなかった 部分を 見られます。" : "いまの 手だけ、図で たしかめられます。")+'</p>';
-    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","multiply-bars","multiply-decimal","multiply-growth","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc","g4bridge-grid","g4bridge-symbols","g4bridge-assemble","g4bridge-check","g3-ops-undo","g3-ops-expr","g3-ops-metric","g3-ops-estimate"].includes(q.model.kind))
+    if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","net-build","box-sketch","multiply-bars","multiply-decimal","multiply-growth","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc","g4bridge-grid","g4bridge-symbols","g4bridge-assemble","g4bridge-check","g3-ops-undo","g3-ops-expr","g3-ops-metric","g3-ops-estimate"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     if(state.hint===3) {
       const sample=stage.example?.(seed(),3) ?? stage.build(8);
@@ -276,7 +276,7 @@ const GradeFourNextLesson = (() => {
       return;
     }
     if(action.startsWith("option-")) {
-      state.answer=Number(action.slice(-1));
+      state.answer=Number(action.slice("option-".length));
       state.note="";
     } else {
       switch(action) {

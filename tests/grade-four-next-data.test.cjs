@@ -115,3 +115,31 @@ test("position tasks require all three directions and distinguish points above t
   }
   assert.equal(publishedAxes.size,3);
 });
+
+test("authored nets fold with no repeated face and sketches join adjacent box vertices",()=>{
+  const [guided,solo]=solids.stages.slice(9);
+  assert.ok(solo.solo);
+  const shape=(q)=>q.cells?"net:"+JSON.stringify(q.cells):"sketch:"+JSON.stringify(q.points);
+  const prior=new Set([1,2,3,4,5,6].map(n=>shape(guided.build(n).model)));
+  for(const seed of [1,2,3,4,5,6]){
+    const {model,steps}=solo.build(seed);
+    assert.ok(!prior.has(shape(model)));
+    if(model.kind==="net-build"){
+      assert.equal(new Set(solids.fold(model.cells)).size,6);
+      assert.deepEqual(steps.map(s=>s.cell),model.cells);
+      assert.equal(new Set(steps.map(s=>s.answer)).size,6);
+      assert.ok(steps.every(({cell:[x,y],answer})=>y*4+x===answer));
+    } else {
+      assert.equal(steps.length,12);
+      assert.equal(steps.filter(s=>s.dashed).length,3);
+      assert.equal(new Set(steps.map(s=>s.edge.join("/"))).size,12);
+      const [[x,y],[rx],[,by],,[bx,ty]]=model.points;
+      for(const {edge:[a,b],answer} of steps){
+        assert.equal(answer,b);
+        const delta=model.points[b].map((v,i)=>v-model.points[a][i]);
+        assert.ok([[rx-x,0],[0,by-y],[bx-x,ty-y]].some(([i,j])=>
+          i===delta[0]&&j===delta[1] || -i===delta[0]&&-j===delta[1]));
+      }
+    }
+  }
+});

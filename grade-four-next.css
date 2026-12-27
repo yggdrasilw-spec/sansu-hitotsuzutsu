@@ -145,3 +145,5 @@
   background: #fff0bf;
 }
 .g4next-lesson button[aria-disabled="true"] { opacity: .6; }
+
+.g4next-sketch-hidden { stroke-dasharray: 5 4; }

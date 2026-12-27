@@ -15,6 +15,10 @@ const FoundationOperationsLesson = (() => {
       return d.sceneStep === 3 && Boolean(choice) && choice[0] === q.start && choice[1] === q.change;
     }
     if (isNumber(q)) return numbers.correct(q,d);
+    if (q.kind === "operation") {
+      const answer=[q.a+q.b,q.a-q.b,q.a*q.b][q.op];
+      return d.answers.op===String(q.op) && d.answers.total===String(answer);
+    }
     if (q.kind === "strip") {
       return same(stripCovered(q,d.pieces),stripTarget(q)) && d.answers.tiles === String(q.length/q.size);
     }
@@ -87,6 +91,14 @@ const FoundationOperationsLesson = (() => {
     function activity(q,d) {
       if (q.kind === "scene") return scene(q,d);
       if (isNumber(q)) return numbers.activity(q,d,{button,toggle,input});
+      if (q.kind === "operation") {
+        const labels=["たし算","ひき算","かけ算"], signs=["＋","−","×"];
+        const selected=d.answers.op;
+        return '<p data-read-text>'+q.story+'</p><div class="fo-entry" role="group" aria-label="計算の しゅるい">'+
+          labels.map((label,i)=>toggle("operation-"+i,label,selected===String(i))).join("")+'</div>'+
+          (selected===undefined?"":'<div class="fo-entry"><p aria-label="えらんだ 式">'+q.a+' '+signs[Number(selected)]+
+            ' '+q.b+' ＝ □</p>'+input(d,"total","こたえ")+'</div>');
+      }
       if (q.kind === "strip") {
         const counts = stripCovered(q,d.pieces);
         const cells = range(10).map(i=>{
@@ -167,6 +179,10 @@ const FoundationOperationsLesson = (() => {
         d.sceneStep++;
         focusTarget = d.sceneStep===3 ? '[data-action="check"]' : '[data-action="act-scene"]';
       }
+      if (op==="operation" && d.answers.op!==String(i)) {
+        d.answers.op=String(i);
+        delete d.answers.total;
+      }
       if (op==="piece") d.pieces = toggleIndex(d.pieces,i);
       if (op==="tile") d.tiles[i] = toggleIndex(d.tiles[i],Number(second));
       if (op==="compare") d.answers.compare = String(i-1);
@@ -190,7 +206,7 @@ const FoundationOperationsLesson = (() => {
           focusTarget = '[data-action="next"]';
           message = "できたよ。";
         } else {
-          const asked = isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
+          const asked = q.kind==="operation" ? ["op","total"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
           const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
           if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
             message = "どの カードも、入るか 入らないかを えらぼう。";

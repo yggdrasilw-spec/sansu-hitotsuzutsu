@@ -143,6 +143,48 @@ const GradeFourSolids = (() => {
     ]);
   }
 
+  const columns=["ア","イ","ウ","エ"];
+  const gridNames=["上","中","下"].flatMap(row=>columns.map(col=>row+"の "+col));
+  function buildNet(n,solo=false){
+    const configurations=solo?[[2,0],[1,3],[3,2],[0,2],[1,1],[0,3],[3,0],[2,1]]:
+      [[1,2],[0,1],[3,3],[2,3],[2,2],[3,1],[1,0],[0,0]];
+    const [top,bottom]=configurations[n%configurations.length];
+    const cells=[[0,1],[1,1],[2,1],[3,1],[top,0],[bottom,2]];
+    const labels=["横の 面1","横の 面2","横の 面3","横の 面4","ふた","底"];
+    const steps=cells.map(([x,y],i)=>({
+      ...choice(i<4 ? labels[i]+"を、中の "+columns[x]+"に 置こう。" :
+        labels[i]+"は 中の "+columns[x]+"の すぐ "+(y===0?"上":"下")+"。どこに 置く？",
+        gridNames,y*4+x,"いま 置く 面が、どの 行と 列に あるか を 見よう。",
+        gridNames[y*4+x]+"に "+labels[i]+"を 置きました。"),
+      kind:"net-cell",cell:[x,y],
+    }));
+    return task({kind:"net-build",cells,labels,n},steps);
+  }
+
+  function buildSketch(n,solo=false){
+    const side=solo?72+n*3:58+n*2, height=solo?47+n*3:60+n*2;
+    const dx=solo?26+n:37+n, dy=solo?16+n:24+n;
+    const left=40,top=43;
+    const front=[[left,top],[left+side,top],[left+side,top+height],[left,top+height]];
+    const points=[...front,[left+dx,top-dy],[left+side+dx,top-dy],[left+side+dx,top+height-dy],[left+dx,top+height-dy]];
+    const labels=["A","B","C","D","E","F","G","H"];
+    const edges=[[0,1,"前の 上の 辺"],[1,2,"前の 右の 辺"],[2,3,"前の 下の 辺"],[3,0,"前の 左の 辺"],
+      [0,4,"左の 上から 奥へ 向かう 辺"],[1,5,"右の 上から 奥へ 向かう 辺"],[2,6,"右の 下から 奥へ 向かう 辺"],
+      [4,5,"奥の 上の 辺"],[5,6,"奥の 右の 辺"],
+      [3,7,"点線で かく 左の 下から 奥へ 向かう 辺",true],[7,6,"点線で かく 奥の 下の 辺",true],
+      [4,7,"点線で かく 奥の 左の 辺",true]];
+    const steps=edges.map(([a,b,label,dashed=false])=>({
+      ...choice(label+"。"+labels[a]+"と どの 点を むすぶ？",labels,b,
+        "はじめの 点と、辺が 進む 向きを 見よう。",labels[a]+"と "+labels[b]+"を むすびました。"),
+      kind:"sketch-edge",edge:[a,b],dashed,
+    }));
+    return task({kind:"box-sketch",points,labels,n},steps);
+  }
+
+  function drawing(n,solo=false) {
+    return n%2===0?buildSketch(n,solo):buildNet(n,solo);
+  }
+
   function positionTask(n) {
     const [x,y,z]=dims(n);
     const index=(n+1)%3;
@@ -179,6 +221,8 @@ const GradeFourSolids = (() => {
     stage("横・たて・高さで 点の 位置を 表す",[position],positionTask),
     stage("自分で 箱と 展開図を たしかめる",[box,nets,position],
       n=>n%3===0 ? countTask(n+11) : n%3===1 ? netTask(n+11,"fold") : positionTask(n+11),true),
+    stage("面を 置き、点を 結んで 箱の 図を かく",[box,nets],drawing),
+    stage("別の 箱の 展開図や 見取図を かく",[box,nets],n=>drawing(n,true),true),
   ];
 
   return {title:"直方体や立方体",stages,fold,faces,corners,names,dims,letters,axis,opposite};

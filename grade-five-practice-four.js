@@ -13,6 +13,14 @@ const GradeFivePracticeFour = (() => {
 
   function draw(m,s) {
     if(decimalProperty(m))return wrapped('<p>いまの 式　'+(s.selected===1?m.after:m.before)+'</p>');
+    if(m.kind==="fraction-meanings"){
+      return wrapped(m.descriptions.map((text,i)=>'<div><p>'+["ア","イ","ウ"][i]+'　'+text+'</p>'+
+        (s.selected===i?fraction([
+          "1mを "+m.d+"等分。色は "+m.n+"こ分",
+          m.n+"本の 1mを、1本ずつ "+m.d+"等分。1人は "+m.n+"こ分",
+          "全部の 花 "+m.d+"本を 1と 見る。色は 赤い 花 "+m.n+"本分",
+        ][i],m.n,m.d):"")+'</div>').join(""));
+    }
     if(m.kind==="diffden-order"){
       const d=s.selected;
       const common=d&&d%m.b===0&&d%m.d===0;
@@ -38,6 +46,7 @@ const GradeFivePracticeFour = (() => {
   function ready(item,s) {
     const m=item.model;
     if(decimalProperty(m))return s.selected===1;
+    if(m.kind==="fraction-meanings")return (s.seen||[]).length===3;
     if(m.kind==="diffden-order")return Boolean(s.selected&&s.selected%m.b===0&&s.selected%m.d===0);
     if(m.kind==="match-measures")return s.selected===m.count*m.factor;
     if(m.kind==="quantity-expression")return s.parts?.[0]===m.each&&s.parts?.[1]===m.count;
@@ -51,6 +60,11 @@ const GradeFivePracticeFour = (() => {
     const reset=Object.keys(s).length?button("pc-reset","操作を もどす",' data-geometry="reset"'):"";
     if(ready(item,s))return '<div class="written-tools">'+reset+'</div>';
     let guide,values,labels;
+    if(m.kind==="fraction-meanings"){
+      const names=["長さ","商","割合"];
+      return '<p>それぞれの 図を 開いて、同じ 分け方か たしかめよう。</p>'+
+        '<div class="written-tools">'+names.map((label,i)=>tool(i,label,i)).join("")+reset+'</div>';
+    }
     if(decimalProperty(m)){
       guide="かけ算の 式を 動かして くらべよう。";
       values=[1];
@@ -80,6 +94,7 @@ const GradeFivePracticeFour = (() => {
   function act(s,action,m) {
     if(action==="reset")return {};
     const selected=Number(action);
+    if(m.kind==="fraction-meanings")return {selected,seen:[...new Set([...(s.seen||[]),selected])]};
     if(m.kind==="quantity-expression"){
       const parts=s.parts||[];
       const expected=parts.length?m.count:m.each;

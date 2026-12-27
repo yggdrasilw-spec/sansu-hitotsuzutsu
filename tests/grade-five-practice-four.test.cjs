@@ -10,6 +10,7 @@ const links=require("../db-links.js");
 const routeByKind={
   "decimal-swap":"decimal-multiplication/9",
   "decimal-group":"decimal-multiplication/10",
+  "fraction-meanings":"number-representations/8",
   "diffden-order":"fraction-add-subtract/8",
   "quantity-expression":"simple-proportion/8",
   "read-expression":"simple-proportion/9",
@@ -26,6 +27,12 @@ function independentAnswer(item){
     assert.equal(legal.length,1);
     assert.ok(Math.abs(evaluate(legal[0])-factors.reduce((acc,value)=>acc*Number(value),1))<1e-10);
     return c?a+" × （"+b+" × "+c+"）":b+" × "+a;
+  }
+  if(item.kind==="fraction-meanings"){
+    const [,d,n]=item.story.match(/1mを (\d+)等分した (\d+)こ/);
+    assert.ok(item.story.includes(n+"mを "+d+"人"));
+    assert.ok(item.story.includes(d+"本の 花の うち、赤い 花 "+n+"本"));
+    return [n+"/"+d+"m",n+"/"+d+"m",n+"/"+d].join("、");
   }
   if(item.kind==="diffden-order"){
     const [,a,b,c,d]=item.story.match(/左 (\d+)\/(\d+)　右 (\d+)\/(\d+)/);
@@ -47,8 +54,8 @@ function independentAnswer(item){
   return compare(a*factor[u],b*factor[v]);
 }
 
-test("6段階の全54問は別問題で、表示から求めた正答が1つだけ含まれる",()=>{
-  assert.equal(data.stages.length,6);
+test("7段階の全63問は別問題で、表示から求めた正答が1つだけ含まれる",()=>{
+  assert.equal(data.stages.length,7);
   let count=0;
   for(const stage of data.stages){
     const course=courses[stage.course];
@@ -68,7 +75,7 @@ test("6段階の全54問は別問題で、表示から求めた正答が1つだ�
       }
     }
   }
-  assert.equal(count,54);
+  assert.equal(count,63);
 });
 
 test("操作で両側の量・役割を確定してから答える。途中状態を取り消せる",()=>{
@@ -78,6 +85,7 @@ test("操作で両側の量・役割を確定してから答える。途中状�
     const operations={
       "decimal-swap":[1],
       "decimal-group":[1],
+      "fraction-meanings":[0,1,2],
       "diffden-order":[m.common],
       "match-measures":[m.count*m.factor],
       "quantity-expression":[m.each,m.count],
@@ -86,6 +94,7 @@ test("操作で両側の量・役割を確定してから答える。途中状�
     const wrong={
       "decimal-swap":0,
       "decimal-group":0,
+      "fraction-meanings":1,
       "diffden-order":m.b+m.d,
       "match-measures":m.factor+m.count,
       "quantity-expression":m.count,

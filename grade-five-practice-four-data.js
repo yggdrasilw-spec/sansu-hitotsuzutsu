@@ -10,6 +10,10 @@ const GradeFivePracticeFourData = (() => {
       course:"decimal-multiplication",title:"小数の 先に かける まとまりを 変える",topic:"tb-o5-dec-properties",
       rows:[[[11,23,40],[16,25,42],[18,34,50]],[[12,35,60],[21,44,50],[32,15,20]],[[24,15,30],[27,32,50],[19,28,40]]],
     },
+    "fraction-meanings": {
+      course:"number-representations", title:"一つの 分数で 長さ・商・割合を 表す", topic:"tb-f5-frac-meaning-integrate",
+      rows:[[[2,5],[3,7],[4,9]],[[1,4],[2,7],[3,8]],[[3,5],[5,7],[2,9]]],
+    },
     "diffden-order": {
       course:"fraction-add-subtract", title:"分母を そろえて 大小を くらべる", topic:"tb-f5-frac-order-diffden",
       rows:[
@@ -46,6 +50,11 @@ const GradeFivePracticeFourData = (() => {
   const hints = {
     "decimal-swap":["かけ算の 左と 右の 数を 見よう。","同じ 二つの 数だけを 使うよ。","かける 順を 入れかえても、積は 同じ。","別の 例。1.5 × 2 と 2 × 1.5 は、どちらも 3。"],
     "decimal-group":["かっこの 中を 先に かけるよ。","3つの 数の 順序は そのまま。","先に かける 2つを 変えても、積は 同じ。","別の 例。（1.5 × 2）× 4 と 1.5 ×（2 × 4）は、どちらも 12。"],
+    "fraction-meanings":[
+      "長さでは 1m、分けるときは 1人分、割合では 全部の 本数に 注目しよう。",
+      "1つ分は、同じ 大きさの いくつに 分けた うちの 一つかな。",
+      "長さ・商・割合で、単位や もとに なる 量は ちがう。いくつ分かは 同じ 分数で 表せるよ。",
+      "別の 例。1mを 3等分した 2つ分、2mを 3人に 分けた 1人分、3本のうちの 2本は、どれも 2/3で 表せる。"],
     "diffden-order":["二つの 帯は 同じ 大きさの 1から 作る。","両方の 分母の 倍数を 探そう。","同じ 分母に したら、色の ついた 区切りの 数を 比べよう。","別の 例。1/3と1/2を 6等分で 表すと 2/6と3/6。"],
     "quantity-expression":["同じ数が 入った 袋が いくつか ある。","1袋に 入った 数と、袋の 数に 印を つけよう。","1袋の 個数 × 袋の 数で、全部の 個数を 表せる。","別の 例。クレヨンが 1箱に4本ずつ 3箱なら 4 × 3。"],
     "read-expression":["×と＋で、式を まとまりに 分けよう。","かけ算の 左は 1袋分、右は 袋の 数。","かけ算の あとに たす 数は、袋に 入っていない 分。","別の 例。1箱5本が2箱と、ばらが1本。5 × 2 ＋ 1 の 1は ばらの 本数。"],
@@ -75,6 +84,22 @@ const GradeFivePracticeFourData = (() => {
         "数の 順を 変えずに、先に かける まとまりを 変えた 式は？":"かける 二つの 数を 入れかえて、同じ 積に なる 式は？",
         answer:after,choices:rotate([after,...wrong],order),
         model:interactive?{family:"practice-four",kind,before,after}:null};
+    }
+    if(kind==="fraction-meanings"){
+      const [n,d]=row;
+      const descriptions=[
+        "1mを "+d+"等分した "+n+"こ分の 長さ",
+        n+"mを "+d+"人で 同じ 長さに 分けた 1人分",
+        d+"本の 花の うち、赤い 花 "+n+"本の 割合",
+      ];
+      const expected=n+"/"+d;
+      const wrong=(d-n)+"/"+d;
+      const tuple=values=>values.map((fraction,i)=>fraction+(i<2?"m":"")).join("、");
+      const answer=tuple([expected,expected,expected]);
+      return {...item,story:descriptions.map((line,i)=>["ア","イ","ウ"][i]+" "+line+"。").join(" "),
+        prompt:"アの 長さ、イの 1人分、ウの 割合を 順に 表した ものは？",
+        answer,choices:rotate([answer,...descriptions.map((_,i)=>tuple(descriptions.map((_,j)=>i===j?wrong:expected)))],order),
+        model:interactive?{family:"practice-four",kind,n,d,descriptions,guided}:null};
     }
     if(kind==="diffden-order"){
       const [a,b,c,d]=row;

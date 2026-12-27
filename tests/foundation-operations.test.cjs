@@ -40,7 +40,21 @@ test("bundle sizes, unique tokens, and leftovers are independently checked",()=>
   }
 });
 
-test("the three operations return to their exact canonical topic",()=>{
+test("choosing a mixed operation assesses the situation before the numerical value",()=>{
+  const items=data["choose-operation"].items;
+  assert.deepEqual(new Set(items.slice(1).map(q=>q.op)),new Set([0,1,2]));
+  assert.equal(new Set(items.map(q=>q.story)).size,items.length);
+  for(const q of items){
+    const d=draft(q);
+    d.answers={op:String(q.op),total:String([q.a+q.b,q.a-q.b,q.a*q.b][q.op])};
+    assert.equal(correct(q,d),true);
+    d.answers.op=String((q.op+1)%3);
+    assert.equal(correct(q,d),false);
+  }
+  assert.ok(steps.find(([route])=>route==="choose-operation/1").includes("tb-o2-mul-meaning"));
+});
+
+test("the three original operations return to their exact canonical topic",()=>{
   for(const [id,topic] of Object.entries({
     "measure-tiles":"tb-me1-arbitrary-unit",
     "cover-colour":"tb-me1-area-compare",
