@@ -168,6 +168,16 @@ const ColumnLesson = (() => {
       text:["一の位は 4から8を ひけない。となりの 十から もらおう。","一の位は 14こ。わたした 十は 0こ。つぎは 百から 十へ 分けよう。","いまは 百が4こ、十が10こ、一が14こ。この数から ひくよ。"],
       buttons:["十から 一へ 分ける","百から 十へ 分ける","れんしゅうへ"],
     },
+    "explain-add": {
+      numbers:[236,127],
+      text:["一の位は 6＋7で 13こ。ばら10こを となりへ。","一のばら10こが、十のたば1こに なったね。「十に 1を たす」と せつめいできるよ。"],
+      buttons:["一から 十へ うつす","れんしゅうへ"],
+    },
+    "explain-subtract": {
+      numbers:[415,172], op:"−",
+      text:["十の位は 1から7を ひけないね。十の すぐ 左は どこかな。","百は1こ へって、十は10こ ふえた。「百の まとまり1こを 分けた」と せつめいできるよ。"],
+      buttons:["百から 十へ 分ける","れんしゅうへ"],
+    },
   };
   const thinkingSamples = {
     "story-add": {
@@ -186,6 +196,26 @@ const ColumnLesson = (() => {
       text:["48＋27。65と 書いたよ。まず 一の位を たしかめよう。","一の位は 15。下の 5は 合っているね。十の計算に、くり上げた 1が 入っているかな。","十は 4＋2＋1で 7。まちがっていた 十の位を、6から7に 直そう。"],
       buttons:["一の位を たしかめる","十の位を 直す","れんしゅうへ"],
     },
+    "add-three-flat": {
+      column:[423,154,"+",2],
+      text:["3けたでも、右は 一の位。まず 3と4を 見よう。","3＋4は 7。一の位に 7を 書くよ。ここでは となりの 位へ うつさないね。"],
+      buttons:["一の位を 計算する","れんしゅうへ"],
+    },
+    "subtract-three-flat": {
+      column:[674,231,"−",2],
+      text:["3けたでも、一の位から。上の 4と 下の 1を 見よう。","4−1は 3。一の位に 3を 書くよ。ここでは 十から もらわないね。"],
+      buttons:["一の位を 計算する","れんしゅうへ"],
+    },
+    "add-three-mixed": {
+      column:[254,163,"+",1],
+      text:["一の位は 4＋3で 7。次に 十の位の 5と6を 見よう。","十の位は 11こ。十のたば10こを 百の位に うつすよ。"],
+      buttons:["十の位が 10こ 以上か 見る","れんしゅうへ"],
+    },
+    "subtract-three-mixed": {
+      column:[326,154,"−",1],
+      text:["一の位は 6−4で 2。次に 十の位の 2と5を 見よう。","十の位は 2から5を ひけない。すぐ 左の 百から 十へ 分けよう。"],
+      buttons:["十の位で ひけるか 見る","れんしゅうへ"],
+    },
   };
   function thinkingBoard(sample,step) {
     if (sample.parts) {
@@ -196,6 +226,7 @@ const ColumnLesson = (() => {
         sample.parts.map(part=>part[2]+'fr').join(' ')+'">'+[sample.whole,...sample.parts].map(slot).join("")+'</div>'+
         (step===2?'<p class="column-horizontal">'+sample.expression+'</p>':"");
     }
+    if (sample.column) return threeDigitBoard(sample.column,step);
     const row=(label,tens,ones,selected)=>{
       const cell=(value,active)=>'<span'+(active?' class="column-work-guide"':'')+'>'+value+'</span>';
       return '<div class="column-work-row"><span>'+label+'</span><span></span>'+
@@ -206,6 +237,20 @@ const ColumnLesson = (() => {
       row("","4","8",step===0?2:1)+row("＋","2","7",step===0?2:1)+
       '<div class="column-work-baseline"></div>'+
       row(step===2?"直す":"はじめ",step===2?"7":"6","5",step===0?2:1)+'</div>';
+  }
+  function threeDigitBoard([left,right,operation,place],step) {
+    const math=data.analyze(left,right,operation);
+    const next=place===1?math.transitions[0]:null;
+    if(next&&step) {
+      return '<p class="column-horizontal">'+left+' '+operation+' '+right+'</p>'+
+        ColumnWork.exchangeLanes(next.after,next.before,names,operation==="−");
+    }
+    const highlighted=place;
+    const row=(label,values)=>'<div class="column-work-row"><span>'+label+'</span>'+
+      values.map((value,i)=>'<span class="p'+i+(i===highlighted?' column-work-guide':'')+'">'+value+'</span>').join("")+'</div>';
+    return '<div class="column-placement" role="group" aria-label="3けたの ひっ算の 見本">'+
+      row("",names)+row("",math.aa)+row(operation,math.bb)+'<div class="column-work-baseline"></div>'+
+      row("",["","",step||place===1?math.calculated[2]:""])+'</div>';
   }
   const exchangeStep = () => live.exchangeExample ?? 0;
   const hasZeroSample = () => Object.hasOwn(zeroSamples,stage.id);

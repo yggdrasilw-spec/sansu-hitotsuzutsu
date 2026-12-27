@@ -489,6 +489,33 @@ async function run(){
       assert.equal(await evalIn('!!document.querySelector("#column-example-next")'),false);
       await dimensions(1366,768);
     }
+    if(s>=12){
+      const samples=[[236,127],[415,172],[423,154],[254,163],[674,231],[326,154]];
+      const [a,b]=samples[s-12], op=s===12||s===14||s===15?"+":"−";
+      const exampleStage=bank.stages[s];
+      assert.ok(Array.from({length:exampleStage.count},(_,i)=>bank.problem(exampleStage.id,i)).every(q=>
+        !(q.a===a&&q.b===b)&&!(op==="+"&&q.a===b&&q.b===a)));
+      await dimensions(320,800,true);
+      await wait('!!document.querySelector("#column-example-next")');
+      assert.equal(await evalIn('!!document.querySelector("#column-form")'),false);
+      await touch("#column-example-next");
+      const state=bank.analyze(a,b,op);
+      if(state.transitions.length){
+        const read=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"),e=>Number(e.dataset.count))');
+        const expected=state.transitions[0].after;
+        if(s===17){
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
+        }
+        assert.deepEqual(await read(),expected);
+      } else {
+        assert.equal((await text(".column-placement .column-work-row:last-child")).trim(),String(state.calculated[2]));
+      }
+      assert.ok(await noOverflow());
+      await focus("#column-example-next"); await enter();
+      await wait('!!document.querySelector("#column-form")');
+      await dimensions(1366,768);
+    }
     const stage=bank.stages[s];
     for(let i=0;i<stage.count;i++){
       const p=bank.problem(stage.id,i);

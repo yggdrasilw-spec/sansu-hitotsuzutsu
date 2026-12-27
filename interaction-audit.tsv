@@ -66,12 +66,12 @@ grade	route	first-control	visible-input-modes	title
 2	column/10	action	action	十が 0 の ひっ算
 2	column/11	action	action	のこり・ちがいを 求める
 2	column/12	action	action	さいしょの まちがいを 直す
-2	column/13	choose	choose	くり上がりを ことばに
-2	column/14	choose	choose	くり下がりを ことばに
-2	column/15	type	type	3けたの たし算・交かんなし
-2	column/16	choose	choose	3けたの たし算・くり上がりを 見分ける
-2	column/17	type	type	3けたの ひき算・交かんなし
-2	column/18	choose	choose	3けたの ひき算・くり下がりを 見分ける
+2	column/13	action	action	くり上がりを ことばに
+2	column/14	action	action	くり下がりを ことばに
+2	column/15	action	action	3けたの たし算・交かんなし
+2	column/16	action	action	3けたの たし算・くり上がりを 見分ける
+2	column/17	action	action	3けたの ひき算・交かんなし
+2	column/18	action	action	3けたの ひき算・くり下がりを 見分ける
 2	place/1	action	action	ばらを 10の たばに
 2	place/2	action	action	十の たばを 百に
 2	place/3	action	action	百を 十の たばに
@@ -105,13 +105,13 @@ grade	route	first-control	visible-input-modes	title
 2	diagram/6	action	action	へる 前は いくつ？
 2	diagram/7	choose	choose	おなじ 図で □を うつそう
 2	diagram/8	choose	choose	お話に あわせて 図と 式を
-2	graph/1	move	move | tap	絵を なかまに 分けよう
-2	graph/2	tap	tap	しるしを つけて ひょうへ
-2	graph/3	tap	tap | type	0も ひょうに 書こう
-2	graph/4	tap	tap	ひょうから グラフを つくろう
-2	graph/5	tap	tap	名まえを 見て グラフへ
-2	graph/6	type	type	多い・少ない・同じを くらべよう
-2	graph/7	choose	choose	ちがいと あわせた 数
+2	graph/1	action	action	絵を なかまに 分けよう
+2	graph/2	action	action	しるしを つけて ひょうへ
+2	graph/3	action	action	0も ひょうに 書こう
+2	graph/4	action	action	ひょうから グラフを つくろう
+2	graph/5	action	action	名まえを 見て グラフへ
+2	graph/6	action	action	多い・少ない・同じを くらべよう
+2	graph/7	action	action	ちがいと あわせた 数
 2	graph/8	move	move | tap	絵から グラフまで まとめよう
 2	prep/1	choose	choose	横の 式から 一のくらいを
 2	prep/2	choose	choose	10こを 十の たばに

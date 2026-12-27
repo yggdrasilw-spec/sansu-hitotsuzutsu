@@ -14,6 +14,35 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await dimensions(s === 0 ? 900 : 320,870,s > 0);
     await hash("#graph/"+(s+1),"#graph-progress");
     assert.equal(await text("#stage-title"),stage.title);
+    if(s<=6){
+      assert.equal(await exists("#graph-form"),false);
+      await touch("#graph-intro-next");
+      const cells=()=>evalIn('document.querySelectorAll(".graph-intro-board .graph-grid .filled").length');
+      if(s===0) assert.equal(await evalIn('document.querySelectorAll(".graph-intro-sort .graph-sorted .graph-icon").length'),1);
+      if(s===1) assert.equal(await text(".graph-intro-tally tbody tr:first-child td:last-child"),"2");
+      if(s===2) {
+        assert.equal(await text(".graph-intro-board tbody tr:nth-of-type(2) td"),"0");
+        assert.equal(await cells(),3);
+      }
+      if(s===4) {
+        await send("Page.reload");
+        await wait('document.readyState==="complete" && !!document.querySelector("#graph-intro-next")');
+        const heading=await text(".graph-intro-board .graph-grid thead");
+        assert.match(heading,/かばん.*はた/s);
+        assert.equal(await cells(),5);
+      }
+      if(s===6){
+        const highlighted=()=>evalIn('document.querySelectorAll(".graph-intro-board .graph-cell.graph-guide").length');
+        assert.equal(await highlighted(),2);
+        await focus("#graph-intro-next"); await enter();
+        assert.equal(await highlighted(),6);
+      }
+      assert.ok(await noOverflow());
+      await focus("#graph-intro-next"); await enter();
+      await wait('!!document.querySelector("#graph-form")');
+      assert.deepEqual((await read(s)).aids,[]);
+      assert.deepEqual((await read(s)).outcomes,[]);
+    }
     for (let i=0;i<stage.rows.length;i++) {
       const q = problem(stage,i);
       assert.equal(await text("#graph-progress"),(i+1)+" / 4");

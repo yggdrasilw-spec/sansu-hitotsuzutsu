@@ -46,6 +46,7 @@ const GraphLesson = (() => {
 
   function spoken() {
     const q = current();
+    if (showIntro()) return introductions[stage].text[introStep()];
     return q && phase() ? q.subject+"。"+instruction[phase()](q) : "";
   }
 
@@ -104,7 +105,7 @@ const GraphLesson = (() => {
       '" aria-label="'+label+'" '+attrs+'>';
   }
 
-  function table(q, mode, target) {
+  function table(q, mode, target, shown=q.counts) {
     return '<table class="graph-table"><thead><tr><th scope="col">なかま</th>'+
       (mode === "tally" || mode === "tallied" ? '<th scope="col">しるし</th>' : "")+
       (mode !== "tally" ? '<th scope="col">数（こ）</th>' : '')+
@@ -117,14 +118,15 @@ const GraphLesson = (() => {
           marks+button("plus","graph-plus-"+k,"＋",'class="quiet-button" data-i="'+k+'" aria-label="'+label+'に しるしを 書く"'+(n === 12 ? " disabled" : "")) : marks;
         return '<tr'+(target === k ? ' class="graph-guide"' : '')+'><th scope="row">'+name(q,k)+'</th>'+
           (mode === "tally" || mode === "tallied" ? '<td><div class="graph-tally-row">'+controls+'</div></td>' : "")+
-          (mode === "tally" ? "" : '<td>'+(mode === "read" ? q.counts[k] : field("graph-number-"+k,item.numbers[k],label+"の 数",'data-i="'+k+'"'))+'</td>')+'</tr>';
+          (mode === "tally" ? "" : '<td>'+(mode === "read" ? shown[k] : field("graph-number-"+k,item.numbers[k],label+"の 数",'data-i="'+k+'"'))+'</td>')+'</tr>';
       }).join("")+'</tbody></table>';
   }
 
-  function grid(q, edit, target) {
-    const cells = edit ? item.grid : q.counts.map(graphColumn);
+  function grid(q, edit, target, modelView) {
+    const cells = edit ? item.grid : q.counts.map(n=>graphColumn(modelView==="empty"?0:n));
     const [a,b] = q.pair.map(k => q.counts[k]);
-    const highlightPair = !edit && (phase() === "expression" || phase() === "amount" || phase() === "compare" && item.open);
+    const highlightPair = !edit && (modelView==="difference"||modelView==="total"||
+      !modelView&&(phase() === "expression" || phase() === "amount" || phase() === "compare" && item.open));
     return '<table class="graph-grid"><caption>1ますに 1こ</caption><thead><tr><th scope="col">こ</th>'+
       q.order.map(k => '<th scope="col"'+(k === target || highlightPair && q.pair.includes(k) ? ' class="graph-guide"' : "")+'>'+name(q,k)+'</th>').join("")+
       '</tr></thead><tbody>'+Array.from({length:height}, (_, row) => {
@@ -133,9 +135,10 @@ const GraphLesson = (() => {
           const filled = cells[k][i];
           const label = q.names[k]+"、下から "+(i+1)+"ます目";
           const guide = edit && item.level >= 2 && item.open && k === target && i === cells[k].findIndex((v,j) => v !== (j < q.counts[k]));
-          const unmatched = highlightPair && item.open && item.level >= 2 && !q.total &&
+          const unmatched = highlightPair && !q.total && (modelView==="difference"||item.open&&item.level>=2) &&
             q.pair.includes(k) && filled && i >= Math.min(a,b);
-          const css = 'class="graph-cell'+(filled ? " filled" : "")+(guide || unmatched ? " graph-guide" : "")+'"';
+          const included = modelView==="total" && filled && q.pair.includes(k);
+          const css = 'class="graph-cell'+(filled ? " filled" : "")+(guide || unmatched || included ? " graph-guide" : "")+'"';
           return '<td>'+(edit ? button("cell","graph-cell-"+k+"-"+i,filled ? picture(q,k) : " ",
             css+' data-i="'+k+'" data-row="'+i+'" aria-label="'+label+'" aria-pressed="'+filled+'"') :
             '<span '+css+' aria-label="'+label+(filled ? "、1こ" : "、空")+'">'+(filled ? picture(q,k)+'<span class="visually-hidden">1こ</span>' : "")+'</span>')+'</td>';
@@ -202,6 +205,42 @@ const GraphLesson = (() => {
   }
 
   const model = { names:["はた","かばん"], icons:["⚑","🎒"] };
+  const introductions = {
+    0:{counts:[2,1],order:[0,1],text:["はたの 絵を えらんで、同じ 名まえの わくに おこう。","はたが はたの わくに 入ったね。かばんは かばんの わくへ。"],buttons:["はたを 同じ わくに おく","れんしゅうへ"]},
+    1:{counts:[2,1],order:[0,1],text:["絵を 1つ おしたら、同じ なかまの 行に しるしを 1本。","しるしは はた2本、かばん1本。数の らんにも 2と1を 書くよ。"],buttons:["しるしを 数の らんへ","れんしゅうへ"]},
+    2:{counts:[3,0],order:[0,1],text:["はたが3こ。かばんの わくには 何も ないよ。","かばんは 0こ。ひょうの 数の らんにも 0と 書くよ。"],buttons:["0を ひょうに 書く","れんしゅうへ"]},
+    3:{counts:[1,3],order:[0,1],text:["ひょうで、かばんは3こ。グラフでも かばんの 名まえを 見つけよう。","かばんの れつに 下から3ます。はたは 下から1ます。"],buttons:["0の すぐ 上から おく","れんしゅうへ"]},
+    4:{counts:[4,1],order:[1,0],text:["ひょうでは はたが 上。グラフでは はたは 右。名まえを そろえるよ。","はたの4こは 右の れつ。かばんの1こは 左の れつに おくよ。"],buttons:["同じ 名まえの れつに おく","れんしゅうへ"]},
+    5:{counts:[2,2],order:[1,0],text:["はたと かばんを、0から 同じ 向きに 見くらべよう。","上の ますが 同じ 高さ。はたも かばんも 2こだね。"],buttons:["いちばん 上を くらべる","れんしゅうへ"]},
+    6:{counts:[4,2],order:[0,1],text:["はた4こと かばん2こ。同じ 2つの れつでも、何を 聞かれたか 見よう。","ちがいは、下から そろえて はみ出した 2ます。","あわせた 数は、2つの れつの ますを ぜんぶ。"],buttons:["ちがいを 見る","あわせた 数を 見る","れんしゅうへ"]},
+  };
+  const introStep = () => item.intro ?? 0;
+  function showIntro() {
+    const selected=introductions[stage];
+    return selected && introStep()<selected.text.length && !item.outcomes.length && !item.step && !item.level &&
+      item.choice===null && !item.answer && item.numbers.every(n=>!n) && item.grid.every(stack=>stack.every(v=>!v));
+  }
+  function introBoard() {
+    const sample=introductions[stage], step=introStep(), [left,right]=sample.counts;
+    const q={...model,counts:sample.counts,order:sample.order,pair:[0,1],total:stage===6&&step===2};
+    const target=stage===2?1:stage===3?1:stage===4?0:-1;
+    const showEmpty=!step&&(stage===3||stage===4);
+    const mode=stage===6&&step?(q.total?"total":"difference"):showEmpty?"empty":"static";
+    const notation=stage===6&&step?'<p class="diagram-instruction">'+(q.total?left+' ＋ '+right:left+' − '+right)+'</p>':"";
+    const heading=stage===2?'<p class="graph-model-pictures" aria-label="はた3こ、かばんは空">'+picture(q,0).repeat(left)+'</p>':"";
+    const tableValues=stage===2&&!step?[left,"…"]:sample.counts;
+    const board=stage===0 ? '<div class="graph-intro-sort"><div class="graph-model-pictures">'+
+      (step?"":picture(q,0))+picture(q,1)+picture(q,0)+'</div><div class="graph-bins">'+q.names.map((_,k)=>
+        '<div class="graph-bin"><strong>'+name(q,k)+'</strong><div class="graph-sorted">'+(step&&k===0?picture(q,0):"")+'</div></div>').join("")+'</div></div>' :
+      stage===1 ? '<div class="graph-model-pictures" aria-label="はた2こ、かばん1こ">'+picture(q,0).repeat(left)+picture(q,1)+'</div>'+
+        '<table class="graph-table graph-intro-tally"><thead><tr><th scope="col">なかま</th><th scope="col">しるし</th><th scope="col">数</th></tr></thead><tbody>'+
+        q.names.map((_,k)=>'<tr><th scope="row">'+name(q,k)+'</th><td aria-label="'+q.counts[k]+'本">'+
+          "│".repeat(q.counts[k])+'</td><td>'+(step?q.counts[k]:"")+'</td></tr>').join("")+'</tbody></table>' :
+      heading+'<div class="graph-views graph-intro-board">'+table(q,"read",target,tableValues)+grid(q,false,target,mode)+'</div>'+notation;
+    return '<div class="question"><small>べつの 見本</small><h3 id="graph-prompt" tabindex="-1">'+sample.text[step]+'</h3>'+board+
+      button("intro","graph-intro-next",sample.buttons[step],'class="primary" data-action-cue="action"')+'</div>';
+  }
+
   const cards = [0,1,0];
   const demoText = [
     "はたと かばんの 絵を、1つずつ 数えるよ。",
@@ -274,9 +313,12 @@ const GraphLesson = (() => {
   function render(focus) {
     const q = current(), mode = phase();
     const body = view.querySelector("#graph-body");
-    view.querySelector("#graph-progress").textContent = q ?
+    const progress=view.querySelector("#graph-progress");
+    progress.hidden=Boolean(showIntro());
+    progress.textContent = q ?
       (item.outcomes.length+1)+" / "+stages[stage].rows.length : item.outcomes.length+"もん おわり";
     if (!q) body.innerHTML = summary();
+    else if (showIntro()) body.innerHTML = introBoard();
     else body.innerHTML = '<div class="question"><h3 id="graph-prompt" tabindex="-1">'+q.subject+'</h3>'+
       (mode ? '<p class="diagram-instruction">'+instruction[mode](q)+'</p>'+activity(q) :
         '<div class="graph-views">'+table(q,"read",-1)+grid(q,false,-1)+'</div><p>'+result(q)+'</p>')+
@@ -292,6 +334,7 @@ const GraphLesson = (() => {
         button("more","graph-more",item.level === 3 ? "べつの 絵の 見本" : "つぎの ヒント",'class="quiet-button"') : demoBoard()) : "")+
       '</div></div>';
     const modelHost = view.querySelector("#graph-example");
+    modelHost.hidden=Boolean(showIntro());
     if (modelHost.open !== modelOpen) modelHost.open = modelOpen;
     modelHost.querySelector("#graph-model").innerHTML = modelOpen && !(mode && item.open && item.level === 4) ? demoBoard() : "";
     const status = view.querySelector("#graph-status");
@@ -359,6 +402,7 @@ const GraphLesson = (() => {
     let focus = el.id;
     message = "";
     switch (action) {
+      case "intro": if(!showIntro()) return; item.intro=introStep()+1; focus="graph-prompt"; break;
       case "read": say(spoken(),true); return;
       case "select": item.selected = item.selected === k ? null : k; break;
       case "sort": place(k); return;
@@ -384,13 +428,13 @@ const GraphLesson = (() => {
         modelOpen = false;
         focus = "graph-prompt";
         break;
-      case "restart": item = fresh(); modelOpen = false; focus = "graph-prompt"; break;
+      case "restart": item = fresh(); item.intro=3; modelOpen = false; focus = "graph-prompt"; break;
     }
     if (["select","undo","mark","plus","minus","cell","choice"].includes(action)) item.error = null;
     render(focus);
     if (action === "hint" && item.open) view.querySelector("#graph-support").scrollIntoView({block:"nearest"});
     if (action === "nextDemo") animateDemo();
-    if (action === "next" || action === "restart") say(spoken());
+    if (action === "next" || action === "restart" || action === "intro") say(spoken());
   }
 
   function route(host, requested, speak, canSpeak, focus) {
