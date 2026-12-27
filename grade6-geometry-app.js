@@ -212,32 +212,47 @@ const GradeSixGeometryLesson = (() => {
     const question=q();
     const n=value("slice",phase()==="slice"?4:question.parts);
     const moved=question.phases.includes("move") ? value("move") : n;
+    return sectorFigure(n,moved,question.phases.includes("move"));
+  }
+  function sectorFigure(n,moved,showCircle=true,hatch="geo-hatch") {
     const r=44, angle=Math.PI/n, half=r*Math.sin(angle), rise=r*Math.cos(angle);
     const model='<path d="M0 0 L'+(-half)+' '+(-rise)+' A44 44 0 0 1 '+half+' '+(-rise)+' Z"/>';
     let original="", arranged="";
     for (let i=0;i<n;i++) {
       if (i>=moved) {
         const rotate=(i+.5)*360/n-90;
-        original+='<g class="'+(i%2?"geo-alt":"geo-part")+'" transform="translate(137 52) rotate('+rotate+')">'+model+'</g>';
+        original+='<g class="'+(i%2?"geo-alt":"geo-part")+'"'+(i%2&&hatch!=="geo-hatch"?' style="fill:url(#'+hatch+')"':"")+' transform="translate(137 52) rotate('+rotate+')">'+model+'</g>';
       } else {
         const x=21+half*(i+1), y=i%2 ? 160-rise : 160;
-        arranged+='<g class="'+(i%2?"geo-alt":"geo-part")+'" transform="translate('+x+' '+y+') rotate('+(i%2?180:0)+')">'+model+'</g>';
+        arranged+='<g class="'+(i%2?"geo-alt":"geo-part")+'"'+(i%2&&hatch!=="geo-hatch"?' style="fill:url(#'+hatch+')"':"")+' transform="translate('+x+' '+y+') rotate('+(i%2?180:0)+')">'+model+'</g>';
       }
     }
-    const view=question.phases.includes("move") ? "0 0 280 181" : "0 102 "+(36+(n+1)*half)+" 80";
+    const view=showCircle ? "0 0 280 181" : "0 102 "+(36+(n+1)*half)+" 80";
     const guide=moved===n ? '<path class="geo-guide" d="M14 115 V160 M14 173 H'+(21+n*half)+'"/>' : "";
     return '<figure class="geo-figure"><svg role="img" aria-label="円に残った扇形 '+(n-moved)+' 枚、並べた扇形 '+moved+
-      ' 枚" viewBox="'+view+'">'+'<defs><pattern id="geo-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#e5efe4"/><path d="M0 4L4 0" stroke="#779987" stroke-width=".6"/></pattern></defs>'+original+arranged+guide+'</svg><figcaption>円に残り '+(n-moved)+
+      ' 枚" viewBox="'+view+'">'+'<defs><pattern id="'+hatch+'" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#e5efe4"/><path d="M0 4L4 0" stroke="#779987" stroke-width=".6"/></pattern></defs>'+original+arranged+guide+'</svg><figcaption>円に残り '+(n-moved)+
       ' 枚 ／ 並べた扇形 '+moved+' 枚。斜線の扇形は下向き。</figcaption></figure>';
   }
 
+  function mirrorFigure(center,moved) {
+    const line=center ? {kind:"center",k:[4,4]} : {kind:"vertical",k:3};
+    const original=center ? [2,3] : [1,5], target=mirror(original,line);
+    return '<figure class="geo-figure geo-hint-picture"><svg viewBox="0 0 80 78" role="img" aria-label="'+
+      (moved?"元の 点と 対応する 点。":"元の 点と 対称の 基準。")+'">'+lineSvg(line)+
+      (moved?shapeSvg([original,target],"geo-axis")+shapeSvg([target],"geo-center-hole"):"")+
+      shapeSvg([original],"geo-target")+'</svg></figure>';
+  }
+
   function circleDrawing() {
-    const a=q(), center=60, outer=43, inner=a.inner ? outer*a.inner/a.r : 0;
+    return circleFigure(q(),phase()==="fill"?value("fill"):null,state.pick==="edge");
+  }
+  function circleFigure(a,filled=null,highlight=false) {
+    const center=60, outer=43, inner=a.inner ? outer*a.inner/a.r : 0;
     const shade=a.den===4 ? "M60 60 L103 60 A43 43 0 0 0 60 17 Z" :
       a.den===2 ? "M17 60 A43 43 0 0 1 103 60 Z" : "";
-    const selected=state.pick==="edge" ? " geo-selected-edge" : "";
-    const fill=phase()==="fill";
-    const quarters = fill ? Array.from({length:4},(_,i)=>'<path class="geo-outline '+(i<value("fill")?"geo-filled":"")+
+    const selected=highlight ? " geo-selected-edge" : "";
+    const fill=filled!==null;
+    const quarters = fill ? Array.from({length:4},(_,i)=>'<path class="geo-outline '+(i<filled?"geo-filled":"")+
       '" d="M60 60 L60 17 A43 43 0 0 1 103 60 Z" transform="rotate('+(90*i)+' 60 60)"/>').join("") : "";
     const picture='<circle class="geo-outline'+selected+(a.den||fill?"":" geo-filled")+'" cx="60" cy="60" r="43"/>'+quarters+
       (shade ? '<path class="geo-filled geo-outline" d="'+shade+'"/>' : "")+
@@ -350,7 +365,7 @@ const GradeSixGeometryLesson = (() => {
       extension(a)?"":a.mode==="shape"?"kinds":a.line.kind==="center"?"center":a.line.kind==="diagonal"?"diagonal":"linear";
     const more=extension(a)?.visuals.support(a,k);
     const practiceIssue=unitId==="ratio" && mode()==="practice" && k===a.phases.at(-1) ? state.recovery.issue : "";
-    const first=clues[state.error] || clues[practiceIssue] || clues[k] || more?.examples[0];
+    const first=clues[state.error] || clues[practiceIssue] || GradeSixWorkedExamples.cue(k) || clues[k] || more?.examples[0];
     return '<aside id="g6-hint-text"><strong>'+["","見るところ","考え方","別の問題の一手","別の問題の解き方"][state.level]+
       '</strong><p>'+(state.level===1?first:more?more.examples[state.level-1]:guides[kind][state.level-2])+'</p>'+
       (state.level>=2?(more?more.visual:hintPicture(kind)):"")+
@@ -471,6 +486,20 @@ const GradeSixGeometryLesson = (() => {
         (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
         button("next",ratioReviewNext?"もう一度、自分で":mode()==="practice" ?
           unitId==="circle-area" ? "確認の問題へ" : "新しい 問題へ" : "次へ","","primary"));
+    if (!done() && phase() && !solo() && !mode() && !state.results.length && !state.done.length) {
+      const step=phase(), attempt=state;
+      const circleExample=step==="subtract" ? {mode:"ring",r:14,inner:6} : step==="factor" ? {mode:"scale",r:3,factor:3} :
+        step==="portion" ? {mode:"portion",r:14,den:4} : step==="radius" ? {mode:"disk",r:14,diameter:28} : {mode:"disk",r:14};
+      const plan=unitId==="circle-area" ? {frames:GradeSixWorkedExamples.circle(step,
+        (n,moved)=>sectorFigure(n,moved,true,"geo-example-hatch"),circleFigure),seen:[circleAt(circleExample,0)]} :
+        GradeSixWorkedExamples.other(unitId,q(),step,mirrorFigure);
+      GradeSixWorkedExamples.attach(host.querySelector("#g6-prompt"),plan?.frames,()=>{
+        if (state!==attempt || !host.isConnected) return;
+        if (!attempt.uses.some(item=>item.phase===step && item.level===1)) attempt.uses.push({phase:step,level:1});
+        if (plan.seen) attempt.seen=[...new Set([...(attempt.seen||[]),...plan.seen])];
+        save();
+      });
+    }
     const first=host.querySelector("#g6-first-attempt");
     if(first) {
       first.open=Boolean(wasFirstOpen);

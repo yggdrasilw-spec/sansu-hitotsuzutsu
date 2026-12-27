@@ -115,9 +115,7 @@ const FractionOperationsLesson = (() => {
       button("plus","＋ 1","quiet-button",'aria-label="'+label+'を1増やす" '+disabled(count>=max))+
       (group > 1 ? button("group","一組を置く","quiet-button",disabled(count+group>max || count%group!==0)) : "")+'</div>';
   }
-  function areaBoard(q,key) {
-    const columns = countFor("columns",q);
-    const rows = countFor("rows",q);
+  function areaFigure(q,columns,rows) {
     const cells = Array.from({length:q.b*q.d},(_,i)=>{
       const across = i%q.b < columns;
       const down = Math.floor(i/q.b) < rows;
@@ -125,7 +123,11 @@ const FractionOperationsLesson = (() => {
     }).join("");
     return '<figure class="fo-figure"><div class="fo-grid" style="--columns:'+q.b+'" role="img" aria-label="横'+q.b+'列、縦'+q.d+
       '行。横の選択'+columns+'列、縦の選択'+rows+'行">'+cells+'</div>'+
-      '<figcaption>全体は1。斜線が横の選択、点が縦の選択。</figcaption></figure>'+
+      '<figcaption>全体は1。斜線が横の選択、点が縦の選択。</figcaption></figure>';
+  }
+  function areaBoard(q,key) {
+    const columns=countFor("columns",q), rows=countFor("rows",q);
+    return areaFigure(q,columns,rows)+
       (key==="columns" ? counter("横の列",columns,q.b) : key==="rows" ? counter("縦の行",rows,q.d) : "");
   }
   function tape(parts,length,filled=0,group=0) {
@@ -201,7 +203,7 @@ const FractionOperationsLesson = (() => {
     const examples = support[key === "reciprocal" || key === "inverse" ? "role" : key] || models[q.divides ? "divide" : "multiply"];
     const issue = state.error || state.misses.findLast(miss=>miss.phase===key)?.issue;
     const first = issue && !["empty","format","fractionForm"].includes(issue) ? feedback[issue] :
-      feedback[key] || (q.divides ? "割る数に注目し、商の大きさを見当づけよう。" : "分数線の上と下を順にたどろう。");
+      GradeSixWorkedExamples.cue(key) || feedback[key] || (q.divides ? "割る数に注目し、商の大きさを見当づけよう。" : "分数線の上と下を順にたどろう。");
     const title = ["","見るところ","考え方","別の問題の一手","別の問題の解き方"][state.level];
     return '<aside id="fo-hint-text"><strong>'+title+'</strong><p>'+
       (state.level===1 ? first : examples[state.level-2])+'</p>'+
@@ -248,6 +250,15 @@ const FractionOperationsLesson = (() => {
           (solo() ? '<a class="back-link" href="#grade/6/'+unitId+'">練習する段階へ</a>' : button("hint","ヒント"))+
           button("undo","今の入力を消す","quiet-button",state.draft || state.choice || state.count!==null ? "" : "disabled")+prerequisite)+
         '</div>'+showSupport(q,key)+'</form>');
+    if (!finished && !accepted && !solo() && !recovery && !state.results.length && !state.entries.length) {
+      const attempt=state;
+      const frames=GradeSixWorkedExamples.fraction(q,key,areaFigure,tape);
+      GradeSixWorkedExamples.attach(panel.querySelector("#fo-prompt"),frames,()=>{
+        if (state!==attempt || !panel.isConnected || attempt.used.some(item=>item.phase===key && item.level===1)) return;
+        attempt.used.push({phase:key,level:1});
+        save();
+      });
+    }
     const input = panel.querySelector("#fo-value");
     if (input) {
       input.value = state.draft;
