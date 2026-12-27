@@ -21,6 +21,9 @@ const OrdinalLesson = (() => {
   const row = () => stage().rows[state.outcomes.length];
   const phase = () => stage().phases[state.levels.length];
   const quantity = () => state.levels.length >= 3;
+  const drawing = () => phase() === "range" && state.rangeMode !== "tap";
+  const modelShown = () => index === 4 && !state.outcomes.length && !state.open &&
+    (phase() === "range" || phase() === "mode" && !quantity());
   const word = q => directions[q.side];
   const sideNames = q => q.front ? [q.front === "left" ? "まえ" : "うしろ",q.front === "right" ? "まえ" : "うしろ"] :
     q.side === "top" || q.side === "bottom" ? ["うえ","した"] : ["ひだり","みぎ"];
@@ -33,7 +36,7 @@ const OrdinalLesson = (() => {
       case "start": return word(q)+"から かぞえるよ。どちらの はしから？";
       case "mode": return question(q)+"。どう しるしを つける？";
       case "point": return question(q)+"に ✓を つけよう。";
-      case "range": return question(q)+"を かこもう。さいごの 人を おしてね。";
+      case "range": return question(q)+(drawing() ? "を、はしから せんで かこもう。" : "。はしから どこまでか、さいごの 人を おそう。");
       case "read": return "★は "+word(q)+"から なんばんめ？ すうじを いれよう。";
       default: return "できたね。";
     }
@@ -48,6 +51,10 @@ const OrdinalLesson = (() => {
     short: "ひとつ てまえだよ。やじるしの はしの ひとつめから たどろう。",
     long: "ひとつ すすみすぎたよ。はじめの ひとつも「1」と かぞえよう。",
     count: "やじるしから ならびに そって、ひとつずつ たどろう。",
+    rangeStart: "やじるしの はしに いる 1人めも、なかに いれよう。",
+    rangeGap: "はしから 1人ずつ。ぬけや はみだしが ないように、かこみなおそう。",
+    openLoop: "せんの はじめに もどって、わを とじよう。",
+    emptyLoop: "人が なかに はいる ように かこもう。",
   };
 
   const button = (id,label,css = "",attrs = "") =>
@@ -72,6 +79,7 @@ const OrdinalLesson = (() => {
         'aria-pressed="'+marked+'"');
     }
     function pieces(pattern, active) {
+      const draw = active && !passive && drawing();
       const body = [...pattern].map((icon,i) => {
         const target = active && q.other && i === fromStart(q,q.rank-1);
         const tick = active && mark === i;
@@ -83,20 +91,24 @@ const OrdinalLesson = (() => {
           (showFirst ? '<span class="ordinal-first" aria-hidden="true">1</span>' : "");
         const name = icons[icon][1]+(q.front ? "の 人" : "")+(target ? "、★の しるし" : "")+
           (tick ? "、しるしを つけた" : "")+(inside ? "、わくの なか" : "")+(showFirst ? "、1ばんめ" : "");
-        const css = "ordinal-piece"+(target || tick ? " ordinal-mark" : "");
+        const css = "ordinal-piece"+(target || tick ? " ordinal-mark" : "")+(draw && inside ? " ordinal-enclosed" : "");
         const position = ' style="--ordinal-cell:'+(i+1)+'"';
+        if (draw) return '<span class="'+css+'"'+position+' role="img" aria-label="'+name+'" data-enclose-object="'+i+
+          '" data-base-label="'+icons[icon][1]+'の 人">'+glyph+'</span>';
         return active && !passive && ["point","range"].includes(phase()) ?
           button("piece-"+i,glyph,css,position+' aria-label="'+name+'" aria-pressed="'+(tick || inside)+'"') :
           '<span class="'+css+'"'+position+' role="img" aria-label="'+name+'">'+glyph+'</span>';
       }).join("");
       let outline = "";
-      if (active && enclosed.length) {
+      if (active && enclosed.length && !draw) {
         const first = Math.min(...enclosed)+1;
         const last = Math.max(...enclosed)+2;
         outline = '<span class="ordinal-outline" aria-hidden="true" style="grid-column:'+first+'/'+last+'"></span>';
       }
+      const pad = draw ? '<svg id="ordinal-enclosure" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">'+
+        '<polyline fill="none" stroke="#165e57" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>' : '';
       return '<div class="ordinal-line'+(active ? " ordinal-active" : "")+'" role="group" aria-label="'+
-        (q.other ? active ? "かぞえる れつ" : "となりの れつ" : "ならび")+'">'+body+outline+'</div>';
+        (q.other ? active ? "かぞえる れつ" : "となりの れつ" : "ならび")+'">'+body+outline+pad+'</div>';
     }
 
     const main = pieces(q.pieces,true);
@@ -105,6 +117,14 @@ const OrdinalLesson = (() => {
       (q.front ? '<p class="ordinal-front">いりぐち '+(q.front==="left" ? "←" : "→")+' が まえ</p>' : "")+
       '<div class="ordinal-ends">'+end(near,0)+end(far,q.pieces.length-1)+'</div>'+
       '<div class="ordinal-grid">'+grid+'</div></div>';
+  }
+
+  function sameNumberModel() {
+    const sample = {side:"right",rank:2,pieces:"EDCB",front:"right"};
+    const second = fromStart(sample,1);
+    return '<figure class="ordinal-count-model"><figcaption>みほん。同じ「2」でも、ばんめは ひとり、人数は はしからの ふたり。</figcaption>'+
+      '<div><p>みぎから 2ばんめ</p>'+line(sample,{passive:true,demoStep:2,mark:second})+'</div>'+
+      '<div><p>みぎから 2人</p>'+line(sample,{passive:true,demoStep:2,enclosed:range(sample,second)})+'</div></figure>';
   }
 
   function example(q) {
@@ -143,7 +163,7 @@ const OrdinalLesson = (() => {
   function controls(kind) {
     if (kind === "mode") return '<div class="ordinal-modes" role="group" aria-label="しるしの つけかた">'+
       button("point",'✓ ひとつに しるし',"option",'aria-pressed="'+(state.response==="point")+'"')+
-      button("range",'□ ここまで かこむ',"option",'aria-pressed="'+(state.response==="range")+'"')+'</div>';
+      button("range",'□ はしからの 人を かこむ',"option",'aria-pressed="'+(state.response==="range")+'"')+'</div>';
     if (kind === "read") return '<label class="ordinal-answer">こたえ <input id="ordinal-number" type="text" inputmode="numeric" '+
       'maxlength="1" autocomplete="off" value="'+(state.response ?? "")+'" aria-label="なんばんめの すうじ"> ばんめ</label>';
     return "";
@@ -153,16 +173,21 @@ const OrdinalLesson = (() => {
     const kind = phase();
     const correct = fromStart(q,q.rank-1);
     const mark = kind === "point" ? state.response : !kind && !quantity() && !q.other ? correct : null;
-    const enclosed = kind === "range" && state.response !== null ? range(q,state.response) : [];
+    const enclosed = kind === "range" ? state.drawn ?? (state.response!==null ? range(q,state.response) : []) : [];
+    const inputMode = kind === "range" ? '<p>いまは '+(drawing() ? 'せんで かこむ' : 'さいごの 人を おす（てだすけ）')+'。</p>'+
+      button("method",drawing() ? "さいごの 人を おす（てだすけ）" : "せんで かこむ","quiet-button")+
+      (drawing() ? '<p data-action-cue="trace">せんを かいて、はじめに もどろう。</p>' : '') : '';
     const diagram = !kind && quantity() ?
       '<div class="ordinal-compare"><div><p>'+word(q)+'から '+q.rank+'ばんめ</p>'+line(q,{mark:correct})+
       '</div><div><p>'+word(q)+'から '+q.rank+'人</p>'+line(q,{enclosed:range(q,correct)})+'</div></div>' :
       line(q,{mark,enclosed});
     return '<p>'+ (state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
-      '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+diagram+
+      '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+(modelShown() ? sameNumberModel() : '')+inputMode+diagram+
+      (kind === "range" ? '<p id="ordinal-count" role="status">えらんだ 人 '+enclosed.length+'人</p>' : '')+
       (!kind && q.other ? '<p>'+word(q)+'から '+q.rank+'ばんめ</p>' : "")+controls(kind)+
       '<p id="ordinal-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
       (kind ? '<div class="ordinal-actions">'+button("check","たしかめる","primary")+
+        (kind === "range" ? button("undo","ひとつ もどす","quiet-button",state.rangeUndo?.length ? "" : "disabled") : '')+
         button("hint",state.open ? "ヒントを とじる" : "ヒント","quiet-button",
           'aria-expanded="'+state.open+'" aria-controls="ordinal-help"')+'</div>'+
         '<aside id="ordinal-help" tabindex="-1"'+(state.open ? "" : " hidden")+'>'+
@@ -180,6 +205,24 @@ const OrdinalLesson = (() => {
         '<p>じぶんで '+steps+'かい ／ てだすけあり '+(allLevels.length-steps)+'かい</p>'+
         (stages[index+1] ? '<a href="#ordinal/'+(index+2)+'">つぎの れんしゅうへ</a>' : ""));
     if (target) panel.querySelector(target)?.focus({ preventScroll:!["#ordinal-prompt","#ordinal-feedback","#ordinal-help"].includes(target) });
+    const pad = panel.querySelector("#ordinal-enclosure");
+    if (!pad) return;
+    const people = panel.querySelectorAll("[data-enclose-object]");
+    EnclosureInput.attach(pad,people,ids=>{
+      state.issue = ids===null ? "openLoop" : ids.length===0 ? "emptyLoop" : "";
+      if (ids?.length) {
+        (state.rangeUndo ||= []).push(state.drawn || []);
+        state.drawn = ids;
+        for (const [i,person] of people.entries()) {
+          person.classList.toggle("ordinal-enclosed",ids.includes(i));
+          person.setAttribute("aria-label",person.dataset.baseLabel+(ids.includes(i) ? "、かこんだ" : ""));
+        }
+        panel.querySelector("#ordinal-count").textContent = "えらんだ 人 "+ids.length+"人";
+        panel.querySelector("#ordinal-undo").disabled = false;
+      }
+      panel.querySelector("#ordinal-feedback").textContent = feedback[state.issue] || "";
+      save();
+    });
   }
 
   function handle(event) {
@@ -191,14 +234,21 @@ const OrdinalLesson = (() => {
       case "start":
       case "piece": {
         const next = Number(position);
+        if (phase() === "range") {
+          (state.rangeUndo ||= []).push(state.drawn || []);
+          state.drawn = state.response===next && state.drawn?.length ? [] : range(row(),next);
+          state.rangeAssist = true;
+        }
         state.response = state.response === next ? null : next;
         state.issue = "";
         break;
       }
       case "point":
       case "range": state.response = action; state.issue = ""; break;
+      case "method": state.rangeMode = drawing() ? "tap" : "draw"; state.issue = ""; break;
+      case "undo": state.drawn = state.rangeUndo?.pop() || []; state.issue = ""; break;
       case "check": {
-        state.issue = check(row(),phase(),state.response,quantity());
+        state.issue = check(row(),phase(),phase()==="range" ? state.drawn ?? state.response : state.response,quantity());
         if (state.issue) {
           if (state.issue !== "blank") {
             state.level = Math.max(state.level,1);
@@ -206,7 +256,7 @@ const OrdinalLesson = (() => {
           }
           focus = "#ordinal-feedback";
         } else {
-          state.levels.push(state.level);
+          state.levels.push((modelShown() || phase() === "range" && state.rangeAssist) ? Math.max(1,state.level) : state.level);
           Object.assign(state,{ response:null, level:0, open:false, demo:0 });
           focus = "#ordinal-prompt";
         }
@@ -241,7 +291,12 @@ const OrdinalLesson = (() => {
     }
     index = Math.max(0,Math.min(stages.length-1,index));
     state = load()[index] || fresh();
+    if (phase() === "range" && typeof state.response === "number" && !state.drawn) {
+      state.drawn = range(row(),state.response);
+      state.rangeAssist = true;
+    }
     panel.addEventListener("click",handle);
+    EnclosureInput.bindTouchConfirm(panel,"#ordinal-check",drawing,handle);
     panel.addEventListener("input",event=>{
       if (event.target.id !== "ordinal-number") return;
       const digits = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,1);

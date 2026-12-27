@@ -394,6 +394,41 @@ async function verifyClockModels(page,activate) {
   assert.equal(await page.locator(".hc-hand-model").count(),0);
 }
 
+async function verifyOrdinalRange(page,activate,touch) {
+  await go(page,"ordinal/5");
+  const act = selector=>activate(page.locator(selector));
+  const q = await page.evaluate(()=>OrdinalData.stages[4].rows[0]);
+  const first = await page.evaluate(q=>OrdinalData.fromStart(q,0),q);
+  const end = await page.evaluate(q=>OrdinalData.fromStart(q,q.rank-1),q);
+  const pad = "#ordinal-enclosure";
+  assert.equal(await page.locator(pad).count(),0);
+  await act("#ordinal-start-"+first);
+  await act("#ordinal-check");
+  assert.match(await page.locator(".ordinal-count-model").innerText(),/2ばんめ[\s\S]*2人/);
+  await act("#ordinal-point");
+  await act("#ordinal-check");
+  await act("#ordinal-piece-"+end);
+  await act("#ordinal-check");
+  await act("#ordinal-range");
+  await act("#ordinal-check");
+  await drawAround(page,0,{pad,touch,closed:false,last:2});
+  assert.match(await page.locator("#ordinal-feedback").innerText(),/わを とじよう/);
+  await drawAround(page,1,{pad,touch,last:3});
+  await act("#ordinal-check");
+  assert.match(await page.locator("#ordinal-feedback").innerText(),/はしに いる/);
+  await drawAround(page,0,{pad,touch,last:2});
+  assert.equal(await page.locator(".ordinal-enclosed").count(),3);
+  await page.reload();
+  assert.equal(await page.locator(".ordinal-enclosed").count(),3);
+  await act("#ordinal-undo");
+  assert.equal(await page.locator('[data-enclose-object="0"].ordinal-enclosed').count(),0);
+  await drawAround(page,0,{pad,touch,last:2});
+  await act("#ordinal-check");
+  assert.equal(await page.locator(".ordinal-compare .ordinal-outline").count(),1);
+  await act("#ordinal-next");
+  assert.equal(await page.locator(".ordinal-count-model").count(),0);
+}
+
 async function audit() {
   const browser = await chromium.launch({channel:"chrome"});
   try {
@@ -460,7 +495,8 @@ async function audit() {
         await verifyTenLoop(page,control=>touch ? control.tap() : control.press("Enter"),touch);
         await verifyQueueLoops(page,control=>touch ? control.tap() : control.press("Enter"),touch);
         await verifyClockModels(page,control=>touch ? control.tap() : control.press("Enter"));
-        console.log(width+"px: 18 interaction regressions");
+        await verifyOrdinalRange(page,control=>touch ? control.tap() : control.press("Enter"),touch);
+        console.log(width+"px: 19 interaction regressions");
       } finally {
         await interactionContext.close();
       }

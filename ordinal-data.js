@@ -37,6 +37,13 @@ const OrdinalData = (() => {
   function check(q, phase, response, quantity) {
     if (response === null || response === "") return "blank";
     if (phase === "mode") return response === (quantity ? "range" : "point") ? "" : quantity ? "needRange" : "needPoint";
+    if (phase === "range" && Array.isArray(response)) {
+      if (!response.length) return "blank";
+      const expected = range(q,fromStart(q,q.rank-1));
+      if (!response.includes(expected[0])) return "rangeStart";
+      if (response.length !== expected.length || expected.some(id=>!response.includes(id))) return "rangeGap";
+      return "";
+    }
     const rank = phase === "read" ? Number(response) : fromStart(q,response)+1;
     if (phase === "start") return rank === 1 ? "" : "start";
     if (rank === q.rank) return "";

@@ -27,5 +27,9 @@ test("the same numeral selects a single ordinal position or a whole cardinal ran
     assert.equal(check(q,"mode","point",false),"");
     assert.equal(check(q,"mode","range",true),"");
     assert.equal(check(q,"range",fromStart(q,q.rank-1),true),"");
+    const expected = range(q,fromStart(q,q.rank-1));
+    assert.equal(check(q,"range",[...expected].reverse(),true),"");
+    assert.equal(check(q,"range",expected.slice(1),true),"rangeStart");
+    assert.equal(check(q,"range",[...expected.slice(0,-1),fromStart(q,q.rank)],true),"rangeGap");
   }
 });

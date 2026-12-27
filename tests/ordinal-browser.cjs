@@ -96,6 +96,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await press("range");
         await press("check");
         checks++;
+        await keyboard("method");
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-outline").length'),0);
         await touch(id("piece-"+end));
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-piece[aria-pressed=true]").length'),q.rank);
@@ -129,7 +130,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     assert.equal(outcomes.length,3);
     assert.ok(outcomes.every(levels=>levels.length===stage.phases.length));
     if (i===0) assert.deepEqual(outcomes,[[4,1],[0,0],[0,0]]);
-    if (i===4) assert.deepEqual(outcomes,[[0,1,0,1,0],[0,1,0,1,0],[0,1,0,1,0]]);
+    if (i===4) assert.deepEqual(outcomes,[[0,1,0,1,1],[0,1,0,1,1],[0,1,0,1,1]]);
   }
   assert.equal(questions,15);
   assert.equal(checks,39);
