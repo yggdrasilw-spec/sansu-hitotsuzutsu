@@ -147,14 +147,31 @@ const ColumnLesson = (() => {
     "zero-model": [406,38],
     "zero-calculate": [603,8],
   };
+  const carrySamples = {
+    "carry-hundreds": {
+      numbers:[260,170],
+      text:["十の位は 6と7で 13こ。十のたば10こを 百へ うつそう。","十の位に 3こ のこり、百の位は 4こに なったね。"],
+      buttons:["十から 百へ うつす","れんしゅうへ"],
+    },
+    "carry-chain": {
+      numbers:[268,157],
+      text:["一の位は 8と7で 15こ。ばら10こを 十へ うつそう。","十の位は、もとの11こに 1こ ふえて 12こ。つぎは 百へ。","十の位に 2こ、一の位に 5こ。百の位は 4こに なったね。"],
+      buttons:["一から 十へ うつす","十から 百へ うつす","れんしゅうへ"],
+    },
+  };
   const exchangeStep = () => live.exchangeExample ?? 0;
   const hasZeroSample = () => Object.hasOwn(zeroSamples,stage.id);
+  const carrySample = () => carrySamples[stage.id];
   function showExchangeExample() {
-    return (hasZeroSample() || ["bundle-up","bundle-down"].includes(stage.id)) && !live.done && !live.verified &&
+    const carry=carrySample();
+    return (hasZeroSample() || carry || ["bundle-up","bundle-down"].includes(stage.id)) && !live.done && !live.verified &&
       live.item===0 && live.phase===0 && !live.used && !live.retry &&
-      !live.work.tiles?.length && !live.work.done && exchangeStep()<(hasZeroSample() ? 3 : 2);
+      !live.work.tiles?.length && !live.work.done && !live.work.picked && !live.value &&
+      exchangeStep()<(carry?.text.length ?? (hasZeroSample() ? 3 : 2));
   }
   function exchangeExampleText() {
+    const carry=carrySample();
+    if (carry) return carry.text[exchangeStep()];
     if (hasZeroSample()) {
       return [
         "一の くらいが たりないね。十の くらいは 0。百から 分けよう。",
@@ -169,14 +186,16 @@ const ColumnLesson = (() => {
   }
   function exchangeExample() {
     let drawing,label;
-    if (hasZeroSample()) {
-      const [a,b]=zeroSamples[stage.id];
-      const {transitions}=data.analyze(a,b,"−");
+    const carry=carrySample();
+    if (hasZeroSample() || carry) {
+      const [a,b]=carry?.numbers ?? zeroSamples[stage.id];
+      const op=carry ? "+" : "−";
+      const {transitions}=data.analyze(a,b,op);
       const step=exchangeStep();
       const change=step ? transitions[step-1] : null;
-      drawing='<p class="column-horizontal">'+a+' − '+b+'</p>'+
+      drawing='<p class="column-horizontal">'+a+' '+op+' '+b+'</p>'+
         ColumnWork.exchangeLanes(change?.after || transitions[0].before,change?.before,names,stage.id==="zero-calculate");
-      label=["百から 十へ 分ける","十から 一へ 分ける","れんしゅうへ"][step];
+      label=(carry?.buttons ?? ["百から 十へ 分ける","十から 一へ 分ける","れんしゅうへ"])[step];
     } else {
       const grouping=stage.id==="bundle-up", moved=exchangeStep()===1;
       drawing=ColumnWork.exchangeExample(grouping,moved);

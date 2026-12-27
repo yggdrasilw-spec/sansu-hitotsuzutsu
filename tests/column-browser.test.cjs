@@ -382,6 +382,30 @@ async function run(){
     await hash('#column/'+(s+1),'#column-progress');
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(bank.stages[s].title));
     if(s===5) await exchangeDemo(false);
+    if(s===1 || s===2) {
+      const totals=s===1 ? [[3,13,0],[4,3,0]] : [[3,11,15],[3,12,5],[4,2,5]];
+      const values=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"), e=>Number(e.dataset.count))');
+      const example=s===1 ? [260,170] : [268,157];
+      const present=bank.problem(bank.stages[s].id,0);
+      assert.notEqual(example.slice().sort().join("+"),[present.a,present.b].sort().join("+"));
+      await dimensions(320,800,true);
+      for(const [i,places] of totals.entries()){
+        await wait('!!document.querySelector("#column-example-next")');
+        assert.deepEqual(await values(),places);
+        assert.equal(places[0]*100+places[1]*10+places[2],example[0]+example[1]);
+        assert.ok(await noOverflow());
+        if(s===2 && i===1){
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
+          assert.deepEqual(await values(),places);
+        }
+        if(i===0) await touch("#column-example-next");
+        else { await focus("#column-example-next"); await enter(); }
+      }
+      assert.equal(await evalIn('!!document.querySelector(".column-exchange-lanes")'),false);
+      assert.equal(await evalIn('!!document.querySelector("#column-form")'),true);
+      await dimensions(1366,768);
+    }
     if(s===8 || s===9) {
       const totals=s===8 ? [[4,0,6],[3,10,6],[3,9,16]] : [[6,0,3],[5,10,3],[5,9,13]];
       const values=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"), e=>Number(e.dataset.count))');

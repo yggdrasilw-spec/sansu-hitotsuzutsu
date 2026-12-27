@@ -55,8 +55,8 @@ grade	route	first-control	visible-input-modes	title
 1	numbers/16	type	type	2けたから 1けたを ひこう
 1	numbers/17	choose	choose	10の まとまりの ひきざん
 2	column/1	action	action	十のたばを 百に
-2	column/2	tap	tap	百に くり上がる ひっ算
-2	column/3	tap	tap	2つの くり上がり
+2	column/2	action	action	百に くり上がる ひっ算
+2	column/3	action	action	2つの くり上がり
 2	column/4	move	move | tap	一のくらいを そろえる
 2	column/5	choose	choose	あわせた数を 求める
 2	column/6	action	action	百のまとまりを 十に
