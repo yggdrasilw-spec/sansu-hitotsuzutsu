@@ -67,11 +67,11 @@ const GradeFourGraphModel = (() => {
     const connect=current?.kind==="g4-connect" && ctx.guess!=null ?
       line(a(current.column),a(current.endpoints[ctx.guess]),"preview-link") : "";
     const plot=current?.kind==="g4-plot";
-    const demo=plot&&ctx.guide;
     const preview=plot ? point([x(current.column),y(ctx.guess??m.low)],"preview-point") : "";
-    const hit=plot&&!demo ? Array.from({length:m.max+1},(_,i)=>{
+    const hitHeight=Math.min(24, (y(m.low)-y(m.low+tick)));
+    const hit=plot ? Array.from({length:m.max+1},(_,i)=>{
       const value=m.low+i*m.tick;
-      return '<rect class="g4line-target" x="'+(x(current.column)-24)+'" y="'+(y(value)-12)+'" width="48" height="24" data-g4-plot="'+value+'"/>';
+      return '<rect class="g4line-target" x="'+(x(current.column)-24)+'" y="'+(y(value)-hitHeight/2)+'" width="48" height="'+hitHeight+'" data-g4-plot="'+value+'"/>';
     }).join("") : "";
     const assist=m.low ? " たての 0と "+m.low+"の 間は 省略されています。" : "";
     const chartReading=drawing ? placed.map(i=>m.days[i]+" "+m.values[i]+"こ").join("、") :

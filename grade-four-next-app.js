@@ -102,8 +102,8 @@ const GradeFourNextLesson = (() => {
     if(state.hint===2 && ["protractor","angle-triangle","round-line","round-range","round-place","net-build","box-sketch","multiply-bars","multiply-decimal","multiply-growth","multiply-pairs","multiply-chain","calc-order","calc-array","change-shape","large-place","large-compare","large-arithmetic","g4-line-chart","g4-cross-table","g4dec-partition","g4dec-place","g4dec-line","g4dec-compare","g4dec-calc","g4op-multiply","g4op-divide","g4fr-bar","g4fr-calc","g4bridge-grid","g4bridge-symbols","g4bridge-assemble","g4bridge-check","g3-ops-undo","g3-ops-expr","g3-ops-metric","g3-ops-estimate"].includes(q.model.kind))
       body+="<p>上の 図に、考える 手がかりを 足しました。</p>";
     const worked = GradeFourWorkedHints.course.has(id);
-    if (state.hint===2 && worked && GradeFourWorkedHints.cues[q.model.kind])
-      body = '<p>'+promptHint(step)+'</p><p>'+GradeFourWorkedHints.cues[q.model.kind]+'</p>';
+    if (state.hint===2 && worked && GradeFourWorkedHints.cueFor(q.model,step))
+      body = '<p>'+promptHint(step)+'</p><p>'+GradeFourWorkedHints.cueFor(q.model,step)+'</p>';
     if (state.hint===3 && worked) {
       body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial}) ||
         '<p>上の 図で いまの 手を たしかめよう。</p>';
@@ -201,7 +201,7 @@ const GradeFourNextLesson = (() => {
       const phase=step && phases.includes(step.kind) && !stage.solo ?
         '<ol class="g4next-phases" aria-label="筆算の 手順">'+["たてる","かける","ひく","おろす"].map((label,i)=>
           '<li '+(phases[i]===step.kind?'aria-current="step"':"")+'>'+label+'</li>').join("")+"</ol>" : "";
-      const cue=demo && state.move===0 && GradeFourWorkedHints.course.has(id) && GradeFourWorkedHints.cues[q.model.kind];
+      const cue=demo && state.move===0 && GradeFourWorkedHints.course.has(id) && GradeFourWorkedHints.cueFor(q.model,step);
       const progress=demo ? "見本" : (state.results.length+1)+" / 3問"+(state.mode==="retry"?"　べつの 問題":"");
       body='<p class="carry-progress">'+progress+'</p>'+
         '<h3 id="g4next-prompt" tabindex="-1">'+(step?.prompt || (demo ? "見本を なぞれたね。" : "できたね。"))+'</h3>'+
@@ -265,7 +265,7 @@ const GradeFourNextLesson = (() => {
 
   function click(event) {
     const plot=event.target.closest("[data-g4-plot]");
-    if(plot && current()?.kind==="g4-plot" && state.mode!=="guide") {
+    if(plot && current()?.kind==="g4-plot") {
       const field=host.querySelector("#g4next-range");
       field.value=plot.dataset.g4Plot;
       field.dispatchEvent(new Event("input",{bubbles:true}));

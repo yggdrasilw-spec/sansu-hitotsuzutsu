@@ -6,6 +6,21 @@ const {pathToFileURL} = require("node:url");
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = pathToFileURL(path.resolve(__dirname,"../index.html")).href;
 
+async function plotWithTouch(page) {
+  await page.goto(base+"#line-graph/1");
+  const slider=page.locator("#g4next-range");
+  const points=page.locator("#g4next-visual [data-g4-plot]");
+  await points.first().waitFor();
+  const target=points.nth(2);
+  const expected=await target.getAttribute("data-g4-plot");
+  await target.tap();
+  assert.equal(await slider.inputValue(),expected);
+  assert.ok(await points.evaluateAll(items=>items.every((item,i)=>i===0 ||
+    Math.abs(Number(item.getAttribute("y"))-Number(items[i-1].getAttribute("y"))) >= Number(item.getAttribute("height"))-0.00001)));
+  await slider.press("ArrowUp");
+  assert.notEqual(await slider.inputValue(),expected);
+}
+
 async function exercise(page, route, touch) {
   const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).press("Enter");
   await page.goto(base+"#"+route);
@@ -46,8 +61,11 @@ async function exercise(page, route, touch) {
     for(const page of [mobile,keyboard]) page.on("pageerror",e=>errors.push(e.message));
     const pairs = [["angle-size/2",mobile],["division-column/4",keyboard],["solid-space/4",mobile]];
     for(const [route,page] of pairs) await exercise(page,route,page===mobile);
+    await exercise(keyboard,"fraction-add-sub/7",false);
+    await exercise(mobile,"decimal-multiply/1",true);
+    await plotWithTouch(mobile);
     assert.deepEqual(errors,[]);
-    console.log("Grade four worked hints: angle, written division and solid geometry; real guide, separate visual, touch/keyboard and restored support");
+    console.log("Grade four worked hints: angles, written division, solids, fractions, decimals and direct graph plotting; real guide, separate visual, touch/keyboard and restored support");
   } finally {
     await browser.close();
   }
