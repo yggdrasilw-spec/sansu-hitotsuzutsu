@@ -35,11 +35,11 @@ const StrategyLesson = (() => {
   let extra;
 
   function loadExtra() {
-    try { return JSON.parse(localStorage.getItem(practiceKey)); } catch { return null; }
+    try { return JSON.parse(LessonRuns.storage.getItem(practiceKey)); } catch { return null; }
   }
 
   function saveExtra() {
-    try { localStorage.setItem(practiceKey,JSON.stringify(extra)); } catch {}
+    try { LessonRuns.storage.setItem(practiceKey,JSON.stringify(extra)); } catch {}
   }
 
   function openPractice(source, previous = null) {
@@ -58,7 +58,7 @@ const StrategyLesson = (() => {
   }
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
   function save() {
     if (extra) {
@@ -67,7 +67,7 @@ const StrategyLesson = (() => {
       saveExtra();
       return;
     }
-    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
   }
   function fresh(results = [],keys = false) {
     const q = stage.rows[results.length];

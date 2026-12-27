@@ -8,10 +8,10 @@ const NumberStructureLesson = (() => {
 
   const key = () => "sansu-hitotsuzutsu-"+id+"-v1";
   function read() {
-    try { return JSON.parse(localStorage.getItem(key())) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key())) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(key(),JSON.stringify({...read(),resume:index,[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key(),JSON.stringify({...read(),resume:index,[index]:state})); } catch {}
   }
   const fresh = (results=[],keys=false) => ({
     results,keys,part:0,value:"",selected:null,marked:0,level:0,seen:0,open:false,error:"",retried:false,done:false,

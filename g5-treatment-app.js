@@ -25,7 +25,7 @@ const G5TreatmentLesson = (() => {
     const unit=data.units[key], tiling=key==="g5-tile" || unit.tiling;
     const storeKey="sansu-hitotsuzutsu-"+key+"-v1";
     let book={};
-    try {book=JSON.parse(localStorage.getItem(storeKey))||{};} catch {}
+    try {book=JSON.parse(LessonRuns.storage.getItem(storeKey))||{};} catch {}
     const index=Math.min(unit.stages.length-1,Math.max(0,requested??book.resume??0));
     const stage=unit.stages[index], guided=!stage.independent;
     book.resume=index;
@@ -43,7 +43,7 @@ const G5TreatmentLesson = (() => {
       return row().pockets.findIndex((_,i)=>!saved.placed.includes(i));
     }
     if (!saved.actions) begin();
-    const persist=()=>{try{localStorage.setItem(storeKey,JSON.stringify(book));}catch{}};
+    const persist=()=>{try{LessonRuns.storage.setItem(storeKey,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar g5t-unit"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div class="progress" id="g5t-progress"></div></div><div id="g5t-exercise"></div></section>'+

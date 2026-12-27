@@ -18,12 +18,12 @@ const MinuteClockLesson = (() => {
   const needsRetry = () => !state.retry && (stage.kind === "trace" || state.wrong || state.hint > 0);
 
   function load(storageKey) {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   }
 
   function save() {
     record[index] = state;
-    try { localStorage.setItem(key,JSON.stringify(record)); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify(record)); } catch {}
   }
 
   function dot(minute, radius, css) {

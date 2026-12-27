@@ -44,11 +44,11 @@ const LongLengthLesson = (() => {
     (pressed === undefined ? "" : ' aria-pressed="'+pressed+'"')+(guide ? " data-guide" : "")+
     (disabled ? " disabled" : "")+'>'+label+'</button>';
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
     const snapshot = original ? {...original,practiceActive:true,practiceDraft:state} : state;
-    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:snapshot})); } catch {}
+    try { LessonRuns.storage.setItem(storage,JSON.stringify({...load(),[index]:snapshot})); } catch {}
   }
   function fresh(q,results = [],keys = false,guided = false) {
     const direct = stage.solo && !guided && q?.kind !== "estimate";

@@ -59,13 +59,13 @@ const ThreeLesson = (() => {
   }
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
 
   function save() {
     const all = load();
     all[index] = state;
-    try { localStorage.setItem(storage, JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(storage, JSON.stringify(all)); } catch {}
   }
 
   function spoken() {

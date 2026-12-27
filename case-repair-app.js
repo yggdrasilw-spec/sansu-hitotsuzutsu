@@ -6,9 +6,9 @@ const CaseRepairLesson=(()=>{
   function route(host,requested,speak,shouldFocus) {
     const key="sansu-hitotsuzutsu-case-repair-v1";
     let book={};
-    try{book=JSON.parse(localStorage.getItem(key))||{};}catch{}
+    try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
     const index=Math.min(data.stages.length-1,Math.max(0,requested??book.resume??0));
-    const stage=data.stages[index], guided=!stage.independent;
+    const stage=LessonRuns.order(data.stages[index]), guided=!stage.independent;
     book.resume=index;
     book.stages??={};
     const saved=book.stages[index]??={item:0,results:[]};
@@ -19,7 +19,7 @@ const CaseRepairLesson=(()=>{
         view:"",moves:[],undo:[],issues:[],hint:false,open:false,note:"",done:false});
     }
     if(!saved.records)begin();
-    const persist=()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}};
+    const persist=()=>{try{LessonRuns.storage.setItem(key,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar repair-unit"><a class="back-link" href="#home">もくじ</a><h1>'+data.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div class="progress" id="case-repair-progress"></div></div><div id="case-repair-exercise"></div></section>'+

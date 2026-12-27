@@ -12,7 +12,7 @@ const GradeFivePracticeFour = (() => {
   const decimalProperty=m=>m.kind==="decimal-swap" || m.kind==="decimal-group";
 
   function draw(m,s) {
-    if(decimalProperty(m))return wrapped('<p>いまの 式　'+(s.selected===1?m.after:m.before)+'</p>');
+    if(decimalProperty(m))return wrapped('<p data-read-question>いまの 式　'+(s.selected===1?m.after:m.before)+'</p>');
     if(m.kind==="fraction-meanings"){
       return wrapped(m.descriptions.map((text,i)=>'<div><p>'+["ア","イ","ウ"][i]+'　'+text+'</p>'+
         (s.selected===i?fraction([

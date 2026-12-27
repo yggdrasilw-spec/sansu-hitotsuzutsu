@@ -38,7 +38,7 @@ const RecordContextLesson=(()=>{
   function route(host,requested,speak,shouldFocus){
     const key="sansu-hitotsuzutsu-record-context-v1";
     let book={};
-    try{book=JSON.parse(localStorage.getItem(key))||{};}catch{}
+    try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
     const stages=data.stages;
     const index=Math.min(stages.length-1,Math.max(0,requested??book.resume??0));
     const stage=stages[index];
@@ -52,7 +52,7 @@ const RecordContextLesson=(()=>{
         counts:["","",""],chart:null,answers:["","",""],relation:null,moves:[],issues:[],hint:false,open:false,note:"",done:false});
     }
     if(!saved.moves)begin();
-    const store=()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}};
+    const store=()=>{try{LessonRuns.storage.setItem(key,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar records-unit"><a class="back-link" href="#home">もくじ</a><h1>'+data.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div class="progress" id="records-progress"></div></div><div id="records-exercise"></div></section>'+

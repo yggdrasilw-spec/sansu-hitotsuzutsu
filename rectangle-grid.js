@@ -33,14 +33,14 @@ const RectangleGridLesson = (() => {
       results, points:[], candidate:null, hint:false, usedHint:false, first:null, done:false,
     });
     let state;
-    try { state = JSON.parse(localStorage.getItem(storage)); } catch {}
+    try { state = JSON.parse(LessonRuns.storage.getItem(storage)); } catch {}
     state ||= fresh();
     let notice = "";
     let gesture, suppressClick;
     const row = () => questions[state.results.length];
     const target = () => state.points.length ? row().goal[state.points.length-1] : row().start;
     const save = () => {
-      try { localStorage.setItem(storage,JSON.stringify(state)); } catch {}
+      try { LessonRuns.storage.setItem(storage,JSON.stringify(state)); } catch {}
     };
     const button = (id,label,attr = "",cls = "quiet-button") =>
       '<button type="button" id="rect-grid-'+id+'" class="'+cls+'" '+attr+'>'+label+'</button>';

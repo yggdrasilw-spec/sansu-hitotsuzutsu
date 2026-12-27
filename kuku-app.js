@@ -50,11 +50,11 @@ const KukuLesson = (() => {
     : p.size+" × "+p.count+" ＝ □");
 
   function load(key = storage) {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
 
   function store(key, value) {
-    try { localStorage.setItem(key, JSON.stringify({...load(key), [index]:value})); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify({...load(key), [index]:value})); } catch {}
   }
 
   function save() {

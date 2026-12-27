@@ -41,10 +41,10 @@ const DivisionLesson = (() => {
     ...emptyBoard(),
   });
   function read() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(storage,JSON.stringify({...read(),[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(storage,JSON.stringify({...read(),[index]:state})); } catch {}
   }
   function prompt() {
     if (!row()) return "れんしゅう おしまい";

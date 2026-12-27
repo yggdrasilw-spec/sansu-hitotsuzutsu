@@ -66,10 +66,10 @@ const CircleLesson = (() => {
     '<button type="button" id="circle-'+id+'" class="'+cls+'"'+attrs+'>'+label+'</button>';
   const pressed = value => ' aria-pressed="'+value+'"';
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   };
   const save = () => {
-    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
   };
   function prompt(p) {
     if (p.kind==="compass") return "半径 "+p.radius+"cmの 円を かこう。";

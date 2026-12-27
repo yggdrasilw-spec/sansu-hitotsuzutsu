@@ -7,7 +7,7 @@ const PlaceLesson = (() => {
 
   function readRecords(key) {
     try {
-      const result = JSON.parse(localStorage.getItem(key));
+      const result = JSON.parse(LessonRuns.storage.getItem(key));
       return result?.stages ? result : { resume: 0, stages: {} };
     } catch { return { resume: 0, stages: {} }; }
   }
@@ -15,7 +15,7 @@ const PlaceLesson = (() => {
   function store() {
     records.resume = index;
     records.stages[index] = live;
-    try { localStorage.setItem(course.key, JSON.stringify(records)); } catch {}
+    try { LessonRuns.storage.setItem(course.key, JSON.stringify(records)); } catch {}
   }
 
   function newItem(outcomes = []) {

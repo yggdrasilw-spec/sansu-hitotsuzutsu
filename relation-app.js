@@ -24,10 +24,10 @@ const RelationLesson = (() => {
     results,keys,part:0,move:0,checks:[],level:0,open:false,value:"",error:"",missed:false,done:false,
   });
   function read() {
-    try { return JSON.parse(localStorage.getItem(storage())) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage())) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(storage(),JSON.stringify({...read(),[index]:state,resume:index})); } catch {}
+    try { LessonRuns.storage.setItem(storage(),JSON.stringify({...read(),[index]:state,resume:index})); } catch {}
   }
 
   function prompt(p,step) {

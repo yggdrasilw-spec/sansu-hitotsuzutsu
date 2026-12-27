@@ -20,17 +20,17 @@
   box-shadow: inset 0 0 0 2px var(--fo-line);
   background: var(--fo-fill);
 }
-.fo-grid, .fo-tape {
+.fo-lesson .fo-grid, .fo-tape {
   display: grid;
   border: 1px solid var(--fo-grid);
   border-bottom: 0;
   border-right: 0;
 }
-.fo-grid {
+.fo-lesson .fo-grid {
   width: min(100%, 18rem);
   grid-template-columns: repeat(var(--columns), minmax(0,1fr));
 }
-.fo-grid span {
+.fo-lesson .fo-grid span {
   border: solid var(--fo-grid);
   border-width: 0 1px 1px 0;
   aspect-ratio: 1.2;

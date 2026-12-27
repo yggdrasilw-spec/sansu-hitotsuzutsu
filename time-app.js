@@ -68,10 +68,10 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     '<button type="button" id="time-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'"'+
     (pressed === undefined ? "" : ' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
   }
   function fresh(results = [],keys = false) {
     const q = stage.rows[results.length];

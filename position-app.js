@@ -52,7 +52,7 @@ const PositionLesson = (() => {
     const storyMode=unit==="column-story";
     const track=storyMode ? story : units[unit];
     let records;
-    try { records=JSON.parse(localStorage.getItem(storage)) || {}; } catch { records={}; }
+    try { records=JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { records={}; }
     const fresh = (results=[],keys=true) => ({results,keys,part:0,value:"",selected:null,support:false,retries:0,help:false,done:false,...(storyMode ? {formulaHint:0,pair:null} : {})});
     let state=records[unit] || fresh();
     let message="";
@@ -67,7 +67,7 @@ const PositionLesson = (() => {
         step().task==="cancel" && step().row==="memo" ? "数が 変わる 小さいメモに 線を 引こう。" : prompts[step().task];
     const equation = p => p.a+" "+p.op+" "+p.b;
     const save = () => {
-      try { localStorage.setItem(storage,JSON.stringify({...records,[unit]:state})); } catch {}
+      try { LessonRuns.storage.setItem(storage,JSON.stringify({...records,[unit]:state})); } catch {}
     };
     function board(p,level) {
       const q=step();

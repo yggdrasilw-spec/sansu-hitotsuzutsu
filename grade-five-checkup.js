@@ -24,7 +24,7 @@ const GradeFiveCheckup = (() => {
   function read() {
     if(memory) return memory;
     try {
-      const data=JSON.parse(localStorage.getItem(storage));
+      const data=JSON.parse(LessonRuns.storage.getItem(storage));
       if(data&&data.started===true&&typeof data.checked==="boolean"&&Array.isArray(data.results)&&
          data.results.length<=items.length&&(!data.checked||data.results.length>0)&&
          data.results.every(status=>Object.hasOwn(labels,status))) return data;
@@ -33,7 +33,7 @@ const GradeFiveCheckup = (() => {
   }
   function save(state) {
     memory=state;
-    try { localStorage.setItem(storage,JSON.stringify(state)); } catch {}
+    try { LessonRuns.storage.setItem(storage,JSON.stringify(state)); } catch {}
   }
   function render(host,speak,shouldFocus) {
     const s=read();

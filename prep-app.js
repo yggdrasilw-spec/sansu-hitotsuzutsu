@@ -33,7 +33,7 @@ const PrepLesson = (() => {
 
   function load() {
     try {
-      const saved = JSON.parse(localStorage.getItem(key));
+      const saved = JSON.parse(LessonRuns.storage.getItem(key));
       if (saved?.stages && Number.isInteger(saved.resume)) return saved;
     } catch {}
     return { resume:0, stages:{} };
@@ -44,7 +44,7 @@ const PrepLesson = (() => {
     if (mode) (storage.followups ||= {})[mode] = item;
     else storage.stages[stage] = item;
     storage.mode = mode;
-    try { localStorage.setItem(key, JSON.stringify(storage)); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify(storage)); } catch {}
   }
 
   function fresh(outcomes = []) {
@@ -159,7 +159,7 @@ const PrepLesson = (() => {
         '<a class="back-link" href="#column/4">ひっ算で くらいを そろえる</a>';
       const options = stage === 2 ? Object.entries(followups).filter(([name])=>name!==mode).map(([name,round])=>
         button("mode-"+name,round.title,'class="quiet-button"')).join("") : "";
-      body = '<p id="prep-prompt" tabindex="-1">じぶんで '+independent+'もん／てだすけあり '+(total-independent)+'もん</p>'+
+      body = '<p id="prep-prompt" data-stage-complete tabindex="-1">じぶんで '+independent+'もん／てだすけあり '+(total-independent)+'もん</p>'+
         '<div class="prep-actions">'+options+next+button("again","もう一度",'class="quiet-button"')+'</div>';
     } else {
       body = '<form id="prep-form"><p id="prep-prompt" tabindex="-1" class="prompt">'+

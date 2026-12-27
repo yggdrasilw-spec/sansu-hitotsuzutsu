@@ -9,12 +9,12 @@ const ColumnLesson = (() => {
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   let host, audio, toggle, stageIndex, stage, live, active = false;
   let records = {};
-  try { const parsed=JSON.parse(localStorage.getItem(key)); if (parsed && typeof parsed === "object") records=parsed; } catch {}
+  try { const parsed=JSON.parse(LessonRuns.storage.getItem(key)); if (parsed && typeof parsed === "object") records=parsed; } catch {}
   const fresh = () => ({item:0,phase:0,value:"",verified:false,used:false,retry:false,copied:false,aidLog:{},outcomes:[],done:false,overrides:{},work:{},workLog:{}});
   const save = () => {
     records[stage.id] = live;
     records.latest = stageIndex;
-    try { localStorage.setItem(key, JSON.stringify(records)); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify(records)); } catch {}
   };
   const current = () => data.problem(stage.id,live.item);
   const phase = () => current().phases[live.phase];

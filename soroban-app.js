@@ -4,8 +4,8 @@ const SorobanLesson = (() => {
   const data = SorobanData;
   function storage(name, previous) {
     try {
-      if (previous) localStorage.setItem(name, JSON.stringify(previous));
-      else return JSON.parse(localStorage.getItem(name)) || {};
+      if (previous) LessonRuns.storage.setItem(name, JSON.stringify(previous));
+      else return JSON.parse(LessonRuns.storage.getItem(name)) || {};
     } catch { /* A blocked store does not stop the current lesson. */ }
     return {};
   }

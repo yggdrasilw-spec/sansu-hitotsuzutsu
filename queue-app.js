@@ -5,7 +5,7 @@ const QueueLesson = (() => {
   const storageKey = "sansu-hitotsuzutsu-queue-v1";
   const fresh = (outcomes = []) => ({ outcomes, marks: [], chosen: [], levels: [], level: 0, open: false, error: "", demo: false });
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   };
   let panel, stage, record, speak;
   const active = () => stages[stage];
@@ -48,7 +48,7 @@ const QueueLesson = (() => {
   function save() {
     const saved = load();
     saved[stage] = record;
-    try { localStorage.setItem(storageKey,JSON.stringify(saved)); } catch {}
+    try { LessonRuns.storage.setItem(storageKey,JSON.stringify(saved)); } catch {}
   }
 
   function button(id, label, className, attrs = "") {

@@ -81,12 +81,12 @@ const SolidLesson = (() => {
   }
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
   function save() {
     const all = load();
     all[index] = state;
-    try { localStorage.setItem(key, JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify(all)); } catch {}
   }
   const fresh = (results = []) => ({ results, picks:[], turn:0, candidateTurns:[0,0,0], seen:false, hint:0, level:0, open:false, issue:"", done:false });
   const spoken = () => index === undefined ? title : !row() ? "この れんしゅうは おわったよ。" :

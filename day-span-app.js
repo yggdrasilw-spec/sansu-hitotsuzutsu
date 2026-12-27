@@ -17,7 +17,7 @@ const DaySpanLesson=(()=>{
   function route(host,requested,speak,shouldFocus) {
     const key="sansu-hitotsuzutsu-day-span-v1", stages=data.stages;
     let book={};
-    try {book=JSON.parse(localStorage.getItem(key))||{};} catch {}
+    try {book=JSON.parse(LessonRuns.storage.getItem(key))||{};} catch {}
     const index=Math.max(0,Math.min(stages.length-1,requested??book.resume??0));
     const stage=stages[index];
     book.resume=index;
@@ -28,7 +28,7 @@ const DaySpanLesson=(()=>{
       Object.assign(saved,{cursor:row().start??0,values:["","",""],moves:[],issues:[],hint:false,open:false,note:"",done:false});
     }
     if(!saved.moves)begin();
-    const persist=()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}};
+    const persist=()=>{try{LessonRuns.storage.setItem(key,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar day-unit"><a class="back-link" href="#home">もくじ</a><h1>'+data.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div class="progress" id="day-progress"></div></div><div id="day-exercise"></div></section>'+

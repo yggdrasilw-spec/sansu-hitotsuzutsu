@@ -7,10 +7,10 @@ const GradeFourLesson = (() => {
 
   const key = () => "sansu-hitotsuzutsu-"+id+"-v1";
   function load() {
-    try { return JSON.parse(localStorage.getItem(key())) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key())) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(key(),JSON.stringify({...load(),resume:index,[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key(),JSON.stringify({...load(),resume:index,[index]:state})); } catch {}
   }
 
   const fresh = (results=[],keys=false,retry=0,intro=false) => ({

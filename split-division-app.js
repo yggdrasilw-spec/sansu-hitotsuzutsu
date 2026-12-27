@@ -14,14 +14,14 @@ const SplitDivisionLesson = (() => {
   function route(host, requested, speak, shouldFocus) {
     const key = "sansu-hitotsuzutsu-split-division-v1";
     let book = {};
-    try { book = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+    try { book = JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch {}
     const index = Math.max(0, Math.min(1, requested ?? book.resume ?? 0));
     const stage = data.stages[index];
     book.resume = index;
     book.stages ??= {};
     const saved = book.stages[index] ??= {item:0, results:{}};
     const question = () => stage.rows[saved.item];
-    const persist = () => { try { localStorage.setItem(key, JSON.stringify(book)); } catch {} };
+    const persist = () => { try { LessonRuns.storage.setItem(key, JSON.stringify(book)); } catch {} };
     const begin = () => {
       saved.values = ["","",""];
       saved.groups = Array.from({length:question().divisor}, () => ({tens:0, ones:0}));

@@ -16,13 +16,13 @@ const GroupLesson = (() => {
   const live = () => state.phase < phases(stage().kind);
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   }
 
   function save() {
     const all = load();
     all[index] = state;
-    try { localStorage.setItem(storageKey,JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(storageKey,JSON.stringify(all)); } catch {}
   }
 
   const feedback = {
@@ -102,7 +102,7 @@ const GroupLesson = (() => {
         'aria-pressed="'+Boolean(pair)+'" aria-label="'+(i+1)+'ばんめの まる'+label+'"') :
         '<span class="group-tile group-still" role="img" aria-label="'+(pair?'ぬった まる、くみ '+(state.pairs.indexOf(pair)+1):'あいている まる')+'">'+dot+'</span>';
     });
-    return '<p class="group-label">かい</p>'+slot("かい",pieces)+"<p class=\"group-label\">ぬる まる</p>"+slot("ぬる まる",marks)+
+    return '<p class="group-label group-operation"><b>1</b> かいを おす</p>'+slot("かい",pieces)+'<p class="group-label group-operation"><b>2</b> ○を ぬる</p>'+slot("ぬる まる",marks)+
       '<p class="group-status" role="status">'+(state.phase > 0 ? "かいと ○が ひとつずつ くみに なったね。" : state.pending !== null ? "したの ○を おそう。" : state.pairs.length===n ? "ぜんぶ くみに なったよ。たしかめよう。" : "かいを ひとつ えらぼう。")+'</p>';
   }
 

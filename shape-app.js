@@ -8,7 +8,7 @@ const ShapeLesson = (() => {
     tray: [], pieces: [], turn: 0, edges: [], start: null, count: null,
   });
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
   let panel, index, state, speak;
   const stage = () => stages[index];
@@ -23,7 +23,7 @@ const ShapeLesson = (() => {
   function save() {
     const all = load();
     all[index] = state;
-    try { localStorage.setItem(key, JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify(all)); } catch {}
   }
 
   const help = {

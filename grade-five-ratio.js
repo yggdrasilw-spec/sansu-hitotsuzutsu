@@ -18,7 +18,7 @@ const GradeFiveRatio = (() => {
     const part=model.unknown==="compared"?"□ cm":model.part+" cm";
     const isTrace=model.trace===true;
     return '<div class="g5-ratio-tapes">'+
-      '<p>もとの 量　'+base+(state.base||!isTrace?"（1＝100%）":"")+'</p>'+
+      '<p data-read-question>もとの 量　'+base+(state.base||!isTrace?"（1＝100%）":"")+'</p>'+
       (model.unknown==="original"?"":box(width(model.base),"g5-ratio-base"))+
       '<p>くらべる 量　'+part+'</p>'+
       (model.unknown==="compared"?"":box(width(model.part),"g5-ratio-part"))+

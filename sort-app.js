@@ -50,13 +50,13 @@ const SortLesson = (() => {
   }
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
 
   function save() {
     const all = load();
     all[index] = state;
-    try { localStorage.setItem(key, JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify(all)); } catch {}
   }
 
   function spoken() {

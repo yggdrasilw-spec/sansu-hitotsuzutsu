@@ -29,6 +29,11 @@ const SansuContents = (() => {
   const legacySimple = new Set(["numbers"]);
   const gradeHash = grade => "#grade/" + grade;
   const stagesFor = id => stagesByUnit.get(id) || [];
+  const nextStage = route => {
+    const stages = stagesFor(route.split("/")[0]);
+    const index = stages.findIndex(([id]) => id === route);
+    return index < 0 ? undefined : stages[index+1];
+  };
   const hasStage = (id, index) => Number.isInteger(index) && Boolean(stagesFor(id)[index]);
   const escape = text => String(text).replace(/[&<>"]/g, char => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"})[char]);
 
@@ -50,24 +55,61 @@ const SansuContents = (() => {
     store();
   }
 
-  function progressFor(id) {
-    const steps = stagesFor(id);
-    if (legacySimple.has(id)) {
-      const previous = read("sansu-hitotsuzutsu-v1")[id];
-      return { resume: hasStage(id, previous) ? previous : undefined, touched: new Set() };
-    }
+  function legacyStages() {
+    const standalone = {group:GroupData, ordinal:OrdinalData, combine:CombineData, remain:RemainData,
+      "early-tens":EarlyTensData, carry:CarryData, borrow:BorrowData, queue:QueueData, three:ThreeData,
+      sugoroku:SugorokuData, solid:SolidData, shape:ShapeData, length:LengthData, capacity:CapacityData,
+      half:HalfClockData, minutes:MinuteClockData, sort:SortData, prep:PrepData, diagram:DiagramData,
+      strategy:StrategyData, kuku:KukuData, fraction:FractionData, rectangle:RectangleData, box:BoxData,
+      time:TimeData, ruler:RulerData, "long-length":LongLengthData, water:WaterData, "day-span":DaySpanData,
+      graph:GraphData, review:ReviewData, "graph-perspective":GraphPerspectiveData, triangle:TriangleData,
+      circle:CircleData, weight:WeightData, "measure-length":MeasureLengthData, "time-calc":TimeCalcData,
+      multiply:MultiplyData, written:WrittenData, "written-multiply":WrittenMultiplyData, division:DivisionData,
+      "split-division":SplitDivisionData, "record-context":RecordContextData, "paired-bars":PairedBarsData,
+      "comma-place":CommaPlaceData, "cross-classification":CrossClassificationData, "case-repair":CaseRepairData,
+      "compare-conditions":CompareConditionsData, "ten-bridge":BorrowData.bridge,
+      "make-ten":EarlyTensData.makeTen, "take-ten":EarlyTensData.takeTen};
+    const courses = {...standalone,...PlaceData.courses,...RelationData.courses,...SorobanData.units,
+      ...NumberStructureData.courses,...GradeFourData.courses,...GradeFourNextLesson.courses,
+      ...G2ActivitiesData.units,...G5TreatmentData.units,...GradeFiveData.courses,
+      ...FractionOperationsData.units,...GradeSixGeometryLesson.units};
+    return {...Object.fromEntries(Object.entries(courses).map(([id, value]) => [id,value.stages])),
+      numbers:NumbersPracticeData.lessons};
+  }
+  const labels = {start:"はじめる",resume:"つづきから",again:"もういちど"};
+  const actionIcon = {start:"play",resume:"resume",again:"again"};
+  const summaryIds = new Set(["review-one","grade-four-review","grade-five-checkup","review-six"]);
 
-    const key = PlaceData.courses[id]?.key || "sansu-hitotsuzutsu-" + id + "-v1";
-    const record = read(key);
+  function legacyProgress(id, stageSets) {
+    const key = PlaceData.courses[id]?.key || "sansu-hitotsuzutsu-" +
+      (id === "numbers" ? "numbers-practice" : id) + "-v1";
+    const record = read(id === "grade-five-checkup" ? "sansu-grade-five-checkup-v1" : key);
     const records = record.stages || record;
-    const touched = new Set();
-    steps.forEach((_, index) => {
-      const entry = id === "column" ? records[window.ColumnArithmetic.stages[index].id] : records[index];
-      if (entry && typeof entry === "object") touched.add(index);
-    });
-    const last = id === "column" ? record.latest : record.resume ?? (["half","minutes"].includes(id) ? read("sansu-hitotsuzutsu-v1")[id] : undefined);
-    const resume = hasStage(id, last) ? last : [...touched].at(-1);
-    return { resume, touched };
+    const foundation = FoundationOperationsData[id];
+    const foundationSave = foundation && read("sansu-hitotsuzutsu-foundation-operations-v1")[id];
+    const base = legacySimple.has(id) || id === "half" || id === "minutes" ? read("sansu-hitotsuzutsu-v1") : {};
+    const last = id === "column" ? record.latest : record.resume ?? base[id];
+    function status(index) {
+      if (id === "grade-four-review" || id === "grade-five-checkup") {
+        return record.results?.length === 6 ? "complete" : record.started || record.results?.length ? "started" : "";
+      }
+      if (foundationSave) return foundationSave.index >= foundation.items.length ? "complete" : "started";
+      const entry = id === "column" ? records[window.ColumnArithmetic.stages[index]?.id] : records[index];
+      const stage = stageSets[id]?.[index];
+      const size = (stage?.rows || stage?.items || stage?.values)?.length;
+      if (entry?.complete === true || (id === "column" || GradeFiveData.courses?.[id]) && entry?.done || size && (["half","minutes"].includes(id) ? entry?.item :
+        (entry?.outcomes || entry?.results)?.length) >= size || (id === "numbers" &&
+        read("sansu-legacy-draft:numbers/"+(index+1)).complete)) return "complete";
+      return entry && typeof entry === "object" || hasStage(id,last) && index === last ? "started" : "";
+    }
+    return status;
+  }
+
+  function actionLink(route, status, title, extraClass = "", content = "", unitReplay = false) {
+    const replay = status.kind === "again" ? ' data-new-run="'+route+'"'+(unitReplay?' data-unit-run="true"':"") : "";
+    return '<a class="contents-action '+extraClass+'" href="'+escape(status.href)+'"'+replay+'>'+
+      content+'<span class="contents-button">'+MathIcons.action(actionIcon[status.kind])+'<span>'+labels[status.kind]+'</span></span>'+
+      (content ? "" : '<span class="visually-hidden"> '+escape(title)+'</span>')+'</a>';
   }
 
   function render(host, grade, requestedUnit, focus) {
@@ -75,48 +117,64 @@ const SansuContents = (() => {
     const groups = grades[grade - 1];
     const openUnit = gradeOf(requestedUnit) === grade ? requestedUnit : null;
     const ids = groups.flatMap(([, entries]) => entries.split(" "));
-    const progress = new Map(ids.map(id => [id, progressFor(id)]));
+    const stageSets = legacyStages();
+    const status = new Map(ids.map(id => {
+      const legacy = legacyProgress(id,stageSets);
+      const entries = stagesFor(id).map(([route], i) => LessonRuns.status(route,legacy(i)));
+      return [id,entries];
+    }));
     const recent = ids.includes(visited.last?.[grade]) ? visited.last[grade] :
-      ids.find(id => progress.get(id).resume !== undefined);
-    const resumeIndex = id => visited.stages?.[id] ?? progress.get(id).resume;
-    const recentIndex = recent && resumeIndex(recent);
-    const resume = recent && hasStage(recent, recentIndex) ?
-      '<div class="contents-resume"><div><strong>'+escape(registry.units[recent])+'</strong><span>'+
-      escape(stagesFor(recent)[recentIndex][1])+'</span></div><a class="primary" href="#'+stagesFor(recent)[recentIndex][0]+
-      '">つづきから</a></div>' : "";
+      ids.find(id => status.get(id).some(item => item.kind === "resume"));
+    const recentSteps = status.get(recent) || [];
+    const lastIndex = visited.stages?.[recent];
+    const candidate = recentSteps[lastIndex]?.kind === "resume" ? lastIndex : recentSteps.findIndex(item => item.kind === "resume");
+    const recentIndex = candidate < 0 ? lastIndex : candidate;
+    const recentStep = stagesFor(recent)[recentIndex];
+    const resume = recentStep && recentSteps[recentIndex].kind !== "start" ?
+      '<div class="contents-resume">'+MathIcons.unit(recent,"")+'<div><strong>'+escape(registry.units[recent])+
+      '</strong><span>'+escape(recentStep[1])+'</span></div>'+
+      actionLink(recentStep[0],recentSteps[recentIndex],recentStep[1])+'</div>' : "";
 
-    function unitRow(id) {
-      const name = escape(id === "grade-five-checkup" ? "まとめ" : registry.units[id]);
-      if (id === "review-one" || id === "grade-four-review" || id === "grade-five-checkup" || id === "review-six") {
-        return '<a class="contents-unit-link" data-unit="'+id+'" href="#'+id+'">'+name+'</a>';
+    function unitRow(id, group) {
+      const name = id === "grade-five-checkup" ? "5年生の まとめ" : registry.units[id];
+      const illustration = MathIcons.unit(id,group);
+      if (summaryIds.has(id)) {
+        const actionable = id === "grade-four-review" || id === "grade-five-checkup";
+        const progress = actionable ? LessonRuns.status(id,legacyProgress(id,stageSets)(0)) : {kind:"start",href:"#"+id};
+        return '<div class="contents-unit-link" data-unit="'+id+'">'+
+          actionLink(id,progress,name,"contents-nav-row",illustration+'<strong>'+escape(name)+'</strong>')+'</div>';
       }
       const steps = stagesFor(id);
-      const {touched} = progress.get(id);
-      const current = resumeIndex(id);
+      const unitStatuses = status.get(id);
+      const complete = unitStatuses.filter(item => item.alreadyDone).length;
+      const previous = unitStatuses.findIndex(item => item.kind === "resume");
+      const next = unitStatuses.findIndex(item => !item.alreadyDone);
+      const entry = previous >= 0 ? previous : next >= 0 ? next : 0;
+      const primary = steps[entry];
+      if (!primary) return "";
       return '<details class="contents-unit" data-unit="'+id+'" name="contents-unit"'+(id === openUnit ? " open" : "")+
-        '><summary><strong>'+name+'</strong><small>'+steps.length+' ステップ</small></summary>'+
+        '><summary>'+illustration+'<span class="contents-unit-name"><strong>'+escape(name)+'</strong><small>'+
+        (complete ? complete+' / '+steps.length+' おわり' : steps.length+' ステップ')+'</small></span>'+
+        '<span class="contents-expand">'+MathIcons.action("choose")+'<span class="visually-hidden">ステップを えらぶ</span></span></summary>'+
+        '<div class="contents-unit-start">'+actionLink(primary[0],unitStatuses[entry],primary[1],"contents-strong","",complete===steps.length)+'</div>'+
         '<ol class="contents-steps">'+steps.map(([route, title], index) =>
-          '<li><a href="#'+route+'"><span>'+escape(title)+'</span>'+
-          (index === current ? '<small>つづき</small>' : touched.has(index) ? '<small>きろくあり</small>' : '')+
-          '</a></li>').join("")+'</ol></details>';
+          '<li>'+actionLink(route,unitStatuses[index],title,"contents-nav-row",'<span class="contents-step-number" aria-hidden="true">'+
+          (index+1)+'</span><strong>'+escape(title)+'</strong>')+'</li>').join("")+'</ol></details>';
     }
 
     host.innerHTML = '<section class="contents" aria-labelledby="contents-title"><h1 id="contents-title" tabindex="-1">さんすうの もくじ</h1>'+
-      '<nav class="contents-grades" aria-label="学年を えらぶ">'+grades.map((entries, index) =>
-        '<a href="'+gradeHash(index + 1)+'"'+(index + 1 === grade ? ' aria-current="page"' : '')+'><strong>'+
-        (index + 1)+'年生</strong>'+(!entries.length ? '<small>じゅんび中</small>' : '')+'</a>').join("")+'</nav>'+
-      '<nav class="contents-connections" aria-label="さんすうステップ">'+
-      '<a href="https://yggdrasilw-spec.github.io/shogakusansu-trial/">算数ステップの 入口</a>'+
-      '<a href="https://yggdrasilw-spec.github.io/shogakusansu-trial/checkup/">総チェックを はじめる</a></nav>'+
+      '<nav class="contents-grades" aria-label="学年を えらぶ">'+grades.map((_, index) =>
+        '<a href="'+gradeHash(index + 1)+'"'+(index + 1 === grade ? ' aria-current="page"' : "")+'>'+MathIcons.grade(index+1)+
+        '<strong>'+(index+1)+'年生</strong></a>').join("")+'</nav>'+
       '<div class="contents-body"><h2 tabindex="-1" id="contents-grade">'+grade+'年生の さんすう</h2>'+
-      (groups.length ? resume+groups.map(([title, entries]) =>
-        '<section class="contents-group"><h3>'+title+'</h3>'+entries.split(" ").map(unitRow).join("")+'</section>').join("")+
-        (grade === 3 ? '<p class="contents-note">ほかの 単元は じゅんび中です。</p>' : '') :
-        '<p class="contents-note">この 学年の れんしゅうは じゅんび中です。上から ほかの 学年を えらべます。</p>')+
-      '</div></section>';
+      resume+groups.map(([title, entries]) => '<section class="contents-group"><h3>'+title+'</h3>'+
+        entries.split(" ").map(id => unitRow(id,title)).join("")+'</section>').join("")+'</div>'+
+      '<details class="contents-connections"><summary>先生・おうちの方</summary><nav aria-label="さんすうステップ">'+
+      '<a href="https://yggdrasilw-spec.github.io/shogakusansu-trial/">算数ステップの 入口</a>'+
+      '<a href="https://yggdrasilw-spec.github.io/shogakusansu-trial/checkup/">総チェックを はじめる</a></nav></details></section>';
 
     if (focus) {
-      const target = openUnit && host.querySelector('[data-unit="'+openUnit+'"] > summary, a[data-unit="'+openUnit+'"]');
+      const target = openUnit && host.querySelector('[data-unit="'+openUnit+'"] > summary, [data-unit="'+openUnit+'"] > a');
       if (target) target.focus();
       else {
         host.querySelector("#contents-grade").focus({preventScroll:true});
@@ -125,5 +183,5 @@ const SansuContents = (() => {
     }
   }
 
-  return { gradeOf, gradeHash, hashFor, selectedGrade, rememberGrade, rememberStage, render };
+  return { gradeOf, gradeHash, hashFor, selectedGrade, rememberGrade, rememberStage, nextStage, render };
 })();

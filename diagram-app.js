@@ -9,7 +9,7 @@ const DiagramLesson = (() => {
 
   function read() {
     try {
-      const saved = JSON.parse(localStorage.getItem(key));
+      const saved = JSON.parse(LessonRuns.storage.getItem(key));
       if (saved?.stages) return saved;
     } catch {}
     return { resume: 0, stages: {} };
@@ -18,7 +18,7 @@ const DiagramLesson = (() => {
   function save() {
     storage.resume = index;
     storage.stages[index] = item;
-    try { localStorage.setItem(key, JSON.stringify(storage)); } catch {}
+    try { LessonRuns.storage.setItem(key, JSON.stringify(storage)); } catch {}
   }
 
   function fresh(outcomes = []) {

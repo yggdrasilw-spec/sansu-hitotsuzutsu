@@ -158,7 +158,7 @@ const GradeSixGeometryLesson = (() => {
     ],
   };
   const chars = {minus:"−",plus:"＋"};
-  const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+  const read = key => { try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; } };
   let host,unitId,stageIndex,state;
   const key = () => "sansu-hitotsuzutsu-"+unitId+"-v1";
   const unit = () => units[unitId];
@@ -187,7 +187,7 @@ const GradeSixGeometryLesson = (() => {
   function save() {
     const all = read(key());
     all[stageIndex] = state;
-    try { localStorage.setItem(key(),JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(key(),JSON.stringify(all)); } catch {}
   }
   function spoken() {
     if (!stage()) return unit()?.title+"。段階を選ぼう。";
@@ -687,5 +687,5 @@ const GradeSixGeometryLesson = (() => {
     return index;
   }
 
-  return {route,spoken};
+  return {route,spoken,units};
 })();

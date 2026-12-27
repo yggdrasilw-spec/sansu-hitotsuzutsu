@@ -48,10 +48,10 @@ const TriangleLesson = (() => {
   const pressed = value => ' aria-pressed="'+value+'"';
   const spoken = () => !stage ? title : row() && !state.done ? prompt(row()) : row() ? "できたね。" : "れんしゅう おしまい。";
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify({...load(),[index]:state})); } catch {}
   }
   function prompt(p) {
     if (p.kind==="draw") {
@@ -383,7 +383,7 @@ const TriangleLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    stage = stages[index];
+    stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh();
     panel.addEventListener("click",click);
     panel.addEventListener("input",update);

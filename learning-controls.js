@@ -56,6 +56,8 @@ const SansuLearningControls = (() => {
   let pending = 0;
   let interaction;
   let actionTimer;
+  let successMarker;
+  let successTimer;
   const player = SansuAudio.createLocalPlayer(window.speechSynthesis, window.SpeechSynthesisUtterance);
   const narrator = SansuAudio.createNarrator(player, (active, error) => {
     readLabel.textContent = active ? "とめる" : "よみあげ";
@@ -124,6 +126,7 @@ const SansuLearningControls = (() => {
   function stop() {
     pending++;
     interaction = undefined;
+    clearSuccess();
     narrator.stop();
     effects.stop();
   }
@@ -142,18 +145,42 @@ const SansuLearningControls = (() => {
 
   function frame() {
     const heading = visibleText("h3[id$='-prompt'], #prompt, h4[id$='-prompt'], [id$='-prompt']").at(-1) || "";
-    const complete = /おしまい|おわった|おわり|おつかれ/.test(heading);
+    const complete = LessonRuns.hasFinished(host);
     const next = [...host.querySelectorAll("button.primary")].some(button =>
       !button.disabled && buttonAction(button).includes("next"));
     const prompt = clean(lessonPrompt()) || heading;
     const timeAnswer = (route === "time" || route === "time-calc") && !!host.querySelector(".ruler-form #time-check");
-    return { heading, prompt, complete, next, timeAnswer, hint:hintText() };
+    const success = visibleText('[data-kind="success"], [role="status"]').find(text => /^(?:できた|正解|そのとおり|ここまで合っています)/.test(text)) || "";
+    return { heading, prompt, complete, next, timeAnswer, success, hint:hintText() };
+  }
+
+  function clearSuccess() {
+    clearTimeout(successTimer);
+    successMarker?.parentElement?.classList.remove("learning-success-target");
+    successMarker?.remove();
+    successMarker = undefined;
+  }
+
+  function showSuccess() {
+    clearSuccess();
+    const target = [...host.querySelectorAll("button.primary:not(:disabled)")].find(button =>
+      button.getClientRects().length && buttonAction(button).includes("next")) ||
+      [...host.querySelectorAll("button.primary:not(:disabled)")].find(button => button.getClientRects().length) ||
+      host.querySelector("#stage-title");
+    if (!target) return;
+    successMarker = document.createElement("span");
+    successMarker.className = "learning-success";
+    successMarker.setAttribute("aria-hidden","true");
+    successMarker.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>';
+    target.classList.add("learning-success-target");
+    target.append(successMarker);
+    successTimer = setTimeout(clearSuccess,1050);
   }
 
   function settleInteraction() {
     const current = interaction;
     interaction = undefined;
-    if (!current || current.hash !== location.hash) return;
+    if (!current || current.hash !== location.hash || document.hidden) return;
     const after = frame();
     const changedQuestion = current.before.prompt !== after.prompt || current.before.heading !== after.heading;
     if (changedQuestion || current.before.hint !== after.hint) {
@@ -169,22 +196,22 @@ const SansuLearningControls = (() => {
         speak(after.hint);
       }
     }
-    if (preferences.effects) {
-      const cue = after.complete && !current.before.complete ? "finish" :
-        current.check ? ((!current.before.next && after.next) || (!current.before.timeAnswer && after.timeAnswer) || changedQuestion ? "correct" : "retry") :
-        "touch";
-      void effects.play(cue);
-    }
+    const finished = after.complete && !current.before.complete;
+    const correct = current.check && ((!current.before.next && after.next) ||
+      (!current.before.timeAnswer && after.timeAnswer) || Boolean(after.success && after.success !== current.before.success) || changedQuestion);
+    if (correct && !finished) showSuccess();
+    if (preferences.effects) void effects.play(finished ? "finish" : correct ? "correct" : current.check ? "retry" : "touch");
   }
 
   function observeAction(check, hint = false) {
-    if (bar.hidden || (!preferences.sound && !preferences.effects && !narrator.active())) return;
+    if (bar.hidden || (!check && !preferences.sound && !preferences.effects && !narrator.active())) return;
     if (preferences.effects) void effects.unlock();
     if (interaction?.hash === location.hash) {
       interaction.check ||= check;
       interaction.hint ||= hint;
       return;
     }
+    if (check) clearSuccess();
     interaction = { before:frame(), check, hint, pending, hash:location.hash };
     clearTimeout(actionTimer);
     actionTimer = setTimeout(settleInteraction, 0);

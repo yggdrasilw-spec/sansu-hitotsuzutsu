@@ -79,11 +79,11 @@ const WeightLesson = (() => {
     return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
   };
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   };
   const save = () => {
     const snapshot = original ? {...original,practiceOpen:true,practiceDraft:state} : state;
-    try { localStorage.setItem(key,JSON.stringify({...load(),[index]:snapshot})); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify({...load(),[index]:snapshot})); } catch {}
   };
   const button = (id,label,attrs="",cls="quiet-button") =>
     '<button type="button" class="'+cls+'" id="weight-'+id+'"'+attrs+'>'+label+'</button>';

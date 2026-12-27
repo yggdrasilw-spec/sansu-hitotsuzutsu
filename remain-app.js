@@ -43,11 +43,11 @@ const RemainLesson = (() => {
     ({ results, keys, levels: [], taken: [], marks: [], value: "", hint: 0, open: false, level: 0, issue: "" });
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
 
   function save() {
-    try { localStorage.setItem(storage, JSON.stringify({ ...load(), [stageIndex]: state })); } catch {}
+    try { LessonRuns.storage.setItem(storage, JSON.stringify({ ...load(), [stageIndex]: state })); } catch {}
   }
 
   function spoken() {

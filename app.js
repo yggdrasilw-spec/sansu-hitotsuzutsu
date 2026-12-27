@@ -1,6 +1,14 @@
 "use strict";
 
 const app = document.querySelector("#app");
+const attempts = LessonRuns.attach(app);
+const exerciseContents = document.querySelector("#exercise-contents");
+const replayLabel = document.querySelector("#lesson-repeat-label");
+replayLabel.hidden = !LessonRuns.ordinal;
+if (LessonRuns.isVaried()) replayLabel.textContent = "順を かえた れんしゅう";
+exerciseContents.insertAdjacentHTML("afterbegin", MathIcons.action("book"));
+document.querySelector("#read-aloud").insertAdjacentHTML("afterbegin", MathIcons.action("listen"));
+let currentExercise;
 const storageKey = "sansu-hitotsuzutsu-v1";
 let saved = {};
 try {
@@ -68,6 +76,8 @@ function resetItem() {
 
 function addDbReturn(unit, stageIndex) {
   SansuContents.rememberStage(unit, stageIndex);
+  const route = unit+"/"+(stageIndex+1);
+  if (SansuDbLinks.exerciseSteps.some(([step]) => step === route)) currentExercise = route;
   const topic = new URLSearchParams(location.search).get("topic");
   const url = SansuDbLinks.dbUrl(unit+"/"+(stageIndex+1), topic);
   if (!url) return;
@@ -90,6 +100,9 @@ function addDbReturn(unit, stageIndex) {
 }
 
 function route(shouldFocus = true) {
+  if (!LessonRuns.followRoute()) return;
+  attempts.reset();
+  currentExercise = null;
   const [, id, part] = /^#([^/]+)(?:\/([^/]+))?/.exec(location.hash) || [];
   const grade = SansuContents.gradeOf(id);
   SansuLearningControls.startRoute(id, part);
@@ -103,7 +116,14 @@ function route(shouldFocus = true) {
   }
   SansuContents.rememberGrade(grade);
   routeLesson(shouldFocus);
-  for (const link of app.querySelectorAll('a[href="#home"]')) link.href = SansuContents.hashFor(id);
+  exerciseContents.href = SansuContents.hashFor(id);
+  const hash = location.hash.slice(1);
+  if (!currentExercise && /^(?:grade-four-review|grade-five-checkup|review-one\/mix|rectangle\/grid|(?:column|written|written-multiply)\/layout.*)$/.test(hash)) currentExercise = hash;
+  if (currentExercise) attempts.watch(currentExercise,SansuContents.nextStage(currentExercise));
+  for (const link of app.querySelectorAll('a[href="#home"]')) {
+    link.href = SansuContents.hashFor(id);
+    if (link.classList.contains("back-link") && /^もくじ/.test(link.textContent.trim())) link.classList.add("duplicate-contents");
+  }
 }
 
 function routeLesson(shouldFocus) {
@@ -672,6 +692,10 @@ function routeLesson(shouldFocus) {
   state.results=[];
   state.recovery=null;
   resetItem();
+  try {
+    const draft = JSON.parse(LessonRuns.storage.getItem("sansu-legacy-draft:"+state.unit+"/"+(state.stage+1)));
+    if (draft && Number.isInteger(draft.item) && draft.item >= 0 && draft.item <= 2) Object.assign(state,draft);
+  } catch {}
   saved[state.unit]=state.stage;
   persist();
   const steps=unit.stages.map(([title],index)=>'<button type="button" class="step-button" data-stage="'+index+'"'+(index===state.stage?' aria-current="step"':'')+'>'+title+'</button>').join("");
@@ -696,16 +720,21 @@ function legacyResult() {
 }
 
 function rememberLegacyResult(result) {
-  saved.practiceResults ??= {};
   const key = state.unit+"/"+(state.stage+1);
-  saved.practiceResults[key] ??= [];
-  const previous = saved.practiceResults[key][state.item];
-  saved.practiceResults[key][state.item] = {
+  let ledger = saved.practiceResults ??= {};
+  if (LessonRuns.ordinal) {
+    try { ledger = JSON.parse(LessonRuns.storage.getItem("sansu-legacy-results")) || {}; } catch { ledger = {}; }
+  }
+  ledger[key] ??= [];
+  const previous = ledger[key][state.item];
+  ledger[key][state.item] = {
     firstIndependent:previous?.firstIndependent ?? result.firstIndependent,
     supported:previous?.supported || result.supported,
     retryIndependent:previous?.retryIndependent || result.retryIndependent,
   };
-  persist();
+  if (LessonRuns.ordinal) {
+    try { LessonRuns.storage.setItem("sansu-legacy-results",JSON.stringify(ledger)); } catch {}
+  } else persist();
 }
 
 function passiveGroup(tens,ones,hundreds=0,removedTens=0,removedOnes=0) {
@@ -804,6 +833,11 @@ function setProgress() {
 }
 
 function renderQuestion(focusId) {
+  try {
+    const {item,complete,results,recovery,choice,hint,feedback,groups,wrong,model} = state;
+    LessonRuns.storage.setItem("sansu-legacy-draft:"+state.unit+"/"+(state.stage+1),
+      JSON.stringify({item,complete,results,recovery,choice,hint,feedback,groups,wrong,model}));
+  } catch {}
   const container=document.querySelector("#question");
   setProgress();
   if (state.complete) {

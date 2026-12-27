@@ -41,10 +41,10 @@ const SugorokuLesson = (() => {
     '<button type="button" id="sugoroku-'+id+'" class="'+css+'" '+attrs+'>'+label+'</button>';
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(storage, JSON.stringify({ ...load(), [index]:state })); } catch {}
+    try { LessonRuns.storage.setItem(storage, JSON.stringify({ ...load(), [index]:state })); } catch {}
   }
   function story([start,moves]) {
     return start+"ばんから "+moves+"マス すすむ。";

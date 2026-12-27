@@ -49,11 +49,11 @@ const WaterLesson = (() => {
   const button = (id,label,attrs = "",cls = "quiet-button") => '<button type="button" id="water-'+id+'" class="'+cls+'"'+attrs+'>'+label+'</button>';
   const pressed = value => ' aria-pressed="'+value+'"';
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
     const snapshot = original ? {...original,practiceActive:true,practiceDraft:state} : state;
-    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:snapshot})); } catch {}
+    try { LessonRuns.storage.setItem(storage,JSON.stringify({...load(),[index]:snapshot})); } catch {}
   }
   const fresh = (q,results = [],keys = false,guided = false) => ({
     results, keys, phase:stage.solo && !guided ? "answer" : "try", hint:guided ? 3 : 0, level:guided ? 3 : 0, issue:"",

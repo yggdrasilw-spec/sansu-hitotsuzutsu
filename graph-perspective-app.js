@@ -38,7 +38,7 @@ const GraphPerspectiveLesson=(()=>{
   function route(host,requested,speak,shouldFocus) {
     const key="sansu-hitotsuzutsu-graph-perspective-v1";
     let book={};
-    try{book=JSON.parse(localStorage.getItem(key))||{};}catch{}
+    try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
     const index=Math.max(0,Math.min(data.stages.length-1,requested??book.resume??0));
     const stage=data.stages[index], guided=!stage.independent;
     book.resume=index;
@@ -54,7 +54,7 @@ const GraphPerspectiveLesson=(()=>{
         moves:[],issues:[],hint:false,open:false,note:"",done:false});
     }
     if(!saved.moves)begin();
-    const write=()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}};
+    const write=()=>{try{LessonRuns.storage.setItem(key,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar view-unit"><a class="back-link" href="#home">もくじ</a><h1>'+data.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div class="progress" id="view-progress"></div></div><div id="view-exercise"></div></section>'+

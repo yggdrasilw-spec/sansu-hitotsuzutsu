@@ -170,12 +170,12 @@ const UpperCurriculumOperations = (() => {
     const expression=s.bracket===0?"("+changed[0]+" × "+changed[1]+") × "+changed[2]:
       changed[0]+" × ("+changed[1]+" × "+changed[2]+")";
     const fractionInput=(key,label)=>box(label,wrap(input(d,key+"Num","分子",4)+input(d,key+"Den","分母",4)));
-    return '<p>もとの 式 ('+row[0]+' × '+row[1]+') × '+row[2]+'。</p>'+
+    return '<p data-read-question>もとの 式 ('+row[0]+' × '+row[1]+') × '+row[2]+'。</p>'+
       '<p>下の 数を 二つ えらんで 入れかえ、右の 二つを 先に かけよう。</p>'+
       wrap(changed.map((value,i)=>toggle("upperorder-"+i,value,s.selected===i)).join(""))+
       wrap(["左の 二つを 先に","右の 二つを 先に"].map((label,i)=>toggle("upperbracket-"+i,label,s.bracket===i)).join(""))+
-      '<p>順だけ 変えた 式 ('+changed[0]+' × '+changed[1]+') × '+changed[2]+'。</p>'+
-      fractionInput("swap","順だけ 変えた 式の 積")+'<p>まとめ方を 変えた 式 <strong>'+expression+'</strong></p>'+
+      '<p data-read-question>順だけ 変えた 式 ('+changed[0]+' × '+changed[1]+') × '+changed[2]+'。</p>'+
+      fractionInput("swap","順だけ 変えた 式の 積")+'<p data-read-question>まとめ方を 変えた 式 <strong>'+expression+'</strong></p>'+
       fractionInput("pair","先に かけた 二つの 積")+fractionInput("changed","入れかえた 式の 積")+
       fractionInput("base","もとの 式の 積");
   }

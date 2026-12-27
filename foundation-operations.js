@@ -59,7 +59,7 @@ const FoundationOperationsLesson = (() => {
   });
 
   const read = () => {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   };
 
   function route(app,id,speak,focus) {
@@ -72,7 +72,7 @@ const FoundationOperationsLesson = (() => {
     panel.setAttribute("aria-labelledby","stage-title");
     app.replaceChildren(panel);
     const save = () => {
-      try { localStorage.setItem(key,JSON.stringify({...read(),[id]:state})); } catch {}
+      try { LessonRuns.storage.setItem(key,JSON.stringify({...read(),[id]:state})); } catch {}
     };
     const button = (key,label,attrs="") => '<button type="button" data-action="'+key+'" '+attrs+'>'+label+'</button>';
     const toggle = (key,label,on) => button(key,label,'aria-pressed="'+on+'"');
@@ -102,7 +102,7 @@ const FoundationOperationsLesson = (() => {
         if (d.sceneStep < steps.length) board += button("act-scene",steps[d.sceneStep]);
         else board += '<p>はじめ '+start+'こ → '+Math.abs(change)+'こ '+verb(change)+' → '+count+'こ</p>';
       }
-      return '<p class="fo-expression">'+expression+'</p>'+story+board;
+      return '<p class="fo-expression" data-read-question>'+expression+'</p>'+story+board;
     }
 
     function activity(q,d) {
@@ -189,7 +189,7 @@ const FoundationOperationsLesson = (() => {
           ' '+(state.index+1)+' / '+lesson.items.length+'</p>' + (d.done ? button("next","つぎへ","class=\"primary\"") :
           activity(q,d)+(state.index===0?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
           (d.help?'<p>'+lesson.hint+'</p>':"")+button("check","たしかめる",'class="primary"')) :
-          '<p>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
+          '<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
           (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':""))+
         '<p id="fo-status" role="status">'+message+'</p>';
       if (focusTarget) {

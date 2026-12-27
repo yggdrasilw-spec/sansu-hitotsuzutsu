@@ -39,12 +39,12 @@ const RectangleLesson = (() => {
   const spoken = () => !stage ? title : row() ? prompts[phase()] || "できたね。" : "れんしゅう おしまい。";
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
 
   function save() {
     const saved = original ? {...original, practice:state} : state;
-    try { localStorage.setItem(storage, JSON.stringify({...load(), [index]:saved})); } catch {}
+    try { LessonRuns.storage.setItem(storage, JSON.stringify({...load(), [index]:saved})); } catch {}
   }
 
   function gauge(vertices, i, turn) {

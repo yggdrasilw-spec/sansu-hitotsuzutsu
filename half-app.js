@@ -17,12 +17,12 @@ const HalfClockLesson = (() => {
   });
 
   function load(storageKey) {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   }
 
   function save() {
     record[index] = state;
-    try { localStorage.setItem(key,JSON.stringify(record)); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify(record)); } catch {}
   }
 
   const row = () => state.phase === "base" ? stage.rows[state.item] : data.alternatives[state.variant];
@@ -240,7 +240,7 @@ const HalfClockLesson = (() => {
     const legacy = load("sansu-hitotsuzutsu-v1").half;
     index = Math.min(data.stages.length-1,Math.max(0,requested ?? record.resume ?? (Number.isInteger(legacy) ? legacy : 0)));
     record.resume = index;
-    stage = data.stages[index];
+    stage = LessonRuns.order(data.stages[index]);
     state = record[index] || fresh();
     save();
     host.innerHTML = '<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>なんじ なんじはん</h1></div>'+

@@ -66,7 +66,7 @@ const GradeThreeOperationModel=(()=>{
     const point=n=>'<circle cx="'+x(n)+'" cy="42" r="5"/>';
     const current=context.current?.range?Number(context.guess??context.current.range.initial):null;
     const low=done(context,"estimate-low-product")?.answer,high=done(context,"estimate-high-product")?.answer;
-    return panel('<p>調べる 式　'+value+' × '+factor+'</p>'+
+    return panel('<p data-read-question>調べる 式　'+value+' × '+factor+'</p>'+
       '<svg class="g3-ops-line" viewBox="0 0 320 82" role="img" aria-label="0から100までの 数直線。'+value+'に 印。">'+
       '<g class="g3-ops-ticks"><path d="M16 42H304"/>'+ticks+'</g><g class="g3-ops-cursor">'+
       [confirmedLow?.answer,confirmedHigh?.answer,current].filter(n=>n!=null).map(point).join("")+'</g>'+

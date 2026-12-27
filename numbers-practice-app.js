@@ -19,12 +19,12 @@ const NumbersPracticeLesson = (() => {
   const retryNeeded = () => !state.retry && (state.wrong || state.level || isGuided());
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
 
   function save() {
     record[index] = state;
-    try { localStorage.setItem(key,JSON.stringify(record)); } catch {}
+    try { LessonRuns.storage.setItem(key,JSON.stringify(record)); } catch {}
   }
 
   function prompt() {

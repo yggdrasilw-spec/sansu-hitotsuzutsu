@@ -18,10 +18,10 @@ const WrittenMultiplyLesson = (() => {
     wrong:"",tries:[],traced:[],trace:false,done:false,
   });
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(storage,JSON.stringify({...load(),[index]:state})); } catch {}
   }
   const prompt=q=>{
     if (!q) return "れんしゅう おしまい";

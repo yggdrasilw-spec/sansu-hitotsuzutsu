@@ -6,12 +6,12 @@ const FractionLesson = (() => {
   let panel, stage, record, say;
   const fresh = () => ({ outcomes: [], steps: [], picks: [], level: 0, hint: false, feedback: "", demo: 0 });
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   };
   const save = () => {
     const all = load();
     all[stage] = record;
-    try { localStorage.setItem(storageKey, JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(storageKey, JSON.stringify(all)); } catch {}
   };
   const info = () => stages[stage];
   const current = () => record.outcomes.length < info().values.length;

@@ -388,14 +388,18 @@ test("grade summaries open directly from the grade menu", () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const vm = require("node:vm");
-  const contents = vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, "../contents.js"), "utf8") + "\nSansuContents",
-    { SansuDbLinks: require("../db-links.js"), PlaceData: { courses: {} } }
-  );
+  const emptyData = {stages:[], units:{}, lessons:{}, courses:{}};
+  const source = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+  const contents = vm.runInNewContext(source("math-icons.js")+"\n"+source("contents.js")+"\nSansuContents", {
+    SansuDbLinks: require("../db-links.js"), PlaceData: emptyData,
+    ...Object.fromEntries((source("contents.js").match(/\b\w+Data\b|\bGradeFourNextLesson\b|\bGradeSixGeometryLesson\b/g) || [])
+      .map(name => [name,{...emptyData,bridge:emptyData,makeTen:emptyData,takeTen:emptyData}])),
+    LessonRuns:{ status: route => ({kind:"start",href:"#"+route}) },
+  });
 
   for (const [grade, id] of [[4, "grade-four-review"], [5, "grade-five-checkup"], [6, "review-six"]]) {
     const host = { innerHTML: "" };
     contents.render(host, grade, null, false);
-    assert.ok(host.innerHTML.includes('data-unit="'+id+'" href="#'+id+'">'), id);
+    assert.match(host.innerHTML, new RegExp('data-unit="'+id+'"><a[^>]*href="#'+id+'"'), id);
   }
 });

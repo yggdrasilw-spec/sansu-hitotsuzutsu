@@ -81,12 +81,12 @@ const FractionOperationsLesson = (() => {
   const complete = () => state.results.length === stage().rows.length;
   const fresh = () => ({results:[],entries:[],draft:"",choice:"",count:null,level:0,showHint:false,error:"",misses:[],used:[]});
   function read() {
-    try { return JSON.parse(localStorage.getItem(storageKey())) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey())) || {}; } catch { return {}; }
   }
   function save() {
     const all = read();
     all[index] = state;
-    try { localStorage.setItem(storageKey(),JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(storageKey(),JSON.stringify(all)); } catch {}
   }
   function spoken() {
     if (!stage()) return unit()?.title+"。段階を選ぼう。";

@@ -46,14 +46,21 @@ const GradeFourReviewLesson = (() => {
   let host,speech,state;
   function read() {
     try {
-      const saved=JSON.parse(localStorage.getItem(key));
+      const saved=JSON.parse(LessonRuns.storage.getItem(key));
       if(Number.isInteger(saved?.run)&&saved.run>=0&&Array.isArray(saved.results)&&saved.results.length<=6&&
         saved.results.every(result=>["independent","practice","skipped"].includes(result))) return saved;
     } catch {}
-    return {run:0,results:[]};
+    let lastSet = 0;
+    if (LessonRuns.ordinal) {
+      try {
+        const initial = JSON.parse(localStorage.getItem(key));
+        if (Number.isInteger(initial?.run) && initial.run >= 0) lastSet = initial.run;
+      } catch {}
+    }
+    return {run:lastSet+LessonRuns.ordinal,results:[]};
   }
   function save() {
-    try {localStorage.setItem(key,JSON.stringify(state));} catch {}
+    try {LessonRuns.storage.setItem(key,JSON.stringify(state));} catch {}
   }
   const current=()=>questions(state.run)[state.results.length];
   const spoken=()=>current()?.prompt??"4年の まとめの きろくです。";

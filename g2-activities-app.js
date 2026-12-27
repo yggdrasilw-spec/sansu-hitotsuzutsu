@@ -19,7 +19,7 @@ const G2ActivitiesLesson=(()=>{
   function route(host,key,requested,speak,shouldFocus){
     const unit=data.units[key],tile=key==="g2-tiling",operation=unit.operation,storage="sansu-hitotsuzutsu-"+key+"-v1";
     let book={};
-    try{book=JSON.parse(localStorage.getItem(storage))||{};}catch{}
+    try{book=JSON.parse(LessonRuns.storage.getItem(storage))||{};}catch{}
     const index=Math.max(0,Math.min(unit.stages.length-1,requested??book.resume??0));
     const stage=unit.stages[index];
     book.resume=index;book.stages??={};
@@ -34,7 +34,7 @@ const G2ActivitiesLesson=(()=>{
         answers:[],draft:[],actions:[],issues:[],hint:false,open:false,note:"",done:false});
     }
     if(!s.actions)begin();
-    const save=()=>{try{localStorage.setItem(storage,JSON.stringify(book));}catch{}};
+    const save=()=>{try{LessonRuns.storage.setItem(storage,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar g2a-unit"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div>'+
       '<section class="lesson-panel g2a" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div class="progress" id="g2a-progress"></div></div><div id="g2a-exercise"></div></section>'+

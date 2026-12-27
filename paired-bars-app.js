@@ -24,8 +24,8 @@ const PairedBarsLesson=(()=>{
   function route(host,requested,speak,shouldFocus){
     const key="sansu-hitotsuzutsu-paired-bars-v1";
     let book={};
-    try{book=JSON.parse(localStorage.getItem(key))||{};}catch{}
-    const stages=d.stages,index=Math.min(stages.length-1,Math.max(0,requested??book.resume??0)),stage=stages[index];
+    try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
+    const stages=d.stages,index=Math.min(stages.length-1,Math.max(0,requested??book.resume??0)),stage=LessonRuns.order(stages[index]);
     book.resume=index;book.stages??={};
     const s=book.stages[index]??={item:0,results:[]};
     const row=()=>stage.rows[s.item],phase=()=>phases[s.step];
@@ -33,7 +33,7 @@ const PairedBarsLesson=(()=>{
       Object.assign(s,{step:0,selected:[null,null],active:0,tick:"",answers:["","",""],relation:null,actions:[],issues:[],hint:false,open:false,note:"",done:false});
     }
     if(!s.actions)begin();
-    const save=()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}};
+    const save=()=>{try{LessonRuns.storage.setItem(key,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar paired-unit"><a class="back-link" href="#home">もくじ</a><h1>'+d.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div id="paired-progress" class="progress"></div></div><div id="paired-panel"></div></section>'+

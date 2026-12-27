@@ -27,10 +27,10 @@ const GradeFourNextLesson = (() => {
   let host,id,course,stage,index,state,narrate;
   const key=()=> "sansu-hitotsuzutsu-"+id+"-v1";
   function read() {
-    try { return JSON.parse(localStorage.getItem(key())) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(key())) || {}; } catch { return {}; }
   }
   function save() {
-    try { localStorage.setItem(key(),JSON.stringify({...read(),resume:index,[index]:state})); } catch {}
+    try { LessonRuns.storage.setItem(key(),JSON.stringify({...read(),resume:index,[index]:state})); } catch {}
   }
   const make=(mode,results=[],keys=false,before=null)=>({
     mode,results,keys,before,move:0,answer:null,hint:0,used:0,wrong:false,note:"",
@@ -346,5 +346,5 @@ const GradeFourNextLesson = (() => {
     return stage ? index : null;
   }
 
-  return {route,spoken};
+  return {route,spoken,courses};
 })();

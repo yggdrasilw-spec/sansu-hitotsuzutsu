@@ -69,11 +69,11 @@ const MeasureLengthLesson = (() => {
     traded:0, hint:0, level:0, retried:false, issue:"", done:false,
   });
   function load() {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   }
   function save() {
     const snapshot = original ? {...original,practiceOpen:true,practiceDraft:state} : state;
-    try { localStorage.setItem(storage, JSON.stringify({...load(),[index]:snapshot})); } catch {}
+    try { LessonRuns.storage.setItem(storage, JSON.stringify({...load(),[index]:snapshot})); } catch {}
   }
   const button = (action,label,attrs = "",primary = false) =>
     '<button type="button" id="ml-'+action+'" class="'+(primary ? "primary" : "quiet-button")+'"'+attrs+'>'+label+'</button>';

@@ -73,7 +73,7 @@ const CurriculumOperations = (() => {
       const result=s.checks[n];
       return '<li>'+equation(q,n)+' ＝ '+result+'。右の '+q.target+'と '+(result===q.target?"同じ":"ちがう")+'。</li>';
     }).join("");
-    return '<p><strong>'+equation(q,"□")+' ＝ '+q.target+'</strong></p>'+
+    return '<p data-read-question><strong>'+equation(q,"□")+' ＝ '+q.target+'</strong></p>'+
       '<p>カードを 一つずつ □に 入れて、左の 計算を たしかめよう。</p><div class="fo-entry">'+cards+'</div>'+
       (active===null?"":'<p>左は '+equation(q,active)+'。右は '+q.target+'。</p>'+
         '<div class="fo-entry">'+input(d,"evaluate","左の 計算は いくつ？",3)+button("csubtest","この 数を たしかめる")+'</div>')+

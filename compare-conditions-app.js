@@ -34,8 +34,8 @@ const CompareConditionsLesson=(()=>{
   function route(host,requested,speak,shouldFocus){
     const key="sansu-hitotsuzutsu-compare-conditions-v1";
     let book={};
-    try{book=JSON.parse(localStorage.getItem(key))||{};}catch{}
-    const stages=data.stages,index=Math.min(stages.length-1,Math.max(0,requested??book.resume??0)),stage=stages[index];
+    try{book=JSON.parse(LessonRuns.storage.getItem(key))||{};}catch{}
+    const stages=data.stages,index=Math.min(stages.length-1,Math.max(0,requested??book.resume??0)),stage=LessonRuns.order(stages[index]);
     book.resume=index;book.stages??={};
     const s=book.stages[index]??={item:0,results:[]};
     const row=()=>stage.rows[s.item];
@@ -45,7 +45,7 @@ const CompareConditionsLesson=(()=>{
         values:["",""],result:null,revision:null,scope:null,hint:false,open:false,actions:[],issues:[],note:"",done:false});
     }
     if(!s.actions)begin();
-    const persist=()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}};
+    const persist=()=>{try{LessonRuns.storage.setItem(key,JSON.stringify(book));}catch{}};
     host.innerHTML='<div class="unit-bar conditions-unit"><a class="back-link" href="#home">もくじ</a><h1>'+data.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+
       '</h2><div id="conditions-progress" class="progress"></div></div><div id="conditions-panel"></div></section>'+

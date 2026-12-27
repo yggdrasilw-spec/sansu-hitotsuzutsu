@@ -60,11 +60,11 @@ const RulerLesson = (() => {
     '<button type="button" id="ruler-'+id+'" class="'+cls+'"'+attrs+'>'+text+'</button>';
   const guide = on => on ? " data-guide" : "";
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(storage)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
   };
   function save() {
     const saved = original ? {...original, practice:state} : state;
-    try { localStorage.setItem(storage,JSON.stringify({...load(),[index]:saved})); } catch {}
+    try { LessonRuns.storage.setItem(storage,JSON.stringify({...load(),[index]:saved})); } catch {}
   }
   const fresh = (q,results=[],keys=false) => ({
     results, keys, target:0, values:[], position:q?.offset || 0, hint:0, level:0, levels:[], issue:"",

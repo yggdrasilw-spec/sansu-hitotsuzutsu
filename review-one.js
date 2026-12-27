@@ -77,14 +77,14 @@ const GradeOneReview = (() => {
 
   function loadMix() {
     try {
-      const saved = JSON.parse(localStorage.getItem(mixKey));
+      const saved = JSON.parse(LessonRuns.storage.getItem(mixKey));
       if (mixedSets[saved?.set] && Array.isArray(saved.results) && saved.results.length <= mixedSets[saved.set].length) return saved;
     } catch {}
     return freshMix();
   }
 
   function saveMix(state) {
-    try { localStorage.setItem(mixKey, JSON.stringify(state)); } catch {}
+    try { LessonRuns.storage.setItem(mixKey, JSON.stringify(state)); } catch {}
   }
 
   function mixPrompt(item) {

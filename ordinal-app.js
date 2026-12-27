@@ -8,13 +8,13 @@ const OrdinalLesson = (() => {
   let panel, index, state, speak;
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   }
 
   function save() {
     const all = load();
     all[index] = state;
-    try { localStorage.setItem(storageKey,JSON.stringify(all)); } catch {}
+    try { LessonRuns.storage.setItem(storageKey,JSON.stringify(all)); } catch {}
   }
 
   const stage = () => stages[index];

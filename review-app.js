@@ -4,7 +4,7 @@ const ReviewLesson = (() => {
   const { stages, range, clock, question, issue } = ReviewData;
   const storageKey = "sansu-hitotsuzutsu-review-v1";
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+    try { return JSON.parse(LessonRuns.storage.getItem(storageKey)) || {}; } catch { return {}; }
   };
   let panel, stage, record, say, playExchange;
   const info = () => stages[stage];
@@ -20,7 +20,7 @@ const ReviewLesson = (() => {
   function save() {
     const saved = load();
     saved[stage] = record;
-    try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
+    try { LessonRuns.storage.setItem(storageKey, JSON.stringify(saved)); } catch {}
   }
 
   function button(id, label, className = "quiet-button", attrs = "") {
