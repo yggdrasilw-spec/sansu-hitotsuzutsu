@@ -18,3 +18,11 @@
 .fo-scene-choices button { text-align: start; }
 .fo-scene-count span { letter-spacing: .15em; overflow-wrap: anywhere; }
 .fo-bundle { border: 2px solid #204563; border-radius: .4rem; padding: .25rem; letter-spacing: .15em; }
+
+.g2-range-cards {display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.4rem;}
+.g2-range-guide, .g2-number-boards {display:grid; gap:.4rem;}
+.g2-range-guide {grid-template-columns:auto minmax(2rem,1fr) auto; text-align:center;}
+.g2-range-cards fieldset, .g2-number-boards fieldset {min-width:0; padding:.4rem; margin:0;}
+.g2-group-display {min-height:2rem;}
+.g2-loose {overflow-wrap:anywhere;}
+.g2-number-boards input[data-answer] {width:4rem;}

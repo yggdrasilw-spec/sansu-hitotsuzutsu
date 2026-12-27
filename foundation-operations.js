@@ -6,12 +6,15 @@ const FoundationOperationsLesson = (() => {
   const range = size => Array.from({length:size}, (_,i)=>i);
   const stripTarget = q => range(q.length).map(i=>q.start+i);
   const stripCovered = (q,pieces) => pieces.flatMap(p=>range(q.size).map(i=>p+i));
+  const numbers = typeof GradeTwoNumberOperations === "undefined" ? null : GradeTwoNumberOperations;
+  const isNumber = q => numbers?.handled(q);
   const correct = (q,d) => {
     if (q.kind === "scene") {
       if (!q.options) return d.sceneStep === 3;
       const choice = q.options[d.sceneChoice];
       return d.sceneStep === 3 && Boolean(choice) && choice[0] === q.start && choice[1] === q.change;
     }
+    if (isNumber(q)) return numbers.correct(q,d);
     if (q.kind === "strip") {
       return same(stripCovered(q,d.pieces),stripTarget(q)) && d.answers.tiles === String(q.length/q.size);
     }
@@ -27,7 +30,8 @@ const FoundationOperationsLesson = (() => {
       d.answers.loose === String(q.total%q.unit);
   };
 
-  const draft = q => ({
+  const draft = (q,guided=false) => ({
+    ...(isNumber(q)?{number:numbers.state(q,guided)}:{}),
     pieces:q.pieces?.slice() || [], tiles:q.tiles?.map(row=>row.slice()) || [],
     groups:[], selected:[], answers:{}, tried:false, done:false, help:false,
     ...(q.kind === "scene" ? {sceneChoice:null, sceneStep:0} : {}),
@@ -38,10 +42,10 @@ const FoundationOperationsLesson = (() => {
   };
 
   function route(app,id,speak,focus) {
-    const lesson = FoundationOperationsData[id];
+    const lesson = FoundationOperationsData[id] || numbers.units[id];
     const pass = read()[id];
     const state = pass && Array.isArray(pass.results) && pass.results.length <= lesson.items.length
-      ? pass : {index:0,results:[],draft:draft(lesson.items[0])};
+      ? pass : {index:0,results:[],draft:draft(lesson.items[0],true)};
     const panel = document.createElement("section");
     panel.className = "lesson-panel foundation-operations";
     panel.setAttribute("aria-labelledby","stage-title");
@@ -51,7 +55,7 @@ const FoundationOperationsLesson = (() => {
     };
     const button = (key,label,attrs="") => '<button type="button" data-action="'+key+'" '+attrs+'>'+label+'</button>';
     const toggle = (key,label,on) => button(key,label,'aria-pressed="'+on+'"');
-    const input = (d,id,label) => '<label>'+label+' <input data-answer="'+id+'" inputmode="numeric" maxlength="2" value="'+
+    const input = (d,id,label,limit=2) => '<label>'+label+' <input data-answer="'+id+'" inputmode="numeric" maxlength="'+limit+'" value="'+
       (d.answers[id] || '')+'"></label>';
 
     function scene(q,d) {
@@ -82,6 +86,7 @@ const FoundationOperationsLesson = (() => {
 
     function activity(q,d) {
       if (q.kind === "scene") return scene(q,d);
+      if (isNumber(q)) return numbers.activity(q,d,{button,toggle,input});
       if (q.kind === "strip") {
         const counts = stripCovered(q,d.pieces);
         const cells = range(10).map(i=>{
@@ -137,7 +142,7 @@ const FoundationOperationsLesson = (() => {
     panel.addEventListener("input", event => {
       const name = event.target.dataset.answer;
       if (!name) return;
-      const value = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,2);
+      const value = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,event.target.maxLength);
       state.draft.answers[name] = value;
       if(value!==event.target.value) event.target.value = value;
       save();
@@ -176,6 +181,7 @@ const FoundationOperationsLesson = (() => {
         }
       }
       if (op==="unbundle") d.groups.pop();
+      if (isNumber(q)) numbers.act(q,d,op,i,second);
       if (op==="hint") d.help = !d.help;
       if (op==="check") {
         if (correct(q,d)) {
@@ -184,9 +190,11 @@ const FoundationOperationsLesson = (() => {
           focusTarget = '[data-action="next"]';
           message = "できたよ。";
         } else {
-          const asked = q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
+          const asked = isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
           const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
-          if (incomplete) {
+          if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
+            message = "どの カードも、入るか 入らないかを えらぼう。";
+          } else if (incomplete) {
             message = q.kind==="scene" ? "おはなしを さいごまで うごかそう。" : "こたえを 入れてから たしかめよう。";
           } else {
             d.tried = true;

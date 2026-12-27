@@ -99,7 +99,7 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
-  const foundation = /^#(measure-tiles|cover-colour|make-units|equation-scene)(?:\/1)?$/.exec(location.hash);
+  const foundation = /^#(measure-tiles|cover-colour|make-units|equation-scene|g2-number-range|g2-group-count|g2-hundreds-rest)(?:\/1)?$/.exec(location.hash);
   if (foundation) {
     state.unit = null;
     const id = foundation[1];
