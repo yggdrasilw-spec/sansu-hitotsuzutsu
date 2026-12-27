@@ -97,12 +97,12 @@ grade	route	first-control	visible-input-modes	title
 2	place4/13	action	action	ちがう くらいを 見つけて くらべよう
 2	place4/14	action	action	カードで いちばん 大きい数・小さい数
 2	place4/15	action	action	百の まとまりを たす・ひく
-2	diagram/1	choose	choose	ふえて あとに いくつ？
-2	diagram/2	choose	choose	ふえた 分は いくつ？
-2	diagram/3	choose	choose	ふえる 前は いくつ？
-2	diagram/4	choose	choose	へって あとに いくつ？
-2	diagram/5	choose	choose	へった 分は いくつ？
-2	diagram/6	choose	choose	へる 前は いくつ？
+2	diagram/1	action	action	ふえて あとに いくつ？
+2	diagram/2	action	action	ふえた 分は いくつ？
+2	diagram/3	action	action	ふえる 前は いくつ？
+2	diagram/4	action	action	へって あとに いくつ？
+2	diagram/5	action	action	へった 分は いくつ？
+2	diagram/6	action	action	へる 前は いくつ？
 2	diagram/7	choose	choose	おなじ 図で □を うつそう
 2	diagram/8	choose	choose	お話に あわせて 図と 式を
 2	graph/1	move	move | tap	絵を なかまに 分けよう

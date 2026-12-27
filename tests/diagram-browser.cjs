@@ -13,6 +13,27 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   for (const [s, stage] of stages.entries()) {
     await hash("#diagram/"+(s+1), "#diagram-progress");
     await wait('document.querySelector("#stage-title").textContent==='+JSON.stringify(stage.title));
+    if(s<6){
+      await dimensions(320,780,true);
+      assert.equal(await visible("#diagram-form"),false);
+      await touch("#diagram-intro-next");
+      const blank=[0,2,1,1,2,0][s];
+      const cells=()=>evalIn('Array.from(document.querySelectorAll(".diagram-band strong"),node=>node.textContent)');
+      assert.equal((await cells())[blank],"□");
+      if(s===2) {
+        await send("Page.reload");
+        await wait('document.readyState==="complete"&&!!document.querySelector("#diagram-intro-next")');
+        assert.equal((await cells())[blank],"□");
+      }
+      assert.equal((await records(s)).aids.length,0);
+      assert.ok(await noOverflow(),stage.title);
+      await focus("#diagram-intro-next"); await enter();
+      await wait('!!document.querySelector("#diagram-form")');
+      assert.deepEqual((await records(s)).outcomes,[]);
+      await dimensions(1366,900);
+    } else {
+      assert.equal(await visible("#diagram-intro-next"),false);
+    }
     for (let i=0; i<stage.rows.length; i++) {
       const q = problem(stage,i);
       const first = s === 0 && i === 0;

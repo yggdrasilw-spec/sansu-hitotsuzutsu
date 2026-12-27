@@ -27,12 +27,41 @@ const DiagramLesson = (() => {
       marks: [], aids: [], checks: [] };
   }
 
+  // Each example places the unknown in the same part as its lesson, with separate quantities.
+  const introductions = [
+    {parts:[6,4], names:["あとの 数","はじめの 数","入れた 数"], blank:0, story:"はじめは6こ。4こ 入れたよ。あとは 何こかな。", clue:"入れた あとが ぜんぶ。上の 帯に □を おこう。"},
+    {parts:[7,5], names:["あとの 数","はじめの 数","入れた 数"], blank:2, story:"はじめは7こ。入れた あとは12こ。何こ 入れたかな。", clue:"12こが ぜんぶ。下の「入れた 数」に □を おこう。"},
+    {parts:[8,4], names:["あとの 数","はじめの 数","入れた 数"], blank:1, story:"4こ 入れると12こに なったよ。はじめは 何こかな。", clue:"12こが ぜんぶ。下の「はじめの 数」に □を おこう。"},
+    {parts:[9,4], names:["はじめの 数","あとの 数","出した 数"], blank:1, story:"はじめは13こ。4こ 出したよ。あとは 何こかな。", clue:"出す まえの13こが ぜんぶ。下の「あと」に □を おこう。"},
+    {parts:[8,5], names:["はじめの 数","あとの 数","出した 数"], blank:2, story:"はじめは13こ。出した あとは8こ。何こ 出したかな。", clue:"13こが ぜんぶ。下の「出した 数」に □を おこう。"},
+    {parts:[9,5], names:["はじめの 数","あとの 数","出した 数"], blank:0, story:"5こ 出すと9こに なったよ。はじめは 何こかな。", clue:"出した5こと、のこった9こ。出す まえの 上の 帯に □を おこう。"},
+  ];
+  const introStep = () => item.intro ?? 0;
+  const showIntro = () => Boolean(introductions[index])&&introStep()<2&&item.outcomes.length===0&&
+    item.phase===0&&item.whole===null&&item.aids.length===0;
+
+  function intro() {
+    const sample=introductions[index], placed=introStep()===1, [left,right]=sample.parts;
+    const counts=[left+right,left,right];
+    const slots=sample.names.map((name,i)=>{
+      const unknown=i===sample.blank;
+      const cls=unknown&&placed?" diagram-target":"";
+      return '<div class="diagram-slot'+cls+'"><span>'+name+'</span><strong>'+
+        (unknown?(placed?"□":"…"):counts[i]+"こ")+'</strong></div>';
+    }).join("");
+    return '<div class="question"><small>べつの お話の 見本</small><h3 id="diagram-prompt" tabindex="-1">'+
+      (placed?sample.clue:sample.story)+'</h3><div class="diagram-band" role="group" aria-label="ぜんぶと 2つの 部分" style="grid-template-columns:'+
+      left+'fr '+right+'fr">'+slots+'</div><button type="button" id="diagram-intro-next" data-diagram="intro" data-action-cue="action" class="primary">'+
+      (placed?"れんしゅうへ":"聞かれた 数に □を おく")+'</button></div>';
+  }
+
   function current() {
     return item.outcomes.length < stages[index].rows.length ? problem(stages[index], item.outcomes.length) : null;
   }
 
   function spoken() {
     const q = current();
+    if(showIntro()) return introStep() ? introductions[index].clue : introductions[index].story;
     return q ? q.subject+"。"+q.order.map(role => q.sentences[role]).join("") : "";
   }
 
@@ -165,9 +194,12 @@ const DiagramLesson = (() => {
   function render(focus) {
     const q = current();
     const body = view.querySelector("#diagram-body");
-    view.querySelector("#diagram-progress").textContent = q ?
+    const progress=view.querySelector("#diagram-progress");
+    progress.hidden=showIntro();
+    progress.textContent = q ?
       (item.outcomes.length+1)+" / "+stages[index].rows.length : item.outcomes.length+"もん おわり";
     if (!q) body.innerHTML = summary();
+    else if(showIntro()) body.innerHTML=intro();
     else {
       const done = item.phase === phases.length;
       const visibleAid = item.open && !done;
@@ -252,6 +284,7 @@ const DiagramLesson = (() => {
     let focus = button.id;
     message = "";
     switch (action) {
+      case "intro": if(!showIntro()) return; item.intro=introStep()+1; focus="diagram-prompt"; break;
       case "read": say(spoken(), true); return;
       case "whole": item.whole = selected; break;
       case "card": item.card = item.card === selected ? null : selected; break;
@@ -275,11 +308,11 @@ const DiagramLesson = (() => {
         item = fresh([...item.outcomes, { aids: item.aids, checks: item.checks }]);
         focus = "diagram-prompt";
         break;
-      case "restart": item = fresh(); focus = "diagram-prompt"; break;
+      case "restart": item = fresh(); item.intro=2; focus = "diagram-prompt"; break;
     }
     render(focus);
     if (action === "hint" && item.open) view.querySelector("#diagram-support").scrollIntoView({ block: "nearest" });
-    if (action === "next" || action === "restart") say(spoken());
+    if (action === "next" || action === "restart" || action === "intro") say(spoken());
     if (action === "demoNext" && item.demo === 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const moving = view.querySelector(".diagram-demo-move");
       const board = view.querySelector(".diagram-demo-board").getBoundingClientRect();
