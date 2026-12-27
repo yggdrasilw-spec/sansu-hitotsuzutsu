@@ -76,3 +76,16 @@ test("all independent examples use new givens and omit guide actions",()=>{
   assert.equal(rows.length,53);
   assert.equal(rows.reduce((acc,q)=>acc+q.phases.length,0),86);
 });
+
+test("ratio quantity answers accept their matching item and group units", () => {
+  const data = require("../grade6-volume-ratio-data.js");
+  const questions = data.units.ratio.stages.flatMap(stage => stage.rows);
+  for (const [phase, suffix] of [["pairedAmount", "個"], ["partsTotal", "こ分"], ["onePart", "こ"], ["leftShare", "個"], ["rightShare", "こ"]]) {
+    const question = questions.find(row => row.phases.includes(phase));
+    assert.ok(question, phase);
+    const correct = data.targets[phase](question);
+    assert.equal(data.check(question, phase, String(correct) + suffix), "");
+    assert.notEqual(data.check(question, phase, String(correct) + "cm"), "");
+    assert.notEqual(data.check(question, phase, String(correct+1) + suffix), "");
+  }
+});

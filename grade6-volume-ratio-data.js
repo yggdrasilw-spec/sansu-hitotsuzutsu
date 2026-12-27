@@ -166,7 +166,9 @@ const GradeSixVolumeRatioData = (() => {
     "pairedAmount","partsTotal","onePart","leftShare","rightShare",
   ];
   const ratioFields=new Set(["ratioWrite","scaledRatio","simpleRatio"]);
-  const unitsSuffix={volume:/\s*cm3$/i,baseArea:/\s*cm2$/i,heightFromVolume:/\s*cm$/i,perLayer:/\s*個$/};
+  const objects=/\s*[こ個]$/;
+  const unitsSuffix={volume:/\s*cm3$/i,baseArea:/\s*cm2$/i,heightFromVolume:/\s*cm$/i,perLayer:/\s*個$/,
+    pairedAmount:objects,partsTotal:/\s*[こ個]分$/,onePart:objects,leftShare:objects,rightShare:objects};
   function check(q,key,value) {
     const expected=targets[key](q);
     if (ratioFields.has(key)) {
