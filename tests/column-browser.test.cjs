@@ -18,7 +18,10 @@ async function openDevTools(onError){
     if (process.env.QA_OFFLINE === "1") {
       await context.route(/^https?:/, route => {
         const url = new URL(route.request().url());
-        return ["localhost","127.0.0.1","yggdrasilw-spec.github.io"].includes(url.hostname) ? route.continue() : route.abort();
+        const appOrigin = new URL(appUrl).origin;
+        const allowed = url.origin === appOrigin || ["localhost","127.0.0.1"].includes(url.hostname) ||
+          process.env.QA_DB_ROUNDTRIP && url.hostname === "yggdrasilw-spec.github.io";
+        return allowed ? route.continue() : route.abort();
       });
     }
     const page=managedPage=await context.newPage();
@@ -217,12 +220,12 @@ async function run(){
     return;
   }
   if (process.env.QA_BORROW_ONLY) {
-    await require("./borrow-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./borrow-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, pressKey, mouseClick });
     assert.deepEqual(errors, []);
     return;
   }
   if (process.env.QA_CARRY_ONLY) {
-    await require("./carry-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./carry-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, pressKey, mouseClick });
     assert.deepEqual(errors, []);
     return;
   }

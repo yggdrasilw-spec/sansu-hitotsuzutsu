@@ -11,8 +11,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await tap("#place-to-"+q.to);
   }
   async function drag(digit, place, pointerType) {
-    const from = await point("#place-card-"+digit), to = await point("#place-to-"+place);
+    const source = "#place-card-"+digit, target = "#place-to-"+place;
+    await evalIn('document.querySelector('+JSON.stringify(source)+').scrollIntoView({block:"center",behavior:"instant"})');
+    const from = await point(source), to = await point(target);
     await send("Input.dispatchMouseEvent",{type:"mousePressed",pointerType,...from,button:"left",buttons:1,clickCount:1});
+    await send("Input.dispatchMouseEvent",{type:"mouseMoved",pointerType,x:(from.x+to.x)/2,y:(from.y+to.y)/2,button:"left",buttons:1});
     await send("Input.dispatchMouseEvent",{type:"mouseMoved",pointerType,...to,button:"left",buttons:1});
     await send("Input.dispatchMouseEvent",{type:"mouseReleased",pointerType,...to,button:"left",clickCount:1});
   }

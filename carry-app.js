@@ -62,6 +62,7 @@ const CarryLesson = (() => {
   }
 
   function warmupPrompt() {
+    if (index === 2) return state.warmup ? "10に いれた 2こ と、のこりの 4こ。" : "8の あきに、6こから 2こ いれよう。";
     return state.warmup === 0 ? "てんせんの ブロックを おして、あきに いれよう。" :
       "10の わくが うまったね。となりに ブロックが のこったよ。";
   }
@@ -86,6 +87,16 @@ const CarryLesson = (() => {
 
   function renderWarmup(focus) {
     const tried = state.warmup === 1;
+    if (index === 2) {
+      const pile = n => '<div class="carry-grid carry-second">'+('<span class="carry-cell">'+tile+'</span>').repeat(n)+'</div>';
+      panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+
+        current().title+'</h2><small>べつの みほん</small><h3 id="carry-prompt" tabindex="-1">'+warmupPrompt()+'</h3>'+
+        '<div class="carry-board">'+frame(8,tried ? 10 : 8,tried)+pile(tried ? 4 : 6)+'</div>'+
+        (tried ? '<p>6を 2と 4に わける。8 ＋ 2 ＝ 10、10 ＋ 4 ＝ 14。</p>'+button("begin","れんしゅうへ","","primary") :
+          button("try","あきに 2こ いれる"," data-guide"));
+      if (focus) panel.querySelector("#"+focus)?.focus();
+      return;
+    }
     panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+current().title+'</h2>'+
       '<h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+warmupPrompt()+'</h3><p>おためし</p>'+
@@ -350,7 +361,7 @@ const CarryLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
-    if (!prior[index] && index === 0) state.warmup = 0;
+    if (!LessonRuns.ordinal && !prior[index] && (index === 0 || index === 2)) state.warmup = 0;
     panel.addEventListener("click", click);
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) panel.addEventListener(type, pointer);
     panel.addEventListener("input", input);

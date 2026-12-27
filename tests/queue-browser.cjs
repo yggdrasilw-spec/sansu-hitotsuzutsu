@@ -33,6 +33,13 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.ok(await evalIn('[...document.querySelectorAll(".queue-start-actions button")].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44)'));
       assert.ok(await evalIn('!document.querySelector(".queue-direction,.queue-guided")'));
     }
+    if ([1,2,3,6].includes(stageIndex)) {
+      assert.ok(await evalIn('!!document.querySelector(".queue-starter")'));
+      await touch(id("try"));
+      assert.match(await text(".queue-equation"),/[＋−]/);
+      await focus(id("begin")); await enter();
+      assert.ok(await evalIn('!document.querySelector(".queue-starter")'));
+    }
     for (const index of stage.rows.keys()) {
       const q = problem(stage,index);
       for (const [phaseIndex,step] of q.phases.entries()) {

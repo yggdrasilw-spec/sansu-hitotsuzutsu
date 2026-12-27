@@ -2,12 +2,12 @@
 const assert = require("node:assert/strict");
 const { stages } = require("../borrow-data.js");
 
-module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, pressKey }) => {
   const id = name => "#borrow-"+name;
   const has = selector => evalIn("!!document.querySelector("+JSON.stringify(selector)+")");
   const count = selector => evalIn("document.querySelectorAll("+JSON.stringify(selector)+").length");
   const tap = name => touch(id(name));
-  const press = async name => { await focus(id(name)); await enter(); };
+  const press = name => pressKey(id(name),"Enter");
   const key = (type, key, code, windowsVirtualKeyCode) =>
     send("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode });
   const typeNumber = async value => {
@@ -15,12 +15,15 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await evalIn('document.querySelector("#borrow-value").select()');
     await send("Input.insertText", { text: String(value) });
   };
-  const sweep = async (a,b,finish) => {
-    await evalIn('document.querySelector("#borrow-piece-'+a+'").scrollIntoView({block:"center"})');
-    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point(id("piece-"+a))] });
-    await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [await point(id("piece-"+b))] });
-    await send("Input.dispatchTouchEvent", { type: finish, touchPoints: [] });
-  };
+  const sweep = (a,b,finish) => evalIn(`(() => {
+    const first = document.querySelector("#borrow-piece-${a}"), last = document.querySelector("#borrow-piece-${b}");
+    first.scrollIntoView({block:"center",behavior:"instant"});
+    const center = el => { const r=el.getBoundingClientRect(); return {clientX:r.x+r.width/2,clientY:r.y+r.height/2}; };
+    const fire = (event,where) => first.dispatchEvent(new PointerEvent(event,{bubbles:true,isPrimary:true,
+      pointerId:99,pointerType:"touch",button:0,...center(where)}));
+    fire("pointerdown",first); fire("pointermove",last);
+    fire("${finish === "touchCancel" ? "pointercancel" : "pointerup"}",last);
+  })()`);
   const records = () => evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-borrow-v1"))');
   const layout = async () => {
     assert.ok(await noOverflow());
@@ -49,6 +52,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.equal(await count("[data-cut]"), 3);
       assert.match(await text(".borrow-lesson"),/7 ＋ 2 ＝ 9/);
       await tap("begin");
+    }
+    if (i === 1 || i === 2) {
+      await tap("try-join");
+      assert.match(await text(".borrow-lesson"),i === 1 ? /3 ＋ 2 ＝ 5/ : /5 ＋ 3 ＝ 8/);
+      await press("begin");
     }
     assert.equal(await text("#stage-title"), stage.title);
     assert.ok(await has(".lesson-db a"));
@@ -89,8 +97,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             await press("hint");
             await sweep(0,1,"touchEnd");
             assert.equal(await count('[data-piece][aria-pressed="true"]'), 2);
-            await sweep(2,3,"touchEnd");
+            await press("piece-2");
+            await press("piece-3");
             await tap("piece-4");
+            assert.equal(await count('[data-piece][aria-pressed="true"]'), 5);
             await tap("check");
             assert.match(await text(id("status")), /おおい/);
             await tap("piece-4");
@@ -173,11 +183,15 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   assert.deepEqual(saved[0].results[0], [1,4,1,1,1]);
   assert.deepEqual(saved[3].results, [[3],[0],[0]]);
   assert.equal(checks, 42);
-  await press("restart");
-  assert.deepEqual((await records())[3].results, []);
+  await click(id("restart"));
+  await wait('typeof LessonRuns !== "undefined" && LessonRuns.ordinal > 0 && !!document.querySelector("#borrow-value")');
+  assert.deepEqual((await records())[3].results, [[3],[0],[0]]);
+  assert.equal(await evalIn('JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-borrow-v1"))?.[3]?.results.length ?? 0'),0);
   await dimensions(1024, 768);
   await hash("#borrow/1", id("prompt"));
-  await press("restart");
+  await wait('typeof LessonRuns !== "undefined" && LessonRuns.ordinal === 0 && !!document.querySelector("#borrow-restart")');
+  await click(id("restart"));
+  await wait('typeof LessonRuns !== "undefined" && LessonRuns.ordinal > 0 && !!document.querySelector("#borrow-bundle")');
   await layout();
   await press("bundle");
   await press("piece-0");

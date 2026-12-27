@@ -69,6 +69,20 @@ const HalfClockLesson = (() => {
       '</div></figure>';
   }
 
+  function twoHandsModel(reading) {
+    const hour = 7;
+    const minutes = 30;
+    const moving = Boolean(state.preview);
+    const target = data.hands([hour,minutes]);
+    const help = moving ? (reading ? "みじかい はりは 7を すぎた。ながい はりは 6。7じ 30ぷん。" :
+      "ながい はりは 6。みじかい はりは 7と 8の あいだ。") : "ながい はりが 6の とき、みじかい はりは どこ？";
+    return '<figure class="hc-hand-model"><figcaption>べつの みほん</figcaption><div>'+
+      '<div role="img" aria-label="'+(moving ? "7じ はん" : "7じ ちょうど")+'">'+
+      clock(hour,moving ? minutes : 0,{simple:true,placed:moving ? [target.short,target.long] : [hour*2,12]})+'</div></div>'+
+      '<p>'+help+'</p>'+
+      (moving ? button("hc-begin","れんしゅうへ") : button("hc-preview","はんに する"))+'</figure>';
+  }
+
   function button(id, label, pressed, disabled = false) {
     return '<button type="button" id="'+id+'"'+(pressed == null ? "" : ' aria-pressed="'+pressed+'"')+
       (disabled ? " disabled" : "")+'>'+label+'</button>';
@@ -111,7 +125,12 @@ const HalfClockLesson = (() => {
 
   function render(focusId) {
     host.querySelector("#hc-progress").textContent = (state.done ? stage.rows.length : state.item+1)+" / "+stage.rows.length;
-    if (state.done) finish();
+    if (state.preview !== undefined) {
+      host.querySelector("#hc-progress").textContent = "";
+      host.querySelector("#hc-question").innerHTML = '<div class="question hc-question">'+
+        '<h3 id="hc-prompt" tabindex="-1">'+(kind() === "guided" ? "2ほんの はりを よもう。" : "2ほんの はりを うごかそう。")+'</h3>'+
+        twoHandsModel(kind() === "guided")+'</div>';
+    } else if (state.done) finish();
     else {
       const reading = data.isReading(kind());
       const instruction = state.phase === "practice" ? "れんしゅう。"+data.explanation[state.firstIssue || "short"] :
@@ -216,7 +235,15 @@ const HalfClockLesson = (() => {
     if (!button || button.type === "submit") return;
     const [action,arg] = button.id.split("-").slice(1);
     let focus = button.id;
-    if (action === "hint") {
+    if (action === "preview" || action === "begin") {
+      if (action === "preview") {
+        state.preview = 1;
+        focus = "hc-begin";
+      } else {
+        delete state.preview;
+        focus = "hc-prompt";
+      }
+    } else if (action === "hint") {
       const readHour = String(state.values.short ?? "").normalize("NFKC").trim();
       const name = state.issue?.name || state.clue || (kind() === "long" ||
         data.isReading(kind()) && Number(readHour) === row()[0] ? "long" : "short");
@@ -256,6 +283,7 @@ const HalfClockLesson = (() => {
     record.resume = index;
     stage = LessonRuns.order(data.stages[index]);
     state = record[index] || fresh();
+    if (!LessonRuns.ordinal && !record[index] && ["both","guided"].includes(stage.kind)) state.preview = 0;
     save();
     host.innerHTML = '<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>なんじ なんじはん</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+stage.title+

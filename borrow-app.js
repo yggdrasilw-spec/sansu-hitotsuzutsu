@@ -132,7 +132,14 @@ const BorrowLesson = (() => {
       (kind === "rest" ? "" : '<p class="borrow-equation-line">'+target+' ＋ '+q.ones+' ＝ '+(kind ? "□" : q.total)+'</p>');
   }
 
+  const joiningIntro = () => !bridge() && (index === 1 || index === 2);
   function warmupPrompt() {
+    if (joiningIntro()) {
+      if (state.warmup === 0) return index === 1 ? "10の わくの のこりと、もとの ばらを あわせよう。" :
+        "13を 10と 3に わける。10から 5こ とろう。";
+      return index === 1 ? "わくに 3こ、もとの ばらは 2こ。あわせると 5こ。" :
+        "10から 5こ とると 5こ。はじめから あった 3こを たすと 8こ。";
+    }
     if (bridge()) {
       return ["てんせんの ブロックを とろう。", "のこった かずを、したの □に うつそう。", "おなじ かずが はいったね。"][state.warmup];
     }
@@ -158,20 +165,36 @@ const BorrowLesson = (() => {
     return frame(cells);
   }
 
+  function joinExample() {
+    const tried = state.warmup === 1;
+    const take = index === 1 ? 7 : 5;
+    const ones = index === 1 ? 2 : 3;
+    const remaining = 10-take;
+    const cells = Array.from({length:10},(_,i)=>i < take && (index === 1 || tried) ?
+      cell("×",' data-cut role="img" aria-label="とった あと"') : cell()).join("");
+    const loose = '<div class="carry-grid carry-second" aria-label="もとの ばら">'+pile(ones)+'</div>';
+    return '<p>べつの みほん</p><p class="borrow-equation-line">'+(10+ones)+' − '+take+'</p>'+
+      '<div class="carry-board">'+(tried && index === 1 ? '<div class="borrow-joined">'+frame(cells)+loose+'</div>' :
+        frame(cells)+'<div><strong>もとの ばら '+ones+'こ</strong>'+loose+'</div>')+'</div>'+
+      (tried ? '<p>10 − '+take+' ＝ '+remaining+'。</p><p>'+remaining+' ＋ '+ones+' ＝ '+(remaining+ones)+'。</p>'+
+        button("begin","れんしゅうへ","","primary") :
+        button("try-join",index === 1 ? "ばらを わくの となりに はこぶ" : "10から 5こ とる"," data-guide"));
+  }
+
   function renderWarmup(focus) {
     const step = state.warmup;
     const q = bridgeSample;
     panel.innerHTML = '<a class="back-link" href="#'+unit+'">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stages[index].title+'</h2>'+
       '<h3 id="borrow-prompt" class="carry-prompt" tabindex="-1">'+warmupPrompt()+'</h3>'+
-      '<p>おためし</p>'+(bridge() ?
+      (joiningIntro() ? joinExample() : '<p>おためし</p>'+(bridge() ?
         '<div class="bridge-preview">'+bridgeBoard(q, step === 0 ? "rest" : "carry", step === 0)+'</div>'+
         (step === 0 ? "" : bridgeSteps(q, step === 1 ? "carry" : "total", "try-carry"))+
         (step === 2 ? '<p>わくに のこった 2こと、もとの ばら 2こを あわせたよ。</p>' : "")+
         (step === 2 ? button("begin", "れんしゅうへ", "", "primary") : "") :
         '<p class="borrow-equation-line">12 − 3</p><div class="carry-board"><div class="borrow-group">'+tryBorrow()+'</div>'+
           '<div class="borrow-group carry-second"><strong>もとの ばら 2こ</strong><div class="carry-grid">'+pile(2)+'</div></div></div>'+
-          (step === 4 ? '<p>10 − 3 ＝ 7。7 ＋ 2 ＝ 9。</p>'+button("begin", "れんしゅうへ", "", "primary") : ""));
+          (step === 4 ? '<p>10 − 3 ＝ 7。7 ＋ 2 ＝ 9。</p>'+button("begin", "れんしゅうへ", "", "primary") : "")));
     if (focus) panel.querySelector("#"+focus)?.focus();
   }
 
@@ -315,6 +338,11 @@ const BorrowLesson = (() => {
       state.issue = "";
     } else {
       switch (action) {
+        case "try-join":
+          state.warmup = 1;
+          focus = "borrow-begin";
+          say(spoken());
+          break;
         case "try-take":
         case "try-carry":
         case "try-open":
@@ -423,7 +451,7 @@ const BorrowLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
-    if (index === 0 && !prior[index]) state.warmup = 0;
+    if (!LessonRuns.ordinal && !prior[index] && (index === 0 || joiningIntro())) state.warmup = 0;
     panel.addEventListener("click", click);
     for (const type of ["pointerdown","pointermove","pointerup","pointercancel"]) panel.addEventListener(type, pointer);
     panel.addEventListener("input", input);

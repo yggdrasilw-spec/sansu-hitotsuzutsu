@@ -64,6 +64,10 @@ async function main() {
     const dial = () => page.locator(".hc-dial .clock-widget").getAttribute("aria-label");
     const assertFits = async () => assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
     await page.goto(root+"#half/3");
+    await press(page,"preview",true);
+    await page.reload();
+    assert.match(await page.locator(".hc-hand-model").innerText(),/7と 8の あいだ/);
+    await press(page,"begin",true);
     await press(page,"position-10",true);
     await page.reload();
     assert.match(await dial(),/10の ところ/);
@@ -125,6 +129,12 @@ async function main() {
       for (const [i,stage] of stages.entries()) {
         await drill.goto(root+"#half/"+(i+1));
         assert.equal(await drill.locator(".lesson-db a").getAttribute("href"),"https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=tb-me1-clock");
+        if (i === 2 || i === 3) {
+          await press(drill,"preview",touch);
+          assert.match(await drill.locator(".hc-hand-model").innerText(),i === 2 ? /7と 8の あいだ/ : /7じ 30ぷん/);
+          await press(drill,"begin",touch);
+        }
+        if (i === 4) assert.equal(await drill.locator(".hc-hand-model").count(),0);
         for (const [h,m] of stage.rows) {
           if (stage.kind === "read" || stage.kind === "guided") await enter(drill,h,m,touch);
           else {

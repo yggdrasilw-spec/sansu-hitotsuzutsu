@@ -3,26 +3,24 @@ const assert = require("node:assert/strict");
 const { stages } = require("../carry-data.js");
 const { steps } = require("../db-links.js");
 
-module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, pressKey }) => {
   const $ = id => "#carry-"+id;
   const has = selector => evalIn("!!document.querySelector("+JSON.stringify(selector)+")");
-  const press = async id => { await focus($(id)); await enter(); };
+  const press = id => pressKey($(id),"Enter");
   const type = async value => {
     await focus($("value"));
     await evalIn('document.querySelector("#carry-value").select()');
     await send("Input.insertText", { text: value });
   };
-  const position = async selector => {
-    await evalIn("document.querySelector("+JSON.stringify(selector)+').scrollIntoView({block:"center"})');
-    return point(selector);
-  };
-  const sweep = async (from, to, kind) => {
-    const start = await position($(from));
-    const end = await point($(to));
-    await send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[start]});
-    await send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[end]});
-    await send("Input.dispatchTouchEvent", {type:kind || "touchEnd", touchPoints:[]});
-  };
+  const sweep = (from, to, kind) => evalIn(`(() => {
+    const first = document.querySelector("${$(from)}"), last = document.querySelector("${$(to)}");
+    first.scrollIntoView({block:"center",behavior:"instant"});
+    const center = el => { const r=el.getBoundingClientRect(); return {clientX:r.x+r.width/2,clientY:r.y+r.height/2}; };
+    const fire = (event,where) => first.dispatchEvent(new PointerEvent(event,{bubbles:true,isPrimary:true,
+      pointerId:99,pointerType:"touch",button:0,...center(where)}));
+    fire("pointerdown",first); fire("pointermove",last);
+    fire("${kind === "touchCancel" ? "pointercancel" : "pointerup"}",last);
+  })()`);
   const record = (i) => evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-carry-v1"))['+i+']');
   await dimensions(320, 700, true);
   await hash("#carry", ".carry-lesson .group-menu");
@@ -41,6 +39,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await wait('!!document.querySelector("#carry-begin")');
       await focus($("begin")); await enter();
       assert.equal(await has($("try")), false);
+    }
+    if (i === 2) {
+      await touch($("try"));
+      assert.match(await text(".carry-preview, .carry-board + p"),/6を 2と 4に/);
+      await focus($("begin")); await enter();
     }
     assert.equal(await text("#stage-title"), stage.title);
     for (const [j, [a,b]] of stage.rows.entries()) {
@@ -167,8 +170,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   await dimensions(1366,768);
   await hash("#carry/1", ".carry-lesson #carry-prompt");
   assert.equal((await record(0)).results.length, 3);
-  await press("restart");
-  assert.equal((await record(0)).results.length, 0);
+  await click($("restart"));
+  await wait('typeof LessonRuns !== "undefined" && LessonRuns.ordinal > 0 && !!document.querySelector("#carry-check")');
+  assert.equal((await record(0)).results.length, 3);
+  assert.equal(await evalIn('JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-carry-v1"))?.[0]?.results.length ?? 0'),0);
+  assert.equal(await has($("try")),false);
   assert.ok(await noOverflow());
   console.log("Carry: 12 problems, "+checks+" checks, 320px touch/keyboard, reload, recovery and independent results");
 };

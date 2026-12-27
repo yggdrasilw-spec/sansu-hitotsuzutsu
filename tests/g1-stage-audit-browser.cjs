@@ -338,6 +338,10 @@ async function verifyTenLoop(page, activate, touch) {
 async function verifyQueueLoops(page,activate,touch) {
   const act = selector => activate(page.locator(selector));
   await go(page,"queue/3");
+  if (await page.locator("#queue-try").isVisible()) {
+    await act("#queue-try");
+    await act("#queue-begin");
+  }
   const steps = await page.evaluate(()=>QueueData.problem(QueueData.stages[2],0).phases);
   for (const id of steps[0].targets) await act("#queue-tile-"+id);
   await act("#queue-check");
@@ -363,6 +367,10 @@ async function verifyQueueLoops(page,activate,touch) {
   await page.locator("#queue-option-0").waitFor();
   assert.match(await page.locator(".queue-count").innerText(),/ぜんぶ 11/);
   await go(page,"queue/2");
+  if (await page.locator("#queue-try").isVisible()) {
+    await act("#queue-try");
+    await act("#queue-begin");
+  }
   const line = await page.evaluate(()=>QueueData.problem(QueueData.stages[1],0).phases);
   for (const step of line.slice(0,2)) {
     await act("#queue-tile-"+step.targets[0]);

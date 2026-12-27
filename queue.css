@@ -95,3 +95,8 @@ button.queue-tile { cursor: pointer; }
 .queue-start-actions [aria-pressed="true"] { border-color: #165d75; background: #dceef3; }
 
 .queue-scroll-note { margin: .35rem 0; color: var(--muted, #465d76); }
+
+.queue-starter { margin: .7rem 0; padding: .5rem; border: 1px solid #b8cacc; border-radius: .5rem; }
+.queue-starter-line { display: flex; flex-wrap: nowrap; gap: .15rem; }
+.queue-starter-line span { display: grid; place-items: center; width: 2rem; min-height: 2rem; color: #294553; }
+.queue-starter-line [data-marked] { border: 1px solid #315b65; background: #d9f0ee; border-radius: .3rem; }

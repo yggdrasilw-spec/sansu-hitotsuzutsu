@@ -131,7 +131,11 @@ const FoundationOperationsLesson = (() => {
       if(subject)return subject.activity(q,d,{button,toggle,input});
       if(q.kind==="share"){
         const left=q.total-d.trays.reduce((sum,count)=>sum+count,0);
-        return '<p>'+q.name+'が '+q.total+'こ。'+q.trays+'まいの おさらに おなじ かずずつ おこう。</p>'+
+        const example = state.index === 0 ? '<details><summary>わけかたの みほん</summary>'+
+          '<p>はじめに おさら 1へ 1こ。つぎは おさら 2へ 1こ。</p>'+
+          '<div class="fo-entry"><span class="fo-bundle">おさら 1　●</span><span class="fo-bundle">おさら 2　●</span></div>'+
+          '<p>どちらも 1こ。まだ あれば、もういちど 1こずつ。</p></details>' : "";
+        return example+'<p>'+q.name+'が '+q.total+'こ。'+q.trays+'まいの おさらに おなじ かずずつ おこう。</p>'+
           '<p aria-live="polite">まだ おいていない 数 '+left+'こ</p><div class="fo-entry">'+
           d.trays.map((count,i)=>'<fieldset><legend>おさら '+(i+1)+'　'+count+'こ</legend>'+
             '<span aria-hidden="true">'+("●".repeat(count)||"・")+'</span><div class="fo-entry">'+
@@ -152,7 +156,7 @@ const FoundationOperationsLesson = (() => {
         const first='<p>'+q.anchor+'の '+words[q.put]+'に、'+q.name+'を おこう。</p>';
         const read='<p>かごは、'+q.anchor+'から 見て どちら？</p>';
         const choices=(key,order)=>'<div class="fo-entry">'+order.map(i=>toggle(key+"-"+i,words[i],d.answers[key]===String(i))).join("")+'</div>';
-        return '<p>'+frame+' ◇が '+q.anchor+'。</p><div class="fo-relative'+(q.axis===0?" fo-relative-horizontal":"")+'">'+board+'</div>'+
+        return '<p>'+frame+' <strong>◇が '+q.anchor+'。ここから みる。</strong></p><div class="fo-relative'+(q.axis===0?" fo-relative-horizontal":"")+'">'+board+'</div>'+
           (q.axis===1?'<p>↑ すすむ　足あと</p>':"")+first+choices("place",[0,2])+read+choices("read",[2,0]);
       }
       if (q.kind === "scene") return scene(q,d);
@@ -183,11 +187,11 @@ const FoundationOperationsLesson = (() => {
           const name = ["あ","い"][b];
           return '<fieldset><legend>'+name+'</legend><div class="fo-grid">'+range(9).map(i=>{
             const filled = d.tiles[b].includes(i);
-            const nameForCell = name+'の '+(i+1)+'。'+(target.includes(i)?"いろの マス":"白い マス");
-            return button("tile-"+b+"-"+i,filled?"■":"・",'aria-label="'+nameForCell+'" aria-pressed="'+filled+'" data-on="'+target.includes(i)+'"');
+            const nameForCell = name+'の '+(i+1)+'。'+(target.includes(i)?"いろの マス":"白い マス")+(filled?"、しかくあり":"、しかくなし");
+            return button("tile-"+b+"-"+i,filled?"■":target.includes(i)?"◇":"・",'aria-label="'+nameForCell+'" aria-pressed="'+filled+'" data-on="'+target.includes(i)+'"');
           }).join("")+'</div></fieldset>';
         }).join("");
-        return '<p>いろの ついた ところに、しかくを 1まいずつ おこう。</p><div class="fo-boards">'+boards+
+        return '<p>◇が いろの マス。おして ■を おこう。もういちど おすと もどせるよ。</p><div class="fo-boards">'+boards+
           '</div><p>どちらが ひろい？</p><div class="fo-entry">'+
           [[1,"あ"],[-1,"い"],[0,"おなじ"]].map(([value,label])=>toggle("compare-"+(value+1),label,d.answers.compare===String(value))).join("")+'</div>';
       }

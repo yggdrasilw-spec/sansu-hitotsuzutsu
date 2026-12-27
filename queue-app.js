@@ -13,6 +13,7 @@ const QueueLesson = (() => {
   const phase = () => question().phases[record.levels.length];
   const finished = () => record.outcomes.length === active().rows.length;
   const spoken = () => stage === undefined ? "れんしゅうを えらぼう。" :
+    record.warmup !== undefined && stage !== 0 ? warmupMessage() :
     record.warmup === 0 ? "てんせんの 人を おそう。そこが まえの はしだよ。" :
     record.warmup === 1 ? "そこから 1ばんめ。となりへ かぞえるよ。" :
     finished() ? "この れんしゅうは おわったよ。" :
@@ -165,7 +166,30 @@ const QueueLesson = (() => {
       (stages[stage+1] ? '<a href="#queue/'+(stage+2)+'">つぎの れんしゅうへ</a>' : '');
   }
 
+  const stageCases = {
+    1:["まえから しるしの 人までを みよう。","ぜんぶの 6人から、まえの はしから ★までの 2人を のぞくと うしろは 4人。","6 − 2 ＝ 4"],
+    2:["たての ペアと、その となりの 1こを みよう。","ペアの ない 1こも、ぜんぶに はいる。","3 ＋ 2 ＝ 5"],
+    3:["ロボットと いすを、たてに ペアに しよう。","いすの ない ロボットは 1たい。","3 − 2 ＝ 1"],
+    6:["★の 人の まえと うしろを みよう。","まえの 2人、★の 1人、うしろの 3人を あわせる。","2 ＋ 1 ＋ 3 ＝ 6"],
+  };
+  const warmupMessage = () => stageCases[stage][record.warmup];
+  function stageExample() {
+    const tried = record.warmup === 1;
+    const rows = stage === 2 || stage === 3;
+    const people = stage === 1 ? "●★●●●●" : "●●★●●●";
+    const strips = rows ? ["●●●","■■"] : [people];
+    const diagram = strips.map((strip,i)=>'<div class="queue-starter-line">'+[...strip].map((shape,j)=>
+      '<span'+(tried && (rows ? j < 2 : stage === 1 ? j < 2 : j === 2) ? ' data-marked' : '')+'>'+shape+'</span>').join("")+'</div>').join("");
+    const label = rows ? "うえ 3こ、した 2こ。たての 2くみと、うえに あまり 1こ。" :
+      stage === 1 ? "まえから 2ばんめに しるし。うしろは 4人。" : "まえに 2人。しるしの 人。うしろに 3人。";
+    return '<small>べつの みほん</small><h3 id="queue-prompt" tabindex="-1">'+warmupMessage()+'</h3>'+
+      '<div class="queue-starter" role="img" aria-label="'+label+'">'+(rows ? '' : '<small aria-hidden="true">ひだりが まえ。みぎへ かぞえる →</small>')+
+      diagram+'</div>'+(tried ? '<p class="queue-equation">'+stageCases[stage][2]+'</p>'+button("begin","れんしゅうへ","primary") :
+        button("try",rows ? "たての ペアに しるし" : "しるしの 人を みる","quiet-button"));
+  }
+
   function renderWarmup() {
+    if (stage !== 0) return stageExample();
     const tried = record.warmup === 1;
     const shape = '<span class="queue-shape" aria-hidden="true"></span>';
     const first = tried ? '<span class="queue-tile person queue-start" role="img" aria-label="1ばんめの 人">'+shape+'</span>' :
@@ -324,7 +348,7 @@ const QueueLesson = (() => {
     stage = Math.max(0,Math.min(stages.length-1,stage));
     const previous = load()[stage];
     record = previous || fresh();
-    if (!previous && stage === 0) record.warmup = 0;
+    if (!LessonRuns.ordinal && !previous && (stage === 0 || stageCases[stage])) record.warmup = 0;
     panel.addEventListener("click",handle);
     EnclosureInput.bindTouchConfirm(panel,"#queue-check",()=>!finished() && drawing(phase()),handle);
     render(shouldFocus ? "#stage-title" : "");

@@ -43,6 +43,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await reload();
       await keyboard("begin");
     }
+    if (i === 1 || i === 3) {
+      await touch(id("try"));
+      assert.match(await text(".early-tens-equation"),i === 1 ? /十 1.*一 2/ : /2 ＜ 5/);
+      await keyboard("begin");
+    }
     if (i === 4 || i === 5) {
       assert.equal(await evalIn('document.querySelectorAll(".early-tens-bundle").length'),1);
       await touch(id("try"));
