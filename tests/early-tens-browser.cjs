@@ -62,6 +62,22 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     for (const [j, q] of stage.rows.entries()) {
       await fits();
       if (i === 0) {
+        if (j === 0) {
+          await keyboard("check");
+          assert.match(await text(id("feedback")),/ひとつの わで かこみなおそう/);
+          const pad = id("enclosure");
+          await evalIn('document.querySelector("'+pad+'").scrollIntoView({block:"center"})');
+          const [x,y,right,bottom] = await evalIn('(() => { const r=document.querySelector("'+pad+'").getBoundingClientRect(); return [r.left+4,r.top+4,r.right-4,r.bottom-4]; })()');
+          const points = [{x,y},{x:right,y},{x:right,y:bottom},{x,y:bottom},{x,y}];
+          await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[points[0]]});
+          for (const pt of points.slice(1)) await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[pt]});
+          await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+          assert.equal((await saved(i)).marked.length,q.total);
+          await keyboard("check");
+          assert.match(await text(id("feedback")),/10こだけが はいる わを かきなおそう/);
+          await keyboard("undoLoop");
+          assert.deepEqual((await saved(i)).marked,[]);
+        }
         await keyboard("mode");
         if (j === 0) {
           await mouse("mark-11");

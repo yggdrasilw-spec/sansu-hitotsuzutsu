@@ -26,6 +26,19 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await enter();
   };
 
+  const drawAround = async (index, closed = true) => {
+    const selector = '[data-enclose-object="'+index+'"]';
+    await evalIn('document.querySelector("#group-enclosure-pad").scrollIntoView({block:"center"})');
+    const {x,y} = await point(selector);
+    const points = Array.from({length:closed?21:11},(_,n)=>{
+      const angle = n*Math.PI/10;
+      return {x:x+15*Math.cos(angle),y:y+15*Math.sin(angle)};
+    });
+    await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[points[0]]});
+    for (const next of points.slice(1)) await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[next]});
+    await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  };
+
   await dimensions(320,760,true);
   await hash("#group",".group-menu");
   assert.equal(await evalIn('document.querySelectorAll(".group-menu a").length'),6);
@@ -80,14 +93,37 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await shot("group-empty-320");
         }
       } else if (kind === "parts") {
-        await tap("enclosure-mode");
         if (j === 0) {
-          await tap("pick-0"); await tap("check");
-          assert.match(await text(id("feedback")),/たりない/);
-          await tap("pick-0");
+          await drawAround(0);
+          await drawAround(1);
+          await tap("check");
+          assert.match(await text(id("feedback")),/しるしの ない えを.*せんで かこ/);
+          await drawAround(2,false);
+          assert.equal(await evalIn('document.querySelector("#group-enclosure-pad polyline").getAttribute("points")'),"");
+          await tap("check");
+          assert.match(await text(id("feedback")),/わが とじて いない/);
+          assert.deepEqual((await save(i)).selected,[0,1]);
+          await drawAround(2);
+          assert.deepEqual((await save(i)).selected,[0,1,2]);
+          await tap("undo");
+          assert.deepEqual((await save(i)).selected,[0,1]);
+          await keyboard("undo");
+          await tap("undo");
+          assert.deepEqual((await save(i)).selected,[]);
         }
-        for (let k=0;k<row[1];k++) await tap("pick-"+k);
-        assert.equal(await evalIn('document.querySelectorAll(".group-enclosure .group-tile").length'),row[1]);
+        if (j === 2) {
+          for (let k=0;k<row[1];k++) await drawAround(k);
+          assert.equal((await save(i)).enclosureAssist,undefined);
+        } else {
+          await tap("enclosure-mode");
+          if (j === 0) {
+            await tap("pick-0"); await tap("check");
+            assert.match(await text(id("feedback")),/たりない/);
+            await tap("pick-0");
+          }
+          for (let k=0;k<row[1];k++) await tap("pick-"+k);
+          assert.equal(await evalIn('document.querySelectorAll(".group-enclosure .group-tile").length'),row[1]);
+        }
         if (j === 0) await shot("group-parts-320");
       } else if (kind === "compare") {
         if (j === 0) {
@@ -135,10 +171,12 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.equal((await save(i)).levels.length,phases(kind));
       if (j === 0 && kind === "mark") {
         assert.deepEqual((await save(i)).levels,[4]);
-        assert.equal(await evalIn('document.querySelector(".group-slot [role=img]").ariaLabel'),"1ばんめの かい、くみ 1");
+        assert.equal(await evalIn('document.querySelector(".group-slot [role=img]").ariaLabel'),"1ばんめの りんご、くみ 1");
       }
       if (j === 1 && kind === "mark") assert.deepEqual((await save(i)).levels,[0]);
       if (j === 0 && kind === "parts") assert.deepEqual((await save(i)).levels,[1,1]);
+      if (j === 1 && kind === "parts") assert.deepEqual((await save(i)).levels,[1,0]);
+      if (j === 2 && kind === "parts") assert.deepEqual((await save(i)).levels,[0,0]);
       assert.ok(await noOverflow());
       await hit("next");
       questions++;

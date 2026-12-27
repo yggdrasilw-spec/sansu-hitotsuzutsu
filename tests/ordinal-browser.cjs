@@ -99,7 +99,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await press("range");
         await press("check");
         checks++;
+        await keyboard("check");
+        assert.match(await text(id("feedback")),/人を せんで かこもう/);
         await keyboard("method");
+        await keyboard("check");
+        assert.match(await text(id("feedback")),/さいごの 人を おそう/);
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-lesson > .ordinal-board .ordinal-outline").length'),0);
         await touch(id("piece-"+end));
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-piece[aria-pressed=true]").length'),q.rank);

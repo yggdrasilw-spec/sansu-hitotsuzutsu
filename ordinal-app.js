@@ -169,10 +169,17 @@ const OrdinalLesson = (() => {
       button("demo",state.demo===2 ? "はじめから みる" : "つぎの てを みる","quiet-button");
   }
 
+  function feedbackText() {
+    if (phase() === "range" && state.issue === "blank") return drawing() ?
+      "やじるしの はしから、きかれた かずの 人を せんで かこもう。" :
+      "やじるしの はしから かぞえて、さいごの 人を おそう。";
+    return feedback[state.issue] || "";
+  }
+
   function hint(q) {
     const kind = phase();
     if (state.level === 4) return '<h4>べつの れい</h4>'+example(q);
-    const first = state.issue ? feedback[state.issue] : kind === "start" ?
+    const first = state.issue ? feedbackText() : kind === "start" ?
       "もんだいの「"+word(q)+"から」と、おなじ ことばの はしを さがそう。" :
       kind === "mode" ? "すうじの あとの ことばを みよう。" : "やじるしの はしから みよう。";
     const second = kind === "start" ? "はしを ひとつ きめると、そこが 1ばんめに なるよ。" :
@@ -210,7 +217,7 @@ const OrdinalLesson = (() => {
       '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+(modelShown() ? sameNumberModel() : '')+inputMode+diagram+
       (kind === "range" ? '<p id="ordinal-count" role="status">えらんだ 人 '+enclosed.length+'人</p>' : '')+
       (!kind && q.other ? '<p>'+word(q)+'から '+q.rank+'ばんめ</p>' : "")+controls(kind)+
-      '<p id="ordinal-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
+      '<p id="ordinal-feedback" role="status" tabindex="-1">'+feedbackText()+'</p>'+
       (kind ? '<div class="ordinal-actions">'+button("check","たしかめる","primary")+
         (kind === "range" ? button("undo","ひとつ もどす","quiet-button",state.rangeUndo?.length ? "" : "disabled") : '')+
         button("hint",state.open ? "ヒントを とじる" : "ヒント","quiet-button",
@@ -245,7 +252,7 @@ const OrdinalLesson = (() => {
         panel.querySelector("#ordinal-count").textContent = "えらんだ 人 "+ids.length+"人";
         panel.querySelector("#ordinal-undo").disabled = false;
       }
-      panel.querySelector("#ordinal-feedback").textContent = feedback[state.issue] || "";
+      panel.querySelector("#ordinal-feedback").textContent = feedbackText();
       save();
     });
   }
@@ -295,7 +302,7 @@ const OrdinalLesson = (() => {
           Object.assign(state,{ response:null, level:0, open:false, demo:0 });
           focus = "#ordinal-prompt";
         }
-        speak(feedback[state.issue] || spoken());
+        speak(feedbackText() || spoken());
         break;
       }
       case "hint": state.open = !state.open; state.level = Math.max(1,state.level); break;

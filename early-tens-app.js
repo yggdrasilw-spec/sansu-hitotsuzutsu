@@ -74,6 +74,13 @@ const EarlyTensLesson = (() => {
   const arithmeticIntro = () => courseId === "early-tens" && (index === 4 || index === 5);
   const independentArithmetic = () => courseId === "early-tens" && index === 6;
   const drawingTen = () => phase() === "circle" && state.enclosureMode !== "tap";
+  function feedbackText() {
+    if (drawingTen()) {
+      if (state.issue === "short") return "まだ 10こに なって いないよ。10こを ひとつの わで かこみなおそう。";
+      if (state.issue === "extra") return "10こより おおいよ。10こだけが はいる わを かきなおそう。";
+    }
+    return feedback[state.issue] || "";
+  }
   const warmup = () => state.warmup === 0 || state.warmup === 1;
   const symbolicTen = () => tenCourse() && index === 1;
   const origin = q => state.landings.at(-1) ?? q.from;
@@ -437,7 +444,7 @@ const EarlyTensLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#'+courseId+'">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
       '<h3 id="early-tens-prompt" tabindex="-1">'+spoken()+'</h3>'+
-      (q ? board+response(q, partial)+'<p id="early-tens-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
+      (q ? board+response(q, partial)+'<p id="early-tens-feedback" role="status" tabindex="-1">'+feedbackText()+'</p>'+
         (kind ? '<div class="early-tens-actions">'+button("check", kind === "trade" ? "1たばに かえる" : "たしかめる", "primary")+
           button("hint", state.open ? "ヒントを とじる" : "ヒント", "quiet-button",
             'aria-expanded="'+state.open+'" aria-controls="early-tens-help"')+'</div><aside id="early-tens-help" tabindex="-1"'+
@@ -477,7 +484,7 @@ const EarlyTensLesson = (() => {
         state.level = Math.max(1, state.level);
         if (!symbolicTen() && !independentArithmetic()) state.open = true;
       }
-      speak(feedback[state.issue]);
+      speak(feedbackText());
       return "early-tens-feedback";
     }
     const assisted = kind === "circle" && (!state.outcomes.length || state.enclosureAssist);

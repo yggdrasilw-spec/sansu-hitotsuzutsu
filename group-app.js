@@ -35,11 +35,10 @@ const GroupLesson = (() => {
     unmarked: "おさらに まだ しるしの ない ものが あるよ。",
     total: "しるしを ひとつずつ たどって かぞえよう。",
     zero: "おさらに ものが あるか、もういちど みよう。",
-    tooFew: "かこんだ ものが たりないよ。わくの そとから えらぼう。",
-    tooMany: "かこんだ ものが おおいよ。わくの なかの ものを おすと もどるよ。",
-    openLoop: "せんの はじめへ もどって、わを とじよう。",
+    tooFew: "まだ たりないよ。しるしの ない えを おそう。",
+    tooMany: "えらんだ えが おおいよ。しるしの ある えを おすと もどるよ。",
+    openLoop: "わが とじて いないよ。せんを かきなおして、はじめの ところに もどろう。",
     emptyLoop: "えが なかに はいる ように、えの まわりを かこもう。",
-    undoLoop: "かこんだ えが おおいよ。「ひとつ もどす」を おして、かこみなおそう。",
     inside: "その かずは わくの なかだね。こんどは わくの そとを みよう。",
     whole: "その かずは ぜんぶの かずだね。わくの そとだけを みよう。",
     remaining: "わくの そとを ひとつずつ かぞえよう。",
@@ -94,6 +93,14 @@ const GroupLesson = (() => {
   const guide = () => state.open && state.level === 3;
   const repeat = (length,make) => Array.from({length},(_,i) => make(i)).join("");
   const drawing = () => stage().kind === "parts" && state.phase === 0 && state.enclosureMode !== "tap";
+
+  function feedbackText() {
+    if (drawing()) {
+      if (state.issue === "tooFew") return "まだ たりないよ。しるしの ない えを、もう ひとつ せんで かこもう。";
+      if (state.issue === "tooMany" || state.issue === "undoLoop") return "かこんだ えが おおいよ。「ひとつ もどす」を おして、かこみなおそう。";
+    }
+    return feedback[state.issue] || "";
+  }
 
   function partExample() {
     return '<figure class="group-mark-example"><figcaption>みほん。まわりに せんを かいて、はじめの ところへ もどる。'+
@@ -299,8 +306,15 @@ const GroupLesson = (() => {
 
   function hint(kind) {
     const guideKind = state.phase === 0 ? kind : kind === "compare" ? "relation" : "amount";
-    if (state.level === 4) return example(kind);
-    const hintText = state.level === 1 ? feedback[state.issue] || help[guideKind][0] :
+    if (state.level === 4) return drawing() ? partExample() : example(kind);
+    if (drawing()) {
+      const steps = ["もんだいの かずと、かこんだ えの かずを くらべよう。",
+        "えの まわりに せんを かいて、はじめの ところに もどろう。",
+        "しるしが ない えは、まだ かこんで いないよ。たりない ぶんを べつの わで かこもう。"];
+      const text = (state.level === 1 && feedbackText()) || steps[state.level-1];
+      return '<p>'+text+'</p>'+button("more",state.level===3?"べつの れい":"つぎの ヒント","quiet-button");
+    }
+    const hintText = state.level === 1 ? feedbackText() || help[guideKind][0] :
       state.level === 2 ? help[guideKind][1] :
       kind === "order" ? "てんせんの かずを てがかりに、□の かずを かんがえよう。" :
       kind === "count" && row() === 0 ? "てんせんで おさらを かこんだよ。なにも ない ときの かずを かんがえよう。" :
@@ -332,7 +346,7 @@ const GroupLesson = (() => {
           (state.pending === null && !state.pairs.length ? markExample() : "") :
           drawing() ? partExample() : '<aside class="group-starter" aria-label="みほん">'+example(kind)+'</aside>') : "")+mode+boards[kind](row())+
         (kind === "compare" && state.phase > 0 ? relationBoard() : number ? numberBoard() : "")+
-        '<p id="group-feedback" class="group-status" tabindex="-1" role="status">'+(feedback[state.issue] || "")+'</p>'+
+        '<p id="group-feedback" class="group-status" tabindex="-1" role="status">'+feedbackText()+'</p>'+
         '<div class="group-actions">'+actions+'</div>'+
         (live()?'<div id="group-help" tabindex="-1"'+(state.open?"":" hidden")+'>'+(state.open?hint(kind):"")+'</div>':""));
     const pad = panel.querySelector("#group-enclosure-pad");
@@ -353,7 +367,9 @@ const GroupLesson = (() => {
           panel.querySelector("#group-enclosure-count").textContent = "かこんだ え "+state.selected.length+"こ";
           panel.querySelector("#group-undo").disabled = false;
         }
-        panel.querySelector("#group-feedback").textContent = feedback[state.issue] || "";
+        panel.querySelector("#group-feedback").textContent = feedbackText();
+        if (state.open && state.level === 1) panel.querySelector("#group-help p").textContent =
+          feedbackText() || "もんだいの かずと、かこんだ えの かずを くらべよう。";
         save();
       });
     }
@@ -451,8 +467,8 @@ const GroupLesson = (() => {
         break;
       case "enclosure": state.enclosureMode = drawing() ? "tap" : "draw"; break;
       case "check": {
-        state.issue = check(kind,row(),state);
-        if (drawing() && state.issue === "tooMany") state.issue = "undoLoop";
+        const issue = check(kind,row(),state);
+        if (!(drawing() && issue === "tooFew" && ["openLoop","emptyLoop"].includes(state.issue))) state.issue = issue;
         if (state.issue) {
           if (state.issue !== "blank") {
             state.level = Math.max(1,state.level);
@@ -479,7 +495,7 @@ const GroupLesson = (() => {
     save();
     render(focus);
     if (landed) panel.querySelector(landed)?.classList.add("group-landed");
-    if (announce) speak(feedback[state.issue] || spoken());
+    if (announce) speak(feedbackText() || spoken());
   }
 
   function route(app, stageIndex, say, shouldFocus) {
@@ -498,24 +514,7 @@ const GroupLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,index));
     state = load()[index] || fresh();
     panel.addEventListener("click",handle);
-    let checkTouch;
-    panel.addEventListener("touchstart",event=>{
-      const target = drawing() && event.target.closest("#group-check");
-      if (!target || event.touches.length !== 1) { checkTouch = null; return; }
-      const [touch] = event.touches;
-      checkTouch = {target,x:touch.clientX,y:touch.clientY,scroll:window.scrollY};
-    },{passive:true});
-    panel.addEventListener("touchcancel",()=>{checkTouch = null;});
-    panel.addEventListener("touchend",event=>{
-      const start = checkTouch;
-      checkTouch = null;
-      if (!start || !event.cancelable || event.changedTouches.length !== 1 || event.touches.length) return;
-      const [touch] = event.changedTouches;
-      if (Math.hypot(touch.clientX-start.x,touch.clientY-start.y) > 12 || window.scrollY !== start.scroll ||
-          !start.target.contains(document.elementFromPoint(touch.clientX,touch.clientY))) return;
-      event.preventDefault();
-      handle(event);
-    },{passive:false});
+    EnclosureInput.bindTouchConfirm(panel,"#group-check,#group-undo:not(:disabled),#group-enclosure-mode",drawing,handle);
     panel.addEventListener("input",event=>{
       if (event.target.id !== "group-number-input") return;
       enterDigits(event.target.value);
