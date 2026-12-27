@@ -74,7 +74,12 @@ const WaterLesson = (() => {
     if (q.kind === "change") return format(q.left)+" を "+q.fields.map(i => units[i]).join("と ")+"で あらわそう。";
     return q.scene+" "+(q.sign === "+" ? "水を うつそう。" : "使う ぶんを くみ出そう。");
   }
-  const spoken = () => !stage ? title : row() ? prompt(row()) : "れんしゅう おしまい。";
+  const showDemo = () => index<2 && !state.results.length && state.phase==="try" &&
+    !state.poured && state.choice===null && !state.hint && !state.level &&
+    (state.demo ?? 0)<(index===0 ? 3 : 1);
+  const demoText = () => index===0 ? ["水の はしまで、1dLずつ 入れて みよう。","1つぶん 入ったね。もう1つ 入れよう。","水の はしが そろったね。2dLだよ。"][state.demo ?? 0] :
+    "入れものの 大きさで、つかう たんいが かわるよ。";
+  const spoken = () => !stage ? title : showDemo() ? demoText() : row() ? prompt(row()) : "れんしゅう おしまい。";
   const guide = (action,focus) => action === focus ? ' data-guide' : '';
 
   function gauge(label, value, marked = false) {
@@ -116,9 +121,21 @@ const WaterLesson = (() => {
       (q.exchange ? button("exchange",exchangeLabels[q.exchange],guide("exchange",action)) : "")+
       button("undo","ひとつ もどす",state.history.length ? "" : " disabled")+'</div>';
   }
+  function unitExamples() {
+    const pairs = [["drop","目薬","8mL"],["cup","ジュースの パック","3dL"],["bottle","大きな ボトル","2L"]];
+    return '<ul class="water-unit-examples">'+pairs.map(([shape,label,value])=>
+      '<li><span class="water-piece '+shape+'" aria-hidden="true"></span><span>'+label+'</span><strong>'+value+'</strong></li>').join("")+'</ul>';
+  }
+  function demo() {
+    const progress=state.demo ?? 0;
+    const measureDemo=index===0;
+    const display=measureDemo ? '<div class="water-gauges">'+gauge("はかる 水",2,true)+gauge("じぶんの ます",progress,true)+'</div>' : unitExamples();
+    return '<small>べつの お手本</small><h3 id="water-prompt" class="carry-prompt" tabindex="-1">'+demoText()+'</h3>'+
+      display+button("demo",measureDemo && progress<2 ? "1dL いれる" : "れんしゅうへ","","primary");
+  }
   function example(q) {
     if (q.kind === "measure") return gauge("べつの れい。2dL",2);
-    if (q.kind === "unit") return '<p>目薬 1本は 5mL、お茶の 小さな パックは 3dL、大きな ボトルは 2L くらい。</p>';
+    if (q.kind === "unit") return unitExamples();
     if (q.kind === "calc" && !q.exchange) {
       const adding = q.sign === "+";
       return tray("はじめの ます",[1,2,0],[0,1])+
@@ -166,11 +183,12 @@ const WaterLesson = (() => {
       body = '<h3 id="water-prompt" tabindex="-1">れんしゅう おしまい</h3><p>じぶんで できた ところ '+
         results.filter(n => n === 0).length+' / '+results.length+'</p><p>ヒントや やりなおし '+
         results.filter(n => n > 0).length+'</p>'+practiceSummary+button("restart","はじめから");
-    } else {
+    } else if (showDemo()) body=demo();
+    else {
       const action = guidance(q);
       const done = state.phase === "done";
-      const choices = '<div class="water-actions">'+units.map((u,i) =>
-        button("unit-"+i,u,pressed(state.choice === i)+(done ? " disabled" : ""))).join("")+'</div>';
+      const choices = '<div class="water-actions" role="group" aria-label="たんいを えらぶ">'+units.map((u,i) =>
+        button("unit-"+i,u,' data-answer-kind="choice"'+pressed(state.choice === i)+(done ? " disabled" : ""))).join("")+'</div>';
       const board = solo() ? "" : q.kind === "measure" ? measure(q,action) :
         q.kind === "unit" ? choices : modelView(q,action);
       const result = q.kind === "unit" ? q.scene.replace(" くらい。",units[q.unit]+" くらい。") :
@@ -263,6 +281,11 @@ const WaterLesson = (() => {
       }
     } else {
       switch (action) {
+        case "demo":
+          if (!showDemo()) return;
+          state.demo=(state.demo ?? 0)+1;
+          focus="water-prompt";
+          break;
         case "check": judge(); return;
         case "practice": {
           const {practiceDraft,...saved} = state;
@@ -304,7 +327,7 @@ const WaterLesson = (() => {
           focus = "water-prompt";
           break;
         }
-        case "restart": state = fresh(stage.rows[0],[],state.keys); focus = "water-prompt"; break;
+        case "restart": state = fresh(stage.rows[0],[],state.keys); state.demo=3; focus = "water-prompt"; break;
         default: return;
       }
     }
@@ -312,7 +335,7 @@ const WaterLesson = (() => {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (["next","restart","practice","retry","return"].includes(action)) say(spoken());
+    if (["demo","next","restart","practice","retry","return"].includes(action)) say(spoken());
   }
   function route(app, requested, speak, shouldFocus) {
     say = speak;

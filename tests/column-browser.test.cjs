@@ -355,6 +355,24 @@ async function run(){
   await require("./review-browser.cjs")({...placeControls,mouseClick});
   await require("./fraction-browser.cjs")({...placeControls,mouseClick,pressKey});
   let checked=0;
+  const placePointer = async pointerType => {
+    const source="#column-work-first", target="#column-work-to-2";
+    // The shared guide is inserted on the next frame and shifts both controls.
+    await wait('document.querySelector("#column-work-first")?.dataset.lessonTarget === "move"');
+    await evalIn('document.querySelector("'+source+'").scrollIntoView({block:"center"})');
+    const from=await point(source), to=await point(target);
+    for(const [pt,selector] of [[from,source],[to,target]]) {
+      assert.ok(await evalIn('Boolean(document.elementFromPoint('+pt.x+','+pt.y+')?.closest("'+selector+'"))'));
+    }
+    const pen=pointerType==="pen" ? {force:0.5} : {};
+    await send("Input.dispatchMouseEvent",{type:"mousePressed",pointerType,...pen,...from,button:"left",buttons:1,clickCount:1});
+    for(const progress of [0.5,1]) {
+      const x=from.x+(to.x-from.x)*progress, y=from.y+(to.y-from.y)*progress;
+      await send("Input.dispatchMouseEvent",{type:"mouseMoved",pointerType,...pen,x,y,button:"left",buttons:1});
+    }
+    assert.ok(await evalIn('!!document.querySelector(".column-work-moving")'));
+    await send("Input.dispatchMouseEvent",{type:"mouseReleased",pointerType,...to,button:"left",clickCount:1});
+  };
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(bank.stages[s].title));
@@ -372,10 +390,7 @@ async function run(){
           assert.equal(await evalIn('!!document.querySelector(".column-work-ghost")'),i===0);
           if(i===0) {
             await shot("07-place-model");
-            const from=await point('#column-work-first'), to=await point('#column-work-to-2');
-            await send('Input.dispatchMouseEvent',{type:'mousePressed',...from,button:'left',buttons:1,clickCount:1});
-            await send('Input.dispatchMouseEvent',{type:'mouseMoved',...to,button:'left',buttons:1});
-            await send('Input.dispatchMouseEvent',{type:'mouseReleased',...to,button:'left',clickCount:1});
+            await placePointer("mouse");
           } else if(i===1) {
             await dimensions(320,640,true);assert.ok(await noOverflow());
             await touch('#column-work-first');
@@ -389,16 +404,7 @@ async function run(){
             await focus('#column-work-first'); await enter();
             await focus('#column-work-to-2'); await enter();
           } else if(i===3) {
-            await evalIn('document.querySelector("#column-work-first").scrollIntoView({block:"center"})');
-            const from=await point('#column-work-first'), to=await point('#column-work-to-2');
-            assert.ok(await evalIn('document.elementFromPoint('+to.x+','+to.y+')?.closest("#column-work-to-2")!==null'));
-            await send('Input.dispatchMouseEvent',{type:'mousePressed',pointerType:'pen',force:0.5,...from,button:'left',buttons:1,clickCount:1});
-            for (const progress of [0.5,1]) {
-              const x=from.x+(to.x-from.x)*progress, y=from.y+(to.y-from.y)*progress;
-              await send('Input.dispatchMouseEvent',{type:'mouseMoved',pointerType:'pen',force:0.5,x,y,button:'left',buttons:1});
-            }
-            assert.ok(await evalIn('!!document.querySelector(".column-work-moving")'));
-            await send('Input.dispatchMouseEvent',{type:'mouseReleased',pointerType:'pen',...to,button:'left',clickCount:1});
+            await placePointer("pen");
           } else {
             await dimensions(390,670,true);
             await evalIn('document.querySelector("#column-work-first").scrollIntoView({block:"center"})');

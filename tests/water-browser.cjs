@@ -21,9 +21,30 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await key(".water-lesson summary");
   assert.match(await text(".water-lesson details"),/どちらが おおい/);
   await key('a[href="#water/1"]');
+  await wait('!!document.querySelector("#water-demo")');
+  const poured = () => evalIn('document.querySelectorAll(".water-gauge")[1].querySelectorAll(".water-filled").length');
+  assert.equal(await poured(),0);
+  await touch("#water-demo");
+  await send("Page.reload");
+  await wait('document.readyState === "complete" && !!document.querySelector("#water-demo")');
+  assert.equal(await poured(),1);
+  await key("#water-demo");
+  assert.equal(await poured(),2);
+  await key("#water-demo");
   await wait('!!document.querySelector("#water-pour")');
+  assert.equal(await poured(),0);
   for (const [i,stage] of stages.entries()) {
-    if (i) await hash("#water/"+(i+1),"#water-check");
+    if (i===1) {
+      await dimensions(1024,768);
+      await hash("#water/2","#water-demo");
+      assert.equal(await evalIn('document.querySelectorAll(".water-unit-examples li").length'),3);
+      assert.equal(await evalIn('document.querySelectorAll("[data-answer-kind]").length'),0);
+      await key("#water-demo");
+      await wait('document.querySelector("#lesson-action-note")?.dataset.actionCue === "choose"');
+      assert.equal(await evalIn('document.querySelectorAll("[data-answer-kind][data-lesson-target=choose]").length'),3);
+      assert.match(await text("#lesson-action-note"),/えらぶ/);
+      await dimensions(320,720,true);
+    } else if(i) await hash("#water/"+(i+1),"#water-check");
     for (const [j,q] of stage.rows.entries()) {
       const answer = answers[i][j];
       if (stage.solo) {
