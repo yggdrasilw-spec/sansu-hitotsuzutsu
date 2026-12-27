@@ -138,3 +138,5 @@
     margin-block: 3px;
   }
 }
+
+.place-demo-digits strong { border:1px solid var(--line); padding:.3rem .15rem; border-radius:.35rem; font-size:1.35rem; }

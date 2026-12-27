@@ -27,7 +27,28 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   }
   let checked = 0;
   for (const [s, stage] of stages.entries()) {
-    await hash("#place/"+(s+1),"#place-form");
+    await hash("#place/"+(s+1),s<5?"#place-first-example":"#place-form");
+    if(s<5){
+      await dimensions(320,680,true);
+      if(s<3){
+        await touch("#place-first-example");
+        assert.equal(await evalIn('document.querySelectorAll(".place-demo-circle .place-tile").length'),s===2?1:10);
+        if(s===0){
+          await send("Page.reload");
+          await wait('document.readyState === "complete" && !!document.querySelector(".place-demo-circle")');
+        }
+        await focus("#place-first-example");await enter();
+        assert.ok(await evalIn('!!document.querySelector(".place-demo-arrival")'));
+      } else {
+        await touch("#place-first-example");
+        const digits=await text(".place-demo-digits");
+        assert.equal(digits,s===3?"321":"306");
+      }
+      assert.ok(await noOverflow());
+      await focus("#place-first-example");await enter();
+      await wait('!!document.querySelector("#place-form")');
+      assert.equal(await evalIn('!!document.querySelector(".place-demo")'),false);
+    }
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(stage.title));
     for (const [i] of stage.items.entries()) {
       const q = problem(stage,i);
@@ -126,7 +147,18 @@ module.exports.fourDigits = async ({ click, hash, send, wait, evalIn, dimensions
   }
   let checked = 0;
   for (const [s, stage] of courses.place4.stages.entries()) {
-    await hash("#place4/"+(s+1), "#place-form");
+    await hash("#place4/"+(s+1),s<4?"#place-first-example":"#place-form");
+    if(s<4){
+      await dimensions(s%2?1024:320,760,s%2===0);
+      for(let i=1;i<[3,5,2,2][s];i++){
+        await (s%2?tapKey:touch)("#place-first-example");
+        assert.ok(await noOverflow());
+      }
+      if(s<2)assert.match(await text("#place-prompt"),s===0?/1002の まま/:/2000/);
+      else assert.equal(await text(".place-demo-digits"),s===2?"3016":"5038");
+      await tapKey("#place-first-example");
+      await wait('!!document.querySelector("#place-form")');
+    }
     await wait('document.querySelector("#stage-title")?.textContent==='+JSON.stringify(stage.title));
     for (const [i] of stage.items.entries()) {
       const q = problem(stage, i);

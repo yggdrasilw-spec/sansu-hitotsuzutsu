@@ -237,6 +237,60 @@ const PlaceLesson = (() => {
         '<button type="button" class="quiet-button" id="place-example" data-place-action="example">交かんの れいを 見る</button>') : "");
   }
 
+  function demoGrid(counts, mark, count, arrival) {
+    return '<div class="place-grid place-demo-grid">'+counts.map((n,i)=>{
+      const circled=i===mark;
+      return '<div class="place-cell"><h4>'+names[i]+'</h4><div class="place-demo-tiles">'+
+        (circled ? '<span class="place-demo-circle">'+tile(i).repeat(count)+'</span>'+tile(i).repeat(n-count) :
+          i===arrival ? '<span class="place-demo-arrival">'+tile(i)+'</span>'+tile(i).repeat(n-1) : tile(i).repeat(n))+
+        '</div><small>'+n+'こ</small></div>';
+    }).join("")+'</div>';
+  }
+
+  const digitExamples={place:{3:321,4:306},place4:{2:3016,3:5038}};
+  const exchangeIntro=()=>routeId==="place"?index<3:index===0;
+  const introCount=()=>exchangeIntro()?3:routeId==="place4"&&index===1?5:digitExamples[routeId]?.[index]?2:0;
+  const introStep=()=>live.firstExample??0;
+  const showIntro=q=>q && introStep()<introCount() && !live.outcomes.length && !live.correct &&
+    !live.level && !live.phase && !live.added && !live.actions.length && !live.selected.length &&
+    live.card===null && !live.marks.length && live.digits.every(value=>value===null) && !live.amounts.some(Boolean);
+
+  function intro(q) {
+    const step=introStep();
+    let view,act,description;
+    if(exchangeIntro()){
+      const d=PlaceData.example(q);
+      const done=step===2;
+      view=demoGrid(done?d.after:d.before,step===1?d.from:-1,d.take,done?d.to:-1);
+      description=[
+        "ぜんぶで "+d.number+"。交かんする まとまりを 見よう。",
+        weights[d.from]+"を "+d.take+"こ えらんだよ。",
+        weights[d.to]+"を "+d.give+"こに かえると、ぜんぶで "+d.number+"の まま。"
+      ][step];
+      act=["交かんする ぶんを かこむ","となりの くらいへ うつす","れんしゅうへ"][step];
+    }else if(routeId==="place4"&&index===1){
+      const lesson=problem({...stages[index],items:[1999]},0);
+      const change=lesson.moves[step-2];
+      const counts=step===0?lesson.counts:step===1?lesson.moves[0].before:change.after;
+      view=demoGrid(counts,-1,0,step>1?change.to:-1);
+      description=step===0?"1999に、ばらを 1こ たすよ。":
+        step===4?"1999に 1こ たすと 2000。十、百、千へ うつしたね。":
+        "つぎは "+weights[lesson.moves[step-1].from]+"の まとまり 10こを 交かんするよ。";
+      act=step===0?"ばらを 1こ たす":step===4?"れんしゅうへ":
+        weights[lesson.moves[step-1].to]+"の くらいへ うつす";
+    }else{
+      const value=digitExamples[routeId][index], counts=String(value).split("").map(Number);
+      const upper=routeId==="place4"&&index===3 ? '<p class="place-number">'+kanji(counts)+'</p>' : "";
+      view=upper+demoGrid(counts,-1,0,-1)+
+        '<div class="place-grid place-demo-digits">'+counts.map(n=>'<strong>'+ (step?n:"□")+'</strong>').join("")+'</div>';
+      description=step? "くらいごとに 書くと "+value+"。"+(counts.includes(0)?"ない くらいは 0を おくよ。":""):
+        "まとまりの 数を、その くらいの わくに おこう。";
+      act=step?"れんしゅうへ":"数字を わくに おく";
+    }
+    return '<small>べつの お手本</small><h3 id="place-prompt" tabindex="-1">'+description+'</h3>'+
+      '<section class="place-demo">'+view+'<button type="button" class="primary" id="place-first-example" data-place-action="first-example">'+act+'</button></section>';
+  }
+
   function exchangeExample(q) {
     const demo = PlaceData.example(q);
     const received = live.demo === 2;
@@ -246,14 +300,8 @@ const PlaceLesson = (() => {
       weights[demo.from]+"の まとまり "+demo.take+"こを かこむよ。",
       weights[demo.to]+"の まとまり "+demo.give+"こに なったよ。ぜんぶで "+demo.number+"。",
     ][live.demo];
-    const movement = received ? '<span class="place-demo-arrival">'+tile(demo.to)+'</span>' : "";
-    return '<section class="place-demo"><h4>べつの れい</h4><p>'+description+'</p><div class="place-grid place-demo-grid">'+counts.map((n, i) => {
-        const circled = live.demo === 1 && i === demo.from;
-        const arrives = received && i === demo.to;
-        return '<div class="place-cell"><h4>'+names[i]+'</h4><div class="place-demo-tiles">'+
-          (circled ? '<span class="place-demo-circle">'+tile(i).repeat(demo.take)+'</span>'+tile(i).repeat(n-demo.take) :
-            (arrives ? movement+tile(i).repeat(n-1) : tile(i).repeat(n)))+'</div><small>'+n+'こ</small></div>';
-      }).join("")+'</div><div class="action-row">'+
+    return '<section class="place-demo"><h4>べつの れい</h4><p>'+description+'</p>'+
+      demoGrid(counts,live.demo===1?demo.from:-1,demo.take,received?demo.to:-1)+'<div class="action-row">'+
       '<button type="button" class="quiet-button" id="place-demo-back" data-place-action="demoBack"'+(live.demo === 0 ? " disabled" : "")+'>1つ もどる</button>'+
       '<button type="button" class="quiet-button" id="place-demo-next" data-place-action="demoNext">'+
       ["かこむ", "交かんを 見る", "はじめから"][live.demo]+'</button></div></section>';
@@ -410,7 +458,10 @@ const PlaceLesson = (() => {
     const q = done ? null : current();
     const lesson = host.querySelector("#place-body");
     if (q && transfersBundle(q) && !live.correct) live.selected = live.selected.filter(id=>id.startsWith(q.from+"-"));
-    host.querySelector("#place-progress").textContent = done ? live.outcomes.length+"もん おわり" : (live.outcomes.length+1)+" / "+q.items.length;
+    const introOn=showIntro(q);
+    const progress=host.querySelector("#place-progress");
+    progress.hidden=introOn;
+    progress.textContent = done ? live.outcomes.length+"もん おわり" : (live.outcomes.length+1)+" / "+q.items.length;
     if (done) {
       const solo = live.outcomes.filter(item => !item.aids.length).length;
       const actions = live.outcomes.flatMap(item => item.actions);
@@ -419,6 +470,8 @@ const PlaceLesson = (() => {
         '<p>できた そうさ<br>じぶんで '+actions.filter(x => x === "solo").length+'かい　てだすけあり '+actions.filter(x => x === "support").length+'かい</p>'+
         '<div class="action-row"><button class="quiet-button" type="button" data-place-action="restart">もう いちど</button>'+
         (index+1 < stages.length ? '<a class="primary" href="#'+routeId+'/'+(index+2)+'">つぎの ステップ</a>' : '<a class="primary" href="#home">もくじへ</a>')+'</div></div>';
+    } else if(introOn) {
+      lesson.innerHTML=intro(q);
     } else {
       lesson.innerHTML = '<div class="question"><h3 id="place-prompt" tabindex="-1">'+prompt()+'</h3>'+body(q)+
         '<p id="place-result" class="result-slot"'+(live.correct ? ' data-kind="success"' : '')+'>'+message+'</p>'+
@@ -559,6 +612,12 @@ const PlaceLesson = (() => {
     const place = Number(button.dataset.place);
     message = "";
     switch (action) {
+      case "first-example":
+        if(!showIntro(current()))return;
+        live.firstExample=introStep()+1;
+        render("place-prompt");
+        say(host.querySelector("#place-prompt").textContent);
+        return;
       case "read": say(prompt(), true); return;
       case "hint":
         if (live.shown && live.level === 4) live.shown = false;
@@ -612,7 +671,7 @@ const PlaceLesson = (() => {
         host.querySelector(".lesson-panel").scrollIntoView({ block: "nearest" });
         say(prompt());
         return;
-      case "restart": live = newItem(); render("place-prompt"); return;
+      case "restart": live = newItem(); live.firstExample=introCount(); render("place-prompt"); return;
     }
     const focus = action === "clear" ? host.querySelector("[data-place-action=select]")?.id : button.id;
     render(focus);
@@ -652,7 +711,7 @@ const PlaceLesson = (() => {
       move(Number(target.dataset.place), token.dataset.digit === undefined ? undefined : Number(token.dataset.digit)),
       "[data-place-action=drop],[data-place-slot]");
     render(focus ? "place-prompt" : null);
-    if (focus) say(prompt());
+    if (focus) say(host.querySelector("#place-prompt").textContent);
     return index;
   }
 

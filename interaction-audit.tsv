@@ -72,20 +72,20 @@ grade	route	first-control	visible-input-modes	title
 2	column/16	choose	choose	3けたの たし算・くり上がりを 見分ける
 2	column/17	type	type	3けたの ひき算・交かんなし
 2	column/18	choose	choose	3けたの ひき算・くり下がりを 見分ける
-2	place/1	tap	tap	ばらを 10の たばに
-2	place/2	tap	tap	十の たばを 百に
-2	place/3	tap	tap	百を 十の たばに
-2	place/4	move	move	まとまりから 数字へ
-2	place/5	move	move	空の くらいに 0を おこう
+2	place/1	action	action	ばらを 10の たばに
+2	place/2	action	action	十の たばを 百に
+2	place/3	action	action	百を 十の たばに
+2	place/4	action	action	まとまりから 数字へ
+2	place/5	action	action	空の くらいに 0を おこう
 2	place/6	action	action	数字から まとまりへ
 2	place/7	type	type	まとまりを 式で あらわそう
 2	place/8	tap	tap | type	数の せんを 1めもりずつ
 2	place/9	action	action	1を たして 交かんしよう
 2	place/10	tap	tap	十のくらいと 十のまとまり
-2	place4/1	tap	tap	百の 板を 千に
+2	place4/1	action	action	百の 板を 千に
 2	place4/2	action	action	999の つぎは？
-2	place4/3	move	move	千・百・十・一に 数字を おこう
-2	place4/4	move	move	漢字の 数を 数字に
+2	place4/3	action	action	千・百・十・一に 数字を おこう
+2	place4/4	action	action	漢字の 数を 数字に
 2	place4/5	action	action	4けたの 数を つくろう
 2	place4/6	type	type	くらいごとの 数を 式に
 2	place4/7	type	type	百の まとまりを 数に
