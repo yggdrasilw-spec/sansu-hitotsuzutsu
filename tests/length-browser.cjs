@@ -23,6 +23,23 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
   assert.equal(await evalIn('document.querySelectorAll(".group-menu a").length'),4);
   for (const [index,stage] of stages.entries()) {
     await hash("#length/"+(index+1),"#length-prompt");
+    if (index < 3) {
+      assert.equal(await exists("#length-model"),true);
+      assert.equal(await exists("#length-check"),false);
+      await touch("#length-model");
+      if (index === 2) {
+        assert.equal(await evalIn('document.querySelectorAll(".length-tile").length'),1);
+        await send("Page.reload");
+        await wait('!!document.querySelector("#length-model")');
+        assert.equal(await evalIn('document.querySelectorAll(".length-tile").length'),1);
+        await press("model");
+        await press("model");
+      }
+      assert.equal(await exists("#length-begin"),true);
+      assert.equal(await noOverflow(),true);
+      await focus("#length-begin");
+      await enter();
+    } else assert.equal(await exists("#length-model"),false);
     for (const [number,q] of stage.rows.entries()) {
       assert.equal(await noOverflow(),true);
       const isSolo = index === 3;

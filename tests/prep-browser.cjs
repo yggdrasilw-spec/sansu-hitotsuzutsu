@@ -3,18 +3,13 @@
 const assert = require("node:assert/strict");
 const { stages, problem } = require("../prep-data.js");
 
-module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) {
+module.exports = async function ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, mouseClick }) {
   const read = stage => evalIn("JSON.parse(localStorage.getItem('sansu-hitotsuzutsu-prep-v1')).stages["+stage+"]");
   async function fill(id, value) {
     await focus(id);
     await send("Input.insertText",{text:String(value)});
   }
-  async function mouse(id) {
-    await evalIn("document.querySelector("+JSON.stringify(id)+").scrollIntoView({block:'center'})");
-    const { x,y } = await point(id);
-    await send("Input.dispatchMouseEvent",{type:"mousePressed",x,y,button:"left",clickCount:1});
-    await send("Input.dispatchMouseEvent",{type:"mouseReleased",x,y,button:"left",clickCount:1});
-  }
+  const mouse = mouseClick;
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
   await dimensions(320,740,true);
   let questions = 0, checks = 0;

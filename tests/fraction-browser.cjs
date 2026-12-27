@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const { stages, problem } = require("../fraction-data.js");
 
-module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, mouseClick, pressKey }) => {
   const id = name => "#fraction-"+name;
   const pick = value => click(id("pick-"+value));
   const check = () => click(id("check"));
@@ -64,14 +64,11 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await shot("fraction-cuts-"+index);
         } else if (phase.kind === "paint" && stageIndex === 3 && index === 0) {
           const selector = id("pick-"+first);
-          await evalIn('document.querySelector("'+selector+'").scrollIntoView({block:"center"})');
-          const xy = await point(selector);
-          await send("Input.dispatchMouseEvent", { type:"mousePressed", ...xy, button:"left", clickCount:1 });
-          await send("Input.dispatchMouseEvent", { type:"mouseReleased", ...xy, button:"left", clickCount:1 });
+          await mouseClick(selector);
           assert.equal(await evalIn('document.querySelector("'+selector+'").ariaPressed'),"true");
-          await focus(selector); await enter();
+          await pressKey(selector,"Enter");
           assert.equal(await evalIn('document.querySelector("'+selector+'").ariaPressed'),"false");
-          await enter();
+          await pressKey(selector,"Enter");
         } else {
           await pick(first);
         }

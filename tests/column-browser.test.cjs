@@ -8,14 +8,20 @@ const appUrl=process.env.QA_APP_URL||require("node:url").pathToFileURL(process.e
 const browser=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const bank=require('../column-data.js');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-let proc,ws,managedBrowser;
+let proc,ws,managedBrowser,managedPage;
 async function openDevTools(onError){
   if(process.env.PLAYWRIGHT_MODULE){
     const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
     const config=process.env.CHROME_BIN ? {executablePath:browser} : {channel:"chrome"};
     managedBrowser=await chromium.launch(config);
-    const context=await managedBrowser.newContext();
-    const page=await context.newPage();
+    const context=await managedBrowser.newContext({hasTouch:true});
+    if (process.env.QA_OFFLINE === "1") {
+      await context.route(/^https?:/, route => {
+        const url = new URL(route.request().url());
+        return ["localhost","127.0.0.1","yggdrasilw-spec.github.io"].includes(url.hostname) ? route.continue() : route.abort();
+      });
+    }
+    const page=managedPage=await context.newPage();
     const session=await context.newCDPSession(page);
     session.on("Runtime.exceptionThrown",onError);
     return session.send.bind(session);
@@ -58,8 +64,16 @@ async function run(){
   };
   const wait=async (expression,attempts=80)=>{for(let i=0;i<attempts;i++){if(await evalIn(expression))return;await delay(50);}throw new Error('Wait: '+expression);};
   const navigate=async hash=>{await send('Page.navigate',{url:appUrl+hash});await wait('document.readyState==="complete"&&!!document.querySelector("#app")');};
-  const click=selector=>evalIn('document.querySelector('+JSON.stringify(selector)+').click()');
-  const hash=async (id,selector)=>{await evalIn('location.hash='+JSON.stringify(id));await wait('location.hash==='+JSON.stringify(id)+'&&!!document.querySelector('+JSON.stringify(selector)+')');};
+  const click=async selector=>{
+    await wait('!!document.querySelector('+JSON.stringify(selector)+')');
+    await evalIn('document.querySelector('+JSON.stringify(selector)+').click()');
+  };
+  const hash=async (id,selector)=>{
+    const changed = await evalIn('(()=>{const hash='+JSON.stringify(id)+'; if(location.hash===hash)return false;'+
+      'document.querySelector("#app").firstElementChild?.setAttribute("data-previous-route","");location.hash=hash;return true;})()');
+    await wait('location.hash==='+JSON.stringify(id)+'&&!!document.querySelector('+JSON.stringify(selector)+')'+
+      (changed?'&&!document.querySelector("#app").firstElementChild?.hasAttribute("data-previous-route")':''));
+  };
   const selectIndex=async i=>click('#column-choice-'+i);
   const input=value=>evalIn('(()=>{const e=document.getElementById("column-value");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event("input",{bubbles:true}));})()');
   const text=selector=>evalIn('document.querySelector('+JSON.stringify(selector)+')?.textContent');
@@ -76,10 +90,34 @@ async function run(){
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   };
   const touch=async selector=>{
+    if (managedPage && process.env.QA_RAW_TOUCH !== "1") return managedPage.locator(selector).tap();
     await evalIn('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center"})');
     const pt=await point(selector);
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  const dragTo = async (source,target) => {
+    if (managedPage) return managedPage.locator(source).dragTo(managedPage.locator(target));
+    await evalIn('document.querySelector('+JSON.stringify(source)+').scrollIntoView({block:"center"})');
+    const from=await point(source), to=await point(target);
+    await send("Input.dispatchMouseEvent",{type:"mousePressed",...from,button:"left",buttons:1,clickCount:1});
+    await send("Input.dispatchMouseEvent",{type:"mouseMoved",buttons:1,x:(from.x+to.x)/2,y:(from.y+to.y)/2});
+    await send("Input.dispatchMouseEvent",{type:"mouseMoved",...to,buttons:1});
+    await send("Input.dispatchMouseEvent",{type:"mouseMoved",...to,buttons:1});
+    await send("Input.dispatchMouseEvent",{type:"mouseReleased",...to,button:"left",clickCount:1});
+  };
+  const mouseClick = async selector => {
+    if (managedPage) return managedPage.locator(selector).click();
+    await evalIn('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center"})');
+    const location=await point(selector);
+    await send("Input.dispatchMouseEvent",{type:"mousePressed",...location,button:"left",clickCount:1});
+    await send("Input.dispatchMouseEvent",{type:"mouseReleased",...location,button:"left",clickCount:1});
+  };
+  const pressKey = async (selector,key) => {
+    if (managedPage) return managedPage.locator(selector).press(key);
+    assert.equal(key,"Enter");
+    await focus(selector);
+    await enter();
   };
   await dimensions(1366,768);
   await navigate('#home');await wait('document.querySelectorAll(".contents-grades a").length===6');
@@ -223,7 +261,7 @@ async function run(){
     return;
   }
   if (process.env.QA_ORDINAL_ONLY) {
-    await require("./ordinal-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./ordinal-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot, pressKey, mouseClick });
     assert.deepEqual(errors,[]);
     return;
   }
@@ -243,7 +281,7 @@ async function run(){
     return;
   }
   if (process.env.QA_FRACTION_ONLY) {
-    await require("./fraction-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./fraction-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot, mouseClick, pressKey });
     assert.deepEqual(errors,[]);
     return;
   }
@@ -253,17 +291,17 @@ async function run(){
     return;
   }
   if (process.env.QA_PREP_ONLY) {
-    await require("./prep-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./prep-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot, mouseClick });
     assert.deepEqual(errors,[]);
     return;
   }
   if (process.env.QA_GRAPH_ONLY) {
-    await require("./graph-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./graph-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot, dragTo });
     assert.deepEqual(errors,[]);
     return;
   }
   if (process.env.QA_DIAGRAM_ONLY) {
-    await require("./diagram-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot });
+    await require("./diagram-browser.cjs")({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot, dragTo });
     assert.deepEqual(errors,[]);
     return;
   }
@@ -297,11 +335,11 @@ async function run(){
   if (process.env.QA_FOUR_ONLY) return;
   assert.deepEqual(errors,[]);
   if (process.env.QA_PLACE_ONLY) return;
-  await require("./diagram-browser.cjs")(placeControls);
-  await require("./graph-browser.cjs")(placeControls);
-  await require("./prep-browser.cjs")(placeControls);
+  await require("./diagram-browser.cjs")({...placeControls,dragTo});
+  await require("./graph-browser.cjs")({...placeControls,dragTo});
+  await require("./prep-browser.cjs")({...placeControls,mouseClick});
   await require("./review-browser.cjs")(placeControls);
-  await require("./fraction-browser.cjs")(placeControls);
+  await require("./fraction-browser.cjs")({...placeControls,mouseClick,pressKey});
   let checked=0;
   for(let s=0;s<bank.stages.length;s++){
     await hash('#column/'+(s+1),'#column-progress');

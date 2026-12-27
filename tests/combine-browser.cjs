@@ -37,6 +37,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await hash("#combine/"+(i+1),id("prompt"));
     assert.equal(await text("#stage-title"),stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'),stage.topics[0]);
+    if (i > 0) {
+      assert.equal(await evalIn('!!'+selector("check")),false);
+      await touch(id("intro"));
+      await keyboard("intro");
+      assert.match(await text(".combine-equation"),i === 4 ? /0.*2.*2/ : /[234].*[234].*[56]/);
+      await enoughSpace();
+      await keyboard("begin");
+    }
     for (const [j, q] of stage.rows.entries()) {
       const [first, second] = q.targets;
       const a = q.groups[first][1], b = q.groups[second][1];

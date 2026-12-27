@@ -51,6 +51,7 @@ const CombineLesson = (() => {
   }
 
   function spoken() {
+    if (state?.intro !== undefined && index !== undefined) return introCaption();
     const q = row();
     if (!q) return index === undefined ? "れんしゅうを えらぼう。" : "この れんしゅうは おわったよ。";
     return {
@@ -189,6 +190,30 @@ const CombineLesson = (() => {
       button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント", "quiet-button");
   }
 
+  const starterRows = [
+    {item:"タイル",groups:[["まる",2,"dot"],["しかく",4,"square"]],targets:[0,1]},
+    {item:"つみき",groups:[["はじめ",3,"square"],["あとから",2,"square"]],targets:[0,1]},
+    {item:"カード",groups:[["アキの ぶん",2,"star"],["ヒロの ぶん",3,"star"],["はこの なか",1,"star"]],targets:[0,1]},
+    {item:"タイル",groups:[["ひだり",0,"dot"],["みぎ",2,"dot"]],targets:[0,1]},
+  ];
+  const introCaption = () => [
+    ["まとまりごとに かぞえよう。","2つの まとまりを ひとつの わくに いれたよ。","わくごとの かずを たすと、ぜんぶの かず。"],
+    ["はじめは 3こ。あとから 2こ きたよ。","はじめの ぶんに、あとからの 2こを いれたよ。","はじめ、あとから、ぜんぶの じゅんで かこう。"],
+    ["アキと ヒロの カードを あわせるよ。","アキと ヒロの ぶんが はいったよ。はこの ぶんは のこる。","おはなしで きかれた ふたりの ぶんだけ たすよ。"],
+    ["ひだりの わくには なにも ないよ。","からの わくを あわせても、ものは ふえないよ。","からの わくは 0こ と かくよ。"],
+  ][index-1][state.intro];
+  function introduction() {
+    const q = starterRows[index-1];
+    const turn = state.intro;
+    const groups = q.targets.map(i=>group(q,i,{})).join("");
+    const [a,b] = counts(q);
+    const separate = q.groups.length > 2 ? group(q,2,{}) : "";
+    return '<small>べつの みほん</small><h3 id="combine-prompt" tabindex="-1">'+introCaption()+'</h3>'+
+      '<div class="combine-groups'+(turn ? " combine-tray" : "")+'">'+groups+'</div>'+separate+
+      (turn === 2 ? '<p class="combine-equation">'+a+' ＋ '+b+' ＝ '+(a+b)+'</p>'+button("begin","れんしゅうへ","primary") :
+        button("intro",turn ? "しきに する" : index === 2 ? "あとからの ぶんを いれる" : "ふたつを あわせる","quiet-button","data-guide"));
+  }
+
   const firstModel = () => index === 0 && phase() === "choose" && !state.outcomes.length;
 
   function problem(q, arrived) {
@@ -211,7 +236,7 @@ const CombineLesson = (() => {
     const independentPhases = levels.filter(level => level === 0).length;
     panel.innerHTML = '<a class="back-link" href="#combine">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
-      (row() ? problem(row(), arrived) : '<h3 id="combine-prompt" tabindex="-1">'+spoken()+'</h3>'+
+      (state.intro !== undefined ? introduction() : row() ? problem(row(), arrived) : '<h3 id="combine-prompt" tabindex="-1">'+spoken()+'</h3>'+
         '<p>じぶんで '+independent+'もん ／ てだすけあり '+(state.outcomes.length-independent)+'もん</p>'+
         '<p>じぶんで '+independentPhases+'かい ／ てだすけあり '+(levels.length-independentPhases)+'かい</p>'+
         (stages[index+1] ? '<a href="#combine/'+(index+2)+'">つぎの れんしゅうへ</a>' : ""));
@@ -225,6 +250,16 @@ const CombineLesson = (() => {
     let focus = "#"+control.id;
     let arrived;
     switch (action) {
+      case "intro":
+        state.intro++;
+        if (state.intro === 2) focus = "#combine-begin";
+        speak(spoken());
+        break;
+      case "begin":
+        delete state.intro;
+        focus = "#combine-prompt";
+        speak(spoken());
+        break;
       case "group": {
         const id = Number(position);
         if (phase() === "choose") state.selected = state.selected.includes(id) ?
@@ -290,7 +325,9 @@ const CombineLesson = (() => {
       return null;
     }
     index = Math.max(0, Math.min(stages.length-1, index));
-    state = load()[index] || fresh();
+    const prior = load()[index];
+    state = prior || fresh();
+    if (!prior && index > 0) state.intro = 0;
     panel.addEventListener("click", handle);
     panel.addEventListener("input", event => {
       const field = event.target;

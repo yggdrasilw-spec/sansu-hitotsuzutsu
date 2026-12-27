@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { stages, problem } = require("../diagram-data.js");
 
-module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, dragTo }) => {
   const visible = selector => evalIn('!!document.querySelector('+JSON.stringify(selector)+')');
   const fill = number => evalIn('(()=>{const field=document.querySelector("#diagram-number");field.value='+JSON.stringify(String(number))+
     ';field.dispatchEvent(new Event("input",{bubbles:true}));})()');
@@ -72,11 +72,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await wait('document.readyState==="complete"&&!!document.querySelector("#diagram-card-'+q.slots[1]+'[aria-pressed=true]")');
         await focus("#diagram-slot-1"); await enter();
         await dimensions(1366,900);
-        await evalIn('document.querySelector("#diagram-card-'+q.whole+'").scrollIntoView({block:"center"})');
-        const from = await point("#diagram-card-"+q.whole), to = await point("#diagram-slot-0");
-        await send("Input.dispatchMouseEvent",{type:"mousePressed",...from,button:"left",buttons:1,clickCount:1});
-        await send("Input.dispatchMouseEvent",{type:"mouseMoved",...to,button:"left",buttons:1});
-        await send("Input.dispatchMouseEvent",{type:"mouseReleased",...to,button:"left",clickCount:1});
+        await dragTo("#diagram-card-"+q.whole,"#diagram-slot-0");
         assert.equal(await text("#diagram-slot-0 strong"),"□");
         await shot("diagram-built");
       } else {

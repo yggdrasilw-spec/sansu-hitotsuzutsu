@@ -68,6 +68,8 @@ function clockDescription(h,m,offset=m/60) {
 }
 
 function resetItem() {
+  state.starterOpen = false;
+  state.starterUsed = false;
   state.choice=null;
   state.hint=0;
   state.feedback=null;
@@ -717,7 +719,7 @@ function question() {
 }
 
 function legacyResult() {
-  return {firstIndependent:!state.recovery && !state.wrong && !state.hint,
+  return {firstIndependent:!state.recovery && !state.wrong && !state.hint && !state.starterUsed,
     supported:state.recovery === "retry", retryIndependent:state.recovery === "retry" && !state.wrong && !state.hint};
 }
 
@@ -834,11 +836,37 @@ function setProgress() {
     '<span>'+(state.complete?"3もん おわり":(state.item+1)+" / 3")+'</span>';
 }
 
+function numberStageExample() {
+  // The example values are independent of the question bank and of scoring.
+  const line = (values, marked) => '<div class="number-line" aria-label="かずの ならび">'+
+    values.map((value,i)=>'<span class="tick'+(marked.includes(i)?' target':'')+'">'+value+'</span>').join("")+'</div>';
+  const place = (value) => '<div class="place-board">'+String(value).split("").map((digit,i)=>
+    '<div><small>'+(i ? "一の くらい" : "十の くらい")+'</small><strong>'+digit+'</strong></div>').join("")+'</div>';
+  const models = {
+    1: () => '10の たば 2つと、ばら 5こ。'+showBundles(25)+'<p>20と 5で、25。</p>',
+    3: () => '十が おなじ ときは、一を くらべる。'+place(23)+place(27)+'<p>一の 3 と 7。27の ほうが おおきい。</p>',
+    4: () => 'まず 十を くらべる。'+place(39)+place(42)+'<p>十の 3 と 4。42の ほうが おおきい。</p>',
+    5: () => 'めもり ひとつで 1 すすむよ。'+line([21,22,23,24,25],[1,2])+'<p>21の つぎは22。</p>',
+    6: () => 'ふえる ときは みぎ、へる ときは ひだり。'+line([15,16,17,18,19],[1,2,3])+'<p>18から ひだりへ 2つで、16。</p>',
+    7: () => 'となり と となりの ちがいを みる。'+line([12,22,32,42],[1,2])+'<p>この ならびは 10ずつ ふえる。</p>',
+    8: () => '10の たばが 10こ。'+passiveGroup(10,0)+'<p>あわせて 100の まとまり ひとつ。</p>'+passiveGroup(0,0,1),
+    9: () => '100の まとまりの となりに、10と ばら。'+showBundles(112,1)+'<p>100 ＋ 10 ＋ 2 ＝ 112</p>',
+    11: () => 'たば 2つに、ばらを 6こ おく。'+showBundles(20)+showBundles(26)+'<p>20 ＋ 6 ＝ 26</p>',
+    12: () => 'たばは そのまま。ばらを 2こ ふやす。'+showBundles(32)+showBundles(34)+'<p>32 ＋ 2 ＝ 34</p>',
+    13: () => 'たば 4つと 2つを あわせる。'+showBundles(40)+showBundles(60)+'<p>40 ＋ 20 ＝ 60</p>',
+    14: () => 'ばらを ぜんぶ とると、たばだけ のこる。'+passiveGroup(4,6,0,0,6)+showBundles(40)+'<p>46 − 6 ＝ 40</p>',
+    16: () => 'たば 3つから 1つ とる。'+passiveGroup(3,0,0,1)+showBundles(20)+'<p>30 − 10 ＝ 20</p>',
+  };
+  const diagram = models[state.stage];
+  if (!diagram) return "";
+  return '<details class="comparison-hint numbers-model" tabindex="-1"><summary>べつの みほん</summary><div>'+diagram()+'</div></details>';
+}
+
 function renderQuestion(focusId) {
   try {
-    const {item,complete,results,recovery,choice,hint,feedback,groups,wrong,model} = state;
+    const {item,complete,results,recovery,choice,hint,feedback,groups,wrong,model,starterOpen,starterUsed} = state;
     LessonRuns.storage.setItem("sansu-legacy-draft:"+state.unit+"/"+(state.stage+1),
-      JSON.stringify({item,complete,results,recovery,choice,hint,feedback,groups,wrong,model}));
+      JSON.stringify({item,complete,results,recovery,choice,hint,feedback,groups,wrong,model,starterOpen,starterUsed}));
   } catch {}
   const container=document.querySelector("#question");
   setProgress();
@@ -861,8 +889,9 @@ function renderQuestion(focusId) {
     const example=state.model ? legacyVariant(units[state.unit].stages[state.stage][1](state.item),1) : null;
     const exampleDial = example && (example.options[0].h ?
       example.options.find(choice=>choice.value===example.correct) : example.visual);
-    const priorHelp=state.hint || state.wrong;
+    const priorHelp=state.hint || state.wrong || state.starterUsed;
     container.innerHTML='<div class="question"><h3 id="prompt" tabindex="-1">'+q.prompt+'</h3>'+
+      (state.unit==="numbers" && state.item===0 && !state.recovery && !correct ? numberStageExample() : "")+
       (hasVisual?'<div class="question-visual">'+renderVisual(q)+'</div>':'')+choiceRow(q)+
       (comparison&&state.hint?'<div class="comparison-hint">'+renderVisual(q)+'</div>':'')+
       (example?'<div class="comparison-hint" id="legacy-example-help" tabindex="-1"><p>べつの もんだいの おてほん</p><p>'+example.prompt+'</p>'+
@@ -875,6 +904,18 @@ function renderQuestion(focusId) {
       (correct?'<button type="button" class="primary" data-action="next" id="next">'+
         (priorHelp && !state.recovery?"べつの もんだいで たしかめる":"つぎへ")+'</button>':
         '<button type="button" class="primary" data-action="check" id="check"'+(state.choice===null?' disabled':'')+'>たしかめる</button>')+'</div></div>';
+  }
+  const starter = container.querySelector(".numbers-model");
+  if (starter) {
+    starter.open = Boolean(state.starterOpen);
+    starter.querySelector("summary").addEventListener("click",event=>{
+      event.preventDefault();
+      state.starterOpen = !starter.open;
+      state.starterUsed ||= state.starterOpen;
+      if (state.starterUsed) rememberLegacyResult({firstIndependent:false,supported:false,retryIndependent:false});
+      renderQuestion();
+      container.querySelector(".numbers-model summary")?.focus({preventScroll:true});
+    });
   }
   const announcement=document.querySelector("#announcement");
   const message=container.querySelector("#feedback")?.textContent || "";
@@ -914,7 +955,7 @@ app.addEventListener("click", (event) => {
   if (action==="check") {
     if (state.choice===question().correct) {
       state.feedback="correct";
-      if (!state.recovery && (state.hint || state.wrong)) {
+      if (!state.recovery && (state.hint || state.wrong || state.starterUsed)) {
         rememberLegacyResult({firstIndependent:false,supported:true,retryIndependent:false});
       } else {
         const result=legacyResult();
@@ -931,7 +972,7 @@ app.addEventListener("click", (event) => {
     speak(document.querySelector("#feedback").textContent);
   }
   if (action==="next") {
-    if (!state.recovery && (state.hint || state.wrong)) {
+    if (!state.recovery && (state.hint || state.wrong || state.starterUsed)) {
       state.recovery="retry";
       resetItem();
     } else if (state.item===2) state.complete=true;

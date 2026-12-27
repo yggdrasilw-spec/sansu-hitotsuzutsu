@@ -3,22 +3,17 @@
 const assert = require("node:assert/strict");
 const { stages } = require("../ordinal-data.js");
 
-module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot, pressKey, mouseClick }) => {
   const id = name => "#ordinal-"+name;
   const selector = name => "document.querySelector("+JSON.stringify(id(name))+")";
   const press = name => click(id(name));
-  const keyboard = async name => { await focus(id(name)); await enter(); };
+  const keyboard = name => pressKey(id(name),"Enter");
   const saved = i => evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-ordinal-v1"))['+i+']');
   const reload = async () => {
     await send("Page.reload");
     await wait('document.readyState==="complete"&&!!'+selector("prompt"));
   };
-  const mouse = async name => {
-    await evalIn(selector(name)+'.scrollIntoView({block:"center"})');
-    const location = await point(id(name));
-    await send("Input.dispatchMouseEvent",{type:"mousePressed",...location,button:"left",clickCount:1});
-    await send("Input.dispatchMouseEvent",{type:"mouseReleased",...location,button:"left",clickCount:1});
-  };
+  const mouse = name => mouseClick(id(name));
   const answer = (q, rank) => {
     const startAtEnd = q.side === "right" || q.side === "bottom" ||
       q.side === "front" && q.front === "right" || q.side === "back" && q.front === "left";
@@ -33,6 +28,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await hash("#ordinal/"+(i+1),id("prompt"));
     assert.equal(await text("#stage-title"),stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'),stage.topics[0]);
+    if (i < 4) {
+      assert.equal(await evalIn('!!'+selector("check")),false);
+      await touch(id("intro"));
+      await keyboard("intro");
+      assert.equal(await evalIn('document.querySelectorAll(".ordinal-first").length'),i === 1 || i === 3 ? 3 : 2);
+      assert.equal(await noOverflow(),true);
+      await keyboard("begin");
+    }
     for (const [j,q] of stage.rows.entries()) {
       const start = answer(q,1), end = answer(q,q.rank);
       assert.ok(await noOverflow());
@@ -97,17 +100,17 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await press("check");
         checks++;
         await keyboard("method");
-        assert.equal(await evalIn('document.querySelectorAll(".ordinal-outline").length'),0);
+        assert.equal(await evalIn('document.querySelectorAll(".ordinal-lesson > .ordinal-board .ordinal-outline").length'),0);
         await touch(id("piece-"+end));
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-piece[aria-pressed=true]").length'),q.rank);
         await keyboard("piece-"+end);
-        assert.equal(await evalIn('document.querySelectorAll(".ordinal-outline").length'),0);
+        assert.equal(await evalIn('document.querySelectorAll(".ordinal-lesson > .ordinal-board .ordinal-outline").length'),0);
         await touch(id("piece-"+end));
         await reload();
         const expected = [start,end].sort((a,b)=>a-b);
-        assert.equal(await evalIn('document.querySelector(".ordinal-outline").style.gridColumn'),(expected[0]+1)+" / "+(expected[1]+2));
+        assert.equal(await evalIn('document.querySelector(".ordinal-lesson > .ordinal-board .ordinal-outline").style.gridColumn'),(expected[0]+1)+" / "+(expected[1]+2));
         assert.ok(await evalIn(`(() => {
-          const frame = document.querySelector(".ordinal-outline").getBoundingClientRect();
+          const frame = document.querySelector(".ordinal-lesson > .ordinal-board .ordinal-outline").getBoundingClientRect();
           const pieces = [...document.querySelectorAll(".ordinal-piece[aria-pressed=true]")];
           return pieces.every(piece => {
             const rect = piece.getBoundingClientRect();

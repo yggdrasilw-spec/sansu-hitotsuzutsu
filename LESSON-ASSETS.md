@@ -37,3 +37,10 @@
 - borrow/1、ten-bridge/1（as-sub-transfer）。別例で束をほどいてブロックを取る。borrow-app.js の frame、pile、bridgeSteps を利用。
 - early-tens/5–6（tb-o1-addsub-2digit-simple）、make-ten/1（a-complement）、take-ten/1（as-sub-ten）。early-tens-app.js の pieces、tenFrame、subtractionFrame に個数と操作後の状態を渡す。
 - solid/1–3。solid-app.js の picture(item,turn) と description(item,turn) に同じ別例の立体と異なる向きを渡して並べる。
+
+## 長さ、順序、合体と位の別例
+
+- length/1–3 は、同一尺度の帯を描く lane に長さ、始点、こまの個数を渡す。初回だけ、移動で始点をそろえる・同じ長さを写す・等長こまを端から置く手順を別例で見せる。length/4 はガイドなしで3種類の比較を確認する。
+- ordinal/1–4 は line の表示専用モードに別の列・方向・番号を渡す。見本の番号は途中の順位を表す。児童が選んだ位置と開いているヒントの採点は既存の状態が持つ。
+- combine/2–5 は既存の group に別例のグループと数量を渡す。式にする前に移動後の状態を表示し、文章の不要なグループは大きな枠の外に残す。
+- numbers の13段階に置いた別例は、独立の問題バンクから採点されない固定の数を使う。初回問題で開いた場合は支援を記録し、別問題で初見の確認をする。位、数直線、10本と100の束、加減は既存の表示モデルを使う。

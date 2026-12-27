@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { stages, problem } = require("../graph-data.js");
 
-module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot }) => {
+module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, point, touch, text, shot, dragTo }) => {
   const exists = selector => evalIn("!!document.querySelector("+JSON.stringify(selector)+")");
   const fill = (selector,value) => evalIn("(()=>{const e=document.querySelector("+JSON.stringify(selector)+");e.value="+
     JSON.stringify(String(value))+";e.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -24,10 +24,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           for (const [j,k] of q.pictures.entries()) {
             const card = "#graph-picture-"+j, bin = "#graph-bin-"+k;
             if (s === 0 && i === 0 && j === 0) {
-              const from = await point(card), to = await point(bin);
-              await send("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",buttons:1,clickCount:1,...from});
-              await send("Input.dispatchMouseEvent",{type:"mouseMoved",buttons:1,...to});
-              await send("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",buttons:0,clickCount:1,...to});
+              await dragTo(card,bin);
               assert.equal(await exists("#graph-undo-0"),true);
               await click("#graph-undo-0");
               await focus(card); await enter();

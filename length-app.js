@@ -47,6 +47,7 @@ const LengthLesson = (() => {
 
   function spoken() {
     if (index === undefined) return title;
+    if (state.intro !== undefined) return introText();
     if (!row()) return "この れんしゅうは おわったよ。";
     if (!phase()) return "できたね。";
     if (phase() === "compare") return "ながいのは どちら？ おなじ ながさも あるよ。";
@@ -90,6 +91,31 @@ const LengthLesson = (() => {
       (state.copy ? lane(q,0,state.position,"うつした あ") : "")+lane(q,1,q.fixed)+'</div></div>';
   }
 
+  const introExample = { sizes:[3,5], thick:0 };
+  const introText = () => [
+    ["い の おびを ひだりに うごかそう。","ひだりが そろうと、みぎの はしで くらべられる。"],
+    ["あ の おびを うつそう。","うつした あ は、もとの あ と おなじ ながさ。"],
+    ["はしから、すきまなく こまを おこう。","おびの はしまで、おなじ こまが 3こ。"],
+  ][index][Number(index === 2 ? state.intro === 3 : state.intro === 1)];
+
+  function introduction() {
+    const turn = state.intro;
+    const finish = turn === (index === 2 ? 3 : 1);
+    let diagram;
+    if (index === 0) {
+      diagram = '<div class="length-board">'+anchor(2)+lane(introExample,0,2)+lane(introExample,1,turn ? 2 : 3)+'</div>';
+    } else if (index === 1) {
+      diagram = '<div class="length-proxy"><div class="length-source"><div class="length-board">'+
+        lane(introExample,0,1,"もとの あ")+'</div></div><div class="length-board">'+
+        (turn ? anchor(3)+lane(introExample,0,3,"うつした あ") : "")+lane(introExample,1,3)+'</div></div>';
+    } else {
+      diagram = '<div class="length-board">'+anchor(2)+lane(introExample,0,2,"おび",turn)+'</div>';
+    }
+    return '<small>べつの みほん</small><h3 id="length-prompt" tabindex="-1">'+spoken()+'</h3>'+diagram+
+      (finish ? button("begin","れんしゅうへ","","primary") : button("model",
+        ["← い を うごかす","あ を うつす","＋ こまを 1こ おく"][index]," data-guide"));
+  }
+
   function response(q) {
     if (phase() === "align") {
       if (q.kind === "copy" && !state.copy) return button("copy","あを うつす","","primary");
@@ -125,6 +151,7 @@ const LengthLesson = (() => {
     const independent = state.results.filter(result => result.every(level => level === 0)).length;
     panel.innerHTML = '<a class="back-link" href="#length">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
+      (state.intro !== undefined ? introduction() :
       (q ? '<small class="carry-progress">'+(state.results.length+1)+' / '+stage().rows.length+'もん</small>' : "")+
       '<h3 class="carry-prompt" id="length-prompt" tabindex="-1">'+spoken()+'</h3>'+
       (q ? board(q)+(active ? response(q)+'<p class="carry-status" id="length-status" role="status" tabindex="-1">'+status+'</p>'+
@@ -136,7 +163,7 @@ const LengthLesson = (() => {
           '<aside id="length-help" hidden></aside>') :
         button("next","つぎへ","","primary")) :
         '<p>じぶんで できた '+independent+' / '+state.results.length+'もん</p>'+
-        button("restart","もういちど"));
+        button("restart","もういちど")));
     const target = focus && panel.querySelector("#"+focus);
     if (target) target.focus({preventScroll:focus !== "length-help"});
   }
@@ -162,6 +189,16 @@ const LengthLesson = (() => {
     let focus = control.id;
     if (action !== "hint" && action !== "more") state.issue = "";
     switch (action) {
+      case "model":
+        state.intro++;
+        focus = state.intro === (index === 2 ? 3 : 1) ? "length-begin" : "length-model";
+        say(spoken());
+        break;
+      case "begin":
+        delete state.intro;
+        focus = "length-prompt";
+        say(spoken());
+        break;
       case "copy":
         state.copy = true;
         focus = "length-prompt";
@@ -228,6 +265,7 @@ const LengthLesson = (() => {
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
     state = saved[index] || fresh(stage().rows[0]);
+    if (!saved[index] && !solo()) state.intro = 0;
     panel.addEventListener("click",click);
     render(shouldFocus ? "stage-title" : "");
     if (shouldFocus) say(spoken());

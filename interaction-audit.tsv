@@ -153,10 +153,10 @@ grade	route	first-control	visible-input-modes	title
 1	ordinal/4	action	action	ならびを たどって すうじを いれる
 1	ordinal/5	action	action	なんばんめと なんにん
 1	combine/1	tap	tap	ふたつを ひとつの わくに
-1	combine/2	tap	tap	まとまりの かずを しきに
-1	combine/3	tap	tap	あとから きた ぶんを たす
-1	combine/4	tap	tap	おはなしを まとまりと しきに
-1	combine/5	tap	tap	からの まとまりも しきに
+1	combine/2	action	action	まとまりの かずを しきに
+1	combine/3	action	action	あとから きた ぶんを たす
+1	combine/4	action	action	おはなしを まとまりと しきに
+1	combine/5	action	action	からの まとまりも しきに
 1	sort/1	tap	tap	えを ひとつずつ ならべる
 1	sort/2	tap	tap	はしを そろえて ならべる
 1	sort/3	tap	tap	ばしょが かわっても せいりする
