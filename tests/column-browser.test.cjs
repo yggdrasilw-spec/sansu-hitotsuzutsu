@@ -180,7 +180,7 @@ async function run(){
     return;
   }
   if (process.env.QA_RECTANGLE_ONLY) {
-    await require("./rectangle-browser.cjs")({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot});
+    await require("./rectangle-browser.cjs")({hash, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, send, shot, point});
     assert.deepEqual(errors,[]);
     return;
   }
@@ -377,9 +377,15 @@ async function run(){
             await focus('#column-work-first'); await enter();
             await focus('#column-work-to-2'); await enter();
           } else if(i===3) {
+            await evalIn('document.querySelector("#column-work-first").scrollIntoView({block:"center"})');
             const from=await point('#column-work-first'), to=await point('#column-work-to-2');
-            await send('Input.dispatchMouseEvent',{type:'mousePressed',pointerType:'pen',...from,button:'left',buttons:1,clickCount:1});
-            await send('Input.dispatchMouseEvent',{type:'mouseMoved',pointerType:'pen',...to,buttons:1});
+            assert.ok(await evalIn('document.elementFromPoint('+to.x+','+to.y+')?.closest("#column-work-to-2")!==null'));
+            await send('Input.dispatchMouseEvent',{type:'mousePressed',pointerType:'pen',force:0.5,...from,button:'left',buttons:1,clickCount:1});
+            for (const progress of [0.5,1]) {
+              const x=from.x+(to.x-from.x)*progress, y=from.y+(to.y-from.y)*progress;
+              await send('Input.dispatchMouseEvent',{type:'mouseMoved',pointerType:'pen',force:0.5,x,y,button:'left',buttons:1});
+            }
+            assert.ok(await evalIn('!!document.querySelector(".column-work-moving")'));
             await send('Input.dispatchMouseEvent',{type:'mouseReleased',pointerType:'pen',...to,button:'left',clickCount:1});
           } else {
             await dimensions(390,670,true);

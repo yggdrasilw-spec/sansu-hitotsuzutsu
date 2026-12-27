@@ -21,9 +21,18 @@ module.exports = async ({hash, wait, evalIn, dimensions, noOverflow, focus, ente
   assert.match(await text(".rect-lesson details"),/方眼に かく/);
   assert.ok(await noOverflow());
   await key('a[href="#rectangle/1"]');
-  await wait('!!document.querySelector("#rect-place")');
+  await wait('!!document.querySelector("#rect-preview")');
   for (const [i,stage] of stages.entries()) {
-    if (i) await hash("#rectangle/"+(i+1),"#rect-check");
+    if (i) await hash("#rectangle/"+(i+1),"#rect-prompt");
+    if (!stage.solo) {
+      await touch("#rect-preview");
+      assert.match(await text("#rect-prompt"),[/ここは 直角/,/カードが 合った/,/長さは おなじ/,/14cm/][i]);
+      if (i === 0) {
+        await send("Page.reload");
+        await wait('!!document.querySelector("#rect-begin")');
+      }
+      await key("#rect-begin");
+    } else assert.ok(await evalIn('!document.querySelector("#rect-preview")'));
     for (const [j,p] of stage.rows.entries()) {
       assert.ok(await noOverflow());
       if (p.kind === "gauge") {

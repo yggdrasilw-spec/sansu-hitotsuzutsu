@@ -21,9 +21,18 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await key('.box-lesson summary');
   assert.match(await text(".box-lesson details"),/さんすうステップ/);
   await key('a[href="#box/1"]');
-  await wait('!!document.querySelector("#box-turn")');
+  await wait('!!document.querySelector("#box-preview")');
   for (const [i,stage] of stages.slice(0,6).entries()) {
-    if (i) await hash("#box/"+(i+1),"#box-check");
+    if (i) await hash("#box/"+(i+1),"#box-prompt");
+    if (!stage.solo) {
+      await touch("#box-preview");
+      assert.match(await text("#box-prompt"),[/うらに まわった/,/2かい 数えない/,/ちょう点も 見える/,/ふちを ひとつも/,/上、✓は 下/][i]);
+      if (i === 0) {
+        await send("Page.reload");
+        await wait('!!document.querySelector("#box-begin")');
+      }
+      await key("#box-begin");
+    } else assert.ok(await evalIn('!document.querySelector("#box-preview")'));
     for (const [j,q] of stage.rows.entries()) {
       if (stage.solo) {
         await dimensions(j ? 390 : 1024,768,true);

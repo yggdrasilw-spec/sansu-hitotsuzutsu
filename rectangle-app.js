@@ -36,7 +36,7 @@ const RectangleLesson = (() => {
   const segment = (a,b,cls = "") =>
     '<line class="'+cls+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>';
   const midpoint = ([x,y],[u,v]) => [(x+u)/2,(y+v)/2];
-  const spoken = () => !stage ? title : row() ? prompts[phase()] || "できたね。" : "れんしゅう おしまい。";
+  const spoken = () => !stage ? title : state.preview !== undefined ? previewWords() : row() ? prompts[phase()] || "できたね。" : "れんしゅう おしまい。";
 
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
@@ -178,11 +178,36 @@ const RectangleLesson = (() => {
     return facts+options(shapes)+checkButton();
   }
 
+  const previewWords = () => [
+    ["カードの かどを、図の かどに おこう。","カードの 2本が かさなった。ここは 直角。"],
+    ["かどの 2本の 辺を 見よう。","カードが 合った かどに しるし。ほかの かどには 合わない。"],
+    ["2本の 辺の 長さを うつそう。","左を そろえると、右の はしも おなじ。長さは おなじ。"],
+    ["●から、ふちを ひとまわり しよう。","となりの かどを たどり、はじめの ●に もどる。2 ＋ 5 ＋ 2 ＋ 5 ＝ 14cm。"],
+  ][index][state.preview];
+
+  function preview() {
+    const tried = state.preview === 1;
+    const points = index === 3 ? [[84,142],[84,95],[203,95],[203,142]] : [[88,145],[188,145],[88,82]];
+    const outline = points.map((p,i)=>segment(p,points[(i+1)%points.length],
+      tried && index === 3 ? "rect-reference" : "")).join("");
+    const label = index === 3 ? "はじめと おわりが おなじ 四角。たて 2cm、よこ 5cm。" :
+      "別の 三角形。下の ひだりに 直角。";
+    const marker = index === 3 ? '<circle class="rect-start" cx="84" cy="142" r="5"/>'+
+      (tried ? '<g><text x="58" y="119">2</text><text x="140" y="89">5</text><text x="211" y="119">2</text><text x="140" y="162">5</text></g>' : "") :
+      (tried ? gauge(points,0,0) : "");
+    const chart = index === 2 ? bars(4,tried ? 4 : undefined) :
+      '<svg viewBox="52 66 185 107" class="rect-preview-model" role="img" aria-label="'+label+'">'+outline+marker+'</svg>';
+    return '<small>べつの みほん</small><h3 id="rect-prompt" tabindex="-1">'+previewWords()+'</h3>'+chart+
+      (tried ? button("begin","れんしゅうへ","","primary") :
+        button("preview",["カードを おく","直角に しるし","辺の 長さを うつす","ふちを たどる"][index]," data-guide"));
+  }
+
   function render(focus) {
     const p = row();
     const kind = phase();
     let body;
-    if (!p) {
+    if (state.preview !== undefined) body = preview();
+    else if (!p) {
       const levels = state.results.flat();
       body = '<h3 id="rect-prompt" tabindex="-1">れんしゅう おしまい</h3><p>じぶんで できた ところ '+
         levels.filter(n => n === 0).length+' / '+levels.length+'</p><p>ヒントや やりなおし '+
@@ -300,6 +325,10 @@ const RectangleLesson = (() => {
       return;
     } else {
       switch (action) {
+        case "preview":
+          state.preview = 1; focus = "rect-begin"; say(spoken()); break;
+        case "begin":
+          delete state.preview; focus = "rect-prompt"; say(spoken()); break;
         case "check": check(); return;
         case "place":
           state.placed = !state.placed;
@@ -383,6 +412,7 @@ const RectangleLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh(stage.rows[0]);
+    if (!LessonRuns.ordinal && !saved[index] && !stage.solo) state.preview = 0;
     if (stage.solo && state.practice) {
       const {practice: savedPractice, ...savedOriginal} = state;
       original = savedOriginal;

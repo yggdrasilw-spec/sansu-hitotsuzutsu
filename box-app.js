@@ -22,7 +22,7 @@ const BoxLesson = (() => {
   let panel, index, stage, state, say;
   const row = () => stage?.rows[state.results.length];
   const phase = () => row() && phases(row())[state.levels.length];
-  const spoken = () => !stage ? title : !row() ? "れんしゅう おしまい。" :
+  const spoken = () => !stage ? title : state.preview !== undefined ? previewWords() : !row() ? "れんしゅう おしまい。" :
     phase() ? prompt(row(),phase()) : "できたね。";
   const fresh = (q,results = [],keys = false) => ({
     results,keys,levels:[],marks:[],back:!!q?.back,choice:"",value:"",hint:0,level:0,issue:"",fold:false,
@@ -200,11 +200,40 @@ const BoxLesson = (() => {
     return (q.kind === "across" ? '<div class="box-actions">'+turn+'</div>' : showModel)+button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary");
   }
 
+  const previewWords = () => [
+    ["✓は 一つの 面。うらも まわして 見よう。","✓の 面は うらに まわった。いま 見える 面とは べつ。"],
+    ["太い 線は、面と 面の あいだの 1本の 辺。","はこを まわしても、同じ 辺を 2かい 数えない。"],
+    ["●は、3本の 辺が あつまる ちょう点。","むきを かえると、ほかの ちょう点も 見える。"],
+    ["★の 面の ふちを 見よう。","✓の 面は ★の うら。ふちを ひとつも 共有しない。"],
+    ["4まいが はこの まわり。★の 面は 上に なる。","★は 上、✓は 下。くみ立てると、むかい合う。"],
+  ][index][state.preview];
+
+  function preview() {
+    const tried = state.preview === 1;
+    const part = ["face","edge","vertex"][index];
+    const q = {face:4,above:0,below:3,order:[3,4,1,0,2,5]};
+    let drawing;
+    if (index < 3) {
+      const marks = [[ "2" ],["13"],["1"]][index];
+      drawing = picture(2,tried,{part,marks});
+    } else if (index === 4 && !tried) drawing = netPicture(q,[],false);
+    else {
+      const faceNames = index === 4 ? q.order.map((id,i) => labels[id]+(i === 5 ? " ✓" : "")) :
+        ["","","","","","✓"];
+      const options = {part:"face",star:4,faceNames};
+      drawing = picture(1,tried,options);
+    }
+    return '<small>べつの みほん</small><h3 id="box-prompt" tabindex="-1">'+previewWords()+'</h3>'+drawing+
+      (tried ? button("begin","れんしゅうへ","","primary") :
+        button("preview",index === 4 ? "くみ立てて みる" : "うらも みる"," data-guide"));
+  }
+
   function render(focus) {
     const q = row();
     const kind = phase();
     let body;
-    if (!q) {
+    if (state.preview !== undefined) body = preview();
+    else if (!q) {
       const levels = state.results.flat();
       body = '<h3 id="box-prompt" tabindex="-1">れんしゅう おしまい</h3><p>'+
         (stage.construction&&!stage.solo?"てじゅんの れんしゅう ":"じぶんで できた ところ ")+
@@ -328,6 +357,10 @@ const BoxLesson = (() => {
       return;
     } else {
       switch (action) {
+        case "preview":
+          state.preview = 1; focus = "box-begin"; say(spoken()); break;
+        case "begin":
+          delete state.preview; focus = "box-prompt"; say(spoken()); break;
         case "check": check(); return;
         case "turn": state.back = !state.back; state.issue = ""; break;
         case "fold": state.fold = !state.fold; state.back = !view(false).includes(row().face); break;
@@ -378,6 +411,7 @@ const BoxLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh(stage.rows[0]);
+    if (!LessonRuns.ordinal && !saved[index] && index < 5) state.preview = 0;
     panel.addEventListener("click",click);
     const onInput = event => {
       if (event.target.id === "box-value" && !event.isComposing) edit(event.target.value);

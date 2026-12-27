@@ -47,3 +47,8 @@
 .rect-grid-board .grid-point:focus-visible { outline: 2px solid #1d5487; outline-offset: -4px; }
 .rect-grid-board .grid-point:disabled { opacity: 1; }
 .rect-grid-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.rect-preview-model { display: block; width: min(100%, 22rem); margin-block: .6rem; }
+.rect-preview-model line { stroke: #344b60; stroke-width: 2.5px; }
+.rect-preview-model .rect-reference { stroke: #087364; stroke-width: 4px; }
+.rect-preview-model text { font-size: 12px; fill: #23405a; }
