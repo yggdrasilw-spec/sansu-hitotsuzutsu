@@ -70,6 +70,7 @@ const EarlyTensLesson = (() => {
   const tenCourse = () => courseId === "make-ten" || courseId === "take-ten";
   const lineIntro = () => courseId === "early-tens" && index === 2;
   const independentArithmetic = () => courseId === "early-tens" && index === 6;
+  const drawingTen = () => phase() === "circle" && state.enclosureMode !== "tap";
   const warmup = () => state.warmup === 0 || state.warmup === 1;
   const symbolicTen = () => tenCourse() && index === 1;
   const origin = q => state.landings.at(-1) ?? q.from;
@@ -112,7 +113,7 @@ const EarlyTensLesson = (() => {
       case "tenPart": return "□に はいる かずは？";
       case "moveOnes": return "ばらを "+Math.abs(q.change)+"こ "+(q.change < 0 ? "とろう。" : "いれよう。");
       case "sumOrDifference": return "ぜんぶで いくつ？";
-      case "circle": return "10こに しるしを つけて、かこもう。";
+      case "circle": return drawingTen() ? "10こを ひとつの わで かこもう。" : "10こを おして えらぼう。";
       case "trade": return "かこんだ 10こを ひとたばに かえよう。";
       case "total": return "たばと ばらを あわせると、なんこ？";
       case "build": return q.total+"を、10の たばと ばらで つくろう。";
@@ -130,19 +131,36 @@ const EarlyTensLesson = (() => {
     if (kind === "circle" || kind === "trade") {
       const items = Array.from({ length: q.total }, (_, i) => i);
       const guideIndex = items.find(i => state.marked.includes(i) === (state.marked.length > 10));
+      const drawing = drawingTen();
       const tokens = ids => ids.map(i => {
         const marked = state.marked.includes(i);
+        if (drawing) return '<span class="early-tens-token" data-enclose-object="'+i+'" role="img"'+
+          label((i+1)+"ばんめの つぶ"+(marked ? "、かこんだ" : ""))+pressed(marked)+'>'+dot+'</span>';
         return kind === "circle" ?
           button("mark-"+i, dot+(marked ? '<small aria-hidden="true">✓</small>' : ""), "early-tens-token",
             label((i+1)+"ばんめの つぶ")+pressed(marked)+guide(partial && i === guideIndex && state.marked.length !== 10)) :
           '<span class="early-tens-token" aria-hidden="true">'+dot+'</span>';
       }).join("");
-      return kind === "circle" ? '<div class="early-tens-pile" role="group" aria-label="つぶ">'+tokens(items)+'</div>'+
-        '<p aria-live="polite">しるし '+state.marked.length+'こ</p>' :
+      const model = !state.outcomes.length && !state.open && drawing ? tenEnclosureExample() : "";
+      const mode = '<p>いまは '+(drawing ? "せんで かこむ" : "おして えらぶ（てだすけ）")+'。</p>'+
+        button("mode",drawing ? "おして えらぶ（てだすけ）" : "せんで かこむ");
+      const pad = drawing ? '<svg id="early-tens-enclosure" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#275eb1" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>' : "";
+      return kind === "circle" ? model+mode+
+        (drawing ? '<p data-action-cue="trace">かきはじめた ところへ もどって、わを とじよう。</p>' : "")+
+        '<div class="early-tens-pile'+(drawing ? ' early-tens-draw' : '')+'" role="group" aria-label="つぶ">'+tokens(items)+pad+'</div>'+
+        '<p id="early-tens-enclosure-count" aria-live="polite">しるし '+state.marked.length+'こ</p>'+
+        button("undoLoop","ひとつ もどす","quiet-button",state.enclosureUndo?.length ? "" : "disabled") :
         '<div class="early-tens-pile early-tens-ring" role="img" aria-label="かこんだ 10こ">'+tokens(state.marked)+'</div>'+
         '<div class="early-tens-pile" role="img" aria-label="そとの つぶ">'+tokens(items.filter(i => !state.marked.includes(i)))+'</div>';
     }
     return pieces(1, q.total-10);
+  }
+
+  function tenEnclosureExample() {
+    const dots = Array.from({length:10},(_,i)=>'<circle cx="'+(15+i%5*15)+'" cy="'+(12+Math.floor(i/5)*16)+'" r="4"/>').join("");
+    return '<figure class="early-tens-draw-model"><figcaption>みほん。5こと 5こを ひとつの わで かこむと、10こ。そとの 1こは ばら。</figcaption>'+
+      '<svg viewBox="0 0 118 39" width="118" height="39" aria-hidden="true"><g fill="#a75004">'+dots+
+      '<circle cx="105" cy="20" r="4"/></g><rect x="4" y="3" width="82" height="34" rx="9" fill="none" stroke="#275eb1" stroke-width="2"/></svg></figure>';
   }
 
   function pieces(bundles, loose) {
@@ -361,11 +379,14 @@ const EarlyTensLesson = (() => {
   }
 
   function hint(q) {
+    if (drawingTen() && state.level === 4) return tenEnclosureExample();
     if (state.level === 4) return '<h4>べつの れい</h4>'+example(q);
     const steps = phase() === "tenPart" && stage().phases.includes("fillTen") ?
       [hints.tenPart[0], "あとから おいた ブロックが □の かずだよ。", "なかに てんが ある ブロックだけを かぞえよう。"] : hints[phase()];
     const restSteps = ["−の となりが とる かずだよ。", "10から、とる かずの ぶんだけ もどろう。", "ブロックを おして とり、のこりを かぞえよう。"];
-    const activeSteps = phase() === "tenRest" && !stage().phases.includes("takeFromTen") ? restSteps : steps;
+    const activeSteps = drawingTen() ? ["かこんだ つぶだけを かぞえよう。", "5こずつを ふたつ さがそう。",
+      "かずが ちがったら、10こが はいる わを かきなおそう。"] :
+      phase() === "tenRest" && !stage().phases.includes("takeFromTen") ? restSteps : steps;
     const prompt = state.issue && state.level === 1 && !symbolicTen() ? "" : '<p>'+activeSteps[state.level-1]+'</p>';
     return prompt+button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
   }
@@ -391,7 +412,7 @@ const EarlyTensLesson = (() => {
       (q ? '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
       '<h3 id="early-tens-prompt" tabindex="-1">'+spoken()+'</h3>'+
       (q ? board+response(q, partial)+'<p id="early-tens-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
-        (kind ? '<div class="early-tens-actions">'+button("check", kind === "trade" ? "1たばに かえる" : kind === "circle" ? "かこむ" : "たしかめる", "primary")+
+        (kind ? '<div class="early-tens-actions">'+button("check", kind === "trade" ? "1たばに かえる" : "たしかめる", "primary")+
           button("hint", state.open ? "ヒントを とじる" : "ヒント", "quiet-button",
             'aria-expanded="'+state.open+'" aria-controls="early-tens-help"')+'</div><aside id="early-tens-help" tabindex="-1"'+
           (state.open ? '>'+hint(q) : ' hidden>')+'</aside>' : button("next", "つぎへ", "primary")) :
@@ -399,6 +420,26 @@ const EarlyTensLesson = (() => {
         '<p>じぶんで '+alone+'かい ／ てだすけあり '+(result.length-alone)+'かい</p>'+
         (course().stages[index+1] ? '<a href="#'+courseId+'/'+(index+2)+'">つぎの れんしゅうへ</a>' : ""));
     if (focus) panel.querySelector("#"+focus)?.focus({ preventScroll: focus === "stage-title" });
+    const pad = panel.querySelector("#early-tens-enclosure");
+    if (pad) {
+      const items = panel.querySelectorAll("[data-enclose-object]");
+      EnclosureInput.attach(pad,items,ids=>{
+        if (ids?.length) {
+          (state.enclosureUndo ||= []).push([...state.marked]);
+          state.marked = ids;
+          for (const [i,item] of items.entries()) {
+            const chosen = ids.includes(i);
+            item.setAttribute("aria-pressed",String(chosen));
+            item.setAttribute("aria-label",(i+1)+"ばんめの つぶ"+(chosen ? "、かこんだ" : ""));
+          }
+          panel.querySelector("#early-tens-enclosure-count").textContent = "しるし "+ids.length+"こ";
+          panel.querySelector("#early-tens-undoLoop").disabled = false;
+        }
+        panel.querySelector("#early-tens-feedback").textContent = ids===null ? "はじめへ もどって、わを とじよう。" :
+          ids.length===0 ? "つぶが なかに はいる ように かこもう。" : "";
+        save();
+      });
+    }
   }
 
   function answer() {
@@ -413,7 +454,8 @@ const EarlyTensLesson = (() => {
       speak(feedback[state.issue]);
       return "early-tens-feedback";
     }
-    state.levels.push(state.level);
+    const assisted = kind === "circle" && (!state.outcomes.length || state.enclosureAssist);
+    state.levels.push(assisted ? Math.max(1,state.level) : state.level);
     Object.assign(state, { level: 0, open: false });
     if (["start", "jump", "locate"].includes(kind)) {
       state.landings.push(state.point);
@@ -439,9 +481,15 @@ const EarlyTensLesson = (() => {
       case "begin": delete state.warmup; focus = "early-tens-prompt"; speak(spoken()); break;
       case "addBlock": state.added++; break;
       case "undoBlock": state.added--; break;
+      case "mode": state.enclosureMode = drawingTen() ? "tap" : "draw"; break;
+      case "undoLoop": state.marked = state.enclosureUndo?.pop() || state.marked; break;
       case "take":
       case "transfer":
       case "mark": {
+        if (action === "mark") {
+          (state.enclosureUndo ||= []).push([...state.marked]);
+          state.enclosureAssist = true;
+        }
         const n = Number(value);
         state.marked = state.marked.includes(n) ? state.marked.filter(i => i !== n) : [...state.marked, n];
         break;

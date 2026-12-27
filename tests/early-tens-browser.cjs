@@ -48,6 +48,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     for (const [j, q] of stage.rows.entries()) {
       await fits();
       if (i === 0) {
+        await keyboard("mode");
         if (j === 0) {
           await mouse("mark-11");
           await keyboard("check");

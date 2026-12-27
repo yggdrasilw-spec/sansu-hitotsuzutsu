@@ -161,7 +161,7 @@ grade	route	first-control	visible-input-modes	title
 1	sort/2	tap	tap	はしを そろえて ならべる
 1	sort/3	tap	tap	ばしょが かわっても せいりする
 1	sort/4	tap	tap	ならべて どちらが おおいか
-1	early-tens/1	tap	tap	10こを えらんで ひとたばに
+1	early-tens/1	trace	action	10こを えらんで ひとたばに
 1	early-tens/2	action	action	かずを たばと ばらで つくる
 1	early-tens/3	tap	tap	めもりを たどって しるしを つける
 1	early-tens/4	tap	tap	かずの せんで くらべる

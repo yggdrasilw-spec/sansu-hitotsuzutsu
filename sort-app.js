@@ -36,7 +36,7 @@ const SortLesson = (() => {
   const row = () => stage()?.rows[state.outcomes.length];
   const phase = () => stage()?.phases[state.levels.length];
   const moving = () => ["sort", "align"].includes(phase());
-  const firstModel = () => index < 2 && !state.outcomes.length && moving();
+  const firstModel = () => !state.outcomes.length && (index < 3 ? moving() : phase() === "match");
   const name = (q, kind) => pictures[q.kinds[kind]];
   const mark = '<small aria-hidden="true">✓</small>';
   const choiceLabel = (q, value) => value === 0 ? "おなじ" : name(q, value === 1 ? 0 : 1);
@@ -192,18 +192,28 @@ const SortLesson = (() => {
   function starterExample() {
     const step = state.demo;
     const align = phase() === "align";
-    const sample = {kinds:["flower","key"]};
-    const picture = kind => '<span class="sort-example-cell">'+icon(sample,kind)+'</span>';
+    const compare = phase() === "match";
+    const rearrange = index === 2;
+    const sample = {kinds:rearrange ? ["flag","key","leaf"] : ["flower","key"]};
+    const picture = (kind,extra = false) => '<span class="sort-example-cell'+(extra ? ' sort-example-extra' : '')+'">'+
+      icon(sample,kind)+(extra ? '<small>✓</small>' : '')+'</span>';
     const cells = (slots,kind) => '<span class="sort-example-row"><span>'+name(sample,kind)+'</span><span class="sort-example-lane">'+
-      slots.map(filled=>filled ? picture(kind) : '<span class="sort-example-cell sort-slot-empty"></span>').join("")+'</span></span>';
-    const after = align ? cells([[0,1,1],[1,0,1],[1,1,0]][step],0) :
-      cells(step ? [1,0,0] : [0,0,0],0)+cells(step===2 ? [1,0,0] : [0,0,0],1);
-    const message = align ? ["はなが せんから はなれて いるよ。ひとつずつ あきへ うつすよ。",
+      slots.map(filled=>filled ? picture(kind,filled===2) : '<span class="sort-example-cell sort-slot-empty"></span>').join("")+'</span></span>';
+    const after = compare ? cells([1,step ? 2 : 1,0],0)+cells([1,0,0],1) :
+      align ? cells([[0,1,1],[1,0,1],[1,1,0]][step],0) :
+      rearrange ? cells([step===2,0,0],0)+cells([step>0,0,0],1)+cells([step===2,0,0],2) :
+        cells(step ? [1,0,0] : [0,0,0],0)+cells(step===2 ? [1,0,0] : [0,0,0],1);
+    const message = compare ? ["はしを そろえる。せんから おなじ ばしょが 1くみ。",
+      "あいてが いない はなに、しるしを つけるよ。","しるしが 1つ。はなは かぎより 1つ おおいね。"][step] :
+      rearrange ? ["はた、はっぱ、かぎが まざっているよ。まず かぎを えらぶ。",
+        "かぎの れつへ。ほかの えも それぞれの なまえの れつへ。","はじめの ばしょが ちがっても、なかまは おなじ。" ][step] :
+      align ? ["はなが せんから はなれて いるよ。ひとつずつ あきへ うつすよ。",
       "1まい うつしたよ。つぎは、あいている となりへ。","はしから、あきが ないか たどろう。"][step] :
       ["はなを おして、はなの れつに おくよ。","はなが はなの れつに はいったよ。つぎは かぎ。",
         "かぎも かぎの れつに はいったね。"][step];
-    const source = align ? "" : '<span class="sort-example-source">'+
-      (step ? "" : picture(0))+(step<2 ? picture(1) : "")+'</span>';
+    const source = align || compare ? "" : '<span class="sort-example-source">'+
+      (rearrange ? (step<2 ? picture(0)+picture(2)+(step===0 ? picture(1) : "") : "") :
+        (step ? "" : picture(0))+(step<2 ? picture(1) : ""))+'</span>';
     return '<div class="sort-example" aria-live="polite"><p>'+message+'</p><div aria-hidden="true">'+source+after+
       '</div>'+button("demo",step===2?"はじめから みる":"つぎの てを みる","quiet-button")+'</div>';
   }

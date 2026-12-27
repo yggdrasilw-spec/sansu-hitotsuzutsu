@@ -136,10 +136,13 @@ async function verifyChanges(page, activate) {
   assert.match(await page.locator(".group-lesson").innerText(), /じぶんで 2もん.*てだすけあり 1もん/);
 }
 
-async function drawAround(page, targetIndex, {touch,closed = true,cancel = false,pen = false}) {
-  await page.locator("#group-enclosure-pad").scrollIntoViewIfNeeded();
-  const {x,y,width,height} = await page.locator('[data-enclose-object="'+targetIndex+'"]').boundingBox();
-  const left = x+3, right = x+width-3, top = y+3, bottom = y+height-3;
+async function drawAround(page, targetIndex, {touch,closed = true,cancel = false,pen = false,pad = "#group-enclosure-pad",last = targetIndex}) {
+  const surface = page.locator(pad);
+  await surface.scrollIntoViewIfNeeded();
+  const objects = surface.locator("xpath=..");
+  const first = await objects.locator('[data-enclose-object="'+targetIndex+'"]').boundingBox();
+  const end = await objects.locator('[data-enclose-object="'+last+'"]').boundingBox();
+  const left = first.x+3, right = end.x+end.width-3, top = first.y+3, bottom = end.y+end.height-3;
   const points = [[left,top],[right,top],[right,bottom],[left,bottom]];
   if (closed) points.push([left,top]);
   if (touch || pen) {
@@ -237,11 +240,14 @@ async function verifyClassification(page, activate, touch) {
     }
     assert.match(await page.locator(".group-lesson").innerText(),new RegExp("じぶんで "+(rows.length-1)+"もん.*てだすけあり 1もん"));
   }
-  for (const index of [0,1]) {
+  for (const index of [0,1,2,3]) {
     await go(page,"sort/"+(index+1));
     const rows = await page.evaluate(index=>SortData.stages[index].rows,index);
-    assert.ok(await page.locator(".sort-starter").isVisible());
-    await act("#sort-demo");
+    const showModel = async () => {
+      assert.ok(await page.locator(".sort-starter").isVisible());
+      await act("#sort-demo");
+    };
+    if (index !== 3) await showModel();
     if (index === 1) {
       assert.match(await page.locator(".sort-starter").innerText(), /1まい うつした/);
       await page.reload();
@@ -249,11 +255,14 @@ async function verifyClassification(page, activate, touch) {
     }
     for (const [question,row] of rows.entries()) {
       if (question) assert.equal(await page.locator(".sort-starter").count(),0);
-      if (index === 0) {
+      if (index !== 1) {
+        const starts = [0,5,10];
         for (const [card,kind] of row.cards.entries()) {
           await act("#sort-card-"+card);
-          assert.match(await page.locator("[data-action-cue]").innerText(),/れつの ボタン/);
-          await act("#sort-lane-"+kind);
+          if (index === 0) {
+            assert.match(await page.locator("[data-action-cue]").innerText(),/れつの ボタン/);
+            await act("#sort-lane-"+kind);
+          } else await act("#sort-spot-"+starts[kind]++);
         }
       } else {
         const spots = await page.evaluate(row=>SortData.initial(row),row);
@@ -275,10 +284,52 @@ async function verifyClassification(page, activate, touch) {
         await page.locator("#sort-count-"+kind).fill(String(row.cards.filter(card=>card===kind).length));
       }
       await act("#sort-check");
+      if (index === 3) {
+        if (!question) {
+          await showModel();
+          assert.equal(await page.locator(".sort-example-extra").count(),1);
+        } else assert.equal(await page.locator(".sort-starter").count(),0);
+        const sizes = row.kinds.map((_,kind)=>row.cards.filter(card=>card===kind).length);
+        for (const kind of row.kinds.keys()) {
+          for(let i=sizes[1-kind];i<sizes[kind];i++) await act("#sort-spot-"+(kind*5+i));
+        }
+        await act("#sort-check");
+        await act("#sort-choice-"+(1+Math.sign(sizes[0]-sizes[1])));
+        await act("#sort-check");
+      }
       await act("#sort-next");
     }
     assert.match(await page.locator(".sort-lesson").innerText(),/じぶんで 2もん.*てだすけあり 1もん/);
   }
+}
+
+async function verifyTenLoop(page, activate, touch) {
+  await go(page,"early-tens/1");
+  assert.match(await page.locator(".early-tens-draw-model").innerText(),/5こと 5こ/);
+  const pad = "#early-tens-enclosure";
+  const marked = page.locator('[data-enclose-object][aria-pressed="true"]');
+  await drawAround(page,0,{touch,pad,last:9,closed:false});
+  assert.equal(await marked.count(),0);
+  await drawAround(page,0,{touch,pad,last:4});
+  assert.equal(await marked.count(),5);
+  await page.locator("#early-tens-check").press("Enter");
+  assert.match(await page.locator("#early-tens-feedback").innerText(),/たりない|10こ/);
+  await drawAround(page,0,{touch,pad,last:9});
+  assert.equal(await marked.count(),10);
+  await page.reload();
+  assert.equal(await marked.count(),10);
+  await activate(page.locator("#early-tens-undoLoop"));
+  assert.equal(await marked.count(),5);
+  await drawAround(page,0,{touch,pad,last:9});
+  await page.locator("#early-tens-check").press("Enter");
+  assert.equal(await page.locator(".early-tens-ring .early-tens-token").count(),10);
+  await activate(page.locator("#early-tens-check"));
+  await page.locator("#early-tens-value-0").fill("12");
+  await activate(page.locator("#early-tens-check"));
+  await activate(page.locator("#early-tens-next"));
+  assert.equal(await page.locator(".early-tens-draw-model").count(),0);
+  await activate(page.locator("#early-tens-mode"));
+  assert.ok(await page.locator("#early-tens-mark-0").isVisible());
 }
 
 async function audit() {
@@ -344,7 +395,8 @@ async function audit() {
         await page.locator("#contents-grade").waitFor();
         await verifyChanges(page, control => touch ? control.tap() : control.press("Enter"));
         await verifyClassification(page, control => touch ? control.tap() : control.press("Enter"),touch);
-        console.log(width+"px: 11 interaction regressions");
+        await verifyTenLoop(page,control=>touch ? control.tap() : control.press("Enter"),touch);
+        console.log(width+"px: 14 interaction regressions");
       } finally {
         await interactionContext.close();
       }

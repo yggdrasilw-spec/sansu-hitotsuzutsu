@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `#group/1` · `s1-count-visual` / `s1-match-visual` | 一意な位置の果物と空の丸をひとつずつ選び、組に同じ番号を表示。同じりんご→大小のりんご→種類・配置の違う果物と進む。種類やSVGの表示幅は採点に使わない。見本は同じ大きさのみかん2個。 | `group-app.js` の `markBoard` / `markExample` / `fruitIcon`。果物はインラインSVG、見た目は `group.css`。組の配列と判定は既存の `group-data.js`。 |
 | `#group/2–6` · `tb-d1-picture` / `s1-count-visual` / `as-sub-basic` / `a-complement` / `s1-compare-visual` / `s1-match-visual` / `s1-order` | `kind` と見本の段番号 `0–2` から、形の分類、印による計数、全体と残り、ペア比較、数の順序を別々に表示。本問の行は見本に渡さない。 | `group-app.js` の `example` と `group.css`。段の状態・結果は呼び出し元の教材が持つ。 |
-| `#sort/1–2` · `tb-d1-picture` / `s1-match-visual` | 種類ラベル、カードの種類、列と場所を対応づける。始点合わせでは同じ長さの並びの空きへ移す。図は選択状態と並べた位置を表示。 | `sort-app.js` の `starterExample` / `board`、`sort.css`、`sort-data.js` の枠と判定。既存の図アイコンを共用。本問の図と見本は別データ。 |
+| `#sort/1–4` · `tb-d1-picture` / `s1-match-visual` | 種類ラベル、カード、列と場所を対応づける。始点をそろえ、同じ位置を1組として、相手がいない絵に印を付ける。 | `sort-app.js` の `starterExample` / `board`、`sort.css`、`sort-data.js` の枠と判定。既存の図アイコンを共用。本問の図と見本は別データ。 |
 | `#capacity/1` · `tb-me1-capacity-compare` | 元の容器・移す先と水の量から、移す前後と水面を表示。同じ量を保持する。 | `capacity-app.js` と `capacity.css`、容器寸法・水面計算は `capacity-data.js`。 |
 | `#measure-tiles/1` · `tb-me1-arbitrary-unit` | 帯の始点・長さ、こまの長さ、各こまの始点を受け取り、同じ尺度で重なり・隙間をSVGに描く。 | `foundation-operations.js` の `stripDiagram` と `foundation-operations.css`。操作と採点は既存の練習が担当。 |
 | `#sugoroku/1–3` · `s1-order` / `a-basic` | 開始位置、移動数、現在位置から盤を表示。0マスはその場で確認。 | `sugoroku-app.js` と `sugoroku.css`。数列と採点は `sugoroku-data.js`。 |
@@ -16,5 +16,7 @@
 `#group/4`（`as-sub-basic` / `a-complement`）では `enclosure-input.js` の `attach(svg, objects, onLoop)` を使用する。描画面と、`data-enclose-object` に一意な整数IDを置いたHTML要素を渡す。ポインターと要素の中心は同じCSSピクセル座標で比較し、線だけを 1000×1000 のSVG座標に変換する。始点から22 CSS px以内の終点を許容する。ほぼ面積のない線・閉じていない線は `null`、対象が入らない閉ループは空配列、対象を含む閉ループはID配列を返す。途中のタッチキャンセルは結果を返さない。
 
 選んだID、複数の囲みの累積、取り消し履歴、補助モードで実際に選んだかの記録は呼び出し元の教材が持つ。描画面内では描画が優先になり、外からはページをスクロールできる。小1の教材では再開時に選択済みの印を復元する。ブラウザの絵の大きさが変わっても、選択IDはそのまま使う。
+
+`#early-tens/1`（`s1-tens`）では新しいわで選択を置き換える。一つのわに10個入ったと確かめてから、十の束1本に交換する。囲みのコアは個数を判断せず、判定は `early-tens-data.js` が担当する。
 
 現時点のHTML描画は各練習コントローラ内にあり、JavaScriptの公開APIは設けていない。埋め込みが必要になった場合は、まず図だけを既存の表示モデルから切り出せる。現在の練習状態、判定、支援履歴の保存はそれぞれの呼び出し元で管理する。見本を最初から表示した問題は支援ありで記録し、次の別問題は見本なしで判定する。診断の自力記録には見本付き練習の結果を転記しない。

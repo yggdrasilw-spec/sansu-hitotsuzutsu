@@ -47,6 +47,8 @@
 .sort-example-lane { border-inline-start: 3px solid var(--ink); padding-inline-start: .2rem; }
 .sort-example-cell { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #748489; border-radius: .3rem; }
 .sort-example-cell.sort-slot-empty { border-style: dashed; }
+.sort-example-extra { background: #e1f3ef; outline: 2px solid #185966; position: relative; }
+.sort-example-extra small { position: absolute; inset: auto 1px 0 auto; }
 .sort-example button { min-height: 44px; }
 #sort-feedback:empty { margin: 0; }
 #sort-help:not([hidden]) { border-inline-start: 3px solid #a9c7c4; padding-inline-start: .6rem; }
