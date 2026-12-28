@@ -55,3 +55,34 @@
 }
 .vr-control-note { min-height: 1.5rem; margin: 0.4rem 0; }
 .vr-describedby summary { cursor: pointer; padding-block: 0.45rem; }
+
+.vr-interactive figcaption { margin-block: 0 0.7rem; }
+.vr-interactive .geo-options { margin-block: 0.65rem; }
+.vr-interactive p { margin-block: 0.45rem 0; }
+.vr-tape-total { text-align: center; border-bottom: 1px solid #465a6a; margin-bottom: 0.3rem; }
+.vr-equal-tape {
+  display: grid;
+  grid-template-columns: repeat(var(--parts), minmax(0, 1fr));
+  border: 1px solid #465a6a;
+  background: #eef3f8;
+  width: 100%;
+}
+.vr-tape-cell { min-height: 44px; border-inline-end: 1px solid #465a6a; }
+.vr-tape-cell:last-child { border-inline-end: 0; }
+.vr-tape-cell.vr-marked { box-shadow: inset -3px 0 #15364e; }
+.vr-tape-cell button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #182c3c;
+  background: transparent;
+  font-size: 0.8rem;
+  position: relative;
+}
+.vr-tape-cell button:focus-visible { outline: 3px solid #163e63; outline-offset: -3px; z-index: 1; }
+@media (max-width: 420px) {
+  .vr-tape-cell button { min-height: 48px; }
+}

@@ -76,3 +76,23 @@ test("an older unfinished cyclic retry preserves its givens and cannot claim dup
   assert.deepEqual(helper.outcome(restored).firstAttempt,saved.firstAttempt);
   assert.equal(helper.outcome(restored).retryIndependent,false);
 });
+
+test("each equivalent-ratio and partition row can lead to distinct unassisted work",()=>{
+  for (const stage of [stages[3],stages[6]]) {
+    for (const original of stage.rows) {
+      const at=offset=>ratioIdentity(ratioRecovery(original,offset));
+      const seen=stage.rows.map(ratioIdentity);
+      assert.ok(new Set(ratioOffsets.map(at)).size>=12);
+      const future=helper.advance({mode:"practice",round:1,practice:0},at,seen,ratioOffsets);
+      assert.equal(future.repeated,false);
+      assert.ok(!seen.includes(at(future.offset)));
+      for (const offset of ratioOffsets) {
+        const q=ratioRecovery(original,offset);
+        const phase=original.phases.at(-1);
+        assert.deepEqual(q.phases,[phase]);
+        const solution=q.total?q.total/(q.a+q.b)*(phase==="leftShare"?q.a:q.b):[q.a*q.groups,q.b*q.groups].join(":");
+        assert.equal(check(q,phase,solution),"");
+      }
+    }
+  }
+});

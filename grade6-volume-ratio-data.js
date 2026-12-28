@@ -104,13 +104,15 @@ const GradeSixVolumeRatioData = (() => {
     },
   };
   const ratioOffsets=Array.from({length:30},(_,i)=>i+1);
-  const ratioPrerequisite={ratioWrite:2,ratioValue:3,simpleRatio:5,pairedAmount:6,rightShare:7};
+  const ratioPrerequisite={ratioWrite:2,ratioValue:3,sameRule:4,simpleRatio:5,pairedAmount:6,partsTotal:7,rightShare:7};
 
   function ratioRecovery(question,offset,practice=false) {
     const skill=question.phases[0];
     const i=offset-1;
     const a=2+i%4,b=7+Math.floor(i/4);
     const labels=practice?["葉の札","花の札"]:["白いビーズ","青いビーズ"];
+    if (skill==="sameRule") return pair(a,b,practice?["sameRule","scaledRatio"]:["scaledRatio"],{groups:2+i%4,labels});
+    if (skill==="partsTotal") return pair(a,b,practice?question.phases:[question.phases.at(-1)],{labels,total:(a+b)*(3+i%4)});
     if (skill==="ratioWrite") return pair(a,b,[skill],{labels,reverse:question.reverse});
     if (skill==="ratioValue") return pair(4+i%6,11+Math.floor(i/6),[skill],{labels,reverse:question.reverse});
     if (skill==="simpleRatio") {
@@ -122,6 +124,27 @@ const GradeSixVolumeRatioData = (() => {
       return pair(a,b,[skill],{labels,given,amount:(given==="left"?a:b)*(2+i%3)});
     }
     return pair(a,b,practice?["partsTotal","onePart",skill]:[skill],{labels,total:(a+b)*(3+i%4)});
+  }
+
+
+  function changeRatioModel(q,key,model,action) {
+    if (key==="scaledRatio") {
+      const step=action==="ratio-model-add"?1:-1;
+      return {groups:Math.min(q.groups,Math.max(1,(model?.groups??1)+step))};
+    }
+    const count=key==="partsTotal"?(model?.count??1):q.a+q.b;
+    if (action==="ratio-model-cut-back" || action==="ratio-model-cut-forward") {
+      const current=model?.cut??0;
+      const cut=Math.min(count-1,Math.max(0,current+(action==="ratio-model-cut-forward"?1:-1)));
+      return {count,cut:cut||null};
+    }
+    const match=/^ratio-model-cut-(\d+)$/.exec(action);
+    if (match) {
+      const cut=Number(match[1]);
+      return {count,cut:cut>0&&cut<count&&cut!==model?.cut?cut:null};
+    }
+    const step=action==="ratio-model-split"?1:-1;
+    return {count:Math.min(24,Math.max(1,count+step))};
   }
 
   const labels=q=>q.labels||["左の量","右の量"];
@@ -230,6 +253,6 @@ const GradeSixVolumeRatioData = (() => {
     return value===expected?"":value===""?"empty":key;
   }
 
-  return {units,prompts,choiceLabels,targets,numeric,board,check,labels,ratioOrder,positions,area,volume,ratioRecovery,ratioOffsets,ratioPrerequisite,ratioIdentity};
+  return {units,prompts,choiceLabels,targets,numeric,board,check,labels,ratioOrder,positions,area,volume,ratioRecovery,ratioOffsets,ratioPrerequisite,ratioIdentity,changeRatioModel};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixVolumeRatioData;

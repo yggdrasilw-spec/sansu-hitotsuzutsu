@@ -19,7 +19,7 @@ const GradeSixVolumeRatioVisuals = (() => {
           (parts?" 全部で "+parts+" こ分。":"")+(one?" 一つ分は "+one+" こ。":"") +
           (key==="leftShare"?" 求めるのは"+left+"の数。":key==="rightShare"?" 求めるのは"+right+"の数。":"");
       }
-      if (q.phases.includes("sameRule")) return left+" と "+right+" の比は "+q.a+":"+q.b+"。"+q.groups+" 倍にした場合を考えます。";
+      if (q.phases.includes("scaledRatio")) return left+" と "+right+" の比は "+q.a+":"+q.b+"。"+q.groups+" 倍にした場合を考えます。";
       return q.labels ? left+" "+q.a+"、"+right+" "+q.b+"。比は "+order+" の順です。" : "元の比は "+q.a+" : "+q.b+" です。";
     }
     const base={
@@ -131,8 +131,52 @@ const GradeSixVolumeRatioVisuals = (() => {
     const style=fill?' style="--vr-fill:'+fill+';--vr-stripe:'+line+'"':"";
     return '<span class="vr-blocks" aria-hidden="true">'+('<i class="'+cls+'"'+style+'></i>').repeat(n)+'</span>';
   };
+
+  function scaleGroups(q,ctx) {
+    const [left,right]=labels(q);
+    const groups=ctx.ratioModel?.groups??1;
+    const bundle='<div class="vr-bundle">'+blocks(q.a,"vr-left",left)+blocks(q.b,"vr-right",right)+'</div>';
+    return '<figure class="geo-figure vr-ratio vr-interactive" data-action-cue="tap">'+
+      '<figcaption>一組は上が'+left+'、下が'+right+'。図に同じ組を足そう。</figcaption>'+
+      '<div class="vr-strips" aria-hidden="true">'+bundle.repeat(groups)+'</div>'+
+      '<div class="geo-options">'+ctx.button("ratio-model-add","同じ組を足す",groups>=q.groups?"disabled":"")+
+      ctx.button("ratio-model-remove","一組戻す",groups<=1?"disabled":"")+'</div>'+
+      '<p role="status">今は '+groups+' 組。目標は '+q.groups+' 組。</p></figure>';
+  }
+
+  function divideTape(q,key,ctx) {
+    const [left,right]=labels(q);
+    const counting=key==="partsTotal";
+    const count=counting?(ctx.ratioModel?.count??1):q.a+q.b;
+    const cut=ctx.ratioModel?.count===count?ctx.ratioModel.cut:null;
+    const cells=Array.from({length:count},(_,i)=>{
+      const group=cut?(i<cut?" vr-left":" vr-right"):"";
+      const marker=cut===i+1?" vr-marked":"";
+      const attrs='aria-label="'+(i+1)+' ます目の右で区切る" aria-pressed="'+(cut===i+1)+'"';
+      return '<span class="vr-tape-cell'+group+marker+'">'+
+        (ctx.example||counting||i===count-1?'':ctx.button("ratio-model-cut-"+(i+1),String(i+1),attrs))+'</span>';
+    }).join("");
+    const actions=ctx.example?"":counting?'<div class="geo-options">'+
+      ctx.button("ratio-model-split","分ける数を増やす",count>=24?"disabled":"")+
+      ctx.button("ratio-model-merge","分ける数を減らす",count<=1?"disabled":"")+'</div>':
+      '<div class="geo-options">'+ctx.button("ratio-model-cut-back","境目を左へ",!cut?"disabled":"")+
+      ctx.button("ratio-model-cut-forward","境目を右へ",cut===count-1?"disabled":"")+'</div>';
+    const caption=ctx.example?"帯の長さが全体。一本の帯を同じ幅に区切る。":counting?"帯全体を、比の二つの数を合わせた数で等分しよう。":
+      left+'の分まで数えて、そこまでの最後のますを押そう。';
+    const status=cut?left+' '+cut+' ます、'+right+' '+(count-cut)+' ます。':
+      count+' 等分。'+(counting?"":"まだ分け目を選んでいません。");
+    return '<figure class="geo-figure vr-ratio vr-interactive" data-action-cue="tap">'+
+      '<figcaption>'+caption+'</figcaption><div class="vr-tape-total">全体 '+q.total+' こ</div>'+
+      '<div class="vr-equal-tape" style="--parts:'+count+'">'+cells+'</div>'+actions+
+      '<p role="status">'+status+'</p></figure>';
+  }
+
   function ratioPicture(q,key,ctx) {
     if (ctx.solo || key==="simpleRatio" || key==="ratioValue" && !ctx.practice) return "";
+    if (ctx.button && ctx.liveRatioModel && key==="scaledRatio") return scaleGroups(q,ctx);
+    if (ctx.liveRatioModel && q.phases.includes("partsTotal") && ["partsTotal","onePart","leftShare","rightShare"].includes(key)) {
+      return divideTape(q,key,ctx);
+    }
     const [left,right]=labels(q);
     const strip=(items,description)=>'<div class="vr-strips" role="img" aria-label="'+description+'">'+items+'</div>';
     if (ctx.practice && (key==="ratioWrite" || key==="ratioValue")) {
@@ -264,6 +308,7 @@ const GradeSixVolumeRatioVisuals = (() => {
   return {
     supports:q=>["solid","ratio"].includes(q.mode), information,
     picture:(q,k,ctx)=>q.mode==="solid"?solidPicture(q,k,ctx):ratioPicture(q,k,ctx),
+    partitionExample:(q,cut)=>divideTape(q,"onePart",{example:true,ratioModel:{count:q.a+q.b,cut}}),
     support, solved,
   };
 })();

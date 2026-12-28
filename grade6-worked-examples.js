@@ -62,8 +62,8 @@ const GradeSixWorkedExamples = (() => {
     }
     if (key==="partsTotal") {
       const q={...sample,total:44,phases:["partsTotal","onePart","leftShare"]};
-      return {frames:[[example(q,"partsTotal"),"白3こ分と 青8こ分を 合わせて11こ分。全体44こを この11こ分に 分ける。"],
-        [equation("44 ÷ 11 ＝ 4　／　白 4 × 3 ＝ 12こ"),"同じ 幅の ます 一つが 4こ。白は 3ます分。"]],seen:[GradeSixVolumeRatioData.ratioIdentity(q)]};
+      return {frames:[[()=>GradeSixVolumeRatioVisuals.partitionExample(q,null),"白3こ分と青8こ分を合わせて11こ分。全体44こを11等分する。"],
+        [()=>GradeSixVolumeRatioVisuals.partitionExample(q,3)+equation("44 ÷ 11 ＝ 4　／　白 4 × 3 ＝ 12こ"),"左から3ます目を押して境目を置く。白は3ます分。"]],seen:[GradeSixVolumeRatioData.ratioIdentity(q)]};
     }
     if (key==="simpleRatio") {
       const q={...sample,a:6,b:14,phases:["simpleRatio"]};
@@ -245,7 +245,7 @@ const GradeSixWorkedExamples = (() => {
     ratioValue:"比の前の数を先に書き、後の数でわる。大きい方をいつも先にするわけではない。",
     sameRule:"一組増やすと両方がいくつずつ増えるかを見る。両方を同じ倍にする。",
     pairedAmount:"分かっている方の量を比の同じ側に置く。倍率を出して、もう一方にも同じ倍率を使う。",
-    partsTotal:"左右の帯のますを合わせて数える。全部で何こ分か決めてから、一ます分の量を出す。",
+    partsTotal:"比の二つの数を足す。分ける数を増やして、帯全体をその数と同じ数のますにする。",
     align:"元の図の印の点を指し、その両側の辺をたどる。先の図でも同じ場所の角を探す。",
     matchEdge:"元の辺の両端を一つずつ、先の図で対応する点に置きかえて辺を選ぶ。",
     overlay:"頂点と片方の辺を重ねる。残る一方の辺が同じ方向かを見る。",
