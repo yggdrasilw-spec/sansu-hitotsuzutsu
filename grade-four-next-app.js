@@ -50,7 +50,8 @@ const GradeFourNextLesson = (() => {
       stage.trialNotebook && !state.trialNotebook ||
       (stage.positionNotebook || stage.verifyNotebook) && !state.positionVerifyNotebook ||
       stage.extendedNotebook && stage.legacyBuild && !state.extendedNotebook;
-    return legacy ? stage.legacyBuild(seed()) : stage.build(seed());
+    if(legacy) return stage.legacyBuild(seed());
+    return state.zeroGraphExample ? stage.build(seed(),true) : stage.build(seed());
   };
   const button=(action,label,attrs="",kind="quiet-button")=>
     '<button type="button" id="g4next-'+action+'" class="'+kind+'" '+attrs+'>'+label+'</button>';
@@ -74,6 +75,7 @@ const GradeFourNextLesson = (() => {
 
   function fresh(mode,results=[],keys=false,before=null) {
     state=make(mode,results,keys,before);
+    if(stage.zeroRetry && mode==="retry") state.zeroGraphExample=true;
     if(stage.quotientZero) state.zeroNotebook=true;
     if(stage.twoDigitQuotient) state.twoDigitNotebook=true;
     if(stage.trialNotebook) state.trialNotebook=true;
@@ -285,8 +287,8 @@ const GradeFourNextLesson = (() => {
 
   function form(step) {
     const guided=state.mode==="guide";
-    if (step.kind==="dec-fill" || step.kind==="g4-plot") return guided ?
-      button("trace",step.kind==="dec-fill"?"見本を ぬる":"見本の 点を 打つ","","primary") :
+    if (["dec-fill","g4-plot","g4-connect"].includes(step.kind)) return guided ?
+      button("trace",({ "dec-fill":"見本を ぬる", "g4-plot":"見本の 点を 打つ", "g4-connect":"右となりの 点と 結ぶ" })[step.kind],"","primary") :
       '<form class="g4next-form"><button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
     if(guided && stage.positionNotebook)
       return '<p class="g4next-guide">上の □と、見ている 数の 位を そろえよう。</p>'+
@@ -437,7 +439,7 @@ const GradeFourNextLesson = (() => {
         notebook: notebook() ? {setup,hint:state.hint>=2,written:state.dropWritten} : undefined,
         fadeDrop:dropStep(step),view:state.view,support:setup===undefined && !firstRound() && !stage.quotientZero && !divisorNotebook() && (demo || !notebook() && state.hint>=2),folded:state.folded,
       guide:demo,current:step,completed,share:state.share,
-      guess:state.answer??(state.mode==="guide" && step?.range ? step.range.initial??step.range.min??0 : null),solved:done})+trialCard+placeDemo+estimateDemo+factorDemo+zeroExample;
+      guess:state.answer??(state.mode==="guide" && step?.range && step.kind!=="g4-plot" ? step.range.initial??step.range.min??0 : null),solved:done})+trialCard+placeDemo+estimateDemo+factorDemo+zeroExample;
   }
 
   function render(focus="") {
@@ -530,7 +532,7 @@ const GradeFourNextLesson = (() => {
       if(stage.example) state.firstMiss ??= {kind:step.kind,prompt:step.prompt,input:step.options?.[state.answer] ?? state.answer};
     }
     save();
-    const direct=["dec-fill","g4-plot"].includes(step.kind);
+    const direct=["dec-fill","g4-plot","g4-connect"].includes(step.kind);
     render(step.options||direct?"g4next-check":step.range?"g4next-range":"g4next-value");
   }
 
@@ -542,21 +544,32 @@ const GradeFourNextLesson = (() => {
     save();
   }
 
+  const chartTarget = step => step?.kind==="g4-plot" || step?.kind==="g4-connect" ? "data-"+step.kind : null;
+  function focusChart(target,selector) {
+    if (!target) return;
+    host.querySelector(selector+'[tabindex="0"]')?.setAttribute("tabindex","-1");
+    target.setAttribute("tabindex","0");
+    target.focus({preventScroll:true});
+  }
+
   function plotKeys(event) {
-    const point=event.target.closest("[data-g4-plot]");
-    if (!point || current()?.kind!=="g4-plot") return;
+    const step=current();
+    const attribute=chartTarget(step);
+    if (!attribute) return;
+    const selector="["+attribute+"]";
+    const point=event.target.closest(selector);
+    if (!point) return;
     if (event.key===" " || event.key==="Enter") {
       event.preventDefault();
       point.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+      return;
     }
-    if (event.key!=="ArrowUp" && event.key!=="ArrowDown") return;
+    const arrows=step.kind==="g4-plot" ? ["ArrowDown","ArrowUp"] : ["ArrowLeft","ArrowRight"];
+    const direction=arrows.indexOf(event.key);
+    if (direction<0) return;
     event.preventDefault();
-    const next=Number(point.dataset.g4Plot)+(event.key==="ArrowUp"?1:-1)*current().range.step;
-    const target=host.querySelector('[data-g4-plot="'+next+'"]');
-    if (!target) return;
-    host.querySelector('[data-g4-plot][tabindex="0"]').setAttribute("tabindex","-1");
-    target.setAttribute("tabindex","0");
-    target.focus({preventScroll:true});
+    const next=Number(point.getAttribute(attribute))+(direction===1?1:-1)*(step.range?.step??1);
+    focusChart(host.querySelector('['+attribute+'="'+next+'"]'),selector);
   }
 
   function next() {
@@ -573,11 +586,12 @@ const GradeFourNextLesson = (() => {
   }
 
   function click(event) {
-    const plot=event.target.closest("[data-g4-plot]");
-    if(plot && current()?.kind==="g4-plot") {
-      const value=Number(plot.dataset.g4Plot);
-      setRange(value);
-      host.querySelector('[data-g4-plot="'+value+'"]')?.focus({preventScroll:true});
+    const attribute=chartTarget(current());
+    const point=attribute && event.target.closest("["+attribute+"]");
+    if(point) {
+      const value=Number(point.getAttribute(attribute));
+      setRange(attribute==="data-g4-connect" && state.answer===value ? null : value);
+      focusChart(host.querySelector('['+attribute+'="'+value+'"]'),"["+attribute+"]");
       return;
     }
     const target=event.target.closest("button[type=button][id^=g4next-]");

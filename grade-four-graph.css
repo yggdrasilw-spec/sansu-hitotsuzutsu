@@ -25,6 +25,10 @@
 .g4line-chart .preview-point { fill: #f7d990; stroke: #6c4700; stroke-width: 2; }
 .g4line-chart .preview-link { stroke: #6c4700; stroke-width: 2; stroke-dasharray: 3 4; }
 .g4line-target { fill: transparent; cursor: crosshair; }
+.g4line-chart .g4line-anchor { fill: #fff; stroke: #8a5304; stroke-width: 3; }
+.g4line-endpoint { cursor: pointer; }
+.g4line-chart .g4line-endpoint-ring { fill: none; stroke: #527398; stroke-width: 1.5; }
+.g4line-chart .g4line-endpoint-ring.picked { stroke: #256849; stroke-width: 3; stroke-dasharray: 4 3; }
 .g4line-key { display: flex; flex-wrap: wrap; gap: .45rem 1rem; color: #174684; }
 .g4line-key span + span { color: #80361d; }
 .g4line-table td, .g4line-table th { text-align: center; padding-inline: .3rem; }

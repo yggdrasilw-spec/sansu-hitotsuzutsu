@@ -64,26 +64,39 @@ const GradeFourGraphModel = (() => {
       (m.second ? [0,1,2].map(i=>line(b(i),b(i+1),"series-b")).join("") : "")+
       placed.map(i=>point(a(i),following&&i===keyColumn?"preview-point":"series-a-point")).join("")+
       (m.second ? [0,1,2,3].map(i=>triangle(b(i))).join("") : "");
-    const connect=current?.kind==="g4-connect" && ctx.guess!=null ?
-      line(a(current.column),a(current.endpoints[ctx.guess]),"preview-link") : "";
+    const joining=current?.kind==="g4-connect" && !joined.includes(current.column);
+    const connect=joining && ctx.guess!=null ? line(a(current.column),a(current.endpoints[ctx.guess]),"preview-link") : "";
+    const anchor=joining ? point(a(current.column),"g4line-anchor") : "";
+    const endpoints=joining && !ctx.staticExample ? current.endpoints.map((column,i)=>{
+      const [cx,cy]=a(column);
+      const style=ctx.guess===i?"g4line-endpoint-ring picked":"g4line-endpoint-ring";
+      return '<circle class="'+style+'" cx="'+cx+'" cy="'+cy+'" r="9" aria-hidden="true"/>';
+    }).join("") : "";
     const plot=current?.kind==="g4-plot" && !placed.includes(current.column);
-    const preview=plot ? point([x(current.column),y(ctx.guess??m.low)],"preview-point") : "";
+    const preview=plot && ctx.guess!=null ? point([x(current.column),y(ctx.guess)],"preview-point") : "";
     const hitHeight=Math.min(24, (y(m.low)-y(m.low+tick)));
-    const hit=plot ? Array.from({length:m.max+1},(_,i)=>{
+    const plotTargets=plot && !ctx.staticExample ? Array.from({length:m.max+1},(_,i)=>{
       const value=m.low+i*m.tick;
       const focused=value===(ctx.guess??m.low);
       return '<rect class="g4line-target" x="'+(x(current.column)-24)+'" y="'+(y(value)-hitHeight/2)+'" width="48" height="'+hitHeight+
         '" role="button" tabindex="'+(focused?0:-1)+'" aria-label="'+value+'こに 点を 打つ" aria-pressed="'+(value===ctx.guess)+
         '" data-g4-plot="'+value+'"/>';
     }).join("") : "";
+    const joinTargets=joining && !ctx.staticExample ? current.endpoints.map((column,i)=>{
+      const [cx,cy]=a(column);
+      const pressed=ctx.guess===i;
+      return '<rect class="g4line-target g4line-endpoint" x="'+(cx-25)+'" y="'+(cy-23)+'" width="50" height="46"'+
+        ' role="button" tabindex="'+((ctx.guess??0)===i?0:-1)+'" aria-pressed="'+pressed+'" aria-label="'+m.days[column]+'よう日の 点を えらぶ" data-g4-connect="'+i+'"/>';
+    }).join("") : "";
     const assist=m.low ? " たての 0と "+m.low+"の 間は 省略されています。" : "";
     const chartReading=drawing ? placed.map(i=>m.days[i]+" "+m.values[i]+"こ").join("、") :
       m.days.map((name,i)=>name+" "+(m.second?"A "+m.values[i]+"こ、B "+m.second[i]:m.values[i])+(relation?"まい":"こ")).join("、");
     return note(m.title)+(drawing||m.mode==="readback"?record(m,ctx):"")+
       (m.second?'<p class="g4line-key"><span>● A（実線）</span><span>▲ B（破線）</span></p>':"")+
-      (plot?'<p data-action-cue="tap">グラフの 高さを おそう。キーなら ↑↓で えらび、Enterで 打とう。</p>':"")+
-      '<svg class="g4line-chart" viewBox="0 0 320 216" role="'+(plot?"group":"img")+'" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
-      (chartReading?" "+chartReading:"まだ 点が ありません。")+'">'+chart+connect+preview+hit+'</svg>'+
+      (plotTargets?'<p data-action-cue="tap">グラフの 高さを おそう。キーなら ↑↓で えらび、Enterで 打とう。</p>':"")+
+      (joinTargets?'<p data-action-cue="tap">輪の 点から 結ぶ 相手の 点を おそう。キーなら ←→で えらび、Enter。</p>':"")+
+      '<svg class="g4line-chart" viewBox="0 0 320 216" role="'+(plotTargets||joinTargets?"group":"img")+'" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
+      (chartReading?" "+chartReading:"まだ 点が ありません。")+'">'+chart+connect+anchor+endpoints+preview+plotTargets+joinTargets+'</svg>'+
       (m.low?note("切れ目は、0から "+m.low+"までの 途中の 目盛りを 省いている しるしです。"):"");
   }
 

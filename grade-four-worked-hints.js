@@ -73,7 +73,7 @@ const GradeFourWorkedHints = (() => {
       return "今の 位に 印を 置く。わる数が 何組 入るかを 見て、商は 同じ 位に 書く。";
     }
     if (model.kind==="g4-line-chart" && step.kind==="g4-plot")
-      return "曜日と 数を 表で 確かめる。曜日から 上に 進み、数と 同じ 高さの 目盛りを 押す。つまみでも 動かせます。";
+      return "曜日と 数を 表で 確かめる。曜日から 上に 進み、数と 同じ 高さの 目盛りを 押す。キーなら 上下で 目盛りを たどれます。";
     return cues[model.kind];
   }
   const stable = value => typeof value === "bigint" ? value.toString() : value;
@@ -121,7 +121,7 @@ const GradeFourWorkedHints = (() => {
     const applied = sample.steps[at];
     const visual = model(sample.model,{
       view:initial(sample.model)??0, current:applied, guess:applied.answer,
-      support:true, completed:full ? sample.steps : sample.steps.slice(0,at+1),
+      support:true, staticExample:true, completed:full ? sample.steps : sample.steps.slice(0,at+1),
       folded:sample.model.kind==="net" ? 2 : 0,
       solved:full || at+1===sample.steps.length
     }).replace(/\s(?:id|data-g4-plot)="[^"]*"/g,"");

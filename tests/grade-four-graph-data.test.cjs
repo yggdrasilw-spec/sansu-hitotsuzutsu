@@ -97,11 +97,26 @@ test("drawing only renders confirmed marks and a broken axis stays labelled",()=
   const marked=view.render(model,{current:steps[4],completed:steps.slice(0,4)});
   assert.equal((marked.match(/class="series-a-point"/g)||[]).length,4);
   assert.doesNotMatch(marked,/class="series-a"/);
+  assert.equal((marked.match(/data-g4-connect=/g)||[]).length,3);
+  assert.doesNotMatch(view.render(model,{current:steps[4],completed:steps.slice(0,4),staticExample:true}),/data-g4-connect=/);
+  assert.doesNotMatch(view.render(model,{current:steps[0]}),/class="preview-point"/);
   const end=view.render(model,{completed:steps});
   assert.equal((end.match(/class="series-a"/g)||[]).length,3);
   const broken=stages[6].build(1).model;
   assert.match(view.render(broken,{}),/class="axis-cut"/);
   assert.match(view.render(broken,{}),new RegExp('axis-value"[^>]*>'+broken.low+'</text>'));
+});
+
+test("new recovery examples include an explicit zero and retain adjacent-day connections",()=>{
+  for (let seed=4;seed<24;seed++) {
+    const {model,steps}=stages[1].build(seed,true);
+    const zero=seed%model.days.length;
+    assert.equal(model.values.filter(n=>n===0).length,1);
+    assert.equal(steps[zero].answer,0);
+    assert.equal(steps[zero].range.step,model.tick);
+    assert.notDeepEqual(model.values,stages[1].build(seed).model.values);
+    steps.slice(4).forEach(step=>assert.equal(step.endpoints[step.answer],step.column+1));
+  }
 });
 
 test("review suggestions target existing practice without creating a graded stage",()=>{

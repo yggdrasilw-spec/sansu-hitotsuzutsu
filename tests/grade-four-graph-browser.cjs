@@ -64,7 +64,8 @@ async function main(){
     const solve=async task=>{
       await page.evaluate(steps=>{
         for(const step of steps) {
-          if(step.options) document.querySelector("#g4next-option-"+step.answer).click();
+          if(step.kind==="g4-connect") document.querySelector('[data-g4-connect="'+step.answer+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
+          else if(step.options) document.querySelector("#g4next-option-"+step.answer).click();
           else if(step.kind==="g4-plot") document.querySelector('[data-g4-plot="'+step.answer+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
           else {
             const input=document.querySelector(step.range?"#g4next-range":"#g4next-value");
@@ -131,8 +132,10 @@ async function main(){
     }
     assert.equal(await page.locator(".series-a-point").count(),4);
     assert.equal(await page.locator(".series-a").count(),0);
-    await button("option-0").focus();
+    await page.locator('[data-g4-connect="0"]').focus();
+    await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
+    await page.locator('[data-g4-connect="0"]').tap();
     assert.equal(await page.locator(".preview-link").count(),1);
     await button("check").tap();
     assert.equal(await page.locator(".series-a").count(),1);

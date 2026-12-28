@@ -46,7 +46,7 @@ const GradeFourLineGraph = (() => {
   function connectStep(i) {
     const options = days.filter((_,index)=>index!==i);
     return choose("g4-connect",day(i)+"の 点と、その すぐ 右の 点を 結ぼう。",options,options.indexOf(days[i+1]),
-      "点は よう日の 順に、となりどうしを 結びます。",interval(i)+"の 点を 結んだね。",
+      "曜日の 順に つなぐよ。輪の 点と、すぐ 右の 曜日の 点を 見よう。",interval(i)+"の 点を 結んだね。",
       {column:i,endpoints:days.map((_,j)=>j).filter(j=>j!==i)});
   }
 
@@ -55,8 +55,9 @@ const GradeFourLineGraph = (() => {
     return question(m,[plotStep(m,m.marked)]);
   }
 
-  function draw(seed) {
+  function draw(seed, zero=false) {
     const m=series(seed,1,{mode:"draw",tick:seed%2+1});
+    if(zero) m.values[seed%days.length]=0;
     return question(m,[...m.values.map((_,i)=>plotStep(m,i)),...days.slice(1).map((_,i)=>connectStep(i))]);
   }
 
@@ -202,7 +203,7 @@ const GradeFourLineGraph = (() => {
   const title="折れ線グラフと 表";
   const stages=[
     stage("表に 合わせて 1つの 点を 打つ",[drawTopic],point),
-    stage("点を 打って、となりの 点を 線で 結ぶ",[drawTopic],draw),
+    {...stage("点を 打って、となりの 点を 線で 結ぶ",[drawTopic],draw),zeroRetry:true},
     stage("よう日と 点の 高さを 読む",[graphTopic],read),
     stage("ふえた・へったと、数の 差を 調べる",[graphTopic,comparisonTopic],changes),
     stage("数の 変化が 大きい 区間を くらべる",[comparisonTopic],comparePeriods),
