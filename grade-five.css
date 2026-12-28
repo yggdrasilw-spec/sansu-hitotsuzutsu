@@ -286,3 +286,10 @@
 .g5-df-trial-grid .g5-df-column-quotient { grid-area: 1 / 2; }
 .g5-df-trial-grid .g5-df-column-dividend { grid-area: 2 / 2; }
 .g5-df-trial-grid .g5-df-product-row { grid-area: 3 / 2; }
+
+.g5-df-scale-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.g5-df-scale-table :is(th, td) { padding: .25rem; border-bottom: 1px solid #b7c8dc; text-align: center; }
+.g5-df-scale-table th[scope="row"] { text-align: start; }
+.g5-df-live-number { background: #e5edf9; font-weight: bold; }
+.g5-df-compare { display: block; width: min(100%, 260px); height: auto; }
+.g5-df-compare text { fill: #172a46; font-size: 12px; }

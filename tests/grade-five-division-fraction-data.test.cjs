@@ -222,3 +222,40 @@ test("remainder shows the unit of each move and can undo an overshoot",()=>{
     }
   }
 });
+
+test("equivalent expressions identify the unchanged operand without exposing the answer",()=>{
+  for(const item of all.filter(r=>r.kind==="div-equivalent" && r.model)){
+    for(const value of item.choices){
+      const feedback=ui.choiceFeedback(item,value);
+      if(value===item.answer) assert.equal(feedback,"");
+      else assert.match(feedback,value.startsWith(item.model.a+" ÷ ")?/わられる数/:/わる数/);
+    }
+  }
+});
+
+test("scaling displays current factors without exposing the current question's quotient",()=>{
+  const lesson=data.courses["decimal-division"].stages[0];
+  for(const item of lesson.rows){
+    const html=ui.draw(item.model,{a:1,b:0},0);
+    assert.match(html,/10倍/);
+    assert.match(html,/倍率が ちがう/);
+    assert.doesNotMatch(html,/つ分/);
+    assert.match(ui.scaleFeedback(item,{a:1,b:0}),/そろえ/);
+  }
+});
+
+test("quotient comparison distinguishes a zero dividend and uses a diagram only after support",()=>{
+  const rows=data.courses["decimal-division"].stages[5].rows;
+  for(const item of rows){
+    assert.equal(ui.draw(item.model,{},0),"");
+    const graph=ui.draw(item.model,{},1);
+    if(item.model.a==="0"){
+      assert.equal(item.answer,"同じ");
+      assert.match(graph,/量は 0/);
+      assert.doesNotMatch(graph,/<svg/);
+    }else{
+      assert.match(graph,/<svg[^>]+role="img"/);
+      assert.equal(item.answer,Number(item.model.b)<1?"大きい":Number(item.model.b)>1?"小さい":"同じ");
+    }
+  }
+});

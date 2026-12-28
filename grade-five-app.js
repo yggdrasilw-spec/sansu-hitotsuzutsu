@@ -431,7 +431,8 @@ const GradeFiveLesson = (() => {
       const t=task(item);
       const selected=t.choices[Number(choice)];
       if (selected===t.answer) succeed(selected);
-      else fail(t.issue,(t.issue==="equation"?"えらんだ 式　":"えらんだ 答え　")+selected);
+      else fail(t.issue,(t.issue==="equation"?"えらんだ 式　":"えらんだ 答え　")+selected,
+        solo()?"":GradeFiveDivisionFraction.choiceFeedback(t,selected));
       return;
     }
     if (key!==undefined || pressed.id==="g5-erase") {
@@ -463,6 +464,7 @@ const GradeFiveLesson = (() => {
             item.control==="split" ? item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark)) :
             manipulator(item).check(item,state.geometry || {});
           if (correct) succeed();
+          else if (item.control==="div-scale") fail(item.kind,"",GradeFiveDivisionFraction.scaleFeedback(item,state.geometry||{}));
           else if (item.control==="div-remainder") {
             const back=state.geometry?.back||0;
             fail(item.kind,"",back<item.model.shift?

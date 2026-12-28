@@ -96,7 +96,7 @@ const GradeFiveDivisionFractionData = (() => {
       const left=mode==="base"&&seed===24?"0":at(17+seed+13*m,1);
       const right=["0.4","1","1.6","0.7"][seed%4];
       const correct=left==="0"||right==="1"?"同じ":Number(right)<1?"大きい":"小さい";
-      return {kind,story:"式は "+left+" ÷ "+right+"。",prompt:"商は、わられる数 "+left+" とくらべて？",
+      return {kind,model:solo?null:{family:"division-fraction",kind,a:left,b:right},story:"式は "+left+" ÷ "+right+"。",prompt:"商は、わられる数 "+left+" とくらべて？",
         ...choice(correct,["小さい","同じ","大きい"],seed)};
     }
     const qHund=kind==="div-zero"?[30,103,205,408][seed%4]+m*100:

@@ -31,12 +31,58 @@ const GradeFiveDivisionFraction = (() => {
 
   function scale(m,s,level) {
     const a=s.a||0,b=s.b||0;
-    return wrap('<div class="g5-df-pair"><span>わられる数</span><span>わる数</span>'+
-      '<strong>'+decimal.valueAt(m.a,a)+'</strong><strong>'+decimal.valueAt(m.b,b)+'</strong>'+
-      '<span>'+10**a+'倍</span><span>'+10**b+'倍</span></div>'+
-      '<p aria-live="polite">'+(a===b?"二つとも同じ倍率。":"二つの倍率がちがうよ。")+'</p>'+
-      (a===b?strips(m.q,m.q,"同じ大きさのまとまり "+m.q+"こ"):"")+
-      (level>=2?'<p>わる数の小数点の右のけたを見て、両方を同じだけ動かそう。</p>':""));
+    const row=(label,source,shift)=>'<tr><th scope="row">'+label+'</th><td>'+source+'</td>'+
+      '<td class="g5-df-live-number">'+decimal.valueAt(source,shift)+'</td><td>'+10**shift+'倍</td></tr>';
+    const divisor=decimal.valueAt(m.b,b);
+    const whole=!divisor.includes(".");
+    const status=a!==b?"二つの 倍率が ちがうよ。":b>m.shift?"整数に なった 位を 通りすぎたよ。":
+      whole?"わる数が 整数に なったよ。":"二つとも 同じ 倍率。";
+    const guide=level>=2&&typeof GradeFiveDecimalStructure!=="undefined"?
+      '<p>わる数の 位を 見よう。</p>'+
+      GradeFiveDecimalStructure.draw({kind:"decimal-move",source:m.b},{shift:b},level):"";
+    return wrap('<table class="g5-df-scale-table"><thead><tr><th scope="col">数</th><th scope="col">もと</th>'+
+      '<th scope="col">いま</th><th scope="col">何倍</th></tr></thead><tbody>'+
+      row("わられる数",m.a,a)+row("わる数",m.b,b)+'</tbody></table>'+
+      '<p role="status">'+status+'</p>'+guide);
+  }
+
+  function comparison(m) {
+    if(Number(m.a)===0) return wrap('<p>はじめの 量は 0。わる数が 変わっても、分ける 量は 0の まま。</p>');
+    const divisor=Number(m.b);
+    if(m.example) {
+      const total=Number(m.a), count=total/divisor;
+      return wrap(strips(total,total,"1ずつ分けると "+total+"つ")+
+        strips(count,count,m.b+"ずつ分けると "+count+"つ"));
+    }
+    const px=n=>12+n*104;
+    const title='同じ 左はしから、1 と '+m.b+' の 長さを くらべる 図';
+    const bar=(n,y,color)=>'<rect x="12" y="'+y+'" height="13" width="'+n*104+
+      '" rx="2" fill="'+color+'" stroke="#23446c"/>';
+    return wrap('<svg class="g5-df-compare" viewBox="0 0 '+Math.max(232,px(Math.max(1,divisor))+10)+' 83" role="img" aria-label="'+title+'">'+
+      bar(1,9,"#eef4fb")+bar(divisor,49,"#bbdeef")+
+      '<line x1="'+px(1)+'" x2="'+px(1)+'" y1="7" y2="65" stroke="#23446c" stroke-dasharray="3 2"/>'+
+      '<text x="12" y="37">1ずつ 分ける</text><text x="12" y="79">'+m.b+'ずつ 分ける</text></svg>'+
+      '<p>同じ 量を 分けるとき、どちらが 多く 入るかな？</p>');
+  }
+
+  function scaleFeedback(item,s) {
+    const a=s.a||0,b=s.b||0;
+    if(a!==b) return "わられる数と わる数の「何倍」を そろえよう。";
+    return b<item.model.shift?"わる数に まだ 小数点が あるよ。二つを あと 一つずつ 動かそう。":
+      "はじめて 整数に なった 位を 通りすぎたよ。「もとに 戻す」から やり直そう。";
+  }
+
+  function choiceFeedback(item,selected) {
+    if(item.kind==="div-equivalent" && item.model) {
+      const [a,b]=selected.split(" ÷ ");
+      const unchanged=a===item.model.a?"わられる数":b===item.model.b?"わる数":"";
+      if(unchanged) return unchanged+"が 元の まま。二つとも 同じ 倍に なっているかな？";
+    }
+    if(item.kind==="div-compare" && item.model) {
+      if(Number(item.model.a)===0) return "はじめに 分ける 量は 0だよ。";
+      return "1ずつ 分ける ときと、"+item.model.b+"ずつ 分ける ときを くらべよう。";
+    }
+    return "";
   }
   const columnControl=item=>["div-column","div-zero"].includes(item.control);
 
@@ -139,6 +185,7 @@ const GradeFiveDivisionFraction = (() => {
   function draw(m,s,level,interactive=false) {
     if(m.kind.startsWith("frac-")) return equivalent(m,s,level);
     if(m.kind==="div-scale") return scale(m,s,level);
+    if(m.kind==="div-compare") return level>=1?comparison(m):"";
     if(m.kind==="div-column" || m.kind==="div-zero" && (interactive||s.point)) return paper(m,s,level,interactive);
     if(m.kind==="div-remainder") return remainderBoard(m,s,level);
     if(m.kind==="div-trial" && (interactive||s.tried!==undefined||level>=2)) return trialBoard(m,s,level,interactive);
@@ -157,7 +204,7 @@ const GradeFiveDivisionFraction = (() => {
     if(item.control==="div-scale") {
       const a=s.a||0,b=s.b||0;
       return '<div class="written-tools">'+tool("scale-both","両方を10倍",a>=2||b>=2||item.guided&&b===m.shift)+
-        (!item.guided?tool("scale-left","左だけ10倍",a>=2)+tool("scale-right","右だけ10倍",b>=2):"")+
+        (!item.guided?tool("scale-left","わられる数だけ10倍",a>=2)+tool("scale-right","わる数だけ10倍",b>=2):"")+
         tool("reset","もとに戻す",a+b===0)+check(a+b>0&&(!item.guided||b===m.shift))+'</div>';
     }
     if(item.control==="div-remainder") {
@@ -241,6 +288,6 @@ const GradeFiveDivisionFraction = (() => {
     const denominator=Number(text.match(/\d+$/)?.[0]);
     return denominator===item.answer[1];
   }
-  return {isTask,draw,controls,act,check,columnControl,digitControl,warnings,fractionAnswer};
+  return {isTask,draw,controls,act,check,columnControl,digitControl,scaleFeedback,choiceFeedback,warnings,fractionAnswer};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveDivisionFraction;

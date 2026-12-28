@@ -128,6 +128,24 @@ const GradeFiveWorkedExamples = (() => {
   }
 
   function decimalDivisionExample(kind) {
+    if (kind==="div-scale" || kind==="div-equivalent") {
+      const model={kind:"div-scale",a:"0.24",b:"0.06",shift:2};
+      const board=(a,b)=>()=>GradeFiveDivisionFraction.draw(model,{a,b},0);
+      return [
+        [board(0,0),"別の例 0.24 ÷ 0.06。6が あるのは 百分の一の 位。"],
+        [board(1,1),"二つを 10倍。2.4 ÷ 0.6。わる数は まだ 小数なので、もう 一つ。"],
+        [board(2,2),"もう 一度 10倍すると 24 ÷ 6。二つとも 100倍。どちらの 式も 4つ分。"],
+      ];
+    }
+    if (kind==="div-compare") {
+      const diagram=b=>()=>GradeFiveDivisionFraction.draw({kind,a:"4",b,example:true},1);
+      return [
+        [diagram("0.5"),"別の例 4 ÷ 0.5。半分ずつだと 8つ。1ずつ 分けた 4つより 多い。"],
+        [diagram("2"),"4 ÷ 2。2ずつだと 2つ。1ずつ 分けた 4つより 少ない。"],
+        [diagram("1"),"4 ÷ 1。1ずつだと 4つ。はじめの 4と 同じ 数。"],
+      ];
+    }
+
     if (kind==="div-trial") {
       const model={kind,divisor:16,amount:84,shift:1};
       const attempt=(tried)=>()=>GradeFiveDivisionFraction.draw(model,{tried},2);
@@ -164,7 +182,7 @@ const GradeFiveWorkedExamples = (() => {
     ];
   }
   function frames(unit,item) {
-    if (unit==="decimal-division" && (GradeFiveDivisionFraction.digitControl(item)||item.control==="div-remainder")) return decimalDivisionExample(item.kind);
+    if (unit==="decimal-division" && (GradeFiveDivisionFraction.digitControl(item)||item.control==="div-remainder"||["div-scale","div-equivalent","div-compare"].includes(item.kind))) return decimalDivisionExample(item.kind);
     if (unit==="percentage-ratio" || unit==="decimal-times") return roleExample(item.kind);
     if (unit==="unit-speed") return unitExample(item.kind);
     if (unit==="polygon-area") return areaExample(item.kind);
