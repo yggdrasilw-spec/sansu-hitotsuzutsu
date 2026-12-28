@@ -22,7 +22,7 @@
   min-height: 44px;
 }
 .capacity-board[data-pouring] .capacity-vessel {
-  grid-template-rows: minmax(10.25rem, auto) minmax(8rem, auto);
+  grid-template-rows: minmax(10.25rem, auto) 1.45rem minmax(8rem, auto);
 }
 .capacity-sample,
 .capacity-target {
@@ -52,16 +52,52 @@
   border-top: 2px solid var(--cup-edge);
 }
 .capacity-water[data-empty] { border: 0; }
-.capacity-pour-example { margin: .5rem 0; display: flex; gap: .5rem; flex-wrap: wrap; }
-.capacity-pour-example figcaption { flex-basis: 100%; }
-.capacity-pour-example > div { display: flex; align-items: flex-end; gap: .2rem; padding: .3rem; border: 1px solid #a1afbc; }
-.capacity-pour-example .capacity-graphic {
-  width: calc(var(--width) * .52);
-  height: calc(var(--wall) * .52);
+.capacity-pour-example, .capacity-compare-example {
+  margin: .5rem 0 .8rem;
+  padding: .45rem .65rem;
+  background: #f0f6f8;
+  border-radius: .55rem;
 }
-.capacity-pour-example .capacity-water { height: calc(var(--fill) * .52); }
+.capacity-transfer-example, .capacity-mini-vessels {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: .65rem;
+  margin-top: .35rem;
+}
+.capacity-transfer-example > span, .capacity-mini-vessels > div {
+  display: grid;
+  justify-items: center;
+}
+.capacity-transfer-example .capacity-graphic, .capacity-mini-vessels .capacity-graphic {
+  width: calc(var(--width) * .66);
+  height: calc(var(--wall) * .66);
+}
+.capacity-transfer-example .capacity-water, .capacity-mini-vessels .capacity-water {
+  height: calc(var(--fill) * .66);
+}
+.capacity-transfer-example .capacity-example-arrow { align-self: center; font-size: 1.5rem; }
+.capacity-mini-vessels strong { min-height: 1.3em; }
+.capacity-pour-arrow {
+  color: var(--guide);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.capacity-board[data-water-guide] .capacity-graphic { overflow: visible; }
+.capacity-board[data-water-guide] .capacity-water:not([data-empty]) { position: relative; }
+.capacity-board[data-water-guide] .capacity-water:not([data-empty])::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -.4rem;
+  right: -.4rem;
+  border-top: 2px dashed var(--guide);
+}
+.capacity-rank-badge { min-height: 1.4em; font-size: .9rem; }
+.capacity-target[data-act="rank"] { gap: .15rem; }
 
-.capacity-amounts, .capacity-answers, .capacity-actions, .capacity-keypad, .capacity-rank {
+.capacity-amounts, .capacity-answers, .capacity-actions, .capacity-keypad {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

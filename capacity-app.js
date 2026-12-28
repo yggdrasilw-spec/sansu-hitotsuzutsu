@@ -8,7 +8,7 @@ const CapacityLesson = (() => {
     pair: "あ と い から、1ぱいずつ えらんで くみに しよう。",
     mark: "あいてが いない 1ぱいずつに、しるしを つけよう。",
     compare: "みずが おおいのは どちら？",
-    rank: "みずが おおい じゅんに おそう。",
+    rank: "みずが おおい じゅんに、コップを おそう。",
     sign: "あまった ぶんを しらべる しるしは どちら？",
     difference: "ちがいは なんばい ぶん？",
   };
@@ -30,7 +30,8 @@ const CapacityLesson = (() => {
     mark: "くみの ばんごうが ない 1ぱいだけに、しるしを つけよう。",
     none: "あいてが いない ところが あるか、もういちど みよう。",
     compare: "いれものの ふちで なく、みずの りょうを くらべよう。",
-    rank: "うえから たどって、みずが おおい ものから ならべよう。",
+    rank: "おおい ものから ならべよう。「ひとつ もどす」で なおせるよ。",
+    rankIncomplete: "まだ じゅんばんの ない コップが あるよ。",
     sign: "ふたつを あわせる ときと、ちがいを しらべる ときを くらべよう。",
     difference: "くみを つくった ぶんを のぞいて、のこりを かぞえよう。",
     blank: "こたえを いれるか、えらぼう。",
@@ -44,6 +45,9 @@ const CapacityLesson = (() => {
   const highlighted = value => value ? " data-guide" : "";
   const help3 = () => state.open && state.level === 3;
   const initialPour = () => index === 0 && state.results.length === 0 && phase() === "pour";
+  const initialRank = () => state.results.length === 0 && phase() === "rank";
+  const surfaceHelp = kind => state.open && state.level <= 3 &&
+    (kind === "reason" || kind === "rank" || (index === 0 && kind === "compare"));
   const key = (action, value) => "capacity-"+action+(value === "" ? "" : "-"+value);
   const button = (action, value, word, options = {}) =>
     '<button type="button" id="'+key(action,value)+'" class="'+(options.style || "quiet-button")+
@@ -70,8 +74,8 @@ const CapacityLesson = (() => {
     if (!row()) return "この れんしゅうは おわったよ。";
     if (phase() === "pour") {
       if (state.poured.length === row().length) return "うつせたね。「たしかめる」を おそう。";
-      if (state.source !== "") return "したの「うつす さき」を おそう。おなじ なまえを えらんでね。";
-      return "まず、うえの「もとの いれもの」を おそう。";
+      if (state.source !== "") return "したの おなじ なまえの コップを おそう。";
+      return "まず、うえの コップを おそう。";
     }
     if (solo() && phase() === "sign") return "ちがいを しらべる しきの しるしは？";
     return prompts[phase()] || "みずの かさを くらべられたね。";
@@ -94,17 +98,34 @@ const CapacityLesson = (() => {
 
   function pourExample() {
     return '<figure class="capacity-pour-example">'+
-      '<figcaption>みほん。「もと」から「さき」へ おすと、みずが うつる。</figcaption>'+
-      '<div aria-hidden="true"><span>まえ</span><span>もと'+graphic(shapes[0],1)+'</span>'+
-      '<span>さき'+graphic(common,0)+'</span></div>'+
-      '<div aria-hidden="true"><span>あと</span><span>もと'+graphic(shapes[0],0)+'</span>'+
-      '<span>さき'+graphic(common,1)+'</span></div></figure>';
+      '<figcaption>'+ (state.level === 4 ? "べつの れい。" : "みほん。")+
+      'うえの コップを おす。したの おなじ なまえを おすと、みずが うつる。</figcaption>'+
+      '<div aria-hidden="true" class="capacity-transfer-example">'+
+      '<span>'+graphic(shapes[0], 3)+'<strong>え</strong></span>'+
+      '<span class="capacity-example-arrow">→</span>'+
+      '<span>'+graphic(shapes[0], 0)+'<strong>から</strong></span>'+
+      '<span>'+graphic(common, 3)+'<strong>え</strong></span></div></figure>';
+  }
+
+  function compareExample(ranking, introduction = false) {
+    const values = introduction ? [4, 1, 2] : ranking ? [2, 5, 3] : [2, 5];
+    const ranks = order(values);
+    return '<figure class="capacity-compare-example">'+
+      '<figcaption>'+ (introduction ? "みほん。" : "べつの れい。")+
+      (ranking ? 'みずの せんが たかい ほうから、1、2、3。' :
+        'おなじ はばなら、みずの せんが うえに ある ほうが おおい。みずの せんが そろうと おなじ。')+
+      '</figcaption><div class="capacity-mini-vessels">'+values.map((n, i) => {
+        const caption = ranking ? (ranks.indexOf(i)+1)+'ばん' : i === ranks[0] ? "おおい" : "";
+        return '<div role="img"'+description(n+'はい ぶん '+caption)+'>'+
+          graphic(common, n)+'<strong aria-hidden="true">'+caption+'</strong></div>';
+      }).join("")+'</div></figure>';
   }
 
   function vessels(q, kind) {
     const pouring = kind === "pour";
     const focus = state.source === "" ? q.findIndex((_, i) => !state.poured.includes(i)) : Number(state.source);
-    return '<div class="capacity-board"'+(pouring ? ' data-pouring' : '')+' style="--vessels:'+q.length+'">'+q.map((n, i) => {
+    return '<div class="capacity-board"'+(pouring ? ' data-pouring' : '')+
+      (surfaceHelp(kind) ? ' data-water-guide' : '')+' style="--vessels:'+q.length+'">'+q.map((n, i) => {
       const name = names[i];
       const moved = state.poured.includes(i);
       const shape = shapes[i];
@@ -115,12 +136,19 @@ const CapacityLesson = (() => {
           description(name+"の もとの いれもの"+(moved ? "。から" : "")),
       }) : "";
       const contents = graphic(common, moved ? n : 0)+'<strong>'+name+'</strong>';
-      const targetName = name+"の うつす さき。"+(moved ? n+"はい ぶん" : "から");
+      const targetName = name+"の "+(pouring ? "うつす さき。" : "コップ。")+(moved ? n+"はい ぶん" : "から");
+      const selectedSource = pouring && state.source === String(i);
+      const guideDestination = selectedSource && (initialPour() || help3());
+      const rank = state.rank.indexOf(i)+1;
       const target = pouring ? button("target", i, contents+'<small>うつす さき</small>', {
-        style: "quiet-button capacity-target", attrs: description(targetName)+
-          highlighted(help3() && i === focus && state.source !== ""),
+        style: "quiet-button capacity-target", attrs: description(targetName)+highlighted(guideDestination),
+      }) : kind === "rank" ? button("rank", i, contents+
+        '<span class="capacity-rank-badge">'+(rank ? rank+"ばん" : "えらぶ")+'</span>', {
+        style: "quiet-button capacity-target", attrs: description(targetName+(rank ? "。"+rank+"ばん" : ""))+pressed(rank > 0),
       }) : '<div class="capacity-target" role="img"'+description(targetName)+'>'+contents+'</div>';
-      return '<div class="capacity-vessel">'+source+target+'</div>';
+      return '<div class="capacity-vessel">'+source+
+        (pouring ? '<span class="capacity-pour-arrow" aria-hidden="true">'+(guideDestination ? "↓" : "")+'</span>' : "")+
+        target+'</div>';
     }).join("")+'</div>';
   }
 
@@ -160,9 +188,6 @@ const CapacityLesson = (() => {
     if (kind === "reason") return options([["rim", "いれものの ふちを くらべる"], ["water", "みずの うえを くらべる"]]);
     if (kind === "compare") return options([["0", "あ"], ["1", "い"], ["same", "おなじ"]]);
     if (kind === "mark") return '<div class="capacity-answers">'+simple("none", "のこり なし", { attrs: pressed(state.none) })+'</div>';
-    if (kind === "rank") return '<div class="capacity-rank" role="group" aria-label="おおい じゅん">'+names.map((name, i) =>
-      button("rank", i, name+(state.rank.includes(i) ? " "+(state.rank.indexOf(i)+1)+"ばん" : ""),
-        { attrs: pressed(state.rank.includes(i)) })).join("")+'</div>';
     if (kind === "sign") return equation(q, kind)+options([["plus", "＋"], ["minus", "−"]]);
     if (kind !== "difference") return "";
     return equation(q, kind)+'<div class="capacity-answers"><label>こたえ <input id="capacity-value" type="text" '+
@@ -175,12 +200,24 @@ const CapacityLesson = (() => {
 
   function help(kind) {
     if (state.level === 4 && kind === "pour") return pourExample();
+    if (state.level === 4 && (kind === "reason" || kind === "rank" || (index === 0 && kind === "compare"))) {
+      return compareExample(kind === "rank");
+    }
     if (state.level === 4) {
       return '<p>べつの れい。3ばいと 1ぱいを、おなじ はばの いれものへ。</p>'+
         '<p aria-label="1くみ と のこり2">✓1　◯　◯<br>✓1</p>'+
         '<p>1ぱいずつ くむと 1くみ。くみに ならない ぶんは 2はい。3 − 1 ＝ 2。</p>';
     }
     let tip = hints[kind][state.level-1];
+    if (kind === "rank") {
+      const unranked = row().length-state.rank.length;
+      if (unranked === 0) tip = [
+        "1ばんから、みずの せんが だんだん ひくく なるかな？",
+        "まず 1ばんと 2ばんの、みずの せんを くらべよう。",
+        "じゅんばんを かえたい ときは、「ひとつ もどす」を おそう。",
+      ][state.level-1];
+      if (unranked === 1) tip = "まだ ばんごうの ない コップを おそう。";
+    }
     if (index === 1 && kind === "compare") tip = [
       "あ と い の しるしを みくらべよう。",
       "くみに なった ぶんは おなじ。あいてが いない ほうに みずが おおく あるよ。",
@@ -207,12 +244,14 @@ const CapacityLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#capacity">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.results.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
-      '<h3 id="capacity-prompt" tabindex="-1"'+(kind === "pour" ? ' aria-live="polite"' : "")+'>'+task()+'</h3>'+
-      (q && initialPour() && !state.poured.length && state.source === "" && !state.open ? pourExample() : "")+
+      '<h3 id="capacity-prompt" tabindex="-1"'+(kind === "pour" ? ' data-action-cue="move" aria-live="polite"' :
+        kind === "rank" ? ' data-action-cue="tap"' : "")+'>'+task()+'</h3>'+
+      (q && initialPour() ? pourExample() : "")+
       (q && firstMark() && !state.open ? markExample() : "")+
+      (q && initialRank() ? compareExample(true, true) : "")+
       (q ? (solo() ? '<p class="capacity-amounts">'+amounts(q)+'</p>' :
         cupBoard ? cups(q, kind) : vessels(q, kind))+
-        (kind === "pour" ? '<p>おなじ かたちに うつして、みずの りょうを くらべよう。</p>' : "")+
+
         (kind === "mark" ? '<p>1ぱいを おすか、なぞると しるしが つくよ。</p>' : "")+
         (kind ? answer(q, kind)+
           '<p id="capacity-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
@@ -237,7 +276,10 @@ const CapacityLesson = (() => {
       if (!free.length) return state.none && !state.marks.length ? "" : "none";
       return !state.none && state.marks.length === free.length && state.marks.every(id => free.includes(id)) ? "" : "mark";
     }
-    if (kind === "rank") return state.rank.join() === order(q).join() ? "" : "rank";
+    if (kind === "rank") {
+      if (state.rank.length < q.length) return "rankIncomplete";
+      return state.rank.join() === order(q).join() ? "" : "rank";
+    }
     if (kind === "difference") return state.value === "" ? "blank" : Number(state.value) === difference(q) ? "" : "difference";
     if (!state.choice) return "blank";
     const target = { compare: more(q), reason: "water", sign: "minus" }[kind];
@@ -257,7 +299,7 @@ const CapacityLesson = (() => {
   function check() {
     const issue = problem(row(), phase());
     if (issue) return report(issue);
-    state.levels.push(Math.max(state.level, Number(initialPour() || firstMark())));
+    state.levels.push(Math.max(state.level, Number(initialPour() || firstMark() || initialRank())));
     Object.assign(state, { at: state.at+1, issue: "", level: 0, open: false, choice: "", source: "", cup: "" });
     say(spoken());
     return "capacity-prompt";
