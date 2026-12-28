@@ -75,7 +75,7 @@ function stage(route){
         }
         click("next");
         const record=read().outcomes[i];
-        must(record&&record.checks.every(check=>check.result===(recovery?"support":"solo"))&&!help(),
+        must(record&&record.checks.every(check=>check.result===(recovery||graph&&index===0&&i===0?"support":"solo"))&&!help(),
           "outcome lost or support classification incorrect");
         row[mode]=true;
       }catch(error){row[mode]=false;row[mode+"Issue"]=error.message;break;}

@@ -80,3 +80,19 @@ test("wrong placements, unmatched records, graph gaps, zero, ties and operation 
     if (Number(r.answer) !== q.amount) assert.equal(verdict(q,"amount",r).code,expected);
   }
 });
+
+test("sorting follow-ups use fresh sets of consistent picture cards",()=>{
+  const {stages,problem,sortReview,sortReviewCount,verdict}=require("../graph-data.js");
+  const signature=q=>[q.subject,...q.counts].join(":");
+  const originals=new Set(stages[0].rows.map((_,i)=>signature(problem(stages[0],i))));
+  const seen=new Set();
+  for(let i=0;i<sortReviewCount;i++){
+    const q=sortReview(i), key=signature(q);
+    assert.ok(!originals.has(key)&&!seen.has(key));
+    seen.add(key);
+    assert.deepEqual(q.counts,q.names.map((_,k)=>q.pictures.filter(kind=>kind===k).length));
+    assert.equal(verdict(q,"sort",{sorted:q.pictures}).code,"ok");
+    assert.equal(verdict(q,"sort",{sorted:[null,...q.pictures.slice(1)]}).code,"missing");
+  }
+  assert.equal(seen.size,sortReviewCount);
+});

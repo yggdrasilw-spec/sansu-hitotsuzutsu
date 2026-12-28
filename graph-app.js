@@ -1,7 +1,7 @@
 "use strict";
 
 const GraphLesson = (() => {
-  const { title, height, stages, problem, graphColumn, verdict } = GraphData;
+  const { title, height, stages, problem, graphColumn, verdict, sortReview, sortReviewCount } = GraphData;
   const key = "sansu-hitotsuzutsu-graph-v1";
   const labels = { sort:"なかま分け", tally:"しるし", table:"ひょう", readTable:"グラフから ひょう", graph:"グラフ", compare:"くらべ方", expression:"しき", amount:"こたえ" };
   const storage = read();
@@ -21,20 +21,23 @@ const GraphLesson = (() => {
     try { LessonRuns.storage.setItem(key, JSON.stringify(storage)); } catch {}
   }
 
-  function fresh(outcomes = []) {
-    const q = problem(stages[stage], Math.min(outcomes.length, stages[stage].rows.length-1));
+  function fresh(outcomes = [], review = null) {
+    const q = review ? sortReview(review.index) : problem(stages[stage], Math.min(outcomes.length, stages[stage].rows.length-1));
     return { outcomes, step:0, sorted:q.pictures.map(() => null), marks:q.pictures.map(() => false),
       tallies:[0,0,0], numbers:["","",""], grid:q.counts.map(() => graphColumn(0)), answer:"", choice:null,
       level:0, open:false, error:null, checks:[], aids:[], mistakes:0 };
   }
 
   function current() {
+    if (item.sortReview) return sortReview(item.sortReview.index);
     return item.outcomes.length < stages[stage].rows.length ? problem(stages[stage], item.outcomes.length) : null;
   }
 
   const phase = () => stages[stage].phases[item.step];
+  const nextReview = () => stage===0 && !item.sortReview && !phase() ?
+    Array.from({length:sortReviewCount},(_,i)=>i).find(i=>!(item.sortVisits||[]).includes(i)) : undefined;
   const instruction = {
-    sort: () => "絵を えらんで、同じ なかまの わくに おこう。",
+    sort: () => "絵を 1つ おして、同じ なかまの はこを おそう。絵を はこへ うごかしても いいよ。",
     tally: () => "絵を 1つずつ おして、同じ なかまの「＋」で しるしを 1本 書こう。",
     table: () => "なかまごとに 数えて、ひょうに 数を 書こう。",
     readTable: () => "グラフを 読んで、同じ 名まえの 行に 数を 書こう。",
@@ -85,14 +88,17 @@ const GraphLesson = (() => {
   }
 
   function sorting(q, target) {
-    return pictures(q,"sort",target)+'<div class="graph-bins">'+q.names.map((label,k) => {
+    const remaining=item.sorted.filter(k=>k===null).length;
+    const status=item.selected==null?"のこり "+remaining+"こ":q.names[q.pictures[item.selected]]+"を えらんだよ。どの はこ？";
+    return '<div class="graph-sort-board" data-action-cue="tap">'+pictures(q,"sort",target)+
+      '<p class="graph-sort-status" role="status">'+status+'</p><div class="graph-bins">'+q.names.map((label,k) => {
       const moved = q.pictures.map((kind,i) => item.sorted[i] === k ? button("undo","graph-undo-"+i,picture(q,kind),
         'class="quiet-button graph-picture'+(i === target ? " graph-guide" : "")+'" data-i="'+i+'" aria-label="'+label+'から '+q.names[kind]+'の 絵 '+(i+1)+'を もどす"') : "").join("");
       const guide = item.level >= 2 && q.pictures[target] === k ? " graph-guide" : "";
-      return '<div class="graph-bin">'+button("sort","graph-bin-"+k,name(q,k),
+      return '<div class="graph-bin graph-drop-box'+guide+'" data-graph-bin data-i="'+k+'">'+button("sort","graph-bin-"+k,name(q,k),
         'class="option graph-category'+guide+'" data-i="'+k+'" aria-label="'+label+'の わくに おく"')+
-        '<div class="graph-sorted">'+moved+'</div></div>';
-    }).join("")+'</div>';
+        '<div class="graph-sorted">'+moved+'</div><div class="graph-drop-space" aria-hidden="true">ここへ</div></div>';
+    }).join("")+'</div></div>';
   }
 
   function grouped(q,target) {
@@ -192,6 +198,7 @@ const GraphLesson = (() => {
         ["聞かれた 2つの れつを 見よう。","下から くらべて、片方だけに ある ますを 数えよう。","2つが 同じ 数なら、はみ出す ますは 0こ だよ。"],
     };
     const repair = {
+      sort:"はこに 入れた 絵と はこの しるしを 見くらべよう。ちがう 絵は おすと もどせるよ。",
       double:"同じ 絵を もう 一度 数えたか、しるしが 多く ないか、たしかめよう。",
       unmarked:"まだ ✓ が ついて いない 絵が あるよ。点線の 行の なかまを さがそう。",
       tally:"✓ を つけた 同じ なかまの 絵と、しるしの 本数を そろえよう。",
@@ -217,9 +224,19 @@ const GraphLesson = (() => {
   const introStep = () => item.intro ?? 0;
   function showIntro() {
     const selected=introductions[stage];
-    return selected && introStep()<selected.text.length && !item.outcomes.length && !item.step && !item.level &&
+    return !item.sortReview && selected && introStep()<selected.text.length && !item.outcomes.length && !item.step && !item.level &&
       item.choice===null && !item.answer && item.numbers.every(n=>!n) && item.grid.every(stack=>stack.every(v=>!v));
   }
+  function sortSample(step) {
+    const sampleCards=[0,1,0], placed=step===2?3:step;
+    const card=(kind,i)=>'<span class="graph-picture graph-sample-card" data-sample-card="'+i+'">'+picture(model,kind)+'</span>';
+    return '<div class="graph-intro-sort"><div class="graph-model-pictures" aria-label="まだ はこに 入って いない 絵">'+
+      sampleCards.map((kind,i)=>i>=placed?card(kind,i):"").join("")+'</div>'+
+      '<div class="graph-bins">'+model.names.map((_,k)=>'<div class="graph-bin"><strong>'+name(model,k)+
+        '</strong><div class="graph-sorted">'+sampleCards.map((kind,i)=>i<placed&&kind===k?card(kind,i):"").join("")+
+        '</div></div>').join("")+'</div></div>';
+  }
+
   function introBoard() {
     const sample=introductions[stage], step=introStep(), [left,right]=sample.counts;
     const q={...model,counts:sample.counts,order:sample.order,pair:[0,1],total:stage===6&&step===2};
@@ -229,9 +246,7 @@ const GraphLesson = (() => {
     const notation=stage===6&&step?'<p class="diagram-instruction">'+(q.total?left+' ＋ '+right:left+' − '+right)+'</p>':"";
     const heading=stage===2?'<p class="graph-model-pictures" aria-label="はた3こ、かばんは空">'+picture(q,0).repeat(left)+'</p>':"";
     const tableValues=stage===2&&!step?[left,"…"]:sample.counts;
-    const board=stage===0 ? '<div class="graph-intro-sort"><div class="graph-model-pictures">'+
-      (step?"":picture(q,0))+picture(q,1)+picture(q,0)+'</div><div class="graph-bins">'+q.names.map((_,k)=>
-        '<div class="graph-bin"><strong>'+name(q,k)+'</strong><div class="graph-sorted">'+(step&&k===0?picture(q,0):"")+'</div></div>').join("")+'</div></div>' :
+    const board=stage===0 ? sortSample(step) :
       stage===1 ? '<div class="graph-model-pictures" aria-label="はた2こ、かばん1こ">'+picture(q,0).repeat(left)+picture(q,1)+'</div>'+
         '<table class="graph-table graph-intro-tally"><thead><tr><th scope="col">なかま</th><th scope="col">しるし</th><th scope="col">数</th></tr></thead><tbody>'+
         q.names.map((_,k)=>'<tr><th scope="row">'+name(q,k)+'</th><td aria-label="'+q.counts[k]+'本">'+
@@ -252,6 +267,11 @@ const GraphLesson = (() => {
   ];
 
   function demoBoard() {
+    if (phase()==="sort") return '<div class="graph-demo" aria-label="なかま分けの べつの 見本"><p role="status">'+
+      ["はたの 絵を 見つけよう。","はたを、同じ しるしの はこに うつすよ。","かばんは かばんの はこへ。残りの はたも 同じ はこへ。"][demo]+
+      '</p>'+sortSample(demo)+'<div class="action-row">'+
+      button("backDemo","graph-demo-back","まえ",'class="quiet-button"'+(!demo?" disabled":""))+
+      button("nextDemo","graph-demo-next",demo===2?"もう 一度":"すすむ",'class="quiet-button"')+'</div></div>';
     return '<div class="graph-demo" aria-label="べつの 絵の 見本"><p role="status">'+demoText[demo]+'</p>'+
       '<div class="graph-model-pictures">'+cards.map((k,i) =>
         '<span id="graph-model-card-'+i+'"'+(i < demo ? ' class="counted"' : '')+'>'+picture(model,k)+'</span>').join("")+'</div>'+
@@ -269,6 +289,7 @@ const GraphLesson = (() => {
   }
 
   function animateDemo() {
+    if (phase()==="sort") return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const move = (from, to, delay = 0) => {
       const origin = view.querySelector(from).getBoundingClientRect();
@@ -299,10 +320,16 @@ const GraphLesson = (() => {
     return q.names.map((name,k) => name+" "+q.counts[k]+"こ").join("、")+"。";
   }
 
+  function sortRecap(q) {
+    return '<div class="graph-bins graph-sort-recap">'+q.names.map((label,k)=>'<div class="graph-bin"><strong>'+name(q,k)+
+      '</strong><div class="graph-sorted">'+picture(q,k).repeat(q.counts[k])+'</div></div>').join("")+'</div>';
+  }
+
   function summary() {
     const solo = item.outcomes.filter(row => !row.aids.length).length;
     return '<div class="complete"><h3 id="graph-prompt" tabindex="-1">'+item.outcomes.length+'もん おわったね</h3>'+
       '<p>じぶんで '+solo+'もん　てだすけあり '+(item.outcomes.length-solo)+'もん</p>'+
+      (stage===0?'<p>べつの 絵で じぶんで できた '+item.outcomes.filter(row=>row.sortConfirmation?.independent).length+'もん</p>':"")+
       '<dl class="diagram-summary">'+stages[stage].phases.map((mode,i) => {
         const count = item.outcomes.filter(row => row.checks[i].result === "solo").length;
         return '<div><dt>'+labels[mode]+'</dt><dd>じぶんで '+count+'　てだすけあり '+(item.outcomes.length-count)+'</dd></div>';
@@ -310,7 +337,7 @@ const GraphLesson = (() => {
       '<a class="primary" href="'+(stage+1 < stages.length ? '#graph/'+(stage+2)+'">つぎの ステップ' : '#home">もくじへ')+'</a></div></div>';
   }
 
-  function render(focus) {
+  function render(focus, preventScroll = false) {
     const q = current(), mode = phase();
     const body = view.querySelector("#graph-body");
     const progress=view.querySelector("#graph-progress");
@@ -320,27 +347,30 @@ const GraphLesson = (() => {
     if (!q) body.innerHTML = summary();
     else if (showIntro()) body.innerHTML = introBoard();
     else body.innerHTML = '<div class="question"><h3 id="graph-prompt" tabindex="-1">'+q.subject+'</h3>'+
+      (item.sortReview?'<p>べつの 絵を じぶんで 分けよう。</p>':"")+
       (mode ? '<p class="diagram-instruction">'+instruction[mode](q)+'</p>'+activity(q) :
-        '<div class="graph-views">'+table(q,"read",-1)+grid(q,false,-1)+'</div><p>'+result(q)+'</p>')+
+        (stage===0?sortRecap(q):"")+'<div class="graph-views">'+table(q,"read",-1)+(stage===0?"":grid(q,false,-1))+'</div><p>'+result(q)+'</p>')+
       '<p id="graph-result" class="result-slot"'+(!mode ? ' data-kind="success"' : '')+'>'+message+'</p>'+
       '<form id="graph-form" class="action-row">'+
       (sound && mode ? button("read","graph-read","よみあげ",'class="quiet-button"') : "")+
-      (mode ? button("hint","graph-hint",item.open ? "ヒントを とじる" : "ヒント",
-        'class="quiet-button" aria-controls="graph-support" aria-expanded="'+item.open+'"')+
-        '<button type="submit" id="graph-check" class="primary">たしかめる</button>' :
-        button("next","graph-next","つぎへ",'class="primary"'))+
+      (mode ? (!item.sortReview?button("hint","graph-hint",item.open ? "ヒントを とじる" : "ヒント",
+        'class="quiet-button" aria-controls="graph-support" aria-expanded="'+item.open+'"'):"")+
+        (mode==="sort"?button("check","graph-check","たしかめる",'class="primary"'):'<button type="submit" id="graph-check" class="primary">たしかめる</button>') :
+        (nextReview()===undefined?"":button("sortReview","graph-sort-review","べつの 絵で じぶんで 分ける",'class="primary"'))+
+        button("next","graph-next","つぎへ",nextReview()===undefined?'class="primary"':'class="quiet-button"'))+
       '</form><div id="graph-support" class="column-hint"'+(item.open && mode ? "" : " hidden")+'>'+
       (item.open && mode ? '<p>'+advice(q)+'</p>'+(item.level < 4 ?
         button("more","graph-more",item.level === 3 ? "べつの 絵の 見本" : "つぎの ヒント",'class="quiet-button"') : demoBoard()) : "")+
       '</div></div>';
     const modelHost = view.querySelector("#graph-example");
-    modelHost.hidden=Boolean(showIntro());
+    modelHost.hidden=Boolean(showIntro()||item.sortReview);
+    modelHost.querySelector("summary").textContent=mode==="sort"?"絵を はこへ うつす 見本":"絵が グラフに なる 見本";
     if (modelHost.open !== modelOpen) modelHost.open = modelOpen;
     modelHost.querySelector("#graph-model").innerHTML = modelOpen && !(mode && item.open && item.level === 4) ? demoBoard() : "";
     const status = view.querySelector("#graph-status");
     const announcement = message || (q && mode && item.open ? advice(q) : "");
     if (status.textContent !== announcement) status.textContent = announcement;
-    if (focus) (view.querySelector("#"+focus+':not(:disabled)') ?? view.querySelector("#graph-prompt"))?.focus();
+    if (focus) (view.querySelector("#"+focus+':not(:disabled)') ?? view.querySelector("#graph-prompt"))?.focus({preventScroll});
     save();
   }
 
@@ -354,6 +384,12 @@ const GraphLesson = (() => {
     if (!q || !mode) return;
     const check = verdict(q,mode,item);
     if (check.code !== "ok") {
+      if (item.sortReview) {
+        item.mistakes++;
+        message=check.code==="missing"?"まだ はこに 入って いない 絵が あるよ。":"絵と はこの しるしを 見くらべよう。";
+        render("graph-check");
+        return;
+      }
       item.error = check;
       if (check.code === "missing" || check.code === "unmarked" && !item.marks.some(Boolean) && !item.tallies.some(Boolean)) {
         message = {sort:"わくに まだ おいて いない 絵が あるよ。", tally:"絵を 数えて、しるしを 書こう。",
@@ -380,7 +416,7 @@ const GraphLesson = (() => {
     if (phase()) say(spoken());
   }
 
-  function place(k, i = item.selected) {
+  function place(k, i = item.selected, keyboard = false) {
     if (phase() !== "sort" || !current()) return;
     if (i == null || item.sorted[i] !== null) {
       message = "さきに 絵を 1つ えらぼう。";
@@ -391,21 +427,35 @@ const GraphLesson = (() => {
     item.selected = null;
     item.error = null;
     message = current().names[k]+"の わくに おいたよ。";
-    render("graph-bin-"+k);
+    const remaining=item.sorted.indexOf(null);
+    render(keyboard ? (remaining<0?"graph-check":"graph-picture-"+remaining) : "graph-bin-"+k,!keyboard);
   }
 
   function click(event) {
     const el = event.target.closest("[data-graph]");
-    if (!el || el.disabled) return;
+    if (!el) {
+      const box=event.target.closest("[data-graph-bin]");
+      if (box) place(Number(box.dataset.i));
+      return;
+    }
+    if (el.disabled) return;
     const { graph:action, i, row, choice } = el.dataset;
     const k = Number(i);
     let focus = el.id;
+    let sampleOrigin;
     message = "";
     switch (action) {
-      case "intro": if(!showIntro()) return; item.intro=introStep()+1; focus="graph-prompt"; break;
+      case "intro":
+        if(!showIntro()) return;
+        if(stage===0 && introStep()===0) {
+          sampleOrigin=view.querySelector('[data-sample-card="0"]')?.getBoundingClientRect();
+          if(!item.aids.some(entry=>entry.phase==="sort"&&entry.level===0)) item.aids.push({phase:"sort",level:0});
+        }
+        item.intro=introStep()+1; focus="graph-prompt"; break;
       case "read": say(spoken(),true); return;
+      case "check": verify(); return;
       case "select": item.selected = item.selected === k ? null : k; break;
-      case "sort": place(k); return;
+      case "sort": place(k,item.selected,event.detail===0); return;
       case "undo": item.sorted[k] = null; focus = "graph-picture-"+k; break;
       case "mark": item.marks[k] = !item.marks[k]; break;
       case "plus": item.tallies[k]++; if (item.tallies[k] === 12) focus = "graph-minus-"+k; break;
@@ -421,20 +471,67 @@ const GraphLesson = (() => {
         if (item.level === 4) { demo = 0; modelOpen = false; focus = "graph-demo-next"; }
         break;
       case "backDemo": demo--; if (!demo) focus = "graph-demo-next"; break;
-      case "nextDemo": demo = (demo+1)%6; break;
-      case "next":
+      case "nextDemo":
+        if(phase()==="sort" && demo===0) sampleOrigin=view.querySelector('.graph-demo [data-sample-card="0"]')?.getBoundingClientRect();
+        demo=(demo+1)%(phase()==="sort"?3:6);break;
+      case "sortReview": {
+        const index=nextReview();
+        if (index===undefined) return;
+        const review={index,checks:item.checks,aids:item.aids};
+        const visits=[...(item.sortVisits||[]),index];
+        item={...fresh(item.outcomes,review),intro:introductions[0].text.length,sortReview:review,sortVisits:visits};
+        modelOpen=false;
+        render("graph-prompt");
+        return;
+      }
+      case "next": {
         if (phase()) return;
-        item = fresh([...item.outcomes,{ checks:item.checks, aids:item.aids }]);
+        const review=item.sortReview;
+        const record=review?{checks:review.checks,aids:review.aids,
+          sortConfirmation:{index:review.index,independent:!item.checks[0].mistakes}}:{checks:item.checks,aids:item.aids};
+        const visits=item.sortVisits;
+        item=fresh([...item.outcomes,record]);
+        if (visits) item.sortVisits=visits;
         modelOpen = false;
         focus = "graph-prompt";
         break;
-      case "restart": item = fresh(); item.intro=3; modelOpen = false; focus = "graph-prompt"; break;
+      }
+      case "restart": { const visits=item.sortVisits; item = fresh(); item.sortVisits=visits; item.intro=3; modelOpen = false; focus = "graph-prompt"; break; }
     }
     if (["select","undo","mark","plus","minus","cell","choice"].includes(action)) item.error = null;
     render(focus);
     if (action === "hint" && item.open) view.querySelector("#graph-support").scrollIntoView({block:"nearest"});
+    if (sampleOrigin && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const sample=view.querySelector((action==="nextDemo"?".graph-demo ":"")+'[data-sample-card="0"]');
+      if(sample) {
+        const end=sample.getBoundingClientRect();
+        sample.animate([{transform:"translate("+(sampleOrigin.x-end.x)+"px,"+(sampleOrigin.y-end.y)+"px)"},
+          {transform:"translate(0,0)"}],{duration:420,easing:"ease-in-out"});
+      }
+    }
     if (action === "nextDemo") animateDemo();
     if (action === "next" || action === "restart" || action === "intro") say(spoken());
+  }
+
+  function bindSortCheck() {
+    let press;
+    view.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="touch" && event.isPrimary && event.target.matches('[data-graph="check"]')) {
+        press={id:event.pointerId,target:event.target,x:event.clientX,y:event.clientY};
+      }
+    });
+    view.addEventListener("pointermove",event=>{
+      if(press?.id===event.pointerId && Math.hypot(event.clientX-press.x,event.clientY-press.y)>9) press=null;
+    });
+    view.addEventListener("pointercancel",()=>{press=null;});
+    view.addEventListener("pointerup",event=>{
+      const tap=press;
+      press=null;
+      if(tap?.id!==event.pointerId || tap.target!==event.target) return;
+      // Touch browsers can suppress the click following a completed card drag.
+      event.preventDefault();
+      tap.target.click();
+    });
   }
 
   function route(host, requested, speak, canSpeak, focus) {
@@ -453,6 +550,7 @@ const GraphLesson = (() => {
         '<a class="step-button" href="#graph/'+(i+1)+'"'+(i === stage ? ' aria-current="step"' : "")+'>'+title+'</a>').join("")+'</div></details></div>';
     view = host.firstElementChild;
     view.addEventListener("click",click);
+    bindSortCheck();
     view.addEventListener("submit",event => { event.preventDefault(); verify(); });
     view.addEventListener("input",event => {
       const input = event.target;
@@ -475,7 +573,7 @@ const GraphLesson = (() => {
       }
       render();
     });
-    ColumnWork.bindPlacement(view,(token,slot) => place(Number(slot.dataset.i),Number(token.dataset.i)),"[data-graph=sort]");
+    ColumnWork.bindPlacement(view,(token,slot) => place(Number(slot.dataset.i),Number(token.dataset.i)),"[data-graph-bin]");
     render(focus ? "graph-prompt" : null);
     if (focus) say(spoken());
     return stage;

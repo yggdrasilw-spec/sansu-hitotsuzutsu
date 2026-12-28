@@ -58,6 +58,10 @@ const GraphData = (() => {
       amount: total ? a+b : Math.abs(a-b), operands: total ? [a,b] : [Math.max(a,b),Math.min(a,b)] };
   }
 
+  const sortReviews = {rows:[[3,2,1,3],[5,1,3,2],[1,3,2,1],[0,2,0,4],[2,4,2,1],[4,1,2,4],
+    [3,1,4,2],[5,4,1,3],[1,2,1,4],[0,1,4,3],[2,3,1,2],[4,4,1,0]]};
+  const sortReview = index => problem(sortReviews,index);
+
   const blank = Array.from({length: height}, () => false);
 
   function tally(q, marks) {
@@ -112,6 +116,6 @@ const GraphData = (() => {
       (q.total ? "total" : "difference") : q.amount === 0 ? "equal" : "amount" };
   }
 
-  return { title, height, stages, problem, tally, graphColumn, verdict };
+  return { title, height, stages, problem, tally, graphColumn, verdict, sortReview, sortReviewCount:sortReviews.rows.length };
 })();
 if (typeof module === "object") module.exports = GraphData;

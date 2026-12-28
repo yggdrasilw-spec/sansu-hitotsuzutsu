@@ -40,7 +40,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.ok(await noOverflow());
       await focus("#graph-intro-next"); await enter();
       await wait('!!document.querySelector("#graph-form")');
-      assert.deepEqual((await read(s)).aids,[]);
+      assert.deepEqual((await read(s)).aids,s===0?[{phase:"sort",level:0}]:[]);
       assert.deepEqual((await read(s)).outcomes,[]);
     }
     for (let i=0;i<stage.rows.length;i++) {
@@ -123,7 +123,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         if (phase === "amount") { await focus("#graph-answer"); await enter(); } else await check();
         assert.equal((await read(s)).checks[p].phase,phase);
         assert.equal(await exists("#graph-support:not([hidden])"),false);
-        if ((s === 1 && i === 0 && phase === "tally") || (s === 2 && i === 0) || (s === 3 && i === 0) ||
+        if ((s===0 && i===0) || (s === 1 && i === 0 && phase === "tally") || (s === 2 && i === 0) || (s === 3 && i === 0) ||
             (s === 5 && i === 1 && phase === "compare") || (s === 6 && i <= 1 && phase === "expression")) {
           assert.equal((await read(s)).checks[p].result,"support",s+"/"+i+"/"+phase);
         } else {
