@@ -17,18 +17,21 @@ const LengthLesson = (() => {
     blank: "あ・い・おなじ から えらぼう。",
   };
   const clues = {
-    align: ["どちらか かたほうの はしを みよう。", "はしを そろえると、はじまりが おなじに なるよ。", "てんせんに むけて、おびを ひとつ うごかそう。"],
+    align: ["どちらか かたほうの はしを みよう。", "はしを そろえると、かたほうの はしが おなじ ばしょに くるよ。", "てんせんに むけて、おびを ひとつ うごかそう。"],
     copy: ["あの ながさを うつせるよ。", "うつした おびは、もとの あと おなじ ながさだよ。", "まず『あを うつす』を おそう。"],
     measure: ["こまと おびの はしを みよう。", "おなじ おおきさの こまを、すきまなく はしまで おくよ。", "はしに とどくまで 1こずつ。はみでたら 1こ とろう。"],
     compare: ["そろえた はしの、はんたいがわを みよう。", "はしが そろっている ところから、どこまで のびているかな。", "おなじ はしから ふたつの おびを みていこう。"],
     count: ["こまの かずを みよう。", "こまの おおきさは おなじ。かずが おおいと ながいよ。", "あ と い の こまを 1こずつ かぞえよう。"],
   };
-  let panel, index, state, say;
+  let panel, index, state, say, drag;
   const stage = () => stages[index];
   const row = () => stage()?.rows[state.results.length];
   const phase = () => row() && phases[row().kind][state.levels.length];
   const solo = () => index === stages.length-1;
   const leftOnly = () => index === 0;
+  const firstGuide = () => leftOnly() && !state.results.length && phase() === "align";
+  const introEnd = () => index+1;
+  const position = value => Math.max(0,Math.min(7,value));
 
   function fresh(q, results = []) {
     return { results, levels: [], position: q?.start ?? 0, copy: false, tiles: [0,0],
@@ -52,9 +55,9 @@ const LengthLesson = (() => {
     if (!phase()) return "できたね。";
     if (phase() === "compare") return "ながいのは どちら？ おなじ ながさも あるよ。";
     if (phase() === "align") {
-      if (solo()) return "あ と い の ながさを くらべよう。";
       if (row().kind === "copy" && !state.copy) return "あの ながさを、いの そばに うつそう。";
-      return leftOnly() ? "ひだりの はしを そろえよう。" : "おびの はしを そろえよう。";
+      const moving = row().kind === "copy" ? "うつした あ" : "い";
+      return moving+" の おびを うごかして、"+(leftOnly() ? "ひだりの " : "")+"はしを そろえよう。";
     }
     const name = names[phase() === "a" ? 0 : 1];
     return name+(solo() ? "の ながさを はかろう。" : "の はしまで、こまを おこう。");
@@ -67,60 +70,69 @@ const LengthLesson = (() => {
     '<span class="length-strip" data-side="'+side+'"'+(thick ? ' data-thick' : '')+
     ' style="--start:'+position+';--size:'+size+'"></span>';
 
-  function lane(q, side, position, label = names[side], tileCount = null, showCount = true) {
+  function lane(q, side, position, label = names[side], tileCount = null, showCount = true, mode = "") {
+    const movable = mode === "move";
+    const bar = movable ? '<div id="length-grab" class="length-grab" role="slider" tabindex="0" '+
+      'aria-label="'+label+'の おびの ばしょ" aria-valuemin="1" aria-valuemax="8" aria-valuenow="'+(position+1)+
+      '" style="--start:'+position+';--size:'+q.sizes[side]+'">'+
+      strip(q.sizes[side],0,side,q.thick === side)+'<span aria-hidden="true">↔</span></div>' :
+      strip(q.sizes[side],position,side,q.thick === side);
     const tiles = tileCount === null ? "" : '<div class="length-tiles" aria-hidden="true" style="--start:'+position+'">'+
       Array.from({length:tileCount}, () => '<i class="length-tile"></i>').join("")+'</div>';
     return '<div class="length-label">'+label+
       (tileCount === null || !showCount ? "" : ' <small>'+tileCount+'こ</small>')+'</div>'+
-      '<div class="length-track" role="img" aria-label="'+label+'のおび。ひだりはしの ばしょ '+(position+1)+'、みぎはしの ばしょ '+(position+q.sizes[side]+1)+
-      (tileCount === null ? "" : '。こま '+tileCount+'こ')+'">'+
-      strip(q.sizes[side],position,side,q.thick === side)+tiles+'</div>';
+      '<div class="length-track"'+(mode === "measure" ? ' data-length-active' : "")+
+      (movable ? "" : ' role="img" aria-label="'+label+'のおび。ひだりはしの ばしょ '+(position+1)+
+        '、みぎはしの ばしょ '+(position+q.sizes[side]+1)+(tileCount === null ? "" : '。こま '+tileCount+'こ')+'"')+
+      '>'+bar+tiles+'</div>';
   }
 
   function board(q) {
     if (q.kind === "measure") {
       const active = phase() === "a" ? 0 : phase() === "b" ? 1 : -1;
       return '<div class="length-board">'+q.sizes.map((_, i) =>
-        lane(q,i,i ? q.start : q.fixed,names[i],active === 0 && i === 1 ? null : state.tiles[i])).join("")+'</div>';
+        lane(q,i,i ? q.start : q.fixed,names[i],active === 0 && i === 1 ? null : state.tiles[i],
+          true, i === active ? "measure" : "")).join("")+'</div>';
     }
-    const guide = phase() === "align" && (leftOnly() || state.open && state.hint === 3);
+    const mode = phase() === "align" ? "move" : "";
+    const guide = firstGuide() || (mode && state.open && state.hint === 3);
     if (q.kind === "direct") return '<div class="length-board">'+
-      (guide ? anchor(q.fixed) : "")+lane(q,0,q.fixed)+lane(q,1,state.position)+'</div>';
+      (guide ? anchor(q.fixed) : "")+lane(q,0,q.fixed)+lane(q,1,state.position,names[1],null,true,mode)+'</div>';
     return '<div class="length-proxy"><div class="length-source"><div class="length-board">'+lane(q,0,1,"もとの あ")+'</div></div>'+
       '<div class="length-board">'+(guide && state.copy ? anchor(q.fixed) : "")+
-      (state.copy ? lane(q,0,state.position,"うつした あ") : "")+lane(q,1,q.fixed)+'</div></div>';
+      (state.copy ? lane(q,0,state.position,"うつした あ",null,true,mode) : "")+lane(q,1,q.fixed)+'</div></div>';
   }
 
   const introExample = { sizes:[3,5], thick:0 };
   const introText = () => [
     ["い の おびを ひだりに うごかそう。","ひだりが そろうと、みぎの はしで くらべられる。"],
-    ["あ の おびを うつそう。","うつした あ は、もとの あ と おなじ ながさ。"],
+    ["あ の おびを うつそう。","うつした あ を うごかして、い と はしを そろえよう。","はしを そろえたよ。うつしても、あ の ながさは おなじ。"],
     ["はしから、すきまなく こまを おこう。","おびの はしまで、おなじ こまが 3こ。"],
-  ][index][Number(index === 2 ? state.intro === 3 : state.intro === 1)];
+  ][index][index === 2 ? Number(state.intro === 3) : state.intro];
 
   function introduction() {
     const turn = state.intro;
-    const finish = turn === (index === 2 ? 3 : 1);
+    const finish = turn === introEnd();
     let diagram;
     if (index === 0) {
       diagram = '<div class="length-board">'+anchor(2)+lane(introExample,0,2)+lane(introExample,1,turn ? 2 : 3)+'</div>';
     } else if (index === 1) {
       diagram = '<div class="length-proxy"><div class="length-source"><div class="length-board">'+
         lane(introExample,0,1,"もとの あ")+'</div></div><div class="length-board">'+
-        (turn ? anchor(3)+lane(introExample,0,3,"うつした あ") : "")+lane(introExample,1,3)+'</div></div>';
+        (turn ? anchor(3)+lane(introExample,0,turn === 1 ? 4 : 3,"うつした あ") : "")+lane(introExample,1,3)+'</div></div>';
     } else {
       diagram = '<div class="length-board">'+anchor(2)+lane(introExample,0,2,"おび",turn)+'</div>';
     }
     return '<small>べつの みほん</small><h3 id="length-prompt" tabindex="-1">'+spoken()+'</h3>'+diagram+
       (finish ? button("begin","れんしゅうへ","","primary") : button("model",
-        ["← い を うごかす","あ を うつす","＋ こまを 1こ おく"][index]," data-guide"));
+        ["← い を うごかす",turn === 0 ? "あ を うつす" : "← うつした あ を うごかす","＋ こまを 1こ おく"][index]," data-guide"));
   }
 
   function response(q) {
     if (phase() === "align") {
       if (q.kind === "copy" && !state.copy) return button("copy","あを うつす","","primary");
       return '<div class="carry-choices" role="group" aria-label="'+(q.kind === "copy" ? "うつした あ" : "い")+
-        'を うごかす">'+button("left","← ひだりへ")+button("right","みぎへ →")+'</div>';
+        'を うごかす">'+button("left","← ひだりへ","","option")+button("right","みぎへ →","","option")+'</div>';
     }
     if (phase() === "compare") {
       return '<div class="carry-choices" role="group" aria-label="ながさ">'+
@@ -128,7 +140,7 @@ const LengthLesson = (() => {
           button("choice-"+value,label,' aria-pressed="'+(state.choice === value)+'"',"option")).join("")+'</div>';
     }
     return '<div class="carry-choices" role="group" aria-label="こま">'+
-      button("add","＋ 1こ おく")+button("remove","− 1こ とる")+'</div>';
+      button("add","＋ 1こ おく","","option")+button("remove","− 1こ とる","","option")+'</div>';
   }
 
   function hint(q) {
@@ -145,6 +157,7 @@ const LengthLesson = (() => {
   }
 
   function render(focus) {
+    drag = null;
     const q = row();
     const active = phase();
     const status = state.issue ? (solo() && state.issue !== "blank" ? "もういちど たしかめよう。" : feedback[state.issue]) : "";
@@ -153,7 +166,8 @@ const LengthLesson = (() => {
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.intro !== undefined ? introduction() :
       (q ? '<small class="carry-progress">'+(state.results.length+1)+' / '+stage().rows.length+'もん</small>' : "")+
-      '<h3 class="carry-prompt" id="length-prompt" tabindex="-1">'+spoken()+'</h3>'+
+      '<h3 class="carry-prompt" id="length-prompt" tabindex="-1"'+
+        (["align","a","b"].includes(active) ? ' data-action-cue' : '')+'>'+spoken()+'</h3>'+
       (q ? board(q)+(active ? response(q)+'<p class="carry-status" id="length-status" role="status" tabindex="-1">'+status+'</p>'+
         '<div class="carry-actions">'+
         (q.kind === "copy" && !state.copy ? "" : button("check","たしかめる","","primary"))+
@@ -175,7 +189,7 @@ const LengthLesson = (() => {
       say(solo() ? "もういちど たしかめよう。" : feedback[state.issue]);
       return "length-status";
     }
-    state.levels.push(state.level);
+    state.levels.push(Math.max(state.level,Number(firstGuide())));
     Object.assign(state,{ hint:0, level:0, open:false, choice:"" });
     say(spoken());
     return phase() ? "length-prompt" : "length-next";
@@ -191,7 +205,7 @@ const LengthLesson = (() => {
     switch (action) {
       case "model":
         state.intro++;
-        focus = state.intro === (index === 2 ? 3 : 1) ? "length-begin" : "length-model";
+        focus = state.intro === introEnd() ? "length-begin" : "length-model";
         say(spoken());
         break;
       case "begin":
@@ -206,7 +220,7 @@ const LengthLesson = (() => {
         break;
       case "left":
       case "right":
-        state.position = Math.max(0,Math.min(7,state.position+(action === "left" ? -1 : 1)));
+        state.position = position(state.position+(action === "left" ? -1 : 1));
         break;
       case "add":
       case "remove": {
@@ -249,8 +263,46 @@ const LengthLesson = (() => {
     render(focus);
   }
 
+  function moveStrip(value) {
+    state.position = position(value);
+    state.issue = "";
+    save();
+    render("length-grab");
+  }
+
+  function pointer(event) {
+    if (event.type === "pointerdown") {
+      const handle = event.target.closest("#length-grab");
+      if (!handle || !event.isPrimary || event.button !== 0) return;
+      const unit = handle.parentElement.getBoundingClientRect().width/15;
+      if (!unit) return;
+      drag = {handle, id:event.pointerId, x:event.clientX, unit};
+      handle.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (!drag || event.pointerId !== drag.id) return;
+    const next = position(state.position+Math.round((event.clientX-drag.x)/drag.unit));
+    if (event.type === "pointermove") {
+      drag.handle.style.setProperty("--start",next);
+      return;
+    }
+    const {handle} = drag;
+    drag = null;
+    if (event.type === "pointerup" && next !== state.position) moveStrip(next);
+    else handle.style.setProperty("--start",state.position);
+  }
+
+  function keyboard(event) {
+    if (event.target.id !== "length-grab") return;
+    const next = {ArrowLeft:state.position-1,ArrowRight:state.position+1,Home:0,End:7};
+    if (!Object.hasOwn(next,event.key)) return;
+    event.preventDefault();
+    moveStrip(next[event.key]);
+  }
+
   function route(app, requested, speak, shouldFocus) {
     say = speak;
+    drag = null;
     index = undefined;
     const saved = load();
     app.innerHTML = '<section class="lesson-panel carry-lesson length-lesson" aria-label="'+title+'"></section>';
@@ -267,6 +319,10 @@ const LengthLesson = (() => {
     state = saved[index] || fresh(stage().rows[0]);
     if (!saved[index] && !solo()) state.intro = 0;
     panel.addEventListener("click",click);
+    panel.addEventListener("keydown",keyboard);
+    for (const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]) {
+      panel.addEventListener(type,pointer);
+    }
     render(shouldFocus ? "stage-title" : "");
     if (shouldFocus) say(spoken());
     return index;

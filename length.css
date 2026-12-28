@@ -56,3 +56,31 @@
 .length-tile + .length-tile { border-left-width: 0; }
 .length-lesson .carry-choices .option { min-height: 48px; padding: .4rem .75rem; }
 .length-lesson .carry-status { min-height: 1.55em; }
+.length-grab {
+  position: absolute;
+  left: calc(var(--start) * var(--unit));
+  width: calc(var(--size) * var(--unit));
+  height: 44px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.length-grab::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+.length-grab:active { cursor: grabbing; }
+.length-grab:focus-visible { outline: 2px solid #245372; outline-offset: 2px; }
+.length-grab .length-strip { left: 0; width: 100%; }
+.length-grab > span:last-child {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  text-align: center;
+  line-height: 1;
+  font-weight: bold;
+  color: #245372;
+  pointer-events: none;
+}
+.length-track[data-length-active] { background: #e7f2eb; border-radius: .25rem; }

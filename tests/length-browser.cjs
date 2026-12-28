@@ -13,6 +13,23 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
     return [r.left,r.right,r.width,r.height];
   })`);
   const bound = (x,y) => assert.ok(Math.abs(x-y)<.15,[x,y].join(" / "));
+  const dragStrip = async (cells, cancel = false, mouse = false) => {
+    const {x,y,unit} = await evalIn(`(() => {
+      const handle=document.querySelector("#length-grab");
+      handle.scrollIntoView({block:"center",behavior:"instant"});
+      const r=handle.getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2,unit:handle.parentElement.clientWidth/15};
+    })()`);
+    if (mouse) {
+      await send("Input.dispatchMouseEvent",{type:"mousePressed",x,y,button:"left",buttons:1,clickCount:1});
+      await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:x+unit*cells,y,buttons:1});
+      await send("Input.dispatchMouseEvent",{type:"mouseReleased",x:x+unit*cells,y,button:"left",buttons:0,clickCount:1});
+      return;
+    }
+    await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+unit*cells,y}]});
+    await send("Input.dispatchTouchEvent",{type:cancel?"touchCancel":"touchEnd",touchPoints:[]});
+  };
   await dimensions(320,840,true);
   assert.equal(await noOverflow(),true);
   for (const [route] of steps) {
@@ -27,6 +44,11 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
       assert.equal(await exists("#length-model"),true);
       assert.equal(await exists("#length-check"),false);
       await touch("#length-model");
+      if (index === 1) {
+        assert.match(await text("#length-prompt"), /うつした あ を うごかして/);
+        assert.equal(await exists("#length-check"),false);
+        await touch("#length-model");
+      }
       if (index === 2) {
         assert.equal(await evalIn('document.querySelectorAll(".length-tile").length'),1);
         await send("Page.reload");
@@ -44,8 +66,9 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
       assert.equal(await noOverflow(),true);
       const isSolo = index === 3;
       assert.equal(await exists("#length-hint"),!isSolo);
-      if (isSolo) assert.equal(await exists(".length-guide"),false);
+      if (isSolo || (index === 0 && number > 0)) assert.equal(await exists(".length-guide"),false);
       if (index === 0 && number === 0) {
+        await wait('document.querySelectorAll(".length-lesson .carry-choices [data-lesson-target=choose]").length===2 && !document.querySelector("#lesson-action-note")');
         await shot("01-align-320");
         await press("check");
         assert.match(await text("#length-status"),/ずれて/);
@@ -58,14 +81,20 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
         assert.equal((await saved())[index].hint,4);
         await press("hint");
         const before = (await geometry())[1];
-        await touch("#length-left");
+        assert.equal(await exists("#length-grab[role=slider]"),true);
+        await dragStrip(-2,true);
+        assert.equal((await saved())[index].position,q.start);
+        bound((await geometry())[1][0],before[0]);
+        await dragStrip(-1);
+        await wait('document.querySelector("#length-grab").getAttribute("aria-valuenow")==='+JSON.stringify(String(q.start)));
         assert.equal((await saved())[index].position,q.start-1);
         bound((await geometry())[1][2],before[2]);
         await send("Page.reload");
         await wait('document.readyState==="complete"&&!!document.querySelector("#length-left")');
         assert.equal((await saved())[index].position,q.start-1);
-        await focus("#length-left");
-        await enter();
+        await focus("#length-grab");
+        await send("Input.dispatchKeyEvent",{type:"keyDown",key:"ArrowLeft",code:"ArrowLeft",windowsVirtualKeyCode:37});
+        await send("Input.dispatchKeyEvent",{type:"keyUp",key:"ArrowLeft",code:"ArrowLeft",windowsVirtualKeyCode:37});
         assert.equal((await saved())[index].position,q.start-2);
       }
       if (q.kind === "copy") {
@@ -82,12 +111,23 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
         const [a,b] = q.sizes;
         const right = index === 1 && number === 0;
         const target = right ? q.fixed+b-a : q.fixed;
-        for(let step=0; step<Math.abs(target-current); step++) await press(target<current ? "left" : "right");
+        if (right) {
+          await dragStrip(target-current);
+          assert.equal((await saved())[index].position,target);
+        } else if (isSolo && number === 0) {
+          await dimensions(320,840,false);
+          await dragStrip(target-current,false,true);
+          assert.equal((await saved())[index].position,target);
+          await dimensions(320,840,true);
+        } else {
+          for(let step=0; step<Math.abs(target-current); step++) await press(target<current ? "left" : "right");
+        }
         const bars = await geometry();
         bound(bars.at(-2)[right?1:0],bars.at(-1)[right?1:0]);
         await press("check");
       } else {
         for (const [i,count] of q.sizes.entries()) {
+          assert.equal(await evalIn('Array.from(document.querySelectorAll(".length-track")).findIndex(el=>el.hasAttribute("data-length-active"))'),i);
           if (index === 2 && i === 0 && number === 0) {
             await press("check");
             assert.match(await text("#length-status"),/とどいて/);
