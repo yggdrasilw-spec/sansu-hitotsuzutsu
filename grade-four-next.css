@@ -294,3 +294,23 @@
   outline: 3px solid #7433a1;
   outline-offset: 2px;
 }
+
+.g4next-trial-card {
+  max-width: max-content;
+  margin-block: .4rem;
+  border: 1px dashed #42618a;
+  border-radius: .35rem;
+  padding: .2rem .6rem;
+  background: #f3f7fc;
+}
+.g4next-trial-card p { margin-block: .2rem; }
+
+.g4next-provisional {
+  width: 100%;
+  padding-block: .15rem;
+  border: 2px dashed #42618a;
+  background: #f3f7fc;
+}
+.g4next-trial-row {
+  border-bottom: 2px dashed #42618a;
+}

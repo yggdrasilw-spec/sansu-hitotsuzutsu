@@ -131,6 +131,29 @@ const GradeFourDivision = (() => {
       ]};
   }
 
+  function reviseTrial(seed) {
+    const divisor=27+seed;
+    const quotient=2+seed%5;
+    const correction=seed%3;
+    const trial=quotient+[1,-1,0][correction];
+    const remainder=seed%3===2 ? 0 : 1+seed%6;
+    const dividend=divisor*quotient+remainder;
+    const task=workTask(dividend,divisor,"work");
+    const why=[
+      "積が もとの 数を こえたので、商を 1 小さくします。",
+      "残りに もう一組 入るので、商を 1 大きくします。",
+      "積は こえず、もう一組も 入らないので、そのままに します。",
+    ];
+    task.steps.unshift(step("trial",correction,
+      "積が もとの 数を こえる？ 残りに もう一組 入る？",
+      why[correction],{
+        round:0,trial,
+        prompt:"ためしの 商 "+trial+"を どう する？",
+        options:["1 小さくする","1 大きくする","そのまま"],
+      }));
+    return task;
+  }
+
   const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
   // The exact-division rule from genLevel1: make the dividend from divisor × quotient.
   // Keep the existing seeds so an unfinished practice keeps the same problem.
@@ -184,8 +207,10 @@ const GradeFourDivision = (() => {
     {...stage("商の 途中や 最後に 0を 書く",[column],quotientZero),dropPractice:true,
       quotientZero:true,legacyBuild:zeroPractice},
     stage("商と あまりを 逆の 計算で たしかめる",[column],n=>workTask(192+n*13,4+n%4,"verify")),
-    stage("二けたの 数で わる",[column],n=>workTask((21+n)*(2+n%5)+n%4,21+n,"work")),
-    stage("ためしの 商を 大きく・小さく なおす",[column],trialQuotient),
+    {...stage("二けたの 数で わる",[column],n=>workTask((21+n)*(2+n%5)+n%4,21+n,"work")),
+      twoDigitDivisor:true},
+    {...stage("ためしの 商を 大きく・小さく なおす",[column],reviseTrial),
+      twoDigitDivisor:true,trialNotebook:true,legacyBuild:trialQuotient},
     {...stage("二けたで わって 二けたの 商を 書く",[column],twoDigitQuotient),dropPractice:true,
       twoDigitQuotient:true,legacyBuild:oldTwoDigitQuotient},
     stage("三けたの 数で わる",[column],n=>workTask((103+n*6)*(2+n%5)+n%8,103+n*6,"work")),

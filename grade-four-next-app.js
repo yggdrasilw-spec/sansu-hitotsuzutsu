@@ -26,7 +26,9 @@ const GradeFourNextLesson = (() => {
   const phases=["quotient","multiply","subtract","drop"];
   const phaseLabels=["たてる","かける","ひく","おろす"];
   const firstRound=()=>stage?.firstRound===true;
-  const notebook=()=>firstRound() || stage?.dropPractice===true;
+  const divisorNotebook=()=>stage?.twoDigitQuotient || stage?.twoDigitDivisor &&
+    (!stage.trialNotebook || state.trialNotebook);
+  const notebook=()=>firstRound() || stage?.dropPractice===true || divisorNotebook();
   const setupLabels=["わられる 数を 書く","左の たて線を 書く","わる 数を 左に 書く","上の 線を 書く"];
   let host,id,course,stage,index,state,narrate;
   const key=()=> stage===GradeFourDivision.twoDigitDrop ? "sansu-hitotsuzutsu-divpen-2digits-v1" :
@@ -44,7 +46,8 @@ const GradeFourNextLesson = (() => {
   const seed=()=> LessonRuns.seed(state.mode==="guide" ? 0 : state.mode==="retry" ? state.results.length+4 : state.results.length+1);
   const active=()=> {
     if(state.mode==="end") return null;
-    const legacy=stage.quotientZero && !state.zeroNotebook || stage.twoDigitQuotient && !state.twoDigitNotebook;
+    const legacy=stage.quotientZero && !state.zeroNotebook || stage.twoDigitQuotient && !state.twoDigitNotebook ||
+      stage.trialNotebook && !state.trialNotebook;
     return legacy ? stage.legacyBuild(seed()) : stage.build(seed());
   };
   const button=(action,label,attrs="",kind="quiet-button")=>
@@ -69,6 +72,7 @@ const GradeFourNextLesson = (() => {
     state=make(mode,results,keys,before);
     if(stage.quotientZero) state.zeroNotebook=true;
     if(stage.twoDigitQuotient) state.twoDigitNotebook=true;
+    if(stage.trialNotebook) state.trialNotebook=true;
     if(mode!=="end") state.view=initial(active().model);
   }
   function response(step,value) {
@@ -115,11 +119,11 @@ const GradeFourNextLesson = (() => {
     if(state.note==="decimal-zero") return "小数点の 右で、まとまりの ない 位も 0で 表します。位を 一つずつ 見直そう。";
     if(state.note==="zero-start") return "商は まだ 書き始めて いないよ。左はしを 空けて、次の 位も いっしょに 見よう。";
     if(state.note==="decimal-point") return "小数点の 位置を 見直そう。同じ 位が どこか、左から たしかめよう。";
-    if(stage.twoDigitQuotient && state.note==="wrong" && step.kind==="quotient")
+    if(divisorNotebook() && state.note==="wrong" && step.kind==="quotient")
       return "この □には、いまの 位の 商を 1けたで 書こう。";
-    if(stage.twoDigitQuotient && state.note==="high")
+    if(divisorNotebook() && state.note==="high")
       return "いま 見ている 数より 積が 大きいよ。商を 1 小さくして、もう一度 たしかめよう。";
-    if(stage.twoDigitQuotient && state.note==="low")
+    if(divisorNotebook() && state.note==="low")
       return "まだ もう一組 入るよ。商を 1 大きくして、もう一度 たしかめよう。";
     if(state.note==="high") return "商が 大きすぎるよ。わる数を かけると、いまの 数を こえるね。";
     if(state.note==="low") return "商が 小さすぎるよ。残った 分に、もう 一組 入るよ。";
@@ -174,11 +178,18 @@ const GradeFourNextLesson = (() => {
             "上から 書いた 数を 見よう。いまの □に 何を 書くか、もう一度 えらぼう。")+'</p>');
     }
     const worked = GradeFourWorkedHints.course.has(id);
-    if(state.hint===2 && stage.twoDigitQuotient && step.kind==="quotient")
+    if(state.hint===2 && divisorNotebook() && step.kind==="quotient")
       body='<p>'+promptHint(step)+'</p>'+trialProduct(q,step);
-    else if(state.hint===2 && stage.twoDigitQuotient && step.kind==="multiply")
+    else if(state.hint===2 && divisorNotebook() && step.kind==="multiply")
       body='<p>'+promptHint(step)+'</p><p>'+productParts(q.model.d,q.model.math.rounds[step.round].q)+
         ' を 合わせよう。積は 位を そろえて 書こう。</p>';
+    else if(state.hint===2 && step.kind==="trial" && divisorNotebook()) {
+      const {n,d}=q.model;
+      const difference=n-d*step.trial;
+      body='<p>'+promptHint(step)+'</p><p>'+(difference<0 ?
+        "ためしの 積が、わられる 数より "+(-difference)+" 大きいよ。" :
+        n+"−"+d*step.trial+"＝"+difference+"。残りの "+difference+"と、わる数の "+d+"を くらべよう。")+'</p>';
+    }
     else if (state.hint===2 && step.kind==="zero-start")
       body='<p>'+promptHint(step)+'</p><p>点線で 囲んだ 左はしの 数と、線の 左の わる数を くらべよう。</p>';
     else if (state.hint===2 && dropStep(step))
@@ -318,8 +329,8 @@ const GradeFourNextLesson = (() => {
     const completed=q.steps.slice(0,state.move);
     const column=q.model.math?.rounds[step?.round]?.index;
     const place=["一","十","百","千"][q.model.math?.digits.length-1-column];
-    const cellNames={quotient:stage.quotientZero || stage.twoDigitQuotient ? "商の "+place+"の位" : "上の 商",multiply:"わった分の 積",subtract:"下の あまり",drop:place+"の位に おろす 数字"};
-    const entryWidth=stage.twoDigitQuotient && step?.kind==="multiply" ? column+1 : 2;
+    const cellNames={quotient:stage.quotientZero || divisorNotebook() ? "商の "+place+"の位" : "上の 商",multiply:"わった分の 積",subtract:"下の あまり",drop:place+"の位に おろす 数字"};
+    const entryWidth=divisorNotebook() && step?.kind==="multiply" ? column+1 : 2;
     const entry=notebook() && step && !step.options && !demo && (!dropStep(step) || writeDrop(step)) ? '<input id="g4next-value" class="g4next-round-entry" form="g4next-first-round-form" type="text" inputmode="numeric" autocomplete="off" maxlength="'+entryWidth+'" placeholder="□" aria-describedby="g4next-round-action" aria-label="'+cellNames[step.kind]+'">' : "";
     const interactive=moveDigit(step);
     const message=state.dropPicked ? "えらんだ すうじを、同じ 列の □へ おろそう。" :
@@ -338,7 +349,7 @@ const GradeFourNextLesson = (() => {
       '<tbody><tr><td aria-label="空欄">　</td><td>2</td><td>0</td></tr></tbody></table>'+
       '<p>左はしの 1に 6は 入らないので、百の位は 空けます。十の位から 商を 書き始め、最後の 0は 残します。</p></details>' : "";
     const round=q.model.math?.rounds[step?.round];
-    const compareDemo=demo && stage.twoDigitQuotient && step?.kind==="quotient";
+    const compareDemo=demo && divisorNotebook() && !stage.trialNotebook && step?.kind==="quotient";
     const tens=q.model.d-q.model.d%10;
     const estimate=compareDemo ? Math.min(9,Math.floor(round.partial/tens)) : null;
     const estimateDemo=compareDemo ?
@@ -346,17 +357,24 @@ const GradeFourNextLesson = (() => {
       q.model.d+'×'+estimate+'＝'+q.model.d*estimate+'。'+
       (estimate>round.q ? 'いまの '+round.partial+'を こえるので、商を '+round.q+'に 下げます。' :
         'いまの '+round.partial+'を こえません。')+'</p>' : "";
-    const factorDemo=demo && stage.twoDigitQuotient && step?.kind==="multiply" ?
+    const factorDemo=demo && divisorNotebook() && step?.kind==="multiply" ?
       '<p class="g4next-guide">'+q.model.d+'を 十と 一に 分けると、'+productParts(q.model.d,round.q)+
         '。合わせて 積を 書きます。</p>' : "";
+    const trialCard=step?.trial!==undefined && divisorNotebook() ?
+      '<div class="g4next-trial-card"><p>ためしの 商　'+step.trial+'</p><p>'+q.model.d+'×'+
+        step.trial+'＝'+q.model.d*step.trial+'</p></div>' : "";
+    const cellPrompt=divisorNotebook() && step?.kind==="quotient" ?
+      "商の "+place+"の位の □に 書こう。" : "筆算の □に 書こう。";
+    const placeDemo=compareDemo && stage.twoDigitDivisor ?
+      '<p class="g4next-guide">左から 見て、最後の 数字まで 合わせると われます。商は '+place+'の位に 書きます。</p>' : "";
     return setupPanel+(zeroDemo ? '<p class="g4next-guide">商は 百の位から 書き始めたね。十の位が 0回でも、0を 書こう。</p>' : "")+(interactive ? '<p data-action-cue="tap">'+message+'</p>' : "")+
       (firstRound() && demo && setup===undefined ? roundDemo(q,completed) : entry ?
-      '<p id="g4next-round-action" data-action-cue="type">筆算の □に 書こう。</p>' : "")+
+      '<p id="g4next-round-action" data-action-cue="type">'+cellPrompt+'</p>' : "")+
       model(q.model,{entry,paint:state.paint,drop:interactive ? dropControls(q,step) : undefined,
         notebook: notebook() ? {setup,hint:state.hint>=2,written:state.dropWritten} : undefined,
-        fadeDrop:dropStep(step),view:state.view,support:setup===undefined && !firstRound() && !stage.quotientZero && !stage.twoDigitQuotient && (demo || !notebook() && state.hint>=2),folded:state.folded,
+        fadeDrop:dropStep(step),view:state.view,support:setup===undefined && !firstRound() && !stage.quotientZero && !divisorNotebook() && (demo || !notebook() && state.hint>=2),folded:state.folded,
       guide:demo,current:step,completed,share:state.share,
-      guess:state.answer??(state.mode==="guide" && step?.range ? step.range.initial??step.range.min??0 : null),solved:done})+estimateDemo+factorDemo+zeroExample;
+      guess:state.answer??(state.mode==="guide" && step?.range ? step.range.initial??step.range.min??0 : null),solved:done})+trialCard+placeDemo+estimateDemo+factorDemo+zeroExample;
   }
 
   function render(focus="") {
@@ -619,7 +637,7 @@ const GradeFourNextLesson = (() => {
       };
       host.addEventListener("input",edit);
       host.addEventListener("compositionend",edit);
-      if(stage.twoDigitQuotient) host.addEventListener("change",event=>{
+      if(divisorNotebook()) host.addEventListener("change",event=>{
         const step=current();
         if(event.target.id!=="g4next-trial-factor" || step?.kind!=="quotient") return;
         state.trialFactor=Number(event.target.value);

@@ -84,6 +84,8 @@ const GradeFourWorkedHints = (() => {
   function alternative(stage, question, step, seed, move) {
     const zeroRole = (q, item) => item.round===q.model.math.rounds.length-1;
     const locate = sample => {
+      if(stage.trialNotebook && step.kind==="trial")
+        return sample.steps.findIndex(item=>item.kind==="trial" && item.answer===step.answer);
       if (stage.quotientZero && step.kind==="quotient" && step.answer===0)
         return sample.steps.findIndex(item=>item.kind==="quotient" && item.answer===0 &&
           zeroRole(sample,item)===zeroRole(question,step));

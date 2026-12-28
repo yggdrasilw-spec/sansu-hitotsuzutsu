@@ -109,6 +109,7 @@ const GradeFourNextModel = (() => {
     const round=math.rounds[current?.round];
     const hint=notebook?.hint;
     const setup=notebook?.setup;
+    const trial=notebook && current?.kind==="trial" ? current.trial : undefined;
     const mark=(yes)=>yes?' data-notebook-guide':"";
     const dropped=notebook && current?.kind==="drop" && current.round>0;
     const grid=(value,index,style="",padding=false,active=false,currentRow=false)=>{
@@ -156,8 +157,11 @@ const GradeFourNextModel = (() => {
       (notebook ? mark(hint && ["quotient","multiply","zero-start"].includes(current?.kind)) : ' aria-hidden="true"')+'>'+(setup===undefined||setup>=3?d:"")+'</span>'+
       '<div><div class="g4next-paper-row g4next-quotient" style="--digits:'+length+'">'+
       math.digits.map((_,i)=>'<span'+mark(hint && (current?.kind==="multiply" && i===round?.index || current?.kind==="zero-start" && i===0))+'>'+
-        (setup!==undefined ? "" : entry && quotients[i]==="□" ? entry : quotients[i]??"")+'</span>').join("")+"</div>"+
+        (setup!==undefined ? "" : trial!==undefined && i===round.index ?
+          '<b class="g4next-provisional" aria-label="ためしの 商 '+trial+'">'+trial+'</b>' :
+          entry && quotients[i]==="□" ? entry : quotients[i]??"")+'</span>').join("")+"</div>"+
       grid(setup===0?"":n,length-1,"dividend"+(setup===undefined?"":setup<2?" setup-no-side setup-no-top":setup<4?" setup-no-top":""))+
+      (trial!==undefined ? grid(d*trial,round.index,"g4next-trial-row") : "")+
       (showHistory && setup===undefined ? rows.map((r,i)=>{
         if(i>0 && i>(current?.round ?? rows.length-1)) return "";
         const lines=[];
