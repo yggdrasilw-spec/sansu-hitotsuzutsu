@@ -70,15 +70,18 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           }
           await tap("choice-water");
         } else if (kind === "pair") {
+          assert.equal(await evalIn('!!document.querySelector(".capacity-mark-example")'), j === 0);
           if (j === 0) {
-            await tap("cup-1-0");
+            await focus(id("cup-1-0"));
+            await enter();
+            assert.match(await text(id("prompt")), /「あ」の コップ/);
             await tap("cup-1-1");
             assert.deepEqual((await get(i)).pairs, []);
             await tap("undo");
             await dimensions(320,840);
             // The shared action cue is inserted on the next frame after undo re-renders the board.
             await wait('!!document.querySelector(".capacity-cups [data-lesson-target]")');
-            await evalIn('document.querySelector(".capacity-cups").scrollIntoView({block:"center",behavior:"instant"})');
+            await evalIn('document.querySelector(".capacity-cups:not(.capacity-example-pairs)").scrollIntoView({block:"center",behavior:"instant"})');
             const start = await point(id("cup-1-1"));
             const end = await point(id("cup-0-0"));
             await mouse("mousePressed", start, 1);
@@ -94,11 +97,23 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             await tap("cup-1-"+k);
           }
         } else if (kind === "mark") {
+          assert.equal(await evalIn('!!document.querySelector(".capacity-mark-example")'), j === 0);
           const firstFree = Math.min(...q);
-          if (q[0] === q[1]) await tap("none");
+          if (q[0] === q[1]) {
+            assert.equal(await evalIn('document.querySelectorAll(".capacity-cup-control:not([data-paired])").length'), 0);
+            await tap("none");
+          }
           else {
             const side = more(q);
             if (j === 0) {
+              await wait('!document.querySelector("#lesson-action-note") && document.querySelectorAll(".capacity-cup-control[data-lesson-target=tap]").length===4');
+              assert.equal(await evalIn('document.querySelector("#capacity-cup-0-0").textContent'),
+                await evalIn('document.querySelector("#capacity-cup-1-0").textContent'));
+              await touch(id("cup-0-0"));
+              await tap("check");
+              assert.match(await text(id("feedback")), /まるを けせる/);
+              await tap("hint");
+              await tap("undo");
               const pick = id("cup-"+side+"-"+firstFree);
               const next = id("cup-"+side+"-"+(firstFree+1));
               await wait('!!document.querySelector(".capacity-cups [data-lesson-target]")');
@@ -106,10 +121,10 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
               await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point(pick)] });
               await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [await point(next)] });
               await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-              await wait('document.querySelectorAll("[data-ring]").length===2');
+              await wait('document.querySelectorAll(".capacity-cup-control[data-ring]").length===2');
               await shot("capacity-pairs-320");
               await touch(pick);
-              await wait('document.querySelectorAll("[data-ring]").length===1 && !!document.querySelector(".capacity-cups [data-lesson-target]")');
+              await wait('document.querySelectorAll(".capacity-cup-control[data-ring]").length===1 && !!document.querySelector(".capacity-cups [data-lesson-target]")');
               await touch(pick);
             } else {
               for (let k = firstFree; k < q[side]; k++) await tap("cup-"+side+"-"+k);
@@ -150,6 +165,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           await enter();
           for (const k of others) await touch(id("rank-"+k));
         } else if (kind === "sign") {
+          assert.equal(await evalIn('document.querySelectorAll(".capacity-equation small").length'), i === 1 ? 3 : 0);
           await tap("choice-minus");
         } else {
           const n = difference(q);
@@ -177,6 +193,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     const results = (await get(i)).results;
     assert.ok(results.every(levels => levels.length === stage.phases.length));
     if (i === 0) assert.equal(results[0][0], 4);
+    if (i === 1) assert.deepEqual(results, [[0, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]);
     if (i === 2) assert.deepEqual(results, [[0, 1], [0, 0], [0, 0]]);
     if (i === 3) assert.ok(results.flat().every(level => level === 0));
   }

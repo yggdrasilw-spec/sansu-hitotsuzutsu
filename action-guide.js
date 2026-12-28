@@ -6,7 +6,7 @@ const SansuActionGuide = (() => {
   const move = '[data-gesture], [data-dial], button[data-work-drag], input[type=range], .capacity-sample, button.ns-marker[data-mark]';
   const boardControls = [
     '.clock-target', '[data-gesture=marks]', '[data-gesture=split]', '.mc-clock button', '.queue-tile', '.shape-point', '.shape-cell', '.shape-pick',
-    '.group-tile', '.combine-group', '.capacity-target[data-act=rank]', '.sort-tile', '.early-tens-token', '.early-tens-tick', '.carry-piece', '.borrow-bundle',
+    '.group-tile', '.combine-group', '.capacity-target[data-act=rank]', '.capacity-cup-control', '.sort-tile', '.early-tens-token', '.early-tens-tick', '.carry-piece', '.borrow-bundle',
     '.sugoroku-cell', '.kuku-tray', '.rect-marker', '.box-marker', '.tri-marker', '.sb-bead', '.dv-piece', '.dv-box', '.mul-row',
     '.geo-cell', '.graph-cell', '.g2a-anchors button', '.ns-recipient', '.column-work-target', '.column-work-tile', '.place-drop',
     'button[data-piece]', 'button[data-tile]', 'button[data-mark], button[id^="place-tick-"]', 'button[id^="graph-picture-"]', 'button[id^="kuku-cell-"]',

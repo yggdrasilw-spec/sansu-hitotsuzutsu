@@ -6,7 +6,7 @@ const CapacityLesson = (() => {
   const prompts = {
     reason: "どうして おなじ いれものに うつしたのかな？",
     pair: "あ と い から、1ぱいずつ えらんで くみに しよう。",
-    mark: "あいてが いない 1ぱいずつに、しるしを つけよう。",
+    mark: "くみに なっていない コップを おして、しるしを つけよう。",
     compare: "みずが おおいのは どちら？",
     rank: "みずが おおい じゅんに、コップを おそう。",
     sign: "あまった ぶんを しらべる しるしは どちら？",
@@ -27,7 +27,8 @@ const CapacityLesson = (() => {
     destination: "うえと おなじ なまえの いれものへ うつそう。",
     reason: "みずの りょうは うつしても おなじ。はばと みずの うえに ちゅうもく。",
     pair: "まだ あ と い の りょうほうに、くみを つくれる ところが あるよ。",
-    mark: "くみの ばんごうが ない 1ぱいだけに、しるしを つけよう。",
+    mark: "ばんごうが なく、まるも ない コップを おそう。",
+    markPaired: "ばんごうが ある コップの まるを おすと、まるを けせるよ。",
     none: "あいてが いない ところが あるか、もういちど みよう。",
     compare: "いれものの ふちで なく、みずの りょうを くらべよう。",
     rank: "おおい ものから ならべよう。「ひとつ もどす」で なおせるよ。",
@@ -76,6 +77,10 @@ const CapacityLesson = (() => {
       if (state.poured.length === row().length) return "うつせたね。「たしかめる」を おそう。";
       if (state.source !== "") return "したの おなじ なまえの コップを おそう。";
       return "まず、うえの コップを おそう。";
+    }
+    if (phase() === "pair") {
+      if (state.pairs.length === Math.min(...row())) return "くめたね。「たしかめる」を おそう。";
+      if (state.cup) return "つぎに、「"+names[1-Number(state.cup[0])]+"」の コップを 1つ おそう。";
     }
     if (solo() && phase() === "sign") return "ちがいを しらべる しきの しるしは？";
     return prompts[phase()] || "みずの かさを くらべられたね。";
@@ -152,6 +157,11 @@ const CapacityLesson = (() => {
     }).join("")+'</div>';
   }
 
+  function cupPicture(pair) {
+    return '<span class="capacity-unit" aria-hidden="true">'+
+      (pair ? '<span class="capacity-pair-number">'+pair+'</span>' : "")+'</span>';
+  }
+
   function cups(q, kind) {
     const pairing = kind === "pair";
     const marking = kind === "mark";
@@ -160,14 +170,17 @@ const CapacityLesson = (() => {
       free.find(id => !state.marks.includes(id));
     return '<div class="capacity-cups">'+q.map((n, side) =>
       '<div role="group"'+description(names[side]+'の みず')+'><strong>'+names[side]+'</strong>'+
-      Array.from({ length: n }, (_, i) => {
-        const id = side+"-"+i;
+      (pairing ? Array.from({ length: n }, (_, i) => side+"-"+i) :
+        [...state.pairs.map(pair => pair.find(id => id[0] === String(side))), ...free.filter(id => id[0] === String(side))]
+      ).map(id => {
+        const i = Number(id.split("-")[1]);
         const pair = state.pairs.findIndex(ids => ids.includes(id)) + 1;
         const marked = state.marks.includes(id);
-        const graphic = pair ? "✓"+pair : "▰";
+        const graphic = cupPicture(pair);
         const label = names[side]+"の "+(i+1)+"ばんめの 1ぱい"+(pair ? "。くみ "+pair : "");
-        const badge = marked ? " data-ring" : "";
+        const badge = (marked ? " data-ring" : "")+(pair ? " data-paired" : "");
         return (pairing && !pair) || marking ? button("cup", id, graphic, {
+          style: "quiet-button capacity-cup-control",
           attrs: description(label)+pressed(pairing ? state.cup === id : marked)+badge+
             highlighted(help3() && id === guideId),
         }) : '<span class="capacity-cup" role="img"'+description(label)+badge+'>'+graphic+'</span>';
@@ -180,14 +193,19 @@ const CapacityLesson = (() => {
   }
 
   function equation(q, kind) {
-    return '<p class="capacity-equation" aria-label="しき">'+Math.max(...q)+" "+(kind === "sign" ? "□" : "−")+
-      " "+Math.min(...q)+" ＝ □</p>";
+    const term = (value, label) => '<span>'+value+
+      (index === 1 ? '<small>'+label+'</small>' : "")+'</span>';
+    return '<p class="capacity-equation">'+term(Math.max(...q), "おおい ほう")+
+      (kind === "sign" ? " □ " : " − ")+term(Math.min(...q), "くみに した ぶん")+
+      " ＝ "+term("□", "あまり")+"</p>";
   }
 
   function answer(q, kind) {
     if (kind === "reason") return options([["rim", "いれものの ふちを くらべる"], ["water", "みずの うえを くらべる"]]);
     if (kind === "compare") return options([["0", "あ"], ["1", "い"], ["same", "おなじ"]]);
-    if (kind === "mark") return '<div class="capacity-answers">'+simple("none", "のこり なし", { attrs: pressed(state.none) })+'</div>';
+    if (kind === "mark") return '<div class="capacity-answers">'+simple("none", "のこり なし", {
+      attrs: pressed(state.none)+highlighted(help3() && !remaining(q, state.pairs).length),
+    })+'</div>';
     if (kind === "sign") return equation(q, kind)+options([["plus", "＋"], ["minus", "−"]]);
     if (kind !== "difference") return "";
     return equation(q, kind)+'<div class="capacity-answers"><label>こたえ <input id="capacity-value" type="text" '+
@@ -203,12 +221,13 @@ const CapacityLesson = (() => {
     if (state.level === 4 && (kind === "reason" || kind === "rank" || (index === 0 && kind === "compare"))) {
       return compareExample(kind === "rank");
     }
-    if (state.level === 4) {
-      return '<p>べつの れい。3ばいと 1ぱいを、おなじ はばの いれものへ。</p>'+
-        '<p aria-label="1くみ と のこり2">✓1　◯　◯<br>✓1</p>'+
-        '<p>1ぱいずつ くむと 1くみ。くみに ならない ぶんは 2はい。3 − 1 ＝ 2。</p>';
-    }
+    if (state.level === 4) return pairingExample(kind, true);
     let tip = hints[kind][state.level-1];
+    if (kind === "pair" && state.pairs.length === Math.min(...row())) tip = task();
+    else if (kind === "pair" && state.cup) tip = task();
+    if (kind === "mark" && state.level === 3 && !remaining(row(), state.pairs).length) {
+      tip = "どの コップにも くみの ばんごうが あるよ。「のこり なし」を おそう。";
+    }
     if (kind === "rank") {
       const unranked = row().length-state.rank.length;
       if (unranked === 0) tip = [
@@ -228,11 +247,24 @@ const CapacityLesson = (() => {
     return '<p>'+tip+'</p>'+simple("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
   }
 
-  const firstMark = () => phase() === "mark" && !state.results.length;
+  const initialCups = () => !state.results.length && ["pair", "mark"].includes(phase());
 
-  function markExample() {
-    return '<figure class="capacity-mark-example"><figcaption>みほん。2はいと 3ばいを くみに する。ばんごうの ない 1ぱいに しるしを つける。</figcaption>'+
-      '<div aria-hidden="true"><span>あ　✓1　✓2</span><span>い　✓1　✓2　<strong>▰✓</strong></span></div></figure>';
+  function pairingExample(kind, extra = false) {
+    const count = extra ? 1 : 2;
+    const total = extra ? 4 : 3;
+    const pairing = kind === "pair";
+    const marking = kind === "mark";
+    const instruction = pairing ? "りょうほうを 1つずつ おすと、くみに おなじ ばんごうが つく。" :
+      marking ? "ばんごうが ない コップを おすと、まるが つく。" :
+        "おおい ほうから、くみに した ぶんを ひく。";
+    return '<figure class="capacity-mark-example"><figcaption>'+
+      (extra ? "べつの れい。" : "みほん。")+instruction+'</figcaption>'+
+      '<div class="capacity-cups capacity-example-pairs" role="img"'+description(count+"くみ。あまりは "+(total-count)+"はい。")+'>'+
+      [count, total].map((n, side) => '<div><strong>'+(side ? "お" : "え")+'</strong>'+
+        Array.from({ length: n }, (_, i) => '<span class="capacity-cup"'+
+          (i < count ? ' data-paired' : !pairing ? ' data-ring' : '')+'>'+
+          cupPicture(i < count ? i+1 : 0)+'</span>').join("")+'</div>').join("")+'</div>'+
+      (pairing || marking ? "" : '<p>'+total+" − "+count+" ＝ "+(total-count)+'</p>')+'</figure>';
   }
 
   function render(focus) {
@@ -245,14 +277,13 @@ const CapacityLesson = (() => {
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.results.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
       '<h3 id="capacity-prompt" tabindex="-1"'+(kind === "pour" ? ' data-action-cue="move" aria-live="polite"' :
-        kind === "rank" ? ' data-action-cue="tap"' : "")+'>'+task()+'</h3>'+
+        ["rank", "pair", "mark"].includes(kind) ? ' data-action-cue="tap"' : "")+'>'+task()+'</h3>'+
       (q && initialPour() ? pourExample() : "")+
-      (q && firstMark() && !state.open ? markExample() : "")+
+      (q && initialCups() ? pairingExample(kind) : "")+
       (q && initialRank() ? compareExample(true, true) : "")+
       (q ? (solo() ? '<p class="capacity-amounts">'+amounts(q)+'</p>' :
         cupBoard ? cups(q, kind) : vessels(q, kind))+
 
-        (kind === "mark" ? '<p>1ぱいを おすか、なぞると しるしが つくよ。</p>' : "")+
         (kind ? answer(q, kind)+
           '<p id="capacity-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
           '<div class="capacity-actions">'+simple("check", "たしかめる", { style: "primary" })+
@@ -273,8 +304,9 @@ const CapacityLesson = (() => {
     if (kind === "pair") return state.pairs.length === Math.min(...q) ? "" : "pair";
     if (kind === "mark") {
       const free = remaining(q, state.pairs);
-      if (!free.length) return state.none && !state.marks.length ? "" : "none";
-      return !state.none && state.marks.length === free.length && state.marks.every(id => free.includes(id)) ? "" : "mark";
+      if (state.marks.some(id => !free.includes(id))) return "markPaired";
+      if (!free.length) return state.none ? "" : "none";
+      return state.marks.length === free.length ? "" : "mark";
     }
     if (kind === "rank") {
       if (state.rank.length < q.length) return "rankIncomplete";
@@ -299,7 +331,7 @@ const CapacityLesson = (() => {
   function check() {
     const issue = problem(row(), phase());
     if (issue) return report(issue);
-    state.levels.push(Math.max(state.level, Number(initialPour() || firstMark() || initialRank())));
+    state.levels.push(Math.max(state.level, Number(initialPour() || initialCups() || initialRank())));
     Object.assign(state, { at: state.at+1, issue: "", level: 0, open: false, choice: "", source: "", cup: "" });
     say(spoken());
     return "capacity-prompt";
