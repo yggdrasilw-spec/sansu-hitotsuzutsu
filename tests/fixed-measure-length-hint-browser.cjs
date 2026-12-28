@@ -43,6 +43,11 @@ function stage(route){
           must(read().issue==="traceFirst"&&!read().retried,"missing trace was counted as a wrong length");
           move(p.start);click("anchor");move(p.end);
         }
+        if(p.intervalBeforeAnswer){
+          answer(p,false);
+          must(read().issue==="intervalFirst"&&!read().retried,"missing one-interval selection was counted as wrong");
+          move(p.start);click("anchor");move(p.start+1);
+        }
         if(recovery){
           answer(p,true);
           must(read().retried&&!read().done,"incorrect answer not tracked");

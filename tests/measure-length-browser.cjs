@@ -57,6 +57,36 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         await shot("measure-zero-"+i);
       } else if (q.kind==="unit") await click("unit-"+q.options.indexOf(q.correct));
       else {
+        if (q.intervalBeforeAnswer) {
+          if (j===0) {
+            await field(q.correct);
+            await click("check");
+            assert.match(await text("#ml-status"),/一つ なぞろう/);
+            await draw(q.start,q.end);
+            await click("check");
+            assert.match(await text("#ml-status"),/となり合う/);
+          }
+          if (j===1) {
+            await focus("#ml-cursor");
+            for(let n=0;n<q.start;n++) await keyRight();
+            await click("anchor");
+            await keyRight();
+          } else await draw(q.start,q.start+1);
+          assert.match(await text("#ml-endpoints"),/1区間.*4区間/);
+          if (j===0) {
+            await send("Page.reload");
+            await wait('document.querySelector("#ml-endpoints")?.textContent.includes("1区間")');
+            await field(q.correct+"mm");
+            await click("check");
+            assert.match(await text("#ml-status"),/たんい/);
+            await field(q.step*4+"cm");
+            await click("check");
+            assert.match(await text("#ml-status"),/あいだ/);
+            await click("hint");
+            await shot("measure-single-interval");
+            await click("hint");
+          }
+        }
         if (i===4 && j===0) {
           await field(q.correct);
           await click("check");
@@ -110,5 +140,5 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     }
     assert.match(await text("#ml-prompt"),/おしまい/);
   }
-  console.log("Measure length: 38 questions in 10 stages, touch and keyboard, H0–H4, resume, flexible input, and independent checks.");
+  console.log("Measure length: 39 questions in 10 stages, touch and keyboard, H0–H4, resume, flexible input, and independent checks.");
 };

@@ -28,7 +28,9 @@ const MeasureLengthData = (() => {
       scale("align",10,2,9),scale("align",10,4,11),scale("align",10,1,8),
     ]),
     stage("一目盛りの 長さを 調べる", [
-      scale("interval",5,0,4),scale("interval",10,4,8),scale("interval",25,8,12),
+      ...[scale("interval",5,0,4),scale("interval",10,4,8),scale("interval",25,8,12)]
+        .map(q=>({...q, intervalBeforeAnswer:true})),
+      {...scale("interval",2,4,8), independent:true},
     ]),
     stage("0から 右はしまでの 長さを 読む", [
       scale("read",10,0,7),scale("read",5,0,11),scale("read",25,0,6),

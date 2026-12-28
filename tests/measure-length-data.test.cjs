@@ -7,7 +7,7 @@ const {mathReading} = require("../learning-audio.js");
 test("eight stages, with distinct independent examples and correct measures", () => {
   assert.equal(stages.length,10);
   const original=stages.slice(0,8);
-  assert.equal(original.flatMap(stage=>stage.rows).length,32);
+  assert.equal(original.flatMap(stage=>stage.rows).length,33);
   const solo = original.at(-1);
   assert.ok(solo.solo);
   const earlier = original.slice(0,-1).flatMap(stage=>stage.rows).map(JSON.stringify);
@@ -27,6 +27,18 @@ test("offset practice requires a span before the fresh independent scale", () =>
   assert.ok(self.independent&&!self.traceBeforeAnswer);
   assert.ok(stages.flatMap(s=>s.rows).every(q=>q===self || !q.count ||
     q.start!==self.start || q.end!==self.end || q.step!==self.step));
+});
+
+test("the single-interval exercise changes the interval width before independent work", () => {
+  const [a,b,c,self] = stages[2].rows;
+  assert.ok([a,b,c].every(q=>q.intervalBeforeAnswer&&!q.independent));
+  assert.ok(self.independent&&!self.intervalBeforeAnswer);
+  assert.ok(stages.flatMap(s=>s.rows).every(q=>q===self || q.kind!=="interval" || q.step!==self.step));
+  for(const q of [a,b,c,self]){
+    assert.equal(q.end-q.start,4);
+    assert.equal(issue(q,q.step*4),"gap");
+    assert.equal(issue(q,parse(q,q.step+"mm")),"unit");
+  }
 });
 
 test("flexible input preserves the requested form and identifies separate errors", () => {

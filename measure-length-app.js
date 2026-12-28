@@ -21,6 +21,8 @@ const MeasureLengthLesson = (() => {
     sum:"二つの 道のりを mに そろえて 合わせよう。",
     traceFirst:"目盛りの あいだを 先に たどろう。",
     traceEnds:"青い 帯の 左はしから 右はしまで なぞり直そう。帯の 外は ふくめないよ。",
+    intervalFirst:"数字から 次の 数字までの 中で、目盛りの あいだを 一つ なぞろう。",
+    intervalTrace:"となり合う 二本の 目盛りの 間だけを なぞり直そう。",
     retry:"もういちど たしかめよう。",
     estimateRange:"よく 知っている 物の 長さと くらべよう。",
     chooseTool:"はかる 長さまで とどくか、1cmごとに 読めるかを たしかめよう。",
@@ -63,6 +65,12 @@ const MeasureLengthLesson = (() => {
     return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
   };
   const endpointText = q => hasTrace(q) ? "左はし "+q.start*q.step+"cm ／ 右はし "+q.end*q.step+"cm" : "";
+  const hasSingleInterval = q => Boolean(state.trace &&
+    Math.abs(state.trace[0]-state.trace[1]) === 1 &&
+    Math.min(...state.trace) >= q.start && Math.max(...state.trace) <= q.end);
+  const intervalText = q => hasSingleInterval(q) ?
+    "なぞったのは 1区間。数字と 数字の 間には "+(q.end-q.start)+"区間。" : "";
+  const traceStatus = q => q.intervalBeforeAnswer ? intervalText(q) : endpointText(q);
   const scale = q => Number.isInteger(q.count);
   const tools = q => scale(q) && (!solo() || q.kind === "align" || Boolean(q.scene));
   const plan = q => q?.scene && q.kind==="offset" ? (state.plan??0) : 2;
@@ -121,7 +129,7 @@ const MeasureLengthLesson = (() => {
     return '<svg viewBox="0 0 264 96" role="img" aria-label="'+label+'">'+
       (!interval ? '<rect class="ml-strip" x="'+x(q.start)+'" y="13" width="'+(x(q.end)-x(q.start))+'" height="15" rx="3" />' : "")+
       '<rect class="ml-tape" x="'+(x(shift)-8)+'" y="47" width="'+(x(q.count)-x(shift)+16)+'" height="41" rx="5" />'+
-      (!example && !solo() && state.hint>=2 && interval ? segment(q.start,q.end,"ml-range") : "")+
+      (!example && !solo() && interval && (q.intervalBeforeAnswer || state.hint>=2) ? segment(q.start,q.end,"ml-range") : "")+
       (!example && !solo() && state.hint>=3 && !align ? segment(q.start,q.start+1,"ml-example") : "")+
       (trace && !align ? segment(...trace,"ml-trace") : "")+
       '<g class="ml-ticks">'+visibleTicks+'</g><text class="ml-cm" x="250" y="42">cm</text>'+
@@ -135,7 +143,7 @@ const MeasureLengthLesson = (() => {
   function scaleBoard(q) {
     const active = tools(q) && !state.done;
     return '<div class="ml-board'+(active ? " ml-active" : "")+'" id="ml-board">'+ruler(q)+'</div>'+
-      (q.traceBeforeAnswer ? '<div id="ml-endpoints" role="status">'+endpointText(q)+'</div>' : '')+
+      (q.traceBeforeAnswer || q.intervalBeforeAnswer ? '<div id="ml-endpoints" role="status">'+traceStatus(q)+'</div>' : '')+
       (active ? '<div class="ml-controls ml-ruler-controls">'+button("back","← もどす",state.cursor===0?" disabled":"")+
         '<label class="ml-slider"><span class="visually-hidden">'+(q.kind==="align" ? "巻きじゃくの 位置" : "目盛りの 位置")+
         '</span><input id="ml-cursor" type="range" min="0" max="'+max(q)+'" value="'+state.cursor+
@@ -195,6 +203,7 @@ const MeasureLengthLesson = (() => {
         (q.unit==="km-m" ? button("digit-km","km")+button("digit-m","m") : "")+button("erase","一字けす")+'</div>' : "";
       const instruction = scale(q) && q.kind!=="align" && !solo() && !state.done ?
         (q.traceBeforeAnswer ? '<p class="ml-instruction" data-action-cue>帯の 左はしから 右はしまで なぞろう。矢じるしでも たどれるよ。</p>' :
+          q.intervalBeforeAnswer ? '<p class="ml-instruction" data-action-cue>色の ついた ところで、となりの 目盛りまで なぞろう。矢じるしでも たどれるよ。</p>' :
           '<p class="ml-instruction">図を なぞれるよ。ボタンや 矢じるしキーでも 目盛りを たどれるよ。</p>') : "";
       const reason = original && !solo() && original.firstCheck?.issue ?
         '<p>'+errors[original.firstCheck.issue]+'</p>' : "";
@@ -230,8 +239,9 @@ const MeasureLengthLesson = (() => {
     if (!q || state.done) return;
     const answer = q.kind==="align" ? state.cursor : state.selected ?? parse(q,state.text);
     const traceNeeded = q.traceBeforeAnswer || original && !solo();
-    const result = traceNeeded && !hasTrace(q) ? (q.traceBeforeAnswer && state.trace ? "traceEnds" : "traceFirst") : issue(q,answer);
-    const access = ["blank","unit","traceFirst","traceEnds"].includes(result);
+    const result = q.intervalBeforeAnswer && !hasSingleInterval(q) ? (state.trace ? "intervalTrace" : "intervalFirst") :
+      traceNeeded && !hasTrace(q) ? (q.traceBeforeAnswer && state.trace ? "traceEnds" : "traceFirst") : issue(q,answer);
+    const access = ["blank","unit","traceFirst","traceEnds","intervalFirst","intervalTrace"].includes(result);
     if (!access) {
       if (eligible(q)) state.firstCheck ??= {text:state.text,issue:result};
       else if (original && solo()) state.independentFirst ??= {text:state.text,issue:result};
@@ -358,7 +368,7 @@ const MeasureLengthLesson = (() => {
       panel.querySelector("#ml-forward").disabled = state.cursor===max(row());
       panel.querySelector("#ml-board").innerHTML = ruler(row());
       const q = row();
-      if (q.traceBeforeAnswer) panel.querySelector("#ml-endpoints").textContent = endpointText(q);
+      if (q.traceBeforeAnswer || q.intervalBeforeAnswer) panel.querySelector("#ml-endpoints").textContent = traceStatus(q);
     } else return;
     save();
   }
