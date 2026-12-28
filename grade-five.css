@@ -80,6 +80,13 @@
 .g5-model-first { background:#ffd97a; outline:2px solid #795610; outline-offset:-2px; }
 .g5-model-cut { border-inline-end:2px solid #2e4b68; background:repeating-linear-gradient(135deg,#b8c5d4 0 4px,#e3eaf0 4px 8px); }
 .g5-model-cut[data-removed] { background:#fff; border-inline-end:2px dashed #52677b; }
+.g5-minute-fill {
+  display:block; height:100%;
+  background:repeating-linear-gradient(to right,transparent 0 calc(var(--group-width) - 3px),#674006 calc(var(--group-width) - 3px) var(--group-width)),
+    repeating-linear-gradient(to right,#ffdb88 0 calc(var(--tile-width) - 1px),#795610 calc(var(--tile-width) - 1px) var(--tile-width));
+}
+.g5-ratio-svg [data-ratio-axis] { cursor:pointer; touch-action:manipulation; }
+.g5-ratio-keys { margin:.2rem 0; }
 .g5-model-result { margin:.3rem 0; }
 .g5-ratio-tapes { margin-block: .5rem 1rem; }
 .g5-ratio-tapes p { margin: .65rem 0 .15rem; }

@@ -15,6 +15,11 @@ const GradeFiveWorkedExamples = (() => {
       return [[ratio("ratio-line",model),"60 cmの 右はしを 1倍と し、0から 1までを 10区切りに する。"],
         [ratio("ratio-line",model,{pick:.4}),"0.1倍ずつ 4区切り 伸ばすと 0.4倍。60 cmの うち 24 cm。"]];
     }
+    if (kind==="ratio-line") {
+      const sample={base:30,part:45,p:150,ticks:[0,.5,1,1.5],direct:true};
+      return [[ratio("ratio-line",sample),"30 cmの 右はしは 1＝100%。45 cmの 帯は その先まで のびている。"],
+        [ratio("ratio-line",sample,{pick:1.5}),"右はしの 真下は 1.5。1に 半分を 足した 長さは 150%。"]];
+    }
     if (kind==="ratio-base") return [
       [ratio("roles",{older:32,newer:40}),"前回の 32本と 今回の 40本。「前回の 何倍」かを 聞いている。"],
       [equation("前回 32本 → 1　／　今回 40本 → くらべる量"),"文で 指定された 前回を 1と する。多い方が いつも 1に なるわけではない。"],
@@ -59,11 +64,15 @@ const GradeFiveWorkedExamples = (() => {
       return [[measure("unit-tape",sample,{split:true}),"30 mを 5つの 1秒分に 分ける。"],
         [measure("unit-tape",sample,{split:true,unit:true}),"1秒分を 取り出す。30 ÷ 5 ＝ 6 m/秒。"]];
     }
-    if (["distance","time"].includes(kind)) {
-      const first={distance:"1秒に 6 m。5秒分 同じ 道のりを 集める。",time:"30 mの 中に、1秒分の 6 mが 何回 入るか 数える。"}[kind];
-      return [[measure("rate-table",{distance:30,time:5,perSecond:true}),first],
-        [equation({distance:"6 × 5 ＝ 30 m",time:"30 ÷ 6 ＝ 5秒"}[kind]),"表の 1秒の 列と、5秒の 列を 結びつける。"]];
+    if (kind==="time") {
+      const sample={distance:240,speed:80,duration:3};
+      return [[measure("minute-tape",sample,{minutes:1}),"240 mに 1分ぶんの 80 mを 左から 置く。"],
+        [measure("minute-tape",sample,{minutes:3}),"80 mの 帯が 3本で ぴったり。240 ÷ 80 ＝ 3分。"]];
     }
+    if (kind==="distance") return [
+      [measure("rate-table",{distance:30,time:5,perSecond:true}),"1秒に 6 m。5秒分 同じ 道のりを 集める。"],
+      [equation("6 × 5 ＝ 30 m"),"表の 1秒の 列と、5秒の 列を 結びつける。"],
+    ];
   }
 
   function areaExample(kind) {

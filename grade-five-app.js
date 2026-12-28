@@ -238,7 +238,7 @@ const GradeFiveLesson = (() => {
       button("restart","この ステップを もう一度")+'</div>';
   }
 
-  function drawModel(model,divisionInput=false) {
+  function drawModel(model,divisionInput=false,active=false) {
     const support = state.visible && !state.passed && !state.offer ? state.help : 0;
     if (model.family === "practice-four") return GradeFivePracticeFour.draw(model,state.geometry || {});
     if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},support,divisionInput);
@@ -247,7 +247,7 @@ const GradeFiveLesson = (() => {
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},support);
     if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},support);
-    if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},support);
+    if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},support,active);
     if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},support);
     if (model.kind === "strips") return strips(model);
     if (["triangle","parallelogram","quad","polygon"].includes(model.kind)) return polygon(model);
@@ -263,7 +263,7 @@ const GradeFiveLesson = (() => {
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
       '<h3 id="g5-prompt" tabindex="-1">'+t.prompt+'</h3>'+
-      (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item)):"")+
+      (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
       (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
       (active?controls(t):"")+
@@ -424,6 +424,12 @@ const GradeFiveLesson = (() => {
   }
 
   function click(event) {
+    const axis=event.target.closest("[data-ratio-axis]");
+    if(axis && !state.passed && !state.offer) {
+      const i=GradeFiveRatio.axisChoice(current().model,axis,event);
+      if(i>=0) panel.querySelector("#g5-ratio-mark-"+i)?.click();
+      return;
+    }
     const pressed=event.target.closest("button");
     if (!pressed) return;
     const {choice,mark,key,geometry}=pressed.dataset;
@@ -479,7 +485,11 @@ const GradeFiveLesson = (() => {
       }
     }
     save();
-    const focus = {
+    const nextMinute=pressed.id.startsWith("g5-measure-model-")&&item?.model?.kind==="minute-tape" ?
+      (state.geometry?.minutes===item.model.duration?"g5-measure-model-back-minute":
+        !state.geometry?.minutes || pressed.id==="g5-measure-model-add-five"&&item.model.duration-state.geometry.minutes<5?
+          "g5-measure-model-add-minute":""):"";
+    const focus = nextMinute || {
       "g5-measure-time-next":state.geometry?.time===item?.model?.seconds?"g5-measure-motion-question":pressed.id,
       "g5-measure-time-back":state.geometry?.time===0?"g5-measure-motion-time":pressed.id,
       "g5-measure-trace-a":state.geometry?.b===2?"g5-measure-trace-pick-a":"g5-measure-trace-b",

@@ -56,9 +56,9 @@ const GradeFiveRatioData = (() => {
     }
     if (kind==="ratio-line") {
       const ticks=[0,.25,.4,.5,.75,1,1.2,1.25,1.5];
-      return {kind,model:{...known,kind:"ratio-line",ticks},control:kind,
+      return {kind,model:{...known,kind:"ratio-line",ticks,direct:true},control:kind,
         story:base+" cmを 1と 見ます。くらべる 長さは "+part+" cm。",
-        prompt:"くらべる テープの 右端に 合う 割合を えらぼう。",answer:rate};
+        prompt:"上の テープの 右端から 下へ。合う 目盛を おそう。",answer:rate};
     }
     if (kind==="percent-convert") {
       const value=p+(seed%5-2)*5;

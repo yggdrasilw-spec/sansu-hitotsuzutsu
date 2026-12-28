@@ -108,6 +108,7 @@ const GradeFiveMeasureData = (() => {
       {kind,story:"分速 "+speed+" mの 台車が "+time+"分 進みます。",prompt:"進む 道のりは？",unit:"m",
         answer:distance,equation:equation(speed+" × "+time,speed+" ÷ "+time,seed)} :
       {kind,story:distance+" mを 分速 "+speed+" mで 進みます。",prompt:"かかる 時間は？",
+        model:solo?null:{family:"measure",kind:"minute-tape",distance,speed,duration:time},
         unit:"分",answer:time,equation:equation(distance+" ÷ "+speed,distance+" × "+speed,seed)};
   }
 

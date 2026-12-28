@@ -48,8 +48,9 @@ const GradeFiveRatio = (() => {
       (hint>=2?'<p>文で「もとに」と いっている 回の 右端を 1に します。</p>':"")+'</div>';
   }
 
-  function ratioLine(model,state,hint) {
-    const x=v=>34+v*144;
+  const ratioX=value=>34+value*144;
+  function ratioLine(model,state,hint,interactive=false) {
+    const x=ratioX;
     const baseX=x(1), comparedX=x(model.p/100), end=x(1.5);
     const available=[0,.5,1,1.5];
     const description = "上の テープは "+model.part+" cm。下の 割合の 数直線で 1は "+model.base+" cmの 位置です。";
@@ -59,8 +60,12 @@ const GradeFiveRatio = (() => {
       (hint>=2?'<line class="geo-guide" x1="'+baseX+'" y1="29" x2="'+baseX+'" y2="88"/>':"")+
       axis(x(0),93,end)+model.ticks.map(value=>tick(x(value),93)).join("")+
       available.map(value=>label(x(value),112,value)).join("")+
-      (hint ? label(baseX,132,"100%") : "")+
-      (state.pick===undefined?"":dot(x(state.pick),93,"geo-move-point")),hint?144:129);
+      (hint || model.direct ? label(baseX,132,"100%") : "")+
+      (state.pick===undefined?"":(model.direct?
+        '<line class="geo-guide" x1="'+x(state.pick)+'" y1="55" x2="'+x(state.pick)+'" y2="88"/>':"")+
+        dot(x(state.pick),93,"geo-move-point"))+
+      (interactive&&model.direct?'<rect data-ratio-axis x="24" y="69" width="236" height="52" fill="transparent" aria-hidden="true"/>':""),
+      hint||model.direct?144:129);
   }
 
   function fractionLine(model,state,hint) {
@@ -104,12 +109,12 @@ const GradeFiveRatio = (() => {
     return '<line class="'+style+'" x1="'+a+'" y1="'+y+'" x2="'+b+'" y2="'+y+'"/>';
   }
 
-  function draw(model,state,hint) {
+  function draw(model,state,hint,interactive=false) {
     switch(model.kind) {
       case "tapes":return tapes(model,state,hint);
       case "remaining-tape":return remainingTape(model,state);
       case "roles":return roles(model,hint);
-      case "ratio-line":return ratioLine(model,state,hint);
+      case "ratio-line":return ratioLine(model,state,hint,interactive);
       case "fraction-line":return fractionLine(model,state,hint);
       case "quotient":return quotient(model,hint);
       default:return notation(model,hint);
@@ -132,9 +137,22 @@ const GradeFiveRatio = (() => {
       const ratio=item.control==="ratio-line";
       const marks=item.model.ticks.map((value,i)=>tool("mark-"+i,ratio?value+"":value+"区切り",
         ' aria-pressed="'+(s.pick===value)+'"')).join("");
-      return '<div class="g5-ratio-marks">'+marks+'</div><div class="written-tools">'+check(s.pick===undefined?" disabled":"")+'</div>';
+      const choice=ratio&&item.model.direct?'<p class="g5-ratio-keys" data-action-cue="tap">下の 数の ボタンでも えらべます。'+
+        (s.pick===undefined?"":' <output>いま 選んだ 目盛 '+s.pick+'</output>')+'</p>':"";
+      return choice+'<div class="g5-ratio-marks">'+marks+'</div><div class="written-tools">'+check(s.pick===undefined?" disabled":"")+'</div>';
     }
     return "";
+  }
+
+  function axisChoice(model,axis,event) {
+    const figure=axis.ownerSVGElement, matrix=figure.getScreenCTM();
+    if(!matrix) return -1;
+    const point=figure.createSVGPoint();
+    point.x=event.clientX;
+    point.y=event.clientY;
+    const x=point.matrixTransform(matrix.inverse()).x;
+    return model.ticks.reduce((best,value,i)=>
+      Math.abs(ratioX(value)-x)<Math.abs(ratioX(model.ticks[best])-x)?i:best,0);
   }
 
   function act(state,action,model) {
@@ -171,6 +189,6 @@ const GradeFiveRatio = (() => {
     "decimal-fraction":"小数の けたを 数え、同じ 大きさの 分数に しよう。",
     "fraction-compare":"丸める前の 値を、同じ 分母で くらべよう。",
   };
-  return {draw,controls,previewControls,act,check,warnings,isTask};
+  return {draw,controls,previewControls,axisChoice,act,check,warnings,isTask};
 })();
 if (typeof module!=="undefined") module.exports=GradeFiveRatio;
