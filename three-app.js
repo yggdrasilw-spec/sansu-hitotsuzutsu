@@ -4,6 +4,12 @@ const ThreeLesson = (() => {
   const { title, stages, guidedPhases, soloPhases, sign, middle, total, checkMove } = ThreeData;
   const storage = "sansu-hitotsuzutsu-three-v1";
   const traceKeys = [0, 1, 2];
+  const examples = [
+    { start:2, first:1, second:1 },
+    { start:5, first:-1, second:-2 },
+    { start:4, first:-1, second:2 },
+    { start:6, first:1, second:-3 },
+  ];
   const tasks = {
     trace: "はじめに けいさんする ところを なぞろう。",
     first: "1かいめ。カードを おして うごかそう。",
@@ -44,6 +50,7 @@ const ThreeLesson = (() => {
   const guide = on => on ? " data-guide" : "";
   const label = text => ' aria-label="'+text+'"';
   const firstModel = () => stage().guided && !state.outcomes.length && phase() === "trace";
+  const showingModel = () => firstModel() && !state.modelClosed && !state.open;
   function prompt() {
     if (!row()) return "この れんしゅうは おわったよ。";
     const kind = phase();
@@ -60,7 +67,7 @@ const ThreeLesson = (() => {
     const q = stage().rows[outcomes.length];
     const home = range(q?.start ?? 0);
     return { outcomes, phaseIndex: 0, home, baseline: home, traces: [], levels: [], value: "", signChoice: "",
-      level: 0, open: false, issue: "", keypad: false };
+      level: 0, open: false, issue: "", keypad: false, modelStep: 0, modelClosed: false, modelSeen: false, hintStep: 0 };
   }
 
   function load() {
@@ -77,6 +84,7 @@ const ThreeLesson = (() => {
     if (index === undefined) return title;
     const q = row();
     if (!q) return prompt();
+    if (showingModel()) return "べつの れいで、カードの うごきを みよう。";
     const amount = d => Math.abs(d)+"まい "+(d > 0 ? "もらう。" : "わたす。");
     if (!stage().guided && phase() !== "sign") return q.start+(q.first > 0 ? " たす " : " ひく ")+Math.abs(q.first)+
       (isSecond(phase()) ? (q.second > 0 ? " たす " : " ひく ")+Math.abs(q.second) : "")+"。"+prompt();
@@ -118,7 +126,9 @@ const ThreeLesson = (() => {
     const wrongMoves = delta > 0 ? leaving : entering;
     const next = correctMoves.length === Math.abs(delta) ? undefined : deck.find(id => state.home.includes(id) === (delta < 0) && before.includes(id) === (delta < 0));
     const help = wrongMoves[0] ?? (correctMoves.length > Math.abs(delta) ? correctMoves.at(-1) : next);
-    const tray = (name, inside) => '<div class="three-tray" role="group"'+label(name)+'><strong>'+name+'</strong><div>'+
+    const tray = (name, inside) => {
+      const source = moving && state.open && state.level === 2 && inside === (delta < 0);
+      return '<div class="three-tray" role="group"'+label(name)+guide(source)+'><strong>'+name+'</strong><div>'+
       deck.filter(id => state.home.includes(id) === inside).map(id => {
         const moved = before.includes(id) !== inside;
         const graphic = '<span class="three-tile" aria-hidden="true">'+(moved && moving ? "✓" : "●")+'</span>';
@@ -126,6 +136,7 @@ const ThreeLesson = (() => {
           label(name+"の カードを "+(inside ? "となりに わたす" : "じぶんの はこに いれる"))+
           guide(partial && id === help)) : '<span role="img" aria-label="カード">'+graphic+'</span>';
       }).join("")+'</div></div>';
+    };
     return '<div class="three-board">'+tray("じぶんの はこ", true)+tray("となりの はこ", false)+'</div>'+
       (moving ? '<p class="three-moved" aria-live="polite">いれた '+state.home.filter(id => !before.includes(id)).length+
         'まい ・ だした '+before.filter(id => !state.home.includes(id)).length+'まい</p>' : "");
@@ -144,8 +155,7 @@ const ThreeLesson = (() => {
   }
 
   function hintsFor(kind) {
-    if (state.level === 4) return '<p>べつの れい。2まい から 1まい もらうと、3まい。'+
-      'その 3まいから 1まい わたすと、2まい。</p><p>2 ＋ 1 → 3。 3 − 1 → 2。</p>';
+    if (state.level === 4) return moveModel(true);
     const group = kind === "first" || kind === "second" ? hints.move : hints[kind];
     const sample = !stage().guided && kind !== "sign" && state.level === 3 ?
       '<p>はじめの かずや とちゅうの かずを、かみに ○で かいて みよう。'+
@@ -154,30 +164,47 @@ const ThreeLesson = (() => {
       button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント");
   }
 
-  function moveModel() {
-    const q = [{start:2,first:1,second:1},{start:5,first:-1,second:-2},{start:4,first:-1,second:2}][index];
+  function moveModel(inHint = false) {
+    const q = examples[index];
+    const step = inHint ? state.hintStep : state.modelStep;
     const frames = [q.start,middle(q),total(q)];
-    const shift = delta => sign(delta)+Math.abs(delta);
-    return '<figure class="three-starter"><figcaption>みほん。1かいめの あとの かずを、2かいめの はじめに つかう。</figcaption>'+
-      '<div class="three-starter-frames">'+frames.map((n,i)=>
-        (i ? '<span aria-label="'+(i===1 ? "1かいめ " : "2かいめ ")+shift(i===1 ? q.first : q.second)+'">'+shift(i===1 ? q.first : q.second)+' →</span>' : '')+
-        '<span class="three-starter-pile" aria-label="'+["はじめ ","とちゅう ","さいご "][i]+n+'まい"><span aria-hidden="true">'+
-        '●'.repeat(n)+'</span><b aria-hidden="true">'+n+'まい</b></span>').join("")+'</div></figure>';
+    const reserve = Math.max(...frames)+1;
+    const amount = delta => Math.abs(delta)+"まい "+(delta > 0 ? "もらう" : "わたす");
+    const pile = (name,n,changed) => '<div class="three-model-pile" role="group"'+label(name+" "+n+"まい")+
+      '><b>'+name+'</b><div aria-hidden="true">'+range(n).map(i => '<span class="three-tile">'+
+      (i >= n-changed ? "✓" : "●")+'</span>').join("")+'</div></div>';
+    const received = step === 0 ? 0 : frames[step]-frames[step-1];
+    const story = step === 0 ? "はじめは "+q.start+"まい。" :
+      (step === 1 ? "1かいめの あと "+frames[1]+"まい。" : frames[1]+"まいから うごかして、さいごは "+frames[2]+"まい。");
+    return '<section class="three-starter" aria-label="べつの れい">'+
+      '<p><strong>べつの れい</strong></p><p role="status">'+story+'</p>'+
+      '<div class="three-model-board">'+pile("じぶん",frames[step],Math.max(0,received))+
+      pile("となり",reserve-frames[step],Math.max(0,-received))+'</div>'+
+      (step === 1 ? '<p>2かいめは、この '+frames[1]+'まいから。</p>' : "")+
+      '<div class="three-actions">'+
+      (!inHint && step === 2 ? button("modelclose","もんだいへ","primary") : "")+
+      (step < 2 ? button(inHint ? "hintstep" : "modelstep",
+        (step+1)+"かいめ。"+amount(step === 0 ? q.first : q.second),!inHint ? "primary" : "quiet-button") :
+        button(inHint ? "hintagain" : "modelagain","みほんを はじめから"))+
+      (!inHint && step < 2 ? button("modelclose","もんだいへ") : "")+
+      '</div></section>';
   }
 
   function render(focusId) {
     const q = row();
     const kind = phase();
+    const modelVisible = q && showingModel();
     const partial = state.open && state.level === 3;
     const checks = state.outcomes.flat();
     const independent = state.outcomes.filter(levels => levels.every(level => !level)).length;
     const confirmed = q && (isSecond(kind) || !kind);
     panel.innerHTML = '<a class="back-link" href="#three">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
-      '<h3 id="three-prompt" tabindex="-1">'+prompt()+'</h3>'+
-      (q ? (firstModel() && !state.open ? moveModel() : "")+scene(q, kind)+expression(q, kind, partial)+
+      '<h3 id="three-prompt" tabindex="-1">'+(modelVisible ? "カードの うごきを みよう。" : prompt())+'</h3>'+
+      (modelVisible ? moveModel() : q ? scene(q, kind)+expression(q, kind, partial)+
         (kind === "trace" ? '<p>なぞるか、ひとつずつ おそう。</p>' : "")+
-        (confirmed ? '<p class="three-middle">とちゅう <strong>'+middle(q)+'</strong>まい</p>' : "")+
+        (confirmed ? '<p class="three-middle">とちゅう <strong>'+middle(q)+'</strong>まい'+
+          (kind === "sign" || kind === "second" ? ' <span>→ 2かいめの はじめ</span>' : "")+'</p>' : "")+
         cards(q, kind, partial)+answerField(kind)+
         '<p id="three-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
         (kind ? '<div class="three-actions">'+button("check", "たしかめる", "primary")+
@@ -213,9 +240,9 @@ const ThreeLesson = (() => {
       speak(feedback[state.issue]);
       return "three-feedback";
     }
-    state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
+    state.levels.push(firstModel() && state.modelSeen ? Math.max(1,state.level) : state.level);
     if (kind === "first") state.baseline = state.home;
-    Object.assign(state, { phaseIndex: state.phaseIndex+1, level: 0, open: false, value: "" });
+    Object.assign(state, { phaseIndex: state.phaseIndex+1, level: 0, open: false, value: "", hintStep: 0 });
     speak(spoken());
     return "three-prompt";
   }
@@ -232,6 +259,18 @@ const ThreeLesson = (() => {
     switch (action) {
       case "card": state.home = toggle(state.home, Number(value)); state.issue = ""; break;
       case "trace": state.traces = toggle(state.traces, Number(value)); state.issue = ""; break;
+      case "modelstep":
+        state.modelSeen = true;
+        state.modelStep++;
+        if (state.modelStep === 2) focus = "three-modelclose";
+        break;
+      case "modelagain": state.modelStep = 0; focus = "three-modelstep"; break;
+      case "modelclose": state.modelClosed = true; focus = "three-prompt"; speak(spoken()); break;
+      case "hintstep":
+        state.hintStep++;
+        if (state.hintStep === 2) focus = "three-hintagain";
+        break;
+      case "hintagain": state.hintStep = 0; focus = "three-hintstep"; break;
       case "undo": state.home = state.baseline; state.traces = []; state.issue = ""; break;
       case "plus":
       case "minus": state.signChoice = action === "plus" ? "＋" : "−"; state.issue = ""; break;
@@ -260,14 +299,21 @@ const ThreeLesson = (() => {
       swept = false;
       const start = event.target.closest(".three-trace");
       if (start && event.isPrimary && event.button === 0) {
-        stroke = { first: Number(start.id.at(-1)), pointer: event.pointerId };
+        stroke = { first: Number(start.id.at(-1)), pointer: event.pointerId, previous: [...state.traces], issue: state.issue };
+        start.setPointerCapture(event.pointerId);
       }
       return;
     }
     if (!stroke || event.pointerId !== stroke.pointer) return;
     if (event.type !== "pointermove") {
+      if (event.type === "pointercancel") {
+        state.traces = stroke.previous;
+        state.issue = stroke.issue;
+        for (const i of traceKeys) panel.querySelector("#three-trace-"+i).setAttribute("aria-pressed",String(state.traces.includes(i)));
+        panel.querySelector("#three-feedback").textContent = feedback[state.issue] || "";
+      }
       stroke = null;
-      if (swept) save();
+      if (swept && event.type === "pointerup") save();
       return;
     }
     const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest(".three-trace");
@@ -299,9 +345,9 @@ const ThreeLesson = (() => {
       return null;
     }
     index = Math.max(0, Math.min(stages.length-1, index));
-    state = prior[index] || fresh();
+    state = { ...fresh(), ...prior[index] };
     panel.addEventListener("click", click);
-    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerleave"]) panel.addEventListener(type, trace);
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]) panel.addEventListener(type, trace);
     const input = event => {
       if (event.target.id !== "three-value" || event.isComposing) return;
       event.target.value = event.target.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, 2);

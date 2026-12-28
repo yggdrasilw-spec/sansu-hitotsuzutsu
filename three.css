@@ -110,5 +110,9 @@
   background: #f1faf6;
 }
 .three-starter { margin: .5rem 0; padding: .55rem; border: 1px solid #a6b8bd; border-radius: .55rem; background: #f4faf8; }
-.three-starter-frames { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
-.three-starter-pile { display: grid; justify-items: center; border: 1px solid #a6b8bd; border-radius: .25rem; padding: .16rem .25rem; color: #165e57; }
+.three-starter p { margin: .24rem 0; }
+.three-model-board { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; margin: .45rem 0; }
+.three-model-pile { display: grid; align-content: start; gap: .22rem; border: 1px solid #96bdb6; border-radius: .35rem; padding: .34rem; }
+.three-model-pile > div { display: flex; flex-wrap: wrap; gap: .16rem; min-height: 2rem; }
+.three-model-pile .three-tile { width: 23px; height: 26px; }
+.three-middle span { display: inline-block; }
