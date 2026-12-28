@@ -20,6 +20,15 @@ const GradeFiveWorkedExamples = (() => {
       return [[ratio("ratio-line",sample),"30 cmの 右はしは 1＝100%。45 cmの 帯は その先まで のびている。"],
         [ratio("ratio-line",sample,{pick:1.5}),"右はしの 真下は 1.5。1に 半分を 足した 長さは 150%。"]];
     }
+    if (kind==="rate") {
+      const q={base:24,part:30};
+      return [[ratio("reference-tapes",q),"青の 24 cmが もと。まず 青の テープを えらぶ。"],
+        [ratio("reference-tapes",q,{reference:"blue"}),"青の 右はしが 1＝100%。緑は 青より 長い。30 ÷ 24 ＝ 1.25、つまり 125%。"]];
+    }
+    if (kind==="percent-convert") return [
+      [ratio("percent-grid",{sheets:2}),"まず 1枚の 100ますを 1と 見る。1ますは 0.01（1%）。"],
+      [ratio("percent-grid",{sheets:2},{cells:132}),"別の 例の 1.32は、1枚ぜんぶと 32ます。100%と 32%を 合わせて 132%。"],
+    ];
     if (kind==="ratio-base") return [
       [ratio("roles",{older:32,newer:40}),"前回の 32本と 今回の 40本。「前回の 何倍」かを 聞いている。"],
       [equation("前回 32本 → 1　／　今回 40本 → くらべる量"),"文で 指定された 前回を 1と する。多い方が いつも 1に なるわけではない。"],

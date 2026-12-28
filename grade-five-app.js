@@ -430,7 +430,7 @@ const GradeFiveLesson = (() => {
       if(i>=0) panel.querySelector("#g5-ratio-mark-"+i)?.click();
       return;
     }
-    const pressed=event.target.closest("button");
+    const pressed=event.target.closest("button, .g5-percent-grid [data-geometry]");
     if (!pressed) return;
     const {choice,mark,key,geometry}=pressed.dataset;
     const item=state.done?null:current();

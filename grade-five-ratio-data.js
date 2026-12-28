@@ -62,8 +62,9 @@ const GradeFiveRatioData = (() => {
     }
     if (kind==="percent-convert") {
       const value=p+(seed%5-2)*5;
-      return seed%2?{kind,story:"割合は "+value/100+"です。",prompt:"百分率で 表すと？",answer:value,unit:"%"}:
-        {kind,story:"割合は "+value+"%です。",prompt:"小数で 表すと？",answer:value/100,unit:"小数"};
+      const model=solo?null:{family:"ratio",kind:"percent-grid",sheets:value>100?2:1};
+      return seed%2?{kind,model,story:"割合は "+value/100+"です。",prompt:"百分率で 表すと？",answer:value,unit:"%"}:
+        {kind,model,story:"割合は "+value+"%です。",prompt:"小数で 表すと？",answer:value/100,unit:"小数"};
     }
     if (kind==="remaining") {
       const removed=[15,20,35,45][seed%4], rest=(100-removed)/100;
@@ -81,7 +82,7 @@ const GradeFiveRatioData = (() => {
         "もとの 長さは 何 cm？",base,"cm",part+" ÷ "+rate,part+" × "+rate],
     };
     const [story,prompt,answer,unit,rule,other]=fields[kind];
-    return {kind,story,prompt,answer,unit,model:solo?null:{...known,unknown:kind},equation:equation(rule,other,seed)};
+    return {kind,story,prompt,answer,unit,model:solo?null:{...known,kind:kind==="rate"?"reference-tapes":"tapes",unknown:kind},equation:equation(rule,other,seed)};
   }
 
   function numbers(kind,seed,solo) {

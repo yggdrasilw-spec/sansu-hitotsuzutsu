@@ -35,7 +35,48 @@ const GradeFiveRatio = (() => {
         "左の しまの 部分は 切る "+model.removed+"%。")+'</p></figure>';
   }
 
+  function referenceTapes(model,s,interactive) {
+    const max=Math.max(model.base,model.part);
+    function tape(name,cm,role) {
+      const tag=interactive?"button":"div";
+      const active=s.reference===role;
+      const attrs=interactive?' type="button" id="g5-ratio-model-base-'+role+'" data-geometry="model-base-'+role+
+        '" aria-pressed="'+active+'"':"";
+      const baseLabel=active&&role==="blue"?"（1＝100%）":"";
+      return '<'+tag+' class="g5-reference-tape"'+attrs+' style="--ref-length:'+100*cm/max+'%">'+
+        '<span class="g5-reference-label">'+name+' '+cm+' cm'+baseLabel+'</span>'+
+        '<span aria-hidden="true" class="g5-reference-strip g5-reference-'+role+'"></span></'+tag+'>';
+    }
+    return '<figure class="g5-unit-tape g5-reference-board" data-action-cue="tap">'+
+      '<figcaption>'+(interactive?"もとに する テープを おそう。":"テープの 左はしを そろえて くらべる。")+'</figcaption>'+
+      tape("青",model.base,"blue")+tape("緑",model.part,"green")+
+      (s.reference==="green"?'<p class="g5-model-result">文では 青を もとに します。青の テープを おそう。</p>':
+        s.reference==="blue"?'<p class="g5-model-result">青の 右はしが 1＝100%。その 長さを もとに 緑を くらべる。</p>':"")+'</figure>';
+  }
+
+  function percentGrid(model,s,interactive) {
+    const grids=Array.from({length:model.sheets},(_,sheet)=>{
+      const base=sheet*100, cells=Array.from({length:100},(_,i)=>{
+        const n=base+i+1;
+        return '<i'+(interactive?' data-geometry="model-percent-cell-'+n+'"':"")+
+          (n<=(s.cells||0)?' data-filled':"")+'></i>';
+      }).join("");
+      return '<div><p>'+ (sheet+1)+'枚目（100ます）</p><div class="g5-percent-grid" aria-hidden="true">'+cells+'</div></div>';
+    }).join("");
+    const filled=s.cells||0;
+    return '<figure class="g5-unit-tape g5-percent-model" data-action-cue="tap">'+
+      '<figcaption>100ますが 1。1ますは 0.01（1%）。'+
+      (interactive?"左上から 色を ぬる 最後の ますを おそう。":"")+'</figcaption>'+grids+
+      (filled?'<p class="visually-hidden">色を ぬった ます：'+filled+'</p>':"")+'</figure>';
+  }
+
   function previewControls(item,s,button) {
+    if(item.model?.kind==="percent-grid") {
+      const count=s.cells||0, limit=item.model.sheets*100;
+      return '<div class="written-tools">'+[[10,"10ます ぬる"],[1,"1ます ぬる"],[-1,"1ます けす"],[-10,"10ます けす"]].map(([delta,label])=>
+        button("ratio-model-percent-step-"+delta,label,' data-geometry="model-percent-step-'+delta+'"'+
+          (delta>0&&count===limit || delta<0&&count===0?" disabled":""))).join("")+'</div>';
+    }
     if(item.model?.kind!=="remaining-tape") return "";
     return '<div class="written-tools">'+button("ratio-model-remove",s.removed?"切る 前に もどす":"切った 部分を はずす",
       ' data-geometry="model-remove" aria-pressed="'+Boolean(s.removed)+'"')+'</div>';
@@ -113,6 +154,8 @@ const GradeFiveRatio = (() => {
     switch(model.kind) {
       case "tapes":return tapes(model,state,hint);
       case "remaining-tape":return remainingTape(model,state);
+      case "reference-tapes":return referenceTapes(model,state,interactive);
+      case "percent-grid":return percentGrid(model,state,interactive);
       case "roles":return roles(model,hint);
       case "ratio-line":return ratioLine(model,state,hint,interactive);
       case "fraction-line":return fractionLine(model,state,hint);
@@ -156,6 +199,18 @@ const GradeFiveRatio = (() => {
   }
 
   function act(state,action,model) {
+    if(model?.kind==="reference-tapes" && (action==="model-base-blue" || action==="model-base-green")) {
+      const role=action.slice("model-base-".length);
+      return {...state,reference:state.reference===role?null:role,mistake:role==="green"};
+    }
+    if(model?.kind==="percent-grid") {
+      const cell=action.match(/^model-percent-cell-(\d+)$/), step=action.match(/^model-percent-step-(-?\d+)$/);
+      if(cell || step) {
+        const before=state.cells||0;
+        const next=cell ? (+cell[1]===before?before-1:+cell[1]) : before+Number(step[1]);
+        return {...state,cells:Math.max(0,Math.min(model.sheets*100,next))};
+      }
+    }
     if (action==="model-remove" && model.kind==="remaining-tape") return {...state,removed:!state.removed};
     if (action==="set-base") return {...state,base:true};
     if (action==="trace-step") return {...state,steps:Math.min(model.n,(state.steps||0)+1)};

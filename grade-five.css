@@ -86,6 +86,22 @@
     repeating-linear-gradient(to right,#ffdb88 0 calc(var(--tile-width) - 1px),#795610 calc(var(--tile-width) - 1px) var(--tile-width));
 }
 .g5-ratio-svg [data-ratio-axis] { cursor:pointer; touch-action:manipulation; }
+.g5-reference-tape {
+  display:block; width:100%; text-align:start; padding:.35rem .4rem;
+  margin-block:.25rem; background:#fff; border:1px solid #ced8e1; border-radius:.5rem;
+}
+.g5-reference-label,.g5-reference-strip { display:block; }
+.g5-reference-strip { width:var(--ref-length); height:1.1rem; border:1px solid #2e516a; margin-block-start:.2rem; }
+.g5-reference-blue { background:#91c6ee; }
+.g5-reference-green { background:#badaaa; }
+.g5-percent-grid {
+  max-width:16.5rem; display:grid; grid-template-columns:repeat(10,minmax(0,1fr));
+  border:1px solid #496782; background:#fff;
+}
+.g5-percent-grid i { aspect-ratio:1; box-sizing:border-box; border:1px solid #c3d3e1; }
+.g5-percent-grid i[data-geometry] { cursor:pointer; touch-action:manipulation; }
+.g5-percent-grid i[data-filled] { background:#91c6ee; border-color:#477aa0; }
+.g5-percent-model p { margin:.35rem 0 .15rem; }
 .g5-ratio-keys { margin:.2rem 0; }
 .g5-model-result { margin:.3rem 0; }
 .g5-ratio-tapes { margin-block: .5rem 1rem; }
