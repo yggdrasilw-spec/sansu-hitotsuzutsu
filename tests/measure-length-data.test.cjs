@@ -7,7 +7,7 @@ const {mathReading} = require("../learning-audio.js");
 test("eight stages, with distinct independent examples and correct measures", () => {
   assert.equal(stages.length,10);
   const original=stages.slice(0,8);
-  assert.equal(original.flatMap(stage=>stage.rows).length,31);
+  assert.equal(original.flatMap(stage=>stage.rows).length,32);
   const solo = original.at(-1);
   assert.ok(solo.solo);
   const earlier = original.slice(0,-1).flatMap(stage=>stage.rows).map(JSON.stringify);
@@ -19,6 +19,14 @@ test("eight stages, with distinct independent examples and correct measures", ()
     else if (q.km) assert.equal(q.correct,q.km*1000+q.m+(q.extra||0));
     if (q.count) assert.ok(q.start>=0 && q.end>q.start && q.end<=q.count);
   }
+});
+
+test("offset practice requires a span before the fresh independent scale", () => {
+  const [a,b,c,self] = stages[4].rows;
+  assert.ok([a,b,c].every(q=>q.traceBeforeAnswer&&!q.independent));
+  assert.ok(self.independent&&!self.traceBeforeAnswer);
+  assert.ok(stages.flatMap(s=>s.rows).every(q=>q===self || !q.count ||
+    q.start!==self.start || q.end!==self.end || q.step!==self.step));
 });
 
 test("flexible input preserves the requested form and identifies separate errors", () => {

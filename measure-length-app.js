@@ -20,6 +20,7 @@ const MeasureLengthLesson = (() => {
     second:"はじめの 道のりは 出たね。あとの 道のりも 合わせよう。",
     sum:"二つの 道のりを mに そろえて 合わせよう。",
     traceFirst:"目盛りの あいだを 先に たどろう。",
+    traceEnds:"青い 帯の 左はしから 右はしまで なぞり直そう。帯の 外は ふくめないよ。",
     retry:"もういちど たしかめよう。",
     estimateRange:"よく 知っている 物の 長さと くらべよう。",
     chooseTool:"はかる 長さまで とどくか、1cmごとに 読めるかを たしかめよう。",
@@ -54,13 +55,14 @@ const MeasureLengthLesson = (() => {
   };
   const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
     stage?.rows[state.results.length];
-  const solo = () => stage.solo && (!original || state.results.length > 0);
+  const solo = () => Boolean(row()?.independent || stage.solo && (!original || state.results.length > 0));
   const eligible = p => stage.solo && !original && Boolean(practiceRows(p));
   const span = p => [p.start,p.end];
   const hasTrace = p => {
     const [start,end] = span(p);
     return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
   };
+  const endpointText = q => hasTrace(q) ? "左はし "+q.start*q.step+"cm ／ 右はし "+q.end*q.step+"cm" : "";
   const scale = q => Number.isInteger(q.count);
   const tools = q => scale(q) && (!solo() || q.kind === "align" || Boolean(q.scene));
   const plan = q => q?.scene && q.kind==="offset" ? (state.plan??0) : 2;
@@ -133,6 +135,7 @@ const MeasureLengthLesson = (() => {
   function scaleBoard(q) {
     const active = tools(q) && !state.done;
     return '<div class="ml-board'+(active ? " ml-active" : "")+'" id="ml-board">'+ruler(q)+'</div>'+
+      (q.traceBeforeAnswer ? '<div id="ml-endpoints" role="status">'+endpointText(q)+'</div>' : '')+
       (active ? '<div class="ml-controls ml-ruler-controls">'+button("back","← もどす",state.cursor===0?" disabled":"")+
         '<label class="ml-slider"><span class="visually-hidden">'+(q.kind==="align" ? "巻きじゃくの 位置" : "目盛りの 位置")+
         '</span><input id="ml-cursor" type="range" min="0" max="'+max(q)+'" value="'+state.cursor+
@@ -191,7 +194,8 @@ const MeasureLengthLesson = (() => {
         Array.from({length:10},(_,i)=>button("digit-"+((i+1)%10),String((i+1)%10))).join("")+
         (q.unit==="km-m" ? button("digit-km","km")+button("digit-m","m") : "")+button("erase","一字けす")+'</div>' : "";
       const instruction = scale(q) && q.kind!=="align" && !solo() && !state.done ?
-        '<p class="ml-instruction">図を なぞれるよ。ボタンや 矢じるしキーでも 目盛りを たどれるよ。</p>' : "";
+        (q.traceBeforeAnswer ? '<p class="ml-instruction" data-action-cue>帯の 左はしから 右はしまで なぞろう。矢じるしでも たどれるよ。</p>' :
+          '<p class="ml-instruction">図を なぞれるよ。ボタンや 矢じるしキーでも 目盛りを たどれるよ。</p>') : "";
       const reason = original && !solo() && original.firstCheck?.issue ?
         '<p>'+errors[original.firstCheck.issue]+'</p>' : "";
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
@@ -225,8 +229,9 @@ const MeasureLengthLesson = (() => {
     const q = row();
     if (!q || state.done) return;
     const answer = q.kind==="align" ? state.cursor : state.selected ?? parse(q,state.text);
-    const result = original && !solo() && !hasTrace(q) ? "traceFirst" : issue(q,answer);
-    const access = ["blank","unit","traceFirst"].includes(result);
+    const traceNeeded = q.traceBeforeAnswer || original && !solo();
+    const result = traceNeeded && !hasTrace(q) ? (q.traceBeforeAnswer && state.trace ? "traceEnds" : "traceFirst") : issue(q,answer);
+    const access = ["blank","unit","traceFirst","traceEnds"].includes(result);
     if (!access) {
       if (eligible(q)) state.firstCheck ??= {text:state.text,issue:result};
       else if (original && solo()) state.independentFirst ??= {text:state.text,issue:result};
@@ -352,6 +357,8 @@ const MeasureLengthLesson = (() => {
       panel.querySelector("#ml-back").disabled = state.cursor===0;
       panel.querySelector("#ml-forward").disabled = state.cursor===max(row());
       panel.querySelector("#ml-board").innerHTML = ruler(row());
+      const q = row();
+      if (q.traceBeforeAnswer) panel.querySelector("#ml-endpoints").textContent = endpointText(q);
     } else return;
     save();
   }

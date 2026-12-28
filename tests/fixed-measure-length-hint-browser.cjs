@@ -38,6 +38,11 @@ function stage(route){
         if(p.scene&&p.kind==="offset"){
           click("plan-"+p.estimate);click("plan-"+p.tool);
         }
+        if(p.traceBeforeAnswer){
+          answer(p,false);
+          must(read().issue==="traceFirst"&&!read().retried,"missing trace was counted as a wrong length");
+          move(p.start);click("anchor");move(p.end);
+        }
         if(recovery){
           answer(p,true);
           must(read().retried&&!read().done,"incorrect answer not tracked");

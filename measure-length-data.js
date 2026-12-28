@@ -34,7 +34,9 @@ const MeasureLengthData = (() => {
       scale("read",10,0,7),scale("read",5,0,11),scale("read",25,0,6),
     ]),
     stage("途中の 目盛りから 長さを はかる", [
-      scale("offset",10,3,9),scale("offset",5,5,10),scale("offset",25,2,11),
+      ...[scale("offset",10,3,9),scale("offset",5,5,10),scale("offset",25,2,11)]
+        .map(q=>({...q, traceBeforeAnswer:true})),
+      {...scale("offset",15,2,7), independent:true},
     ]),
     stage("kmと mを 入れかえる", [
       convert(1,0),convert(3,240),convert(2,560,"km-m"),convert(4,35,"km-m"),
