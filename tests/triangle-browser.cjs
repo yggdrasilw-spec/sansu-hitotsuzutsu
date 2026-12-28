@@ -11,7 +11,20 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   const filled = value => evalIn("(()=>{const field=document.querySelector('#tri-text');field.value="+JSON.stringify(value)+
     ";field.dispatchEvent(new Event('input',{bubbles:true}));})()");
   async function drag(start,end) {
-    await evalIn("document.querySelector('.tri-board').scrollIntoView({block:'center'})");
+    // The board may still move after focus, scrolling or a new construction.
+    // Read both targets from the same settled frame before sending touch input.
+    await send("Runtime.evaluate",{awaitPromise:true,expression:`(async()=>{
+      const svg=document.querySelector('.tri-board svg');
+      svg.scrollIntoView({block:'center',behavior:'instant'});
+      let last='',same=0;
+      for(let i=0;i<30&&same<3;i++){
+        await new Promise(requestAnimationFrame);
+        const {x,y,width,height}=svg.getBoundingClientRect();
+        const pos=[x,y,width,height].join(',');
+        same=last===pos?same+1:0;
+        last=pos;
+      }
+    })()`});
     const screen = point => evalIn("(()=>{const r=document.querySelector('.tri-board svg').getBoundingClientRect();return {x:r.left+r.width*"+
       (point[0]/320)+",y:r.top+r.height*"+(point[1]/226)+"};})()");
     const [a,b] = await Promise.all([screen(start),screen(end)]);

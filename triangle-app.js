@@ -91,11 +91,9 @@ const TriangleLesson = (() => {
       const c = corner(vs,i);
       return line(a,b)+(marks.includes(i) ? wedge(c.center,c.size,c.turn,22,"tri-wedge") : "");
     }).join("");
-    const numbers = p.kind==="name" ? vs.map((a,i) => {
-      const mid = midpoint(a,vs[(i+1)%3]);
-      const factor = 14/distance(mid,center);
-      return textAt(mid.map((x,j) => x+(center[j]-x)*factor),p.sides[i]+" cm");
-    }).join("") : "";
+    // A slim or rotated triangle cannot fit three measurements around its centroid.
+    const lengths = p.kind==="name" ? '<div class="tri-controls">'+
+      p.sides.map((n,i)=>'<span>'+names[i]+' '+n+' cm</span>').join("")+'</div>' : "";
     const markers = vs.map((a,i) => {
       const anchor = cl ? a : midpoint(a,vs[(i+1)%3]);
       const len = distance(anchor,center);
@@ -107,7 +105,7 @@ const TriangleLesson = (() => {
     }).join("");
     const descriptions = p.kind==="name" ? "辺の 長さは 順に "+p.sides.join("cm、")+"cm" :
       p.kind==="edges" ? "三角形。太い 辺は "+names[p.reference] : "角が 3つ ある 三角形";
-    return '<div class="tri-board" data-trace>'+svg(shape+numbers,descriptions)+markers+'</div>';
+    return '<div class="tri-board" data-trace>'+svg(shape,descriptions)+markers+'</div>'+lengths;
   }
 
   function angleBoard(p) {
