@@ -64,7 +64,7 @@ async function main(){
     const solve=async task=>{
       await page.evaluate(steps=>{
         for(const step of steps) {
-          if(step.kind==="g4-connect") document.querySelector('[data-g4-connect="'+step.answer+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
+          if(["g4-connect","g4-interval"].includes(step.kind)) document.querySelector('[data-'+step.kind+'="'+step.answer+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
           else if(step.options) document.querySelector("#g4next-option-"+step.answer).click();
           else if(step.kind==="g4-plot") document.querySelector('[data-g4-plot="'+step.answer+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
           else {
@@ -90,7 +90,7 @@ async function main(){
         models++;
       } else assert.equal(await button("trace").count(),0);
       for(let seed=1;seed<=3;seed++){
-        await solve(stage.build(seed));
+        await solve(stage.build(seed,stage.selectInterval?{}:undefined));
         await button("next").click();
         solved++;
       }

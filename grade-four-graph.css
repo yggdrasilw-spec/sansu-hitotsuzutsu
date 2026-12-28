@@ -17,6 +17,9 @@
 .g4line-chart .chart-axis { stroke: #183049; stroke-width: 2; }
 .g4line-chart .axis-cut { fill: none; stroke: #183049; stroke-width: 2; }
 .g4line-chart .guide-column { stroke: #b06700; stroke-width: 7; opacity: .36; }
+.g4line-chart .g4line-interval-band { fill:#fcf0d3; }
+.g4line-chart .g4line-height-guide { stroke:#78501a; stroke-width:1.5; stroke-dasharray:5 3; }
+.g4line-interval-target { cursor:pointer; }
 .g4line-chart .reading-pair { stroke: #cc8b10; stroke-width: 9; opacity: .5; }
 .g4line-chart .series-a { stroke: #174684; stroke-width: 3; }
 .g4line-chart .series-a-point { fill: #174684; }

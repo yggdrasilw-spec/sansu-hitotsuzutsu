@@ -51,6 +51,7 @@ const GradeFourNextLesson = (() => {
       (stage.positionNotebook || stage.verifyNotebook) && !state.positionVerifyNotebook ||
       stage.extendedNotebook && stage.legacyBuild && !state.extendedNotebook;
     if(legacy) return stage.legacyBuild(seed());
+    if(state.locateGraphInterval) return stage.build(seed(),{flat:state.mode==="retry" && state.results.length===0});
     return state.zeroGraphExample ? stage.build(seed(),true) : stage.build(seed());
   };
   const button=(action,label,attrs="",kind="quiet-button")=>
@@ -76,6 +77,7 @@ const GradeFourNextLesson = (() => {
   function fresh(mode,results=[],keys=false,before=null) {
     state=make(mode,results,keys,before);
     if(stage.zeroRetry && mode==="retry") state.zeroGraphExample=true;
+    if(stage.selectInterval) state.locateGraphInterval=true;
     if(stage.quotientZero) state.zeroNotebook=true;
     if(stage.twoDigitQuotient) state.twoDigitNotebook=true;
     if(stage.trialNotebook) state.trialNotebook=true;
@@ -123,6 +125,8 @@ const GradeFourNextLesson = (() => {
   }
 
   function promptHint(step) {
+    if(step.kind==="g4-difference" && step.tick && state.note==="wrong" && step.answer>0 && Number(state.answer)===step.answer/step.tick)
+      return "目盛りの すきまを 1こ と 数えず、左の 目盛りで 1つ分の 大きさを たしかめよう。";
     if(state.note==="fraction-format") return "分数は 3/5、帯分数は 1 3/5の ように 入れよう。";
     if(state.note==="decimal-zero") return "小数点の 右で、まとまりの ない 位も 0で 表します。位を 一つずつ 見直そう。";
     if(state.note==="zero-start") return "商は まだ 書き始めて いないよ。左はしを 空けて、次の 位も いっしょに 見よう。";
@@ -196,6 +200,7 @@ const GradeFourNextLesson = (() => {
             "上から 書いた 数を 見よう。いまの □に 何を 書くか、もう一度 えらぼう。")+'</p>');
     }
     const worked = GradeFourWorkedHints.course.has(id);
+    const workedStage=state.locateGraphInterval ? {...stage,build:sample=>stage.build(sample,{})} : stage;
     if(state.hint===2 && stage.positionNotebook && step.kind==="position") {
       const picked=state.answer ?? q.model.math.digits.length-1;
       body='<p>'+positionComparison(q,picked)+'</p>';
@@ -229,7 +234,7 @@ const GradeFourNextLesson = (() => {
       body+='<p>べつの 例　146 ÷ 4。左はしの 1に 4は 入らないので、百の位は 空けます。</p>'+
         (state.hint===4 ? '<p>十の位までの 14を 4で わると 3。十の位から 商を 書き始めます。</p>' : "");
     } else if (state.hint===3 && worked) {
-      body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial}) ||
+      body += GradeFourWorkedHints.show({stage:workedStage,question:q,step,seed:seed(),move:state.move,model,initial}) ||
         '<p>上の 図で いまの 手を たしかめよう。</p>';
     } else if(state.hint===3) {
       const sample=stage.example?.(seed(),3) ?? stage.build(8);
@@ -237,7 +242,7 @@ const GradeFourNextLesson = (() => {
       body+='<p>べつの 例の 一手</p><p>'+example.prompt+" "+example.why+'</p>';
     }
     if (state.hint===4 && step.kind!=="zero-start" && worked) {
-      body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial,full:true}) ||
+      body += GradeFourWorkedHints.show({stage:workedStage,question:q,step,seed:seed(),move:state.move,model,initial,full:true}) ||
         '<p>今の 手を、上の 図と 最初の ヒントで もう一度 たしかめよう。</p>';
     } else if(state.hint===4 && step.kind!=="zero-start") {
       const sample=stage.example?.(seed(),4) ?? stage.build(9);
@@ -287,12 +292,21 @@ const GradeFourNextLesson = (() => {
 
   function form(step) {
     const guided=state.mode==="guide";
-    if (["dec-fill","g4-plot","g4-connect"].includes(step.kind)) return guided ?
-      button("trace",({ "dec-fill":"見本を ぬる", "g4-plot":"見本の 点を 打つ", "g4-connect":"右となりの 点と 結ぶ" })[step.kind],"","primary") :
+    if (["dec-fill","g4-plot","g4-connect","g4-interval"].includes(step.kind)) return guided ?
+      button("trace",({ "dec-fill":"見本を ぬる", "g4-plot":"見本の 点を 打つ", "g4-connect":"右となりの 点と 結ぶ", "g4-interval":"2つの 曜日の 間を 見る" })[step.kind],"","primary") :
       '<form class="g4next-form"><button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
     if(guided && stage.positionNotebook)
       return '<p class="g4next-guide">上の □と、見ている 数の 位を そろえよう。</p>'+
         button("trace",state.positionExample ? "その 位に 商を たてる" : "左から 数を くらべる","","primary");
+    if (guided && state.locateGraphInterval && step.kind==="g4-direction") {
+      const explanation=["右の 点の 方が 高いよ。","右の 点の 方が 低いよ。","2つの 点は 同じ 高さだよ。"][step.answer];
+      return '<p class="g4next-guide">'+explanation+'</p>'+button("trace",step.options[step.answer]+" と 読む","","primary");
+    }
+    if (guided && state.locateGraphInterval && step.kind==="g4-difference") {
+      const gaps=step.answer/step.tick;
+      return '<p class="g4next-guide">'+(gaps ? gaps+"目盛り分。1目盛りは "+step.tick+"こだよ。" : "高さが 同じだから 0こだよ。")+
+        '</p>'+button("trace","差は "+step.answer+"こ","","primary");
+    }
     if (guided && !step.range) {
       if (dropStep(step)) return button("trace",state.dropPicked ? "同じ 列へ おろす" : "おろす すうじを えらぶ","","primary");
       const value=step.options ? step.options[step.answer] : step.range ? displayRange(step,step.answer) : step.answer;
@@ -532,7 +546,7 @@ const GradeFourNextLesson = (() => {
       if(stage.example) state.firstMiss ??= {kind:step.kind,prompt:step.prompt,input:step.options?.[state.answer] ?? state.answer};
     }
     save();
-    const direct=["dec-fill","g4-plot","g4-connect"].includes(step.kind);
+    const direct=["dec-fill","g4-plot","g4-connect","g4-interval"].includes(step.kind);
     render(step.options||direct?"g4next-check":step.range?"g4next-range":"g4next-value");
   }
 
@@ -544,7 +558,7 @@ const GradeFourNextLesson = (() => {
     save();
   }
 
-  const chartTarget = step => step?.kind==="g4-plot" || step?.kind==="g4-connect" ? "data-"+step.kind : null;
+  const chartTarget = step => ["g4-plot","g4-connect","g4-interval"].includes(step?.kind) ? "data-"+step.kind : null;
   function focusChart(target,selector) {
     if (!target) return;
     host.querySelector(selector+'[tabindex="0"]')?.setAttribute("tabindex","-1");
@@ -590,7 +604,7 @@ const GradeFourNextLesson = (() => {
     const point=attribute && event.target.closest("["+attribute+"]");
     if(point) {
       const value=Number(point.getAttribute(attribute));
-      setRange(attribute==="data-g4-connect" && state.answer===value ? null : value);
+      setRange(attribute!=="data-g4-plot" && state.answer===value ? null : value);
       focusChart(host.querySelector('['+attribute+'="'+value+'"]'),"["+attribute+"]");
       return;
     }

@@ -248,7 +248,7 @@ const GradeFourNextModel = (() => {
         '</p><p>わる数 <strong>'+d+'</strong>'+marks(d)+'</p></div>':"")+'</div>';
   }
 
-  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint,notebook}={}) {
+  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint,notebook,staticExample}={}) {
     if(model.kind==="division-verify") return verification(model,current,completed,entry,solved);
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
@@ -293,7 +293,7 @@ const GradeFourNextModel = (() => {
     if(model.kind.startsWith("g4fr-")) return GradeFourFractionModel.render(model,context);
     if(model.kind.startsWith("g4op-")) return GradeFourDecimalOperationModel.render(model,context);
     if(model.kind.startsWith("g4dec-")) return GradeFourDecimalModel.render(model,context);
-    if(model.kind.startsWith("g4-")) return GradeFourGraphModel.render(model,context);
+    if(model.kind.startsWith("g4-")) return GradeFourGraphModel.render(model,{...context,staticExample});
     return GradeFourMeasureModel.render(model,context);
   }
 

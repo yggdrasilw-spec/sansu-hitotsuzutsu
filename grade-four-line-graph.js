@@ -67,15 +67,19 @@ const GradeFourLineGraph = (() => {
       "点と 同じ 高さの 数は "+count(m.values[m.marked])+"。")]);
   }
 
-  function changes(seed) {
+  function changes(seed, exercise) {
     const m=series(seed,3,{tick:2});
+    if(exercise) m.mode="change";
+    if(exercise?.flat) m.values[m.section+1]=m.values[m.section];
     const delta=m.values[m.section+1]-m.values[m.section];
     const words=["ふえた","へった","かわらない"];
-    return question(m,[
+    const location=exercise ? [answer("g4-interval",interval(m.section)+"の 区間を グラフで えらぼう。",m.section,
+      "問題に ある 2つの 曜日の 間を おそう。",interval(m.section)+"の 区間を えらんだね。")] : [];
+    return question(m,[...location,
       choose("g4-direction",interval(m.section)+"で、数は どう かわりましたか。",words,delta>0?0:delta<0?1:2,
         "区間の 左の 点と 右の 点を 見くらべよう。","数は "+words[delta>0?0:delta<0?1:2]+"。"),
       answer("g4-difference","左と 右の 点の 数の 差は 何こですか。",Math.abs(delta),difference,
-        "数の 差は "+count(Math.abs(delta))+"。")
+        "数の 差は "+count(Math.abs(delta))+"。",exercise?{tick:m.tick}:{})
     ]);
   }
 
@@ -205,7 +209,7 @@ const GradeFourLineGraph = (() => {
     stage("表に 合わせて 1つの 点を 打つ",[drawTopic],point),
     {...stage("点を 打って、となりの 点を 線で 結ぶ",[drawTopic],draw),zeroRetry:true},
     stage("よう日と 点の 高さを 読む",[graphTopic],read),
-    stage("ふえた・へったと、数の 差を 調べる",[graphTopic,comparisonTopic],changes),
+    {...stage("ふえた・へったと、数の 差を 調べる",[graphTopic,comparisonTopic],changes),selectInterval:true},
     stage("数の 変化が 大きい 区間を くらべる",[comparisonTopic],comparePeriods),
     stage("1目盛りを たしかめてから 点を 読む",[graphTopic],tickSize),
     stage("切れ目の ある 目盛りを 読む",[graphTopic],brokenAxis),

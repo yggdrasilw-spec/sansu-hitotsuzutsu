@@ -119,6 +119,35 @@ test("new recovery examples include an explicit zero and retain adjacent-day con
   }
 });
 
+test("interval practice preserves the series and distinguishes rising, falling and flat changes",()=>{
+  const directions=new Set();
+  for(let seed=0;seed<30;seed++){
+    const stage=stages[3];
+    const legacy=stage.build(seed);
+    assert.equal(legacy.steps.length,2);
+    for(const flat of [false,true]){
+      const {model,steps}=stage.build(seed,{flat});
+      const [interval,direction,amount]=steps;
+      const section=model.section;
+      const delta=model.values[section+1]-model.values[section];
+      if(!flat) assert.deepEqual(model.values,legacy.model.values);
+      else assert.equal(delta,0);
+      assert.equal(interval.answer,section);
+      assert.equal(direction.answer,delta===0?2:delta>0?0:1);
+      assert.equal(amount.answer,Math.abs(delta));
+      assert.equal(amount.tick,model.tick);
+      directions.add(direction.answer);
+      const interactive=view.render(model,{current:interval});
+      assert.equal((interactive.match(/data-g4-interval=/g)||[]).length,3);
+      assert.doesNotMatch(interactive,/class="g4line-interval-band"/);
+      const confirmed=view.render(model,{current:direction,completed:[interval]});
+      assert.equal((confirmed.match(/class="g4line-height-guide"/g)||[]).length,delta===0?1:2);
+      assert.doesNotMatch(confirmed,/data-g4-interval=/);
+    }
+  }
+  assert.deepEqual([...directions].sort(),[0,1,2]);
+});
+
 test("review suggestions target existing practice without creating a graded stage",()=>{
   const routes=new Set(exerciseSteps.map(([route])=>route));
   assert.equal([...routes].some(route=>route.startsWith("grade-four-review")),false);

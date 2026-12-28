@@ -33,8 +33,10 @@ const GradeFourGraphModel = (() => {
     const completed=ctx.completed||[];
     const placed=drawing ? completed.filter(step=>step.kind==="g4-plot").map(step=>step.column) : [0,1,2,3];
     const joined=drawing ? completed.filter(step=>step.kind==="g4-connect").map(step=>step.column) : [0,1,2];
+    const finding=m.mode==="change" && current?.kind==="g4-interval";
+    const inspection=m.mode==="change" ? finding ? ctx.guess ?? (ctx.support ? m.section : null) : m.section : null;
     const pairs=ctx.support && m.comparePeriods ? [0,1,2] :
-      (ctx.support && ["g4-direction","g4-difference"].includes(current?.kind) ? [m.section] : []);
+      (inspection!=null ? [inspection] : ctx.support && ["g4-direction","g4-difference"].includes(current?.kind) ? [m.section] : []);
     const following=current?.kind==="g4-relation-follow";
     const keyColumn=following ? (ctx.guess??(ctx.guide?current.answer:0)) : current?.column ??
       (ctx.support && current?.kind==="g4-relation-verify" ? 3 :
@@ -53,7 +55,10 @@ const GradeFourGraphModel = (() => {
       line([56,y(m.low)],[67,y(m.low)],"chart-axis")+
       line([56,y(m.low+tick)],[67,y(m.low+tick)],"chart-axis") : "";
     const cutHint=ctx.support&&current?.kind==="g4-baseline" ? line([57,y(m.low)],[83,y(m.low)],"reading-pair") : "";
-    const chart=grid+vertical+scaleHint+cutHint+gainGuide+
+    const band=inspection==null ? "" : '<rect class="g4line-interval-band" x="'+x(inspection)+'" y="35" width="71" height="144"/>';
+    const levels=inspection==null || finding ? "" : [...new Set([inspection,inspection+1].map(i=>m.values[i]))].map(value=>
+      line([53,y(value)],[x(inspection+1),y(value)],"g4line-height-guide")).join("");
+    const chart=band+grid+vertical+scaleHint+cutHint+gainGuide+levels+
       m.days.map((day,i)=>line([x(i),35],[x(i),179],"grid-vertical")+text([x(i),207],day,"day-label")).join("")+
       line([53,35],[53,m.low?184:179],"chart-axis")+line([53,179],[302,179],"chart-axis")+
       text([27,23],relation?"まい":"こ","unit-label")+
@@ -88,6 +93,10 @@ const GradeFourGraphModel = (() => {
       return '<rect class="g4line-target g4line-endpoint" x="'+(cx-25)+'" y="'+(cy-23)+'" width="50" height="46"'+
         ' role="button" tabindex="'+((ctx.guess??0)===i?0:-1)+'" aria-pressed="'+pressed+'" aria-label="'+m.days[column]+'よう日の 点を えらぶ" data-g4-connect="'+i+'"/>';
     }).join("") : "";
+    const intervalTargets=finding && !ctx.staticExample ? m.days.slice(0,-1).map((name,i)=>
+      '<rect class="g4line-target g4line-interval-target" x="'+(x(i)+1)+'" y="35" width="69" height="144" role="button" tabindex="'+
+      ((ctx.guess??0)===i?0:-1)+'" aria-label="'+name+'よう日から '+m.days[i+1]+'よう日の 区間" aria-pressed="'+(ctx.guess===i)+
+      '" data-g4-interval="'+i+'"/>').join("") : "";
     const assist=m.low ? " たての 0と "+m.low+"の 間は 省略されています。" : "";
     const chartReading=drawing ? placed.map(i=>m.days[i]+" "+m.values[i]+"こ").join("、") :
       m.days.map((name,i)=>name+" "+(m.second?"A "+m.values[i]+"こ、B "+m.second[i]:m.values[i])+(relation?"まい":"こ")).join("、");
@@ -95,8 +104,9 @@ const GradeFourGraphModel = (() => {
       (m.second?'<p class="g4line-key"><span>● A（実線）</span><span>▲ B（破線）</span></p>':"")+
       (plotTargets?'<p data-action-cue="tap">グラフの 高さを おそう。キーなら ↑↓で えらび、Enterで 打とう。</p>':"")+
       (joinTargets?'<p data-action-cue="tap">輪の 点から 結ぶ 相手の 点を おそう。キーなら ←→で えらび、Enter。</p>':"")+
-      '<svg class="g4line-chart" viewBox="0 0 320 216" role="'+(plotTargets||joinTargets?"group":"img")+'" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
-      (chartReading?" "+chartReading:"まだ 点が ありません。")+'">'+chart+connect+anchor+endpoints+preview+plotTargets+joinTargets+'</svg>'+
+      (intervalTargets?'<p data-action-cue="tap">グラフの 2つの 曜日の 間を おそう。キーなら ←→と Enter。</p>':"")+
+      '<svg class="g4line-chart" viewBox="0 0 320 216" role="'+(plotTargets||joinTargets||intervalTargets?"group":"img")+'" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
+      (chartReading?" "+chartReading:"まだ 点が ありません。")+'">'+chart+connect+anchor+endpoints+preview+plotTargets+joinTargets+intervalTargets+'</svg>'+
       (m.low?note("切れ目は、0から "+m.low+"までの 途中の 目盛りを 省いている しるしです。"):"");
   }
 
