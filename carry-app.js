@@ -34,7 +34,7 @@ const CarryLesson = (() => {
     rest: ["うしろの かずを ふたつに わけたよ。", "10に いれた ぶんと のこりを あわせると、もとの かずだよ。", "10に いれた ぶんを とって、のこりを かぞえよう。"],
     total: ["10と、のこりの ふたつを みよう。", "わくの なかの まとまりは 10こだよ。のこりも いっしょに かぞえるよ。", "10から はじめて、のこりを ひとつずつ たそう。"],
   };
-  let panel, index, state, say, stroke, swallowClick, connectFrame;
+  let panel, index, state, say, stroke, swallowClick, connectFrame, single, rehearsal;
   const current = () => stages[index];
   const row = () => current().rows[state.results.length];
   const phase = () => current().phases[state.levels.length];
@@ -205,11 +205,12 @@ const CarryLesson = (() => {
         kind === "move" ? '<div class="carry-actions">'+button("check", "はこべた", "", "primary")+
           button("undo", "ひとつ もどす", state.moved.length ? "" : " disabled")+'</div>' :
         kind ? answer(q) : button("next", state.results.length+1 < current().rows.length ? "つぎの もんだい" : "きろくを みる", "", "primary");
-      work = '<small class="carry-progress">'+(state.results.length+1)+' / '+current().rows.length+' もん</small>'+
+      work = '<small class="carry-progress">'+(state.results.length+1)+' / '+current().rows.length+' もん'+
+        (connectFrame && index < 2 ? (!single && !state.results.length ? "　みほんと いっしょ" : state.level || state.levels.some(Boolean) ? "　てだすけ あり" : rehearsal ? "　おさらい" : "　じぶんで ためそう") : "")+'</small>'+
         equation(q, kind)+'<h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+(prompts[kind] || "できたね。")+'</h3>'+
         (kind === "select" ? '<small>おすか、なぞって えらぶ。</small>' : '')+
         (kind === "move" ? '<small>ブロックを おすと うごくよ。</small>' : '')+
-        (kind === "ring" && !state.results.length && !state.open ?
+        (kind === "ring" && !single && !state.results.length && !state.open ?
           '<figure class="carry-help carry-ring-example"><figcaption>みほん。9こに 1こ いれて、いっぱい。10こが ひとまとまり。</figcaption>'+frame(9,10,true)+'</figure>' : '')+
         (boardShown() ? board(q, kind) : '')+
         (kind === "select" ? '<p id="carry-selection" aria-live="polite">'+state.selected.length+'こ えらんだ</p>' : '')+
@@ -227,7 +228,7 @@ const CarryLesson = (() => {
   }
 
   function advance() {
-    state.levels.push(phase()==="ring" && !state.results.length ? Math.max(1,state.level) : state.level);
+    state.levels.push(phase()==="ring" && !single && !state.results.length ? Math.max(1,state.level) : state.level);
     Object.assign(state, { value: "", level: 0, open: false, issue: "" });
     say(spoken());
     return phase() ? "carry-prompt" : "carry-next";
@@ -350,8 +351,10 @@ const CarryLesson = (() => {
     render("carry-prompt");
   }
 
-  function route(app, stageIndex, speak, shouldFocus, connect = false) {
+  function route(app, stageIndex, speak, shouldFocus, connect = false, singlePractice = false, replay = false) {
     connectFrame = connect;
+    single = singlePractice;
+    rehearsal = replay;
     index = stageIndex;
     say = speak;
     stroke = null;
@@ -368,7 +371,7 @@ const CarryLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
-    if (!LessonRuns.ordinal && !prior[index] && (index === 0 || index === 2)) state.warmup = 0;
+    if (!single && !LessonRuns.ordinal && !prior[index] && (index === 0 || index === 2)) state.warmup = 0;
     panel.addEventListener("click", click);
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) panel.addEventListener(type, pointer);
     panel.addEventListener("input", input);

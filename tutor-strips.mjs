@@ -14,9 +14,9 @@ export function sizes([a,b,c,d]){
  while(m%d)m+=b
  return {m,up:a*m/b,low:c*m/d}
 }
-export function stripPractice(app,part,job,save,complete){
+export function stripPractice(app,part,job,save,complete,extra,replayed=false){
  const initial=results=>({results,round:0,moved:0,help:0,open:false,wrong:false,passed:false})
- const program=(job.set===1?otherBands:bands)[part]
+ const program=extra?[extra]:(job.set===1?otherBands:bands)[part]
  let s=job.work||initial([])
  const btn=(action,label,primary=false)=>`<button class="${primary?'primary':'quiet-button'}" type="button" data-strip="${action}" data-kind="${/^(cut|count)-/.test(action)?'choice':action}">${label}</button>`
  const seq=n=>Array.from({length:n},(_,i)=>i)
@@ -32,7 +32,9 @@ export function stripPractice(app,part,job,save,complete){
   const factor=m/(s.round?d:b)
   const dest=s.round?'下':'上'
   const joining=!split&&s.moved<low
-  const mark=i===0&&!s.round&&!s.moved&&!s.help
+  const example=!extra&&i===0
+  const mark=example&&!s.round&&!s.moved&&!s.help
+  const offset=extra?(a+c+d)%3:i
   let prompt,actions,tip
   if(split){
    prompt=part==='pair'?`両方を ${m}等分にします。${dest}の 1切れを いくつに 分ける？`:'下と 幅を そろえよう。上の 1切れを いくつに 分ける？'
@@ -45,17 +47,17 @@ export function stripPractice(app,part,job,save,complete){
   }else{
    prompt=`${m}分の1 が いくつ分？`
    tip=`上の帯で 色と しまもようを 左から 数えよう。${up}こと ${low}こだね。`
-   actions=[up,up+low,m].sort((x,y)=>x-y).map((n,j,arr)=>btn('count-'+arr[(j+i)%3],arr[(j+i)%3]+'こ')).join('')
+   actions=[up,up+low,m].sort((x,y)=>x-y).map((n,j,arr)=>btn('count-'+arr[(j+offset)%3],arr[(j+offset)%3]+'こ')).join('')
   }
   if(s.passed){
    prompt=`${m}分の1 が ${up+low}こ。合わせて ${m}分の${up+low} だね。`
-   actions=btn('next',i===2?'ふりかえる':'つぎの 帯へ',true)
+   actions=btn('next',i===program.length-1?'ふりかえる':'つぎの 帯へ',true)
   }
   const guide=split&&(s.open||mark)
   const strip=(den,n,k,which,gap=0)=>`<div class="strip-box">${bar(den,n,k,gap)}${guide&&dest===which?'<div class="strip-ghost" aria-hidden="true">'+bar(m,0,0)+'</div>':''}</div>`
   const summary=`${b}分の${a} ＋ ${d}分の${c}`
   app.innerHTML=`<section class="lesson-panel step-strips">
-   <small>${i+1} / 3 もん　帯1本が 1</small><h2>${summary}</h2>
+   <small>${extra?'もう 1もん':(i+1)+' / 3'}　${example?'みほんと いっしょ':s.help?'ヒント・やりなおし':replayed?'おさらい':'じぶんで ためそう'}<br>帯1本が 1</small><h2>${summary}</h2>
    <h3 id="strip-task" data-action-cue="strip" tabindex="-1">${prompt}</h3>
    ${strip(top,a*top/b,s.moved,'上')}${strip(bottom,0,c*bottom/d-s.moved,'下',s.moved)}
    <aside role="status">${s.passed?'':s.open||mark?tip:'　'}</aside>
@@ -69,7 +71,7 @@ export function stripPractice(app,part,job,save,complete){
    if(action==='listen'){SansuLearningControls.speak(summary+'。'+prompt+(s.open||mark?tip:''));return}
    if(mark){s.help=1;s.open=true}
    if(action==='hint'){s.help=1;s.open=mark||!s.open}
-   else if(action==='reset'){s={...initial(s.results),help:1}}
+   else if(action==='reset'){s={...initial(s.results),help:1,wrong:s.wrong}}
    else if(action==='next'){
     s=initial([...s.results,{outcome:s.help?'supported':'independent',help:s.help,retry:s.wrong}])
    }else{

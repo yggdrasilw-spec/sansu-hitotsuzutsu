@@ -1,7 +1,8 @@
 // Step owns the itinerary. The native lessons own every question, hint and mark.
 // Only the explicit same-origin lesson entry uses this adapter.
 import {alternate} from './tutor-variants.mjs?v=2'
-import {stripPractice} from './tutor-strips.mjs?v=3'
+import {stripPractice} from './tutor-strips.mjs?v=4'
+import {extraItems,practiceProgress} from './tutor-progress.mjs?v=4'
 const back='../shogakusansu-trial/tutor-lab/'
 const allowed={
  carry:['carry/1','carry/2','carry/3'],
@@ -32,8 +33,15 @@ export function openPractice(app,id,continued=false){
  const strips=unit==='strip'
  const stage=detour?EarlyTensData.makeTen.stages[0]:strips?null:(id==='carry'?CarryData:id==='division'?DivisionData:GradeFiveData.courses[unit]).stages[index]
  const original=stage?.rows
+ const targeted=Object.hasOwn(extraItems,route)
+ const extra=targeted&&job.extra!=null?extraItems[route][job.extra]:null
+ const set=detour?0:job.set||0
+ const roundKey=extra?route+'#item:'+extra.join(','):route+'#'+set
+ job.tried??=[]
+ const seen=job.tried.includes(roundKey)||!!extra&&job.tried.some(k=>k.endsWith('#item:'+extra.join(',')))
  if(!strips&&!detour&&job.set===1)stage.rows=alternate(unit,index,stage,DivisionData,GradeFiveDivisionFractionData)
- const count=strips?3:stage.rows.length
+ if(extra&&stage)stage.rows=[extra]
+ const count=extra?1:strips?3:stage.rows.length
  const head=document.createElement('div')
  head.className='shell step-head'
  const css=document.createElement('link')
@@ -110,20 +118,23 @@ export function openPractice(app,id,continued=false){
   // An unaided operation on a possibly repeated practice item is
   // different from a first-seen independent check in the tutor.
   const clean=rows.filter(x=>x.clean).length
-  const ready=!detour&&clean>=2
-  const set=detour?0:job.set||0
-  const roundKey=route+'#'+set
-  job.tried??=[]
-  const seen=job.tried.includes(roundKey)
+  const current={route,rows,set,repeated:seen,extra:extra?job.extra:null}
+  const previous=job.finished&&job.rounds.findLast(r=>r.route===route)
+  const progress=targeted?practiceProgress(job,route,current,original):null
+  const ready=progress?progress.ready:!detour&&clean>=2
   if(!job.finished){
    if(!seen)job.tried.push(roundKey)
-   job.rounds.push({route,rows,ready,set,repeated:seen})
+   job.rounds.push({...current,ready,progress:progress?.progress})
    if(job.rounds.length>48){
     // Preserve the most recent result per stage, even after many retries.
     const keep=[...job.routes,'make-ten/1'].flatMap(k=>[0,1].map(n=>job.rounds.findLast(r=>r.route===k&&r.set===n)))
     job.rounds=job.rounds.filter((r,i)=>i>=job.rounds.length-36||keep.includes(r))
    }
    job.finished=true
+   commit()
+  }
+  if(previous&&progress&&!previous.progress){
+   Object.assign(previous,{progress:progress.progress,ready})
    commit()
   }
   document.querySelector('#learning-audio').hidden=true
@@ -133,19 +144,23 @@ export function openPractice(app,id,continued=false){
    app.querySelector('button').focus();scrollTo(0,0);return
   }
   const last=job.at===job.routes.length-1
-  const again=`<button id="lesson-other" type="button" class="${ready?'quiet-button':'primary'}">かずを かえて やってみる</button><button id="lesson-repeat" type="button" class="quiet-button">おなじ もんだいを もういちど</button>`
+  const one=progress&&!ready?`<button id="lesson-extra" type="button" class="primary">${progress.replay?'おさらいを 1もん':'べつの かずで 1もん'}</button>`:''
+  const again=`<button id="lesson-other" type="button" class="${ready||one?'quiet-button':'primary'}">かずを かえて ${progress?'3もん':'やってみる'}</button><button id="lesson-repeat" type="button" class="quiet-button">${extra?'もとの 3もん':'おなじ もんだいを もういちど'}</button>`
+  const feedback=progress?`${(previous?previous.repeated:seen)?'おさらい<br>':''}${!extra?'みほん 1もん　':''}${clean?'じぶんで '+clean+'もん':''}${count-clean-Number(!extra)>0?'<br>ヒント・やりなおし '+(count-clean-Number(!extra))+'もん':''}`:`おてほん・ヒント・おさらいなど　${count-clean}もん<br>手助けなしで できた 問題　${clean}もん`
   app.innerHTML=`<section class="lesson-panel step-finish"><h2 data-action-cue="finish" tabindex="-1">${count}もん できたね。</h2>
-  <p>おてほん・ヒント・おさらいなど　${count-clean}もん<br>手助けなしで できた 問題　${clean}もん</p>
-  <p>${ready?last?'つぎは ちがう もんだいで ためそう。':reasons[job.routes[job.at+1]]:'もう一度、同じやり方で ゆっくり ためそう。'}</p>
-  <div>${ready?`<button type="button" class="primary" id="lesson-on">${last?'べつの もんだいへ':'つぎの れんしゅうへ'}</button>`:''}${again}
+  <p>${feedback}</p>
+  <p>${ready?last?'つぎは ちがう もんだいで ためそう。':reasons[job.routes[job.at+1]]:one?(strips?'帯で もう 1もん ためそう。':'ブロックで もう 1もん ためそう。'):'もう一度、同じやり方で ゆっくり ためそう。'}</p>
+  <div>${ready?`<button type="button" class="primary" id="lesson-on">${last?'べつの もんだいへ':'つぎの れんしゅうへ'}</button>`:''}${one}${again}
   <button type="button" class="quiet-button" id="lesson-before">${job.at?'ひとつ まえへ':'みほんを みる'}</button></div></section>`
   app.querySelector('h2').focus();scrollTo(0,0)
-  function move(delta,nextSet=0){
+  function move(delta,nextSet=0,extraIndex=null){
+   job.extra=extraIndex
    job.set=nextSet;job.helpedRows=[]
    job.at+=delta;job.work=null;job.finished=false
    if(job.at===job.routes.length)return exit('ready')
    loadStage()
   }
+  if(one)app.querySelector('#lesson-extra').onclick=()=>move(0,set,progress.next)
   app.querySelector('#lesson-repeat').onclick=()=>move(0,set)
   app.querySelector('#lesson-other').onclick=()=>move(0,1-set)
   app.querySelector('#lesson-before').onclick=()=>job.at?move(-1):exit('demo')
@@ -164,7 +179,7 @@ export function openPractice(app,id,continued=false){
  }
  if(strips){
   document.querySelector('#learning-audio').hidden=true
-  return stripPractice(app,part,job,commit,complete)
+  return stripPractice(app,part,job,commit,complete,extra,seen)
  }
  // Use the existing serializers unchanged. Keep this lesson's work in the
  // request envelope, never overwrite a regular lesson or a repeat namespace.
@@ -181,7 +196,7 @@ export function openPractice(app,id,continued=false){
  SansuLearningControls.startRoute(unit,part)
  const speak=SansuLearningControls.speak
  if(detour)EarlyTensLesson.route(app,0,speak,true,'make-ten')
- else if(id==='carry')CarryLesson.route(app,index,speak,true,true)
+ else if(id==='carry')CarryLesson.route(app,index,speak,true,true,!!extra,seen)
  else if(id==='division')DivisionLesson.route(app,index,speak,true)
  else GradeFiveLesson.route(app,unit,index,speak,true)
  scrollTo(0,0)
