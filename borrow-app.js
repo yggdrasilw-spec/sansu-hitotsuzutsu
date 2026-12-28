@@ -188,7 +188,8 @@ const BorrowLesson = (() => {
     return '<p>べつの みほん</p><p class="borrow-equation-line">'+(10+ones)+' − '+take+'</p>'+
       '<div class="carry-board">'+(tried && index === 1 ? '<div class="borrow-joined">'+frame(cells)+loose+'</div>' :
         frame(cells)+'<div><strong>もとの ばら '+ones+'こ</strong>'+loose+'</div>')+'</div>'+
-      (tried ? '<p>10 − '+take+' ＝ '+remaining+'。</p><p>'+remaining+' ＋ '+ones+' ＝ '+(remaining+ones)+'。</p>'+
+      (tried ? (index === 2 ? BridgeHint.borrowModel(parts([10+ones, take])) : '')+
+        '<p>10 − '+take+' ＝ '+remaining+'。</p><p>'+remaining+' ＋ '+ones+' ＝ '+(remaining+ones)+'。</p>'+
         button("begin","れんしゅうへ","","primary") :
         button("try-join",index === 1 ? "ばらを わくの となりに はこぶ" : "10から 5こ とる"," data-guide"));
   }
@@ -247,10 +248,12 @@ const BorrowLesson = (() => {
       clue = ["10の たばと、もとの ばらを みよう。", "とるのは 10を ほどいた ほう。もとの ばらは のこるよ。",
         "×の ない ブロックと、もとの ばらを あわせよう。"][state.hint-1];
     }
-    const aid = bridge() ? (solo() && kind !== "carry" ? bridgeBoard(q,kind) : "") :
-      index >= 2 ? bridgeBoard(state.hint === 3 && kind !== "ones" ? q : {...q,b:0},kind) : "";
+    const diagram = !bridge() && index === 2 && state.hint === 2 ? BridgeHint.borrowClue(q, kind) : "";
+    const aid = diagram || (bridge() ? (solo() && kind !== "carry" ? bridgeBoard(q,kind) : "") :
+      index >= 2 ? bridgeBoard(state.hint === 3 && kind !== "ones" ? q : {...q,b:0},kind) : "");
     return '<div id="borrow-help" class="carry-help" tabindex="-1">'+
-      (state.hint === 4 ? model() : '<p>'+clue+'</p>'+aid)+
+      (state.hint === 4 ? (bridge() ? model() :
+        BridgeHint.example("borrow", q, kind, state.exampleStep || 0, Boolean(state.alternateExample), button)) : '<p>'+clue+'</p>'+aid)+
       (state.hint < 4 ? button("more", state.hint === 3 ? "べつの れい" : "つぎの ヒント") : '')+'</div>';
   }
 
@@ -307,6 +310,8 @@ const BorrowLesson = (() => {
   }
 
   function advance() {
+    delete state.exampleStep;
+    delete state.alternateExample;
     state.levels.push(state.level);
     Object.assign(state, { value: "", hint: 0, level: 0, open: false, issue: "", countMarks: [], counting: false });
     say(spoken());
@@ -411,6 +416,13 @@ const BorrowLesson = (() => {
           state.hint = Math.min(4,state.hint+1);
           state.level = Math.max(state.hint,state.level);
           focus = bridge() && phase() === "carry" && guided() ? "borrow-carry-rest" : "borrow-help";
+          break;
+        case "example-step":
+          state.exampleStep = ((state.exampleStep || 0)+1)%4;
+          break;
+        case "example-method":
+          state.alternateExample = !state.alternateExample;
+          state.exampleStep = 0;
           break;
         case "next":
           state = fresh([...state.results, state.levels], state.keypad);

@@ -79,6 +79,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             assert.equal(await evalIn('document.querySelectorAll(".carry-frame [data-guide]").length'), 1);
             await click($("more"));
             assert.match(await text($("help")), /9 ＋ 4/);
+            assert.equal(await has(".bridge-hint-branch"), false);
+            await press("example-step");
+            assert.match(await text(".bridge-hint-branch"), /4.*1.*3/s);
+            assert.doesNotMatch(await text($("help")), /＝ 13/);
+            await touch($("example-method"));
+            assert.match(await text($("help")), /おおきい かず/);
+            assert.equal(await has(".bridge-hint-branch"), false);
+            await press("example-step");
+            assert.match(await text(".bridge-hint-branch"), /4.*2.*2/s);
+            assert.ok(await noOverflow());
             await click($("hint"));
           }
           if (i === 0) {

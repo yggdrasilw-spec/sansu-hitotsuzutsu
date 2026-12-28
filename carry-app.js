@@ -102,7 +102,8 @@ const CarryLesson = (() => {
     const complete = step > gap+1;
     const taken = Math.min(step,gap);
     const pile = n => ('<span class="carry-cell" aria-hidden="true">'+tile+'</span>').repeat(n);
-    const titleLine = complete ? '<p class="carry-model-equation">'+b+'を '+gap+'と '+rest+'に わけたよ。</p>'+
+    const diagram = complete && index === 2 ? BridgeHint.carryModel(parts(examples[index])) : "";
+    const titleLine = complete ? diagram+'<p class="carry-model-equation">'+b+'を '+gap+'と '+rest+'に わけたよ。</p>'+
       '<p class="carry-model-equation">'+a+' ＋ '+gap+' ＝ 10。10 ＋ '+rest+' ＝ '+total+'。</p>' : "";
     let action;
     if (complete) action = button("begin","れんしゅうへ","","primary");
@@ -128,7 +129,7 @@ const CarryLesson = (() => {
       panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+
         current().title+'</h2><small>べつの みほん</small><h3 id="carry-prompt" tabindex="-1">'+warmupPrompt()+'</h3>'+
         '<div class="carry-board">'+frame(8,tried ? 10 : 8,tried)+pile(tried ? 4 : 6)+'</div>'+
-        (tried ? '<p>6を 2と 4に わける。8 ＋ 2 ＝ 10、10 ＋ 4 ＝ 14。</p>'+button("begin","れんしゅうへ","","primary") :
+        (tried ? BridgeHint.carryModel(parts([8, 6]))+'<p>8 ＋ 2 ＝ 10、10 ＋ 4 ＝ 14。</p>'+button("begin","れんしゅうへ","","primary") :
           button("try","あきに 2こ いれる"," data-guide"));
       if (focus) panel.querySelector("#"+focus)?.focus();
       return;
@@ -189,10 +190,6 @@ const CarryLesson = (() => {
 
   function help(q, kind) {
     if (!state.open) return "";
-    const sample = [[9,4],[8,7],[6,5]].map(parts).find(ex => ex.total !== q.total && (q[kind] === undefined || ex[kind] !== q[kind]));
-    const model = '<p>べつの れい。'+sample.a+' ＋ '+sample.b+'。</p><p>'+sample.a+'の あきに '+sample.gap+
-      'こ。'+sample.b+'を '+sample.gap+'こ と '+sample.rest+'こに わける。</p>'+
-      '<div class="carry-model">'+frame(sample.a,10,true)+'</div><p>10と のこりの '+sample.rest+'こで、'+sample.total+'。</p>';
     let clue = hints[kind][state.level-1];
     if (state.level === 1 && state.issue && !["blank","solo"].includes(state.issue)) clue = feedback[state.issue];
     if (state.level === 3 && kind === "gap" && !boardShown()) clue = q.a+"から 1つずつ ふやして、10まで なんかいか かぞえよう。";
@@ -200,10 +197,11 @@ const CarryLesson = (() => {
     const filled = state.level === 3 && kind !== "gap";
     const dots = n => '<div class="carry-grid carry-second" role="img" aria-label="ばらの ブロック">'+
       Array.from({length:n},()=>'<span class="carry-cell">'+tile+'</span>').join("")+'</div>';
-    const aid = boardShown() ? "" : '<div class="carry-board">'+frame(q.a,filled ? 10 : q.a,filled)+
-      dots(filled ? q.rest : q.b)+'</div>';
+    const diagram = state.level === 2 && !boardShown() ? BridgeHint.carryClue(q, kind) : "";
+    const aid = diagram || (boardShown() ? "" : '<div class="carry-board">'+frame(q.a,filled ? 10 : q.a,filled)+
+      dots(filled ? q.rest : q.b)+'</div>');
     return '<div id="carry-help" class="carry-help" tabindex="-1">'+
-      (state.level === 4 ? model : '<p>'+clue+'</p>'+aid)+
+      (state.level === 4 ? BridgeHint.example("carry", q, kind, state.exampleStep || 0, Boolean(state.alternateExample), button) : '<p>'+clue+'</p>'+aid)+
       (state.level < 4 ? button("more", state.level === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>';
   }
 
@@ -267,6 +265,8 @@ const CarryLesson = (() => {
   }
 
   function advance() {
+    delete state.exampleStep;
+    delete state.alternateExample;
     state.levels.push(connectFrame && phase()==="ring" && !single && !state.results.length ? Math.max(1,state.level) : state.level);
     Object.assign(state, { value: "", level: 0, open: false, issue: "" });
     say(spoken());
@@ -344,6 +344,13 @@ const CarryLesson = (() => {
           if (state.open) focus = "carry-help";
           break;
         case "more": state.level = Math.min(4, state.level+1); focus = "carry-help"; break;
+        case "example-step":
+          state.exampleStep = ((state.exampleStep || 0)+1)%4;
+          break;
+        case "example-method":
+          state.alternateExample = !state.alternateExample;
+          state.exampleStep = 0;
+          break;
         case "next":
           state = fresh([...state.results, state.levels], state.keypad);
           focus = "carry-prompt";

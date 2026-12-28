@@ -101,6 +101,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             assert.equal(await count("[data-piece][data-guide]"), 1);
             await press("more");
             assert.match(await text(id("help")), /14 − 9/);
+            assert.equal(await count(".bridge-hint-branch"), 0);
+            await press("example-step");
+            assert.match(await text(".bridge-hint-branch"), /14.*10.*4/s);
+            assert.doesNotMatch(await text(id("help")), /＝ 5/);
+            await tap("example-method");
+            assert.match(await text(id("help")), /2かいに わけて/);
+            assert.equal(await count(".bridge-hint-branch"), 0);
+            await press("example-step");
+            assert.match(await text(".bridge-hint-branch"), /9.*4.*5/s);
+            assert.ok(await noOverflow());
             await press("hint");
             await sweep(0,1,"touchEnd");
             assert.equal(await count('[data-piece][aria-pressed="true"]'), 2);
