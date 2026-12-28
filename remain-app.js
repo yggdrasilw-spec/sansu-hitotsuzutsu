@@ -4,8 +4,8 @@ const RemainLesson = (() => {
   const { title, stages, example, answerIssue } = RemainData;
   const storage = "sansu-hitotsuzutsu-remain-v1";
   const prompts = {
-    take: "とる ものを おして えらぼう。",
-    mark: "×でない ものを おして、○を つけよう。",
+    take: "とる ものの えを おそう。",
+    mark: "まだ ある えを おすと、○が つくよ。",
     count: "のこりは いくつ？",
     equation: "のこりを しきに しよう。",
   };
@@ -50,10 +50,11 @@ const RemainLesson = (() => {
   const row = () => stage.rows[state.results.length];
   const phase = () => stage.phases[state.levels.length];
   const firstModel = () => !stage.solo && !state.results.length && phase() === stage.phases[0];
+  const guidedEquation = () => stageIndex === 1 && !state.results.length && phase() === "equation";
   const button = (action, label, attrs = "", cls = "quiet-button") =>
     '<button id="remain-'+action+'" type="button" class="'+cls+'"'+attrs+'>'+label+'</button>';
   const fresh = (results = [], keys = false) =>
-    ({ results, keys, levels: [], taken: [], marks: [], value: "", hint: 0, open: false, level: 0, issue: "" });
+    ({ results, keys, levels: [], taken: [], marks: [], value: "", hint: 0, open: false, level: 0, issue: "", model: 0 });
 
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
@@ -89,18 +90,50 @@ const RemainLesson = (() => {
       '" role="group" aria-label="'+thing+'の え">'+pieces.join("")+'</div>';
   }
 
+  function termMap(values) {
+    const labels = ["はじめ","とった ぶん","のこり"];
+    return '<p class="remain-term-map">'+labels.map((label,i) =>
+      (i ? (i === 1 ? '<span>−</span>' : '<span>＝</span>') : "")+
+      '<span><strong>'+values[i]+'</strong><small>'+label+'</small></span>').join("")+'</p>';
+  }
+
   function starterExample() {
+    const step = state.model ?? 0;
+    const final = stageIndex === 0 ? 2 : 3;
+    const captions = [
+      "ボタンが 3こ。1こ とってみよう。",
+      "1こ とったよ。まだ ある ものに ○を つけよう。",
+      "○の 2こが のこりだよ。",
+      "はじめ − とった ぶん ＝ のこり。",
+    ];
     const item = glyph("ボタン");
-    return '<figure class="remain-starter"><figcaption>みほん。ボタン 3こから 1こ とる。×は とった ぶん、○の 2こが のこり。</figcaption>'+
-      '<div class="remain-starter-frames" aria-hidden="true"><span>はじめ '+item.repeat(3)+'</span><span>→</span>'+
-      '<span>あと <b class="remain-starter-cross">×</b><b class="remain-ring">'+item+'</b><b class="remain-ring">'+item+'</b></span></div>'+
-      (stageIndex ? '<p>はじめ − とった かず ＝ のこり<br>3 − 1 ＝ 2</p>' : '')+'</figure>';
+    const pieces = item.repeat(step ? 2 : 3);
+    return '<figure class="remain-starter"><figcaption>べつの みほん</figcaption>'+
+      '<p aria-live="polite">'+captions[step]+'</p>'+
+      '<div class="remain-model-pieces" aria-hidden="true">'+(step ? '<span class="remain-model-cross">×</span>' : "")+
+      (step >= 2 ? '<span class="remain-ring">'+item+'</span><span class="remain-ring">'+item+'</span>' : pieces)+'</div>'+
+      (step === 3 ? termMap([3,1,2]) : "")+
+      (step === final ? button("finish-model","れんしゅうへ") :
+        button("model",["1こ とる","のこりに ○を つける","しきを みる"][step]))+'</figure>';
+  }
+
+  function boardCue(kind, unit) {
+    if (kind === "take") {
+      return '<p class="remain-board-note"><span id="remain-selected-count" role="status">'+
+        state.taken.length+unit+'</span> えらんだよ。もういちど おすと もどせるよ。</p>';
+    }
+    if (kind === "mark") {
+      return '<p class="remain-board-note">× は とった あと。<br>まだ ある えが なければ、そのまま たしかめよう。</p>';
+    }
+    return "";
   }
 
   function updateMarks() {
     const taking = phase() === "take";
     const active = taking ? state.taken : state.marks;
     const pieces = [...panel.querySelectorAll("[data-piece]")];
+    const selected = panel.querySelector("#remain-selected-count");
+    if (selected) selected.textContent = active.length+row()[4];
     const canGuide = state.open && state.hint === 3 && (!taking || state.taken.length < row()?.[1]);
     const guide = canGuide && pieces.find(piece => !piece.hasAttribute("data-gone") && !active.includes(Number(piece.dataset.piece)));
     for (const piece of pieces) {
@@ -122,9 +155,10 @@ const RemainLesson = (() => {
       return '<div id="remain-help" class="carry-help" tabindex="-1"><p>べつの れい。'+example[2]+'</p>'+
         board(example, "example", [0], [1,2])+'<p>×は 1こ。○の 2こが のこり。3 − 1 ＝ 2。</p></div>';
     }
-    const hintBoard = state.hint === 3 && stageIndex === 2
+    const hintBoard = kind === "equation" && stageIndex === 2 && state.hint === 3
       ? board(problem, "example", Array.from({ length: problem[1] }, (_, i) => i), []) : "";
-    return '<div id="remain-help" class="carry-help" tabindex="-1"><p>'+clue+'</p>'+hintBoard+
+    const roles = kind === "equation" && stageIndex === 2 && state.hint >= 2 ? termMap(["□","□","□"]) : "";
+    return '<div id="remain-help" class="carry-help" tabindex="-1"><p>'+clue+'</p>'+hintBoard+roles+
       button("more", state.hint === 3 ? "べつの れい" : "つぎの ヒント")+'</div>';
   }
 
@@ -160,14 +194,18 @@ const RemainLesson = (() => {
     if (problem) {
       const [start, taken, story, , unit] = problem;
       const picture = stageIndex < 2 ? board(problem, kind, state.taken, state.marks, state.open && state.hint === 3) : "";
+      const roles = guidedEquation() || (kind === "equation" && stageIndex === 1 && state.open)
+        ? termMap(["□","□","□"]) : "";
       const action = kind === "take" || kind === "mark"
         ? '<div class="carry-actions">'+button("check", kind === "take" ? "えらんだ ぶんを とる" : "たしかめる", "", "primary")+'</div>'
         : kind ? form(kind, unit)
         : '<p class="carry-equation">'+(stageIndex === 0 ? start-taken+unit : start+" − "+taken+" ＝ "+(start-taken))+'</p>'+
           button("next", state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい", "", "primary");
       body = () => '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
-        '<p class="remain-story">'+story.replace("。", "。<br>")+'</p><h3 class="carry-prompt" id="remain-prompt" tabindex="-1">'+
-        (prompts[kind] || "できたね。")+'</h3>'+(firstModel() && !state.open ? starterExample() : '')+picture+action+
+        '<p class="remain-story">'+story.replace("。", "。<br>")+'</p><h3 class="carry-prompt" id="remain-prompt" tabindex="-1"'+
+        (["take","mark"].includes(kind) ? ' data-action-cue' : '')+'>'+
+        (prompts[kind] || "できたね。")+'</h3>'+(firstModel() && !state.open && !state.modelClosed ? starterExample() : '')+
+        picture+boardCue(kind,unit)+roles+action+
         '<p id="remain-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
         (kind && !stage.solo ? button("hint",state.open ? "ヒントを とじる" : "ヒント",' aria-expanded="'+state.open+'"')+help(problem,kind) : "");
     }
@@ -210,7 +248,7 @@ const RemainLesson = (() => {
       if (state.open && state.hint === 1 && !stage.solo) panel.querySelector("#remain-help p").textContent = issue === "blank" ? clues[kind][0] : feedback[state.issue];
       return;
     }
-    state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
+    state.levels.push(Math.max(state.level,Number(firstModel() || guidedEquation())));
     Object.assign(state, { value: "", hint: 0, level: 0, open: false, issue: "" });
     save();
     say(spoken());
@@ -250,6 +288,15 @@ const RemainLesson = (() => {
     switch (action) {
       case "check": check(); return;
       case "keypad": state.keys = !state.keys; break;
+      case "model": {
+        state.model = (state.model ?? 0)+1;
+        if (state.model === (stageIndex === 0 ? 2 : 3)) focus = "remain-finish-model";
+        break;
+      }
+      case "finish-model":
+        state.modelClosed = true;
+        focus = "remain-prompt";
+        break;
       case "hint":
         state.open = !state.open;
         state.hint = Math.max(1,state.hint);

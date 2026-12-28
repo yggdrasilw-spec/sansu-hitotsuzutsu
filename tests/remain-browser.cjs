@@ -15,6 +15,22 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await send("Input.insertText", { text:String(value) });
   };
   const records = () => evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-remain-v1"))');
+  const replay = async stage => {
+    await press("restart");
+    await wait(`new URL(location.href).searchParams.get("run")?.startsWith("remain/${stage}~") &&
+      !!document.querySelector(".remain-story")`);
+  };
+  const leaveReplay = async stage => {
+    const url = await evalIn(`(() => {
+      const u = new URL(location.href);
+      u.searchParams.delete("run");
+      u.hash = "remain/${stage}";
+      return u.href;
+    })()`);
+    await send("Page.navigate",{url});
+    await wait(`!new URL(location.href).searchParams.has("run") && location.hash==="#remain/${stage}" &&
+      !!document.querySelector("#remain-restart")`);
+  };
   const layout = async () => {
     assert.ok(await noOverflow());
     assert.ok(await evalIn('[...document.querySelectorAll(".remain-lesson button:enabled")].every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)'));
@@ -38,6 +54,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         if (kind === "take") {
           assert.equal(await count("[data-piece]"),start);
           if (first) {
+            assert.equal(await count(".remain-model-pieces svg"),3);
+            await press("model");
+            assert.equal(await count(".remain-model-cross"),1);
+            assert.equal(await count(".remain-model-pieces svg"),2);
+            assert.equal(await count(".remain-model-pieces .remain-ring"),0);
+            await press("model");
+            assert.equal(await count(".remain-model-pieces .remain-ring"),2);
+            await press("finish-model");
+            assert.equal(await count(".remain-starter"),0);
+            assert.equal(await count('[data-piece][aria-pressed="true"]'),0);
             await tap("check");
             assert.match(await text(id("status")), /まだ/);
             await tap("hint");
@@ -58,6 +84,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             assert.equal(await count('[data-piece][aria-pressed="true"]'),0);
           }
           for (const k of gone) await tap("piece-"+k);
+          assert.equal(await text(id("selected-count")),String(taken)+stage.rows[j][4]);
           if (first) {
             await tap("piece-0");
             await tap("check");
@@ -70,6 +97,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         } else if (kind === "mark") {
           assert.equal(await count(".remain-board [data-gone]"),taken);
           assert.equal(await count('[data-piece][aria-pressed="true"]'),0);
+          assert.match(await text(".remain-board-note"),/そのまま たしかめ/);
           if (first) {
             await press("piece-"+gone[0]);
             await press("check");
@@ -94,7 +122,12 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             await tap("erase");
             await tap("key-"+(rest-1));
             assert.equal(await evalIn('document.querySelector("#remain-value").value'),String(rest));
+          } else if (i === 1 && j === 0) {
+            assert.equal(await count(".remain-term-map"),1);
+            assert.match(await text(".remain-term-map"),/はじめ.*とった ぶん.*のこり/);
+            await type(value);
           } else if (i === 1 && j === 1) {
+            assert.equal(await count(".remain-term-map"),0);
             await type("４＋４＝０");
             await press("check");
             assert.match(await text(id("status")), /へる/);
@@ -102,6 +135,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             await shot("03-zero-320");
           } else if (i === 2 && j === 0) {
             assert.equal(await count(".remain-board"),0);
+            await press("model");
+            await press("model");
+            await press("model");
+            assert.match(await text(".remain-starter .remain-term-map"),/3.*1.*2/);
+            await shot("04-story-model-320");
+            assert.equal(await evalIn('document.querySelector("#remain-value").value'),"");
+            await press("finish-model");
+            assert.equal(await count(".remain-term-map"),0);
             await tap("hint");
             await tap("more");
             await tap("more");
@@ -112,7 +153,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             assert.match(await text(id("status")), /ひくのは/);
             await type(value);
           } else if (i === 3 && j === 0) {
-            assert.equal(await count(".remain-board, #remain-hint, .carry-equation"),0);
+            assert.equal(await count(".remain-board, #remain-hint, .carry-equation, .remain-term-map, .remain-starter"),0);
             await type(start+"-"+taken+"="+taken);
             await press("check");
             assert.equal(await text(id("status")),"もういちど かんがえよう。");
@@ -138,14 +179,17 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   }
   assert.equal(checked,24);
   assert.deepEqual((await records())[0].results[0],[4,1,1]);
+  assert.deepEqual((await records())[1].results[0],[1,0,1]);
   assert.deepEqual((await records())[3].results,[[1],[0],[0]]);
-  await press("restart");
-  assert.match(await text(".remain-story"), /ふうとう/);
-  assert.equal((await records())[3].results.length,0);
+  await replay(4);
+  const replayStory = await text(".remain-story");
+  assert.ok(stages[3].rows.some(row => row[2] === replayStory));
+  assert.equal((await records())[3].results.length,3);
+  assert.equal(await evalIn('document.querySelector("#remain-value").value'),"");
 
   await dimensions(1024,768,false);
-  await hash("#remain/2",id("restart"));
-  await press("restart");
+  await leaveReplay(2);
+  await replay(2);
   await layout();
   await shot("05-desktop");
   await click(id("piece-0"));

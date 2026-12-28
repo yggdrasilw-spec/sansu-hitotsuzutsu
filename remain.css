@@ -3,11 +3,27 @@
 .remain-lesson .remain-board { margin: .65rem 0; }
 .remain-object { display: block; width: 29px; height: 29px; }
 .remain-starter { margin: .5rem 0; padding: .55rem; border: 1px solid #a6b8bd; border-radius: .55rem; background: #f4faf8; }
-.remain-starter p { margin: .35rem 0 0; }
-.remain-starter-frames, .remain-starter-frames > span { display: flex; flex-wrap: wrap; align-items: center; gap: .22rem; }
-.remain-starter-frames { margin-top: .35rem; }
-.remain-starter-frames .remain-object { width: 21px; height: 21px; }
-.remain-starter-cross { min-width: 19px; text-align: center; }
+.remain-starter figcaption { font-weight: 700; }
+.remain-starter p { margin: .25rem 0; }
+.remain-model-pieces {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 36px;
+  margin: .15rem 0 .35rem;
+}
+.remain-model-cross { width: 29px; text-align: center; font-size: 1.3rem; color: #526477; }
+.remain-board-note { margin: -.3rem 0 .55rem; font-size: .95rem; }
+.remain-term-map {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: .35rem;
+  margin: .55rem 0;
+  font-size: 1.2rem;
+  text-align: center;
+}
+.remain-term-map small { display: block; font-size: .9rem; }
 .remain-lesson .carry-piece[data-gone], .remain-lesson .carry-cell[data-gone] {
   background: #f3f4f6; border-style: dashed; color: #526477; font-size: 1.35rem;
 }
