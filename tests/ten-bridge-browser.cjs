@@ -4,6 +4,8 @@ const { bridge, parts } = require("../borrow-data.js");
 
 module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focus, enter, touch, text, shot }) => {
   const id = name => "#borrow-"+name;
+  // The action guide can insert an instruction between the two equation lines.
+  const nextEquation = ".borrow-lesson .borrow-equation-line ~ .borrow-equation-line";
   const has = selector => evalIn("!!document.querySelector("+JSON.stringify(selector)+")");
   const press = async name => { await focus(id(name)); await enter(); };
   const submit = async value => {
@@ -20,7 +22,7 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
   await dimensions(320, 720, true);
   await hash("#grade/1", '[data-unit="ten-bridge"] summary');
   await touch('[data-unit="ten-bridge"] summary');
-  await touch('[data-unit="ten-bridge"] a[href="#ten-bridge/1"]');
+  await touch('[data-unit="ten-bridge"] a.contents-strong[href="#ten-bridge/1"]');
   await wait('!!document.querySelector("#borrow-try-take")');
   await layout();
   assert.ok(!(await has("#borrow-value, #borrow-check")));
@@ -31,7 +33,7 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
   await send("Page.reload", {});
   await wait('!!document.querySelector("#borrow-try-carry")');
   await press("try-carry");
-  assert.match(await text(".borrow-equation-line + .borrow-equation-line"), /^2 ＋ 2 ＝ □$/);
+  assert.match(await text(nextEquation), /^2 ＋ 2 ＝ □$/);
   assert.ok(!(await has("#borrow-value, #borrow-hint")));
   await touch(id("begin"));
   assert.ok(await has("#borrow-value"));
@@ -82,7 +84,7 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
       await submit(j === 1 ? String.fromCharCode(0xff10+q.rest) : q.rest);
       checks++;
       assert.match(await text(".borrow-equation-line"), new RegExp("＝ "+q.rest+"$"));
-      assert.match(await text(".borrow-equation-line + .borrow-equation-line"), new RegExp("^□ ＋ "+q.ones));
+      assert.match(await text(nextEquation), new RegExp("^□ ＋ "+q.ones));
       await layout();
 
       assert.ok(!(await has("#borrow-value, #borrow-carry-cut")));
@@ -100,7 +102,7 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
         await touch(id("carry-rest"));
       } else await press("carry-rest");
       checks++;
-      assert.match(await text(".borrow-equation-line + .borrow-equation-line"), new RegExp("^"+q.rest+" ＋ "+q.ones));
+      assert.match(await text(nextEquation), new RegExp("^"+q.rest+" ＋ "+q.ones));
       await layout();
 
       if (!independent && first) {
@@ -125,6 +127,7 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
   await dimensions(1024, 768);
   await hash("#ten-bridge/1", id("prompt"));
   await press("restart");
+  await wait('typeof LessonRuns !== "undefined" && LessonRuns.ordinal > 0 && !!document.querySelector("#borrow-value")');
   await layout();
   await shot("chromebook-1024");
   console.log("G1-22: 6 questions, 18 checks, touch, Enter, full-width digits, keypad, reload, H0–H4 and independent practice");
