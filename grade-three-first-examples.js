@@ -92,6 +92,8 @@ const SansuG3Examples = (() => {
     const tapes=(base,factor,kind="times",a="短い 帯",b="長い 帯")=>({kind,base,factor,a,b});
     const table=(names,values)=>({kind:"table",title:"見本の 記録",names,values,unit:"こ"});
     const bars=(names,values)=>({kind:"barAid",title:"見本の 記録",names,values,unit:"こ",scale:4,maxTicks:6});
+    const barSample=bars(["なし","みかん","りんご"],[8,16,20]);
+    const drawSample={...barSample,kind:"drawBars",table:table(barSample.names,barSample.values),category:1,example:true};
     const df=(a,op,b)=>({kind:"decimalColumns",a,b,op});
     const pair=(a,b,d,e)=>({kind:"fractionPair",items:[strip(a,d),strip(b,e)]});
     const courses={
@@ -143,8 +145,8 @@ const SansuG3Examples = (() => {
       "bar-table":{
         0:[[mark("なし → なしの 行 ／ みかん → みかんの 行"),"カードの 種類と 同じ 行を 選び、一枚だけ 印を つける。"],[visual(table(["なし","みかん"],[8,16])),"分け終えたら、行ごとに 印を 数える。"]],
         1:[[visual(table(["なし","みかん"],[8,16])),"左で 名前を さがす。"],[mark("みかんの 行 → 右の 16こ"),"行を 変えずに 右へ 進むと、その 種類の 数。"]],
-        2:[[visual(bars(["なし","みかん"],[8,16])),"０から 24までが６区間。一目盛りは24÷６＝４。"],[mark("みかんの 棒は ４区間 → 4 × 4 ＝16こ"),"棒の 上の 位置から、左へ 目盛りを 読む。"]],
-        3:[[visual(table(["なし","みかん"],[8,16])),"みかん16こを、一目盛り４こで かく。"],[visual(bars(["なし","みかん"],[8,16])),"０から４区間の 高さに 棒を のばす。"]],
+        2:[[visual({...barSample,exampleInterval:1}),"線と 線の 間を 一つ 選ぶ。24こを6区間に 分けると、ここは4こ分。"],[visual({...barSample,exampleRead:1}),"みかんの 名前を 押すと、棒の 先と 左の 目盛りが つながる。4こが4区間で16こ。"]],
+        3:[[()=>picture(drawSample,{previewSelection:null}),"表では みかん16こ。みかんの 列で、0から4区間目の 高さを さがす。"],[()=>picture(drawSample,{previewSelection:4}),"みかんの 列の16を 押すと、棒の 先が 16こに そろう。"]],
         4:[[visual(bars(["なし","みかん"],[8,16])),"二本の 棒の 先を、同じ 目盛りで 見る。"],[mark("ちがい 16−8＝8 ／ 合計 16＋8＝24"),"先と 先の 差を 聞かれたら ひく。合わせた 数なら たす。"]],
       },
       "review-three":{

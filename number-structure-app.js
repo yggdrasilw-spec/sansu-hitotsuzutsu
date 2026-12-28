@@ -16,7 +16,18 @@ const NumberStructureLesson = (() => {
   const fresh = (results=[],keys=false) => ({
     results,keys,part:0,value:"",selected:null,marked:0,level:0,seen:0,open:false,error:"",retried:false,done:false,
   });
-  const row = () => stage?.rows[state.results.length];
+  const barStage = () => id==="bar-table" && [2,3].includes(index);
+  const solo = () => stage.solo || Boolean(state.barReview);
+  const original = () => stage?.rows[state.results.length];
+  const row = () => state.barReview ? ComparisonData.barReview(original(),state.barReview.offset) : original();
+  function freshBarReview() {
+    if (!barStage() || !state.done || state.barReview) return null;
+    for (let offset=1;offset<=20;offset++) {
+      const candidate=ComparisonData.barReview(original(),offset);
+      if (!stage.rows.some(q=>q.key===candidate.key) && !(state.barVisits||[]).includes(candidate.key)) return {offset,key:candidate.key};
+    }
+    return null;
+  }
   const task = () => row()?.steps[state.part];
   const spoken = () => !stage ? course.title : !row() ? "れんしゅう おしまい。" :
     state.done ? row().reason : [row().story,task().prompt,pictureDescription(row().picture)].filter(Boolean).join(" ")
@@ -78,8 +89,8 @@ const NumberStructureLesson = (() => {
       '</tr></tbody></table>'+controls+'<p>うつした 回数 '+marked+'</p>';
   }
 
-  function picture(p,{active=false,guide=false,marked=0}={}) {
-    if (ComparisonModel.known(p)) return ComparisonModel.render(p,{active,guide,marked,selected:state.selected,marker,button});
+  function picture(p,{active=false,guide=false,marked=0,chartStep,previewSelection,barGuide}={}) {
+    if (ComparisonModel.known(p)) return ComparisonModel.render(p,{active,guide,marked,selected:previewSelection===undefined?state.selected:previewSelection,chartStep,barGuide,marker,button});
     const review = ReviewDecimalModel.render(p,{active,guide,marked,marker,axis});
     if (review!==null) return review;
     const fraction = DecimalFractionModel.render(p,{active,guide,marked,marker,axis,button});
@@ -131,19 +142,22 @@ const NumberStructureLesson = (() => {
         button("model-check","図を たしかめる","",ComparisonModel.known(q.model)&&state.marked<q.model.target?"quiet-button":"primary")+'</div></div>';
     }
     const used = p.steps.slice(0,state.part).findLast(step=>step.model)?.model;
-    if (used && !stage.solo) {
+    if (used && !solo()) {
       return '<div class="ns-board">'+picture(used,{marked:used.target})+'</div>';
     }
     if (!p.picture) return "";
     const description = ComparisonModel.describe(p.picture)||ReviewDecimalModel.describe(p.picture)||DecimalFractionModel.describe(p.picture);
-    return '<div class="ns-board">'+picture(p.picture)+
+    const chartStep=barStage() && !solo() && p.picture.kind==="bars" ? state.part===0?"scale":"read" : "";
+    return '<div class="ns-board">'+picture(p.picture,{chartStep,barGuide:state.barGuide})+
       (description ? '<p class="visually-hidden">'+description+'</p>' : "")+'</div>';
   }
 
   function hint(p,q) {
-    if (!state.open || stage.solo || state.done) return "";
+    if (!state.open || solo() || state.done) return "";
     let body = '<p>'+q.clue+'</p>';
-    if (state.level>=2 && state.level<=3 && q.type!=="model" && p.aid && p.aid!==p.picture) body += picture(p.aid);
+    if (state.level>=2 && state.level<=3 && q.type!=="model" && p.aid && p.aid!==p.picture) {
+      body += barStage() && p.picture.kind==="bars" ? picture({...p.picture,exampleInterval:1}) : picture(p.aid);
+    }
     if (state.level===3 && q.type==="model") body += '<p>点線の ところへ、つぎの 一手を ためそう。</p>';
     if (state.level===4) body = '<p>'+(p.example||course.example)+'</p>';
     return '<aside class="written-help" id="ns-help" tabindex="-1">'+body+
@@ -180,23 +194,26 @@ const NumberStructureLesson = (() => {
 
   function render(focus="") {
     const p = row(), q = task();
-    const tools = state.done ? button("next","つぎへ","","primary") :
-      stage.solo ? "" : button("hint",state.open?"ヒントを とじる":"ヒント",' aria-expanded="'+state.open+'"');
+    const alternate=p&&freshBarReview();
+    const tools = state.done ? (alternate?button("bar-review","別の グラフで 自分で たしかめる","","primary"):"")+
+      button("next","つぎへ","",alternate?"quiet-button":"primary") :
+      solo() ? "" : button("hint",state.open?"ヒントを とじる":"ヒント",' aria-expanded="'+state.open+'"');
     const complete = state.results.filter(result=>!result.support&&!result.retried).length;
     host.innerHTML = '<a class="back-link" href="#home">もくじへ</a> <a class="back-link" href="#'+id+'">単元の 入口</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
       (p ? '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
-        '<p class="ns-story">'+p.story+'</p>'+
+        (state.barReview?'<p>別の グラフで 自分で たしかめよう。</p>':"")+'<p class="ns-story">'+p.story+'</p>'+
         '<h3 id="ns-prompt" tabindex="-1">'+(state.done?"できたね。":q.prompt)+'</h3>'+
         (state.done?(p.complete?picture(p.complete):"")+'<p class="ns-reason">'+p.reason+'</p>':modelPanel(p)+fractionNotation(p)+answerForm(q))+
         '<p class="result-slot" id="ns-status" role="status">'+state.error+'</p>'+
         '<div class="written-tools">'+tools+'</div>'+hint(p,q) :
         '<h3 id="ns-prompt" tabindex="-1">れんしゅう おしまい。</h3>'+
+        (barStage() ? '<p>別の グラフで はじめに 自分で できた '+state.results.filter(result=>result.barConfirmation?.independent).length+'問</p>':"")+
         (stage.solo?'<p>はじめに 自分で できた '+complete+'問／'+stage.rows.length+'問</p>'+independentLog()+
           (complete<stage.rows.length?reviewLinks()+'<a class="back-link" href="#'+id+'">れんしゅうに もどる</a>':""):"")+
         (course.stages[index+1]?'<a class="primary" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>':"")+
         button("restart","はじめから"));
-    if(p && !stage.solo && !state.done && !state.results.length && !state.part && !state.marked){
+    if(p && !solo() && !state.done && !state.results.length && !state.part && !state.marked){
       const frames=SansuG3Examples.number(id,index,picture);
       SansuG3Examples.attach(host.querySelector("#ns-prompt"),frames,()=>{state.seen=Math.max(1,state.seen);save();});
     }
@@ -216,7 +233,7 @@ const NumberStructureLesson = (() => {
   function advance() {
     const done = state.part+1===row().steps.length;
     if (!done) state.part++;
-    Object.assign(state,{done,value:"",selected:null,open:false,level:0,error:"",marked:0});
+    Object.assign(state,{done,value:"",selected:null,open:false,level:0,error:"",marked:0,barGuide:null});
     save();
     render(done?"ns-next":"ns-prompt");
     say(spoken());
@@ -248,6 +265,20 @@ const NumberStructureLesson = (() => {
     if (!b || b.type==="submit") return;
     const action = b.id.slice(3), q = task();
     if (b.dataset.key!==undefined || action==="erase") return insert(host,state,b.dataset.key??"",save);
+    if (action==="bar-review") {
+      const variant=freshBarReview();
+      if (!variant) return;
+      const barReview={...variant,support:state.seen,retried:state.retried};
+      state={...fresh(state.results,state.keys),barReview,barVisits:[...(state.barVisits||[]),variant.key]};
+      update("ns-prompt");
+      say(spoken());
+      return;
+    }
+    if (b.dataset.barGuide!==undefined) {
+      const guide=Number(b.dataset.barGuide);
+      state.barGuide=state.barGuide===guide?null:guide;
+      return update(b.id);
+    }
     if (action==="choice-check") {
       if (state.selected===null) return fail("答えを 一つ えらぼう。","ns-option-0",false);
       return q.labels[state.selected]===q.answer?advance():fail(retryMessage,b.id);
@@ -260,8 +291,13 @@ const NumberStructureLesson = (() => {
     if (b.dataset.option!==undefined) state.selected = Number(b.dataset.option);
     else if (action==="undo") state.marked--;
     else if (action==="next" || action==="restart") {
-      const results = action==="restart" ? [] : [...state.results,{support:state.seen,retried:state.retried}];
-      state = fresh(results,state.keys);
+      const review=state.barReview;
+      const result=review ? {support:review.support,retried:review.retried,barConfirmation:{key:review.key,independent:!state.retried}} :
+        {support:state.seen,retried:state.retried};
+      const results=action==="restart"?[]:[...state.results,result];
+      const visits=state.barVisits;
+      state=fresh(results,state.keys);
+      if (visits) state.barVisits=visits;
       update("ns-prompt");
       say(spoken());
       return;

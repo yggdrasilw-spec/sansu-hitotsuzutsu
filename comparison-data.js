@@ -84,6 +84,18 @@ const ComparisonData = (() => {
         "目盛り 1つ分は "+scale+unit+"。"+names[category]+"は "+values[category]+unit+"。"};
   }
 
+  function barReview(original,offset) {
+    const input=original.picture, draw=input.kind==="drawBars";
+    const scales=[2,3,5,10,20,50];
+    const scale=scales[(offset-1)%scales.length];
+    const scene=(Number(original.key.split(":")[1])+offset)%scenes.length;
+    const category=(input.category+offset)%3;
+    const levels=[1+(offset-1)%5,2+Math.floor((offset-1)/5),4-offset%3];
+    const previous=input.values[input.category];
+    if (levels[category]*scale===previous) levels[category]=(levels[category]+1)%6;
+    return chart(scene,levels.map(n=>n*scale),scale,draw?"draw":"scale",category);
+  }
+
   const courses = {
     "times-comparison":{
       title:"倍の計算",prerequisite:["multiply","同じ 大きさの まとまりを おさらい"],
@@ -128,6 +140,6 @@ const ComparisonData = (() => {
       ],
     },
   };
-  return {courses};
+  return {courses,barReview};
 })();
 if (typeof module==="object") module.exports = ComparisonData;
