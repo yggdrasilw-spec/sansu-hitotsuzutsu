@@ -32,7 +32,7 @@ function inventory({route,stage,grade,reason,title}) {
   const fixed = [count(stage?.rows), count(stage?.questions), count(stage?.items), count(stage?.pairs), count(stage?.values)].find(n=>n!==null);
   const fixedActivity = catalog.foundation[unit]?.items?.length;
   const items = fixed ?? fixedActivity ?? stage?.count ??
-    (stage?.build || unit === "numbers" ? 3 : route==="rectangle/6" ? 2 : null);
+    (stage?.build || unit === "numbers" ? 3 : null);
   const bankKind = stage?.build ? "runtime-generator" :
     unit==="column" || unit==="numbers" && !stage?.rows ? "controller-generator" :
     stage?.create ? "prebuilt-parameters" : stage?.mode==="seed" || stage?.seed ? "seed-bank" : "fixed-bank";

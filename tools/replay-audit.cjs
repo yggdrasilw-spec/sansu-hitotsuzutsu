@@ -23,7 +23,7 @@ function catalogue() {
       ...Object.fromEntries(Object.entries(SorobanData.units).map(([id,course])=>[id,course.steps])),
       column:ColumnArithmetic.stages,
       numbers:units.numbers.stages.map(([title],i)=>NumbersPracticeData.lessons[i] || {title}),
-      rectangle:[...RectangleData.stages,{title:RectangleGridLesson.title,fixed:true}],
+      rectangle:[...RectangleData.stages,{title:RectangleGridLesson.title,questions:RectangleGridLesson.questions,fixed:true}],
     },
     foundation:{...FoundationOperationsData,...GradeTwoNumberOperations.units,...CurriculumOperations.units,
       ...UpperCurriculumOperations.units,...MiddleCurriculumOperations.units},
