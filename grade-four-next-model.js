@@ -137,7 +137,7 @@ const GradeFourNextModel = (() => {
           const currentOperand=hint && round && i<=round.index && i>=round.index+1-String(round.partial).length &&
             (style==="dividend" && current.round===0 && ["quotient","subtract"].includes(current.kind) ||
              style==="partial" && currentRow && ["quotient","subtract"].includes(current.kind));
-          return '<span'+mark(currentOperand || hint && style==="dividend" && dropped && i===round.index ||
+          return '<span'+mark(currentOperand || hint && style==="dividend" && (dropped && i===round.index || current.kind==="zero-start" && i===0) ||
             hint && style==="product" && currentRow && current.kind==="subtract" && chars[i-start]!==undefined)+'>'+
             ((padding && i===index ? "↓" : "")+(chars[i-start]??""))+'</span>';
         }).join("")+"</div>";
@@ -153,9 +153,9 @@ const GradeFourNextModel = (() => {
     return '<div class="g4next-paper"><p data-read-question>'+n+" ÷ "+d+"</p>"+
       (story ? '<p id="g4next-story">'+story+"</p>" : "")+
       '<div class="g4next-notebook" aria-label="筆算の 記録"><span class="g4next-divisor"'+
-      (notebook ? mark(hint && ["quotient","multiply"].includes(current?.kind)) : ' aria-hidden="true"')+'>'+(setup===undefined||setup>=3?d:"")+'</span>'+
+      (notebook ? mark(hint && ["quotient","multiply","zero-start"].includes(current?.kind)) : ' aria-hidden="true"')+'>'+(setup===undefined||setup>=3?d:"")+'</span>'+
       '<div><div class="g4next-paper-row g4next-quotient" style="--digits:'+length+'">'+
-      math.digits.map((_,i)=>'<span'+mark(hint && current?.kind==="multiply" && i===round?.index)+'>'+
+      math.digits.map((_,i)=>'<span'+mark(hint && (current?.kind==="multiply" && i===round?.index || current?.kind==="zero-start" && i===0))+'>'+
         (setup!==undefined ? "" : entry && quotients[i]==="□" ? entry : quotients[i]??"")+'</span>').join("")+"</div>"+
       grid(setup===0?"":n,length-1,"dividend"+(setup===undefined?"":setup<2?" setup-no-side setup-no-top":setup<4?" setup-no-top":""))+
       (showHistory && setup===undefined ? rows.map((r,i)=>{

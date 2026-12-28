@@ -139,15 +139,39 @@ const GradeFourDivision = (() => {
     const quotient=2+seed%7;
     return workTask(divisor*quotient,divisor,"work");
   }
+  function zeroPractice(seed) {
+    const q=seed%2 ? 120+seed*10 : 203+seed;
+    return workTask((3+seed%5)*q+seed%3,3+seed%5,"work");
+  }
+
+  function quotientZero(seed) {
+    // Earlier questions retain their seeds. These two contrast a place left
+    // empty before the first quotient digit with a zero at the end.
+    const q=seed===3 ? workTask(122,4,"work") : seed===6 ? workTask(143,7,"work") : zeroPractice(seed);
+    if(q.model.math.rounds[0].index>0) {
+      q.steps.unshift(step("zero-start",0,
+        "左はしの 数に わる数が 入るか 見よう。商は まだ 書いて いないね。",
+        "左はしは 空けたまま。次の 位も いっしょに 見て、商を たてます。",{
+          prompt:"左はしの 位の 商は どうする？",
+          options:["空けたまま 次の 位を 見る","0を 書く"],
+        }));
+    }
+    for(const action of q.steps) {
+      if(action.kind==="quotient" && action.answer===0) {
+        const {index,partial}=q.model.math.rounds[action.round];
+        const place=places[q.model.math.digits.length-1-index];
+        action.why=partial+"の 中に "+q.model.d+"は 0回。商の "+place+"に 0を 書きます。";
+      }
+    }
+    return q;
+  }
   const stages=[
     stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
     {...stage("たてる・かける・ひくを 一けたずつ",[column],firstRound),firstRound:true},
     {...stage("あまりの 右へ 次の 数を おろす",[column],n=>workTask((3+n%5)*(24+n)+n%3,3+n%5,"work")),dropPractice:true},
     stage("商の さいしょの 位を 見つける",[column],n=>workTask(206+n*70,3+n%7,"position")),
-    stage("商の 途中や 最後に 0を 書く",[column],n=>{
-      const q=n%2 ? 120+n*10 : 203+n;
-      return workTask((3+n%5)*q+n%3,3+n%5,"work");
-    }),
+    {...stage("商の 途中や 最後に 0を 書く",[column],quotientZero),dropPractice:true,
+      quotientZero:true,legacyBuild:zeroPractice},
     stage("商と あまりを 逆の 計算で たしかめる",[column],n=>workTask(192+n*13,4+n%4,"verify")),
     stage("二けたの 数で わる",[column],n=>workTask((21+n)*(2+n%5)+n%4,21+n,"work")),
     stage("ためしの 商を 大きく・小さく なおす",[column],trialQuotient),

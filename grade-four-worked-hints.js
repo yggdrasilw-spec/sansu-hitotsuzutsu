@@ -82,7 +82,11 @@ const GradeFourWorkedHints = (() => {
   const stepKey = step => JSON.stringify([step.prompt,step.options,step.answer,step.why],(_,value)=>stable(value));
 
   function alternative(stage, question, step, seed, move) {
+    const zeroRole = (q, item) => item.round===q.model.math.rounds.length-1;
     const locate = sample => {
+      if (stage.quotientZero && step.kind==="quotient" && step.answer===0)
+        return sample.steps.findIndex(item=>item.kind==="quotient" && item.answer===0 &&
+          zeroRole(sample,item)===zeroRole(question,step));
       if (sample.steps[move]?.kind === step.kind) return move;
       return sample.steps.findIndex(candidate => candidate.kind === step.kind);
     };

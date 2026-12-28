@@ -267,3 +267,19 @@
 .g4next-first-round .g4next-paper-row:not(.dividend) {
   padding-inline-start: 2px;
 }
+
+.g4next-zero-table {
+  border-collapse: collapse;
+  margin: .4rem 0;
+  text-align: center;
+}
+.g4next-zero-table th, .g4next-zero-table td {
+  border: 1px solid #6d839e;
+  min-width: 2.8rem;
+  padding-block: .25rem;
+}
+.g4next-zero-table td[aria-label="空欄"] {
+  background: #f3f7fc;
+  outline: 2px dashed #42618a;
+  outline-offset: -3px;
+}
