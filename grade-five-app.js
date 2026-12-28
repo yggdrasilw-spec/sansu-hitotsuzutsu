@@ -210,6 +210,24 @@ const GradeFiveLesson = (() => {
       (count?button("reset-angles","角を もどす"):"")+"</div></div>";
   }
 
+  function showTapeLesson() {
+    if (unit!=="percentage-ratio" || index!==1 || solo() || state.done || state.passed || state.offer) return;
+    state.usedHelp=true;
+    save();
+    if (JSON.stringify(read()[index])!==JSON.stringify(state)) {
+      state.error="今は 保存できないので、ここで 図とヒントを 見てね。";
+      render("g5-hint");
+      return;
+    }
+    const target=new URL("../shogakusansu-trial/tutor-lab/?from=endmark#watch/endmark",location.href);
+    const context=new URLSearchParams(location.search);
+    if (LessonRuns.ordinal) target.searchParams.set("run","percentage-ratio/2~"+LessonRuns.ordinal);
+    if (["tb-m-reference-unit","tb-r5-percent-expression"].includes(context.get("topic"))) target.searchParams.set("topic",context.get("topic"));
+    if (["checkup","map"].includes(context.get("via"))) target.searchParams.set("via",context.get("via"));
+    if (context.get("lecture")==="endmark") target.searchParams.set("lecture","endmark");
+    location.assign(target.href);
+  }
+
   function help(item) {
     if (solo() || state.passed) return "";
     const placingPoint=item.control==="div-zero" && !state.geometry?.point;
@@ -222,7 +240,9 @@ const GradeFiveLesson = (() => {
     const wording=state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1];
     const helpLabel = onDemand(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
-      ' aria-expanded="'+state.visible+'"')+'</div>'+
+      ' aria-expanded="'+state.visible+'"')+
+      (unit==="percentage-ratio" && index===1 && item.kind==="ratio-line" && !new URLSearchParams(location.search).has("stepLesson")?
+        button("tape-lesson","別の テープで 見る（支援）"):"")+'</div>'+
       (state.visible?'<div class="written-help" id="g5-help"><p>'+wording+'</p>'+
       (item.kind==="tri" && state.help>=2 ? assembleAngles(item.model) : "")+
       (state.help<4?button("more-hint","次の ヒント"):"")+"</div>":"");
@@ -460,6 +480,7 @@ const GradeFiveLesson = (() => {
         case "g5-next": record(); return;
         case "g5-practice": resetFor("practice"); return;
         case "g5-keys": state.keys=!state.keys; break;
+        case "g5-tape-lesson": showTapeLesson(); return;
         case "g5-hint": state.visible=!state.visible; state.help ||= 1; state.usedHelp=true; break;
         case "g5-more-hint": state.help++; break;
         case "g5-add-angle": state.anglePieces=(state.anglePieces || 0)+1; break;

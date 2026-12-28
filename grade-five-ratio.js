@@ -179,7 +179,7 @@ const GradeFiveRatio = (() => {
     if (item.control==="ratio-line" || item.control==="fraction-line") {
       const ratio=item.control==="ratio-line";
       const marks=item.model.ticks.map((value,i)=>tool("mark-"+i,ratio?value+"":value+"区切り",
-        ' aria-pressed="'+(s.pick===value)+'"')).join("");
+        (ratio?' data-guide-role="choice"':'')+' aria-pressed="'+(s.pick===value)+'"')).join("");
       const choice=ratio&&item.model.direct?'<p class="g5-ratio-keys" data-action-cue="tap">下の 数の ボタンでも えらべます。'+
         (s.pick===undefined?"":' <output>いま 選んだ 目盛 '+s.pick+'</output>')+'</p>':"";
       return choice+'<div class="g5-ratio-marks">'+marks+'</div><div class="written-tools">'+check(s.pick===undefined?" disabled":"")+'</div>';

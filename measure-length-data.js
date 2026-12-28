@@ -16,7 +16,7 @@ const MeasureLengthData = (() => {
   };
   const convert = (km, m, target = "m") => ({kind:"convert", km, m, unit:target, correct:km*1000+m});
   const route = (scene, km, m, extra) => ({kind:"route", scene, km, m, extra, unit:"m", correct:km*1000+m+extra});
-  const stage = (title, rows, solo = false) => ({title,topics:[topic],rows,solo});
+  const stage = (title, rows, solo = false, topics = [topic]) => ({title,topics,rows,solo});
   const stages = [
     stage("場面に 合う 長さの たんい", [
       unit("紙に あけた 小さな あなの はば",3,"mm"),
@@ -38,7 +38,7 @@ const MeasureLengthData = (() => {
     ]),
     stage("kmと mを 入れかえる", [
       convert(1,0),convert(3,240),convert(2,560,"km-m"),convert(4,35,"km-m"),
-    ]),
+    ],false,[topic,"s3-km"]),
     stage("道のりを 同じ たんいで 合わせる", [
       route("花屋から ポストを 通って 広場まで",1,150,240),
       route("港から 時計台を 通って 公園まで",2,80,640),

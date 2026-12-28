@@ -144,7 +144,7 @@ const GradeFiveGraphPatternData = (() => {
 
   function course(title,entries) {
     return {title,stages:entries.map(([kind,title,topic,count,seed])=>{
-      const stage={kind,title,topics:[topic],count,seed,solo:kind.endsWith("-review")};
+      const stage={kind,title,topics:kind==="chart-choose"?[topic,"tb-d5-stat-analyze"]:[topic],count,seed,solo:kind.endsWith("-review")};
       return {...stage,rows:Array.from({length:count},(_,i)=>itemFor(stage,i))};
     })};
   }

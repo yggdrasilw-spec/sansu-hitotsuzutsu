@@ -9,7 +9,7 @@ const GroupData = (() => {
       rows: ["1011001", "010001011", "1101010110"] },
     { title: "かぞえて すうじを いれる", kind: "count", topics: ["s1-count-visual"],
       rows: [5, 9, 10, 0] },
-    { title: "ぜんぶと のこり", kind: "parts", topics: ["as-sub-basic", "a-complement"],
+    { title: "ぜんぶと のこり", kind: "parts", topics: ["as-sub-basic", "a-complement", "tb-m-partwhole"],
       rows: [[7, 3, 0], [10, 6, 1], [8, 2, 0]] },
     { title: "くみを つくって くらべる", kind: "compare", topics: ["s1-compare-visual", "s1-match-visual"],
       rows: [[4, 4, false], [3, 5, true], [4, 6, false]] },
