@@ -25,7 +25,8 @@ function stage(route){
   }
   function itemAt(i){
     const q=GradeSixRelationsStatsData.directRange(definition.rows[i]), r=read().recovery;
-    if(r?.round && q.phases.at(-1)==="rangeGroup")return GradeSixRelationsStatsData.practiceVariant(q,r.offset);
+    if(r?.round && unit==="data-investigation" && (index===2||index===4))
+      return GradeSixRelationsStatsData.practiceVariant(q,r.offset);
     if(!r?.round)return q;
     if(unit==="ratio")return GradeSixVolumeRatioData.ratioRecovery(q,r.offset,r.mode==="practice");
     if(unit==="fraction-distributive")return GradeSixDistributive.variant(q,r.round,r.mode==="practice");
@@ -69,6 +70,24 @@ function stage(route){
           click("stats-pile-"+donor);
           click("stats-pile-"+dst);
         }
+      }
+    }else if(k==="sortValues"){
+      if(wrong && q.values.every((value,i)=>i===0||q.values[i-1]<=value)){
+        click("stats-sort-0");
+        click("stats-sort-"+(q.values.length-1));
+        if(read().amount===1)return "all-cards-have-the-same-value";
+      }
+      if(!wrong){
+        const values=[...(read().statsOrder||q.values)], sorted=d.sorted(values);
+        for(let i=0;i<values.length;i++){
+          if(values[i]===sorted[i])continue;
+          const j=values.findIndex((value,at)=>at>i&&value===sorted[i]);
+          ok(j>i,"matching value card missing");
+          click("stats-sort-"+i);
+          click("stats-sort-"+j);
+          [values[i],values[j]]=[values[j],values[i]];
+        }
+        ok(read().amount===1,"card swaps did not sort the values");
       }
     }else if(d===GradeSixRelationsStatsData && d.rangeKeys.includes(k)){
       if(read().pick)click("undo");
@@ -129,7 +148,7 @@ function stage(route){
     click("close");
     const closed=read();
     ok(!closed.hint&&!el("close")&&closed.uses.length>snapshot.uses.length,"closed hint or evidence missing");
-    for(const name of ["done","draft","pick","amount","caseDraft","caseRows","statsPiles"])
+    for(const name of ["done","draft","pick","amount","caseDraft","caseRows","statsPiles","statsOrder","statsFrom","ratioModel"])
       ok(JSON.stringify(snapshot[name])===JSON.stringify(closed[name]),"hint changed "+name);
     return open.level;
   }
@@ -141,7 +160,6 @@ function stage(route){
       const s=read();
       ok(s.done.length===n+1&&!s.hint,"correct did not advance "+k+" ("+s.error+")");
     }
-    click("next");
   }
   return definition.rows.map((original,i)=>{
     const result={route,position:i+1,kind:original.mode||original.kind||original.phases[0]};
@@ -161,12 +179,28 @@ function stage(route){
           result.hintLevel=hints();
           if(!result.hintLevel)result.hintUnavailable=definition.solo?"independent-stage-suppresses-optional-help":"no-hint-control";
         }
-        if(read().recovery?.mode==="practice"){
-          solve(i);
-          ok(read().recovery?.mode==="retry"&&!read().hint,"retry did not reset support");
-        }
+        const pendingRetry=read().recovery?.mode==="practice";
+        const medianReview=assisted && original.phases[0]==="sortValues";
+        const ratioFollowup=assisted && unit==="ratio" && [3,6].includes(index);
         solve(i);
+        click(medianReview?"representative-review":"next");
+        const retry=read().recovery;
+        if(pendingRetry||medianReview||ratioFollowup){
+          ok(read().results.length===i,"result saved before independent confirmation");
+          ok(retry?.mode==="retry"&&!read().hint&&!el("hint"),"retry did not reset support");
+          const originalIdentity=medianReview?GradeSixRelationsStatsData.practiceIdentity:
+            ratioFollowup?GradeSixVolumeRatioData.ratioIdentity:null;
+          if(originalIdentity){
+            ok(originalIdentity(itemAt(i))!==originalIdentity(original),"retry reused original data");
+          }
+          solve(i);
+          click("next");
+        }
         const record=read().results[i];
+        if(medianReview||ratioFollowup){
+          ok(record?.retryIndependent&&record.visits?.length,"missing fresh independent evidence");
+          ok(record.misses?.length&&record.uses?.length,"original mistake or support was lost");
+        }
         ok(record&&record.type===(assisted&&(result.hintLevel||record.visits?.length)?"supported":
           assisted&&record.misses?.length?"retry":"independent"),"incorrect outcome: "+JSON.stringify(record));
         if(assisted&&!record.visits?.length&&!record.retryIndependent)
