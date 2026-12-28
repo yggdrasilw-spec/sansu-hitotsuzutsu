@@ -173,7 +173,7 @@ const SansuDbLinks = (() => {
     ["g4-combined-chart/1","棒と 折れ線を 同じ グラフで 読む","tb-d4-multiseries","tb-d4-line"],
     ["g5-compare-converted/1","二つの 分数を 通分して くらべる","c-equivalent","c-common","c-order"],
     ["g5-choose-unit/1","くらべる 目的で 1あたりを えらぶ","tb-r5-unitize-per1","s5-unit"],
-    ["g5-ratio-two-bases/1","二組の 基準を えらび、割合を 比べる","s5-base","s5-part","tb-d5-pie-band"],
+    ["g5-ratio-two-bases/1","二組の 基準を えらび、割合を 比べる","s5-base","s5-part","tb-d5-pie-band","tb-d5-stat-conclude"],
     ["g6-fraction-laws/1","分数の かけ算を 入れかえ、まとめ直す","tb-o6-frac-properties"],
     ["g6-study-conditions/1","調べ方を 決め、条件を そろえて 比べ直す","tb-d6-stat-choice","tb-d6-critical"],
     ["g3-substitute/1","□に 数を 入れて 式を たしかめる","tb-x3-box-expression"],

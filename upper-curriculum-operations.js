@@ -21,7 +21,7 @@ const UpperCurriculumOperations = (() => {
       ],
     },
     "g5-ratio-two-bases":{
-      title:"二組の 基準を えらび、割合を 比べる",topics:["s5-base","s5-part","tb-d5-pie-band"],
+      title:"二組の 基準を えらび、割合を 比べる",topics:["s5-base","s5-part","tb-d5-pie-band","tb-d5-stat-conclude"],
       hint:"割合の 1に なるのは、その 組の 全部。くらべる 量は、その 中の 条件に 合う 量だよ。",
       items:[
         {kind:"ratio-pair",question:"種が 芽を 出した 割合が 大きいのは どちら？",
