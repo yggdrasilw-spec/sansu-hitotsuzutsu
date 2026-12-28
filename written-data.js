@@ -27,13 +27,15 @@
 
   const independentRows = {
     1: [[187,405],[346,205],[192,726]],
+    2: [[694,638],[2573,1854],[4869,3574]],
+    5: [[7352,4687],[9743,4878],[6482,3657]],
     6: [[6005,247],[8002,3769],[9050,2876]],
   };
   function independent(index,row) {
     const pair=independentRows[index]?.[row];
     if (!pair) return null;
     const [a,b]=pair;
-    return {a,b,op:index===1?"＋":"−"};
+    return {a,b,op:stages[index].rows[row].op};
   }
 
   const digit = (n,i) => Math.floor(n / 10**i) % 10;

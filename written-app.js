@@ -9,7 +9,7 @@ const WrittenLesson = (() => {
   const problem = () => state.retry ? independent(index,state.results.length) : stage.rows[state.results.length];
   const activity = () => problem() ? phases(stage.kind,problem()) : [];
   const step = () => activity()[state.part];
-  const exactCells = () => index===1 || index===6;
+  const exactCells = () => Boolean(independent(index,0));
   const inCell = q => exactCells() && ["memo","digit"].includes(q.type);
   const showSupport = () => stage.kind!=="solo" && !state.retry;
   const modelAlways = q => stage.kind==="work" && !state.retry &&
@@ -153,7 +153,13 @@ const WrittenLesson = (() => {
   }
 
   function demo() {
-    const sample=index===1 ? {a:478,b:315,op:"＋"} : {a:5002,b:374,op:"−"};
+    const examplesByStage = {
+      1: {a:478,b:315,op:"＋"},
+      2: {a:685,b:423,op:"＋"},
+      5: {a:2314,b:786,op:"−"},
+      6: {a:5002,b:374,op:"−"},
+    };
+    const sample=examplesByStage[index];
     const label=sample.a+" "+sample.op+" "+sample.b;
     return plan(sample).filter(q=>q.type==="exchange").flatMap(q=>[false,true].map(after=>{
       const counts=after?q.after:q.before;

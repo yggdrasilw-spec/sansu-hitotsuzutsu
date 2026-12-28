@@ -54,7 +54,7 @@ test("written number entry accepts full-width digits, grouping and common proble
 test("independent carry and zero-crossing items use new numbers and preserve exchanges", () => {
   const seen=new Set(stages.flatMap(s=>s.rows.map(p=>[p.a,p.op,p.b].join(" "))));
   const quantity=digits=>digits.reduce((total,n,i)=>total+n*10**i,0);
-  for(const index of [1,6]){
+  for(const index of [1,2,5,6]){
     for(const [row,original] of stages[index].rows.entries()){
       const p=independent(index,row), key=[p.a,p.op,p.b].join(" ");
       assert.ok(!seen.has(key));

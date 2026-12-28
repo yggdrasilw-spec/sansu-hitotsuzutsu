@@ -33,7 +33,7 @@ async function written(page,stage,touch,shotDir){
   await open(page,"written/"+stage);
   const example=page.locator(".g3-first-example");
   await example.locator("summary").click();
-  await example.getByText(stage===2?"478 ＋ 315":"5002 − 374",{exact:true}).waitFor();
+  await example.getByText(({2:"478 ＋ 315",3:"685 ＋ 423",6:"2314 − 786",7:"5002 − 374"})[stage],{exact:true}).waitFor();
   await page.locator("#g3-example-next").click();
   await example.getByText(/ふえたよ/).waitFor();
   await example.locator("summary").click();
@@ -144,6 +144,62 @@ async function column(page){
   assert.equal((await read()).outcomes[2],"solo");
   assert.equal(await page.locator(".column-carry-mark").count(),0);
 }
+
+async function borrow(page,shots){
+  await open(page,"column/7");
+  const read=async()=>(await json(page,columnKey))["borrow-hundreds"];
+  const demo=page.locator("#column-example-next");
+  await demo.waitFor();
+  await demo.click();
+  await demo.click();
+  const cases=await page.evaluate(()=>[0,1,2].map(i=>ColumnArithmetic.problem("borrow-hundreds",i)));
+  for(const [item,{phases}] of cases.entries()){
+    const [exchange,total]=phases;
+    const sender=exchange.work.from, recipient=exchange.work.to;
+    await page.locator('[data-column-action="work-tile"][data-place="'+sender+'"]').first().click();
+    if(item===0){
+      await page.locator("#column-work-to-2").click();
+      assert.equal((await read()).work.done,undefined);
+      await page.locator("#column-hint").click();
+      assert.equal(await page.locator("#column-hint-text").count(),1);
+    }
+    await page.locator("#column-work-to-"+recipient).click();
+    const canceller=page.locator(".column-grid #column-cancel");
+    assert.equal(await canceller.count(),1);
+    await inspectBox(page,"#column-cancel");
+    const speak=()=>page.evaluate(()=>ColumnLesson.spoken());
+    assert.match(await speak(),/百の位の もとの 数/);
+    assert.equal(await page.locator("#column-value").count(),0);
+    await canceller.press("Enter");
+    assert.equal(await page.locator(".column-grid s").count(),1);
+    assert.match(await speak(),/十の位に、かえた あと/);
+    const field=page.locator("#column-value");
+    assert.equal(await field.evaluate(input=>input.closest(".column-writing-row")!==null),true);
+    if(item===0){
+      await field.fill(String(exchange.answer));
+      await page.reload();
+      assert.equal(await field.inputValue(),String(exchange.answer));
+      assert.equal(await page.locator(".column-grid s").count(),1);
+      if(shots) await page.screenshot({path:resolve(shots,"addition-subtraction-borrow-"+page.viewportSize().width+".png"),fullPage:true});
+    }
+    await field.fill(String(exchange.answer));
+    await field.press("Enter");
+    await page.locator("#column-next").click();
+    assert.equal(await page.locator(".column-grid s").count(),1);
+    assert.equal(await page.locator(".column-writing-row .column-carry-mark").innerText(),String(exchange.answer));
+    if(item===0){
+      await page.reload();
+      assert.equal(await page.locator(".column-writing-row .column-carry-mark").innerText(),String(exchange.answer));
+    }
+    await field.fill(String(total.answer));
+    await field.press("Enter");
+    await page.locator("#column-next").click();
+    assert.equal(await page.locator(".column-grid s").count(),0);
+  }
+  assert.equal((await read()).outcomes[0],"support");
+  assert.equal((await read()).outcomes[2],"solo");
+}
+
 (async()=>{
   const browser=await chromium.launch({channel:"chrome"});
   try{
@@ -155,9 +211,12 @@ async function column(page){
       await page.route(/^https?:/,r=>r.abort());
       await written(page,2,touch,process.env.QA_SHOTS);
       await written(page,7,touch,process.env.QA_SHOTS);
+      await written(page,3,touch,process.env.QA_SHOTS);
+      await written(page,6,touch,process.env.QA_SHOTS);
       await column(page);
+      await borrow(page,process.env.QA_SHOTS);
       assert.deepEqual(errors,[]);
-      console.log(width+"px: written/2, written/7, column/3 passed");
+      console.log(width+"px: written/2, written/3, written/6, written/7, column/3, column/7 passed");
       await context.close();
     }
   }finally{await browser.close();}
