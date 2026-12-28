@@ -24,6 +24,7 @@ const GradeFiveLesson = (() => {
     results,keys,value:"",phase:0,help:0,visible:false,error:"",marks:[],scale:0,anglePieces:0,
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
     chartPeople:course.stages[index]?.kind==="chart-compare",
+    pieReader:unit==="part-graphs" && index===4,
   });
   const stage = () => LessonRuns.order(course.stages[index]);
   function current() {
@@ -39,15 +40,18 @@ const GradeFiveLesson = (() => {
       return {...item,control:undefined,prompt:"この 位に たつ 商の 数字は いくつ？"};
     if(item?.model?.independent && item.model.kind==="div-remainder" && state.geometry?.back!==undefined)
       return {...item,control:"div-remainder",model:{...item.model,independent:false}};
-    return item;
+    return state.pieReader && item ? GradeFiveGraphPattern.readerItem(item) : item;
   }
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
   const routeFor = (at) => "#"+unit+"/"+(at+1);
 
   const peopleSteps=()=>state.chartPeople;
+  const chartSteps=()=>state.pieReader || peopleSteps();
+  const showPieExample=()=>state.pieReader && state.results.length===0 && !state.recovery && (state.geometry?.pieExampleStep||0)<3;
   const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
 
   function task(item) {
+    if(state.pieReader) return GradeFiveGraphPattern.readerTask(item,state.phase);
     if(peopleSteps()) return GradeFiveGraphPattern.peopleTask(item,state.phase);
     if (item.equation && state.phase === 0) return {
       prompt:"どの 式で 求められる？", choices:item.equation.choices, answer:item.equation.answer, issue:"equation",
@@ -62,6 +66,7 @@ const GradeFiveLesson = (() => {
     if (!stage() || !state) return course?.title;
     if (state.done) return "ステップ おしまい。";
     if (state.passed) return "できました。";
+    if (showPieExample()) return GradeFiveGraphPattern.pieExampleText(state.geometry||{});
     if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
     const item = current();
     return [item.story,task(item).prompt].filter(Boolean).join(" ");
@@ -243,7 +248,13 @@ const GradeFiveLesson = (() => {
       "上の 段の 同じ 場所に ある 点の ボタンを おそう。",
       "別の 例。3.015 ÷ 0.3は 30.15 ÷ 3。商の 点は、30.15の 点の 真上。",
     ] : hintSets[item.kind];
-    const wording=state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1];
+    const pieHelp=state.pieReader && state.phase===2 ? [
+      "円 一周に あたる 人数を 見よう。",
+      "えらんだ 部分は、その 人数の 何%だったかな。",
+      "円 一周の 人数 × 割合の 数 ÷ 100 で 求められるよ。",
+      "別の 例。60人の 25%なら、60 × 25 ÷ 100 で 15人。",
+    ] : null;
+    const wording=pieHelp ? pieHelp[state.help-1] : state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1];
     const helpLabel = onDemand(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
       ' aria-expanded="'+state.visible+'"')+
@@ -271,7 +282,7 @@ const GradeFiveLesson = (() => {
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},support);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},support);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support,
-      peopleSteps()?{phase:state.phase,active}:null);
+      peopleSteps()?{phase:state.phase,active}:null,state.pieReader?{phase:state.phase,active}:null);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},support);
     if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},support);
     if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},support,active);
@@ -282,6 +293,7 @@ const GradeFiveLesson = (() => {
   }
 
   function content(item) {
+    if(showPieExample()) return GradeFiveGraphPattern.readerExample(state.geometry||{},button);
     if(showPeopleExample()) return GradeFiveGraphPattern.peopleExample(state.geometry||{},button);
     const t = task(item);
     const active = !state.passed && !state.offer;
@@ -290,7 +302,7 @@ const GradeFiveLesson = (() => {
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+(peopleSteps()?"一人一つまで 選んだよ。":item.story)+'</p>':"")+
-      '<h3 id="g5-prompt" tabindex="-1"'+(peopleSteps()&&state.phase===0?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
+      '<h3 id="g5-prompt" tabindex="-1"'+(chartSteps()&&state.phase===0?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
       (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
       (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
@@ -347,7 +359,7 @@ const GradeFiveLesson = (() => {
 
   function succeed(answer) {
     const item = current();
-    if(peopleSteps() && state.phase<3) {
+    if(chartSteps() && state.phase<(state.pieReader?2:3)) {
       state.phase++;
       Object.assign(state,{value:"",error:"",help:0,visible:false});
       save();
@@ -466,7 +478,7 @@ const GradeFiveLesson = (() => {
       if(i>=0) panel.querySelector("#g5-ratio-mark-"+i)?.click();
       return;
     }
-    const pressed=event.target.closest("button, .g5-percent-grid [data-geometry]");
+    const pressed=event.target.closest("button, .g5-percent-grid [data-geometry], .g5-pie-hit");
     if (!pressed) return;
     const {choice,mark,key,geometry}=pressed.dataset;
     const item=state.done?null:current();
@@ -508,7 +520,7 @@ const GradeFiveLesson = (() => {
           const t=task(item);
           const correct = item.control==="scale" ? state.scale===item.answer :
             item.control==="split" ? item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark)) :
-            manipulator(item).check(peopleSteps()?t:item,state.geometry || {});
+            manipulator(item).check(chartSteps()?t:item,state.geometry || {});
           if (correct) succeed();
           else if (item.control==="div-scale") fail(item.kind,"",GradeFiveDivisionFraction.scaleFeedback(item,state.geometry||{}));
           else if (item.control==="div-remainder") {
@@ -517,7 +529,7 @@ const GradeFiveLesson = (() => {
               "まだ mに もどって いないよ。もう一つ 1/10に しよう。":
               "mを 通りすぎたよ。「一つ 戻す」を おそう。");
           }
-          else fail(peopleSteps()?t.issue:item.control);
+          else fail(chartSteps()?t.issue:item.control);
           return;
         }
         default: return;
@@ -556,8 +568,9 @@ const GradeFiveLesson = (() => {
       "g5-clear":"g5-choice-0",
       "g5-restart":"g5-prompt",
     }[pressed.id] || pressed.id;
-    render(geometry==="model-example"?"g5-prompt":focus);
-    if(geometry==="model-example") say(spoken());
+    const chartExample=geometry==="model-example"||geometry==="model-pie";
+    render(chartExample?"g5-prompt":focus);
+    if(chartExample) say(spoken());
   }
 
   function route(host,id,requested,speak,shouldFocus) {
@@ -581,6 +594,12 @@ const GradeFiveLesson = (() => {
       save();
     }
     panel.addEventListener("click",click);
+    panel.addEventListener("keydown",event=>{
+      const sector=event.target.closest(".g5-pie-hit");
+      if(!sector || (event.key!=="Enter" && event.key!==" ")) return;
+      event.preventDefault();
+      sector.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+    });
     const edit = event => {
       if(event.isComposing) return;
       if(event.target.id==="g5-df-value") {

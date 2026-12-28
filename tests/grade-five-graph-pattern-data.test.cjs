@@ -79,6 +79,37 @@ test("the two-band activity pairs the same part with each group’s own total",(
   }
 });
 
+test("pie reading links a sector to the entire 100% and uses integer people counts",()=>{
+  const stage=graph.stages[4];
+  let closesAt100=false;
+  for(const [i,item] of stage.rows.entries()) {
+    for(const task of [item,data.variant(stage,i,"practice"),data.variant(stage,i,"retry")]) {
+      const q=board.readerItem(task);
+      const {values,index,total}=q.model;
+      const selected=board.act({},"sector-"+index,q.model);
+      const pick=board.readerTask(q,0);
+      assert.ok(board.check(pick,selected));
+      assert.ok(!board.check(pick,board.act(selected,"sector-"+index,q.model)));
+      const end=values.slice(0,index+1).reduce((a,b)=>a+b,0);
+      closesAt100 ||= end===100;
+      const percent=board.readerTask(q,1);
+      assert.equal(percent.answer,values[index]);
+      const headcount=board.readerTask(q,2);
+      assert.equal(headcount.answer,total*values[index]/100);
+      assert.ok(Number.isInteger(headcount.answer));
+      assert.equal(headcount.unit,"人");
+      const drawing=board.draw(q.model,{},0,null,{phase:0,active:true});
+      assert.equal((drawing.match(/data-geometry="sector-/g)||[]).length,3);
+      assert.match(drawing,/role="group"/);
+      assert.doesNotMatch(drawing,/g5-pie-boundary/);
+      assert.match(board.draw(q.model,selected,0,null,{phase:1,active:true}),/g5-pie-boundary/);
+    }
+    const numbers=["practice","retry"].map(mode=>board.readerItem(data.variant(stage,i,mode)).model.total);
+    assert.equal(new Set(numbers).size,2);
+  }
+  assert.ok(closesAt100);
+});
+
 test("chart construction rejects incorrect boundaries and supports undo",()=>{
   for(const item of graph.stages.flatMap(stage=>stage.rows).filter(item=>item.control)) {
     const [first,second]=item.model.values;

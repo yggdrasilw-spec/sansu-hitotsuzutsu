@@ -32,14 +32,16 @@ const GradeFiveGraphPattern = (() => {
     return '<svg class="g5-gp-band" viewBox="0 0 '+bandLayout.view+' 72" aria-hidden="true"><rect x="10" y="8" width="280" height="35" fill="#f1f5f9"/>'+
       parts+'<rect x="10" y="8" width="280" height="35" fill="none" stroke="#475569"/>'+ticks+'</svg>';
   }
-  function pie(values,highlight,build) {
+  function pie(values,highlight,build,interaction) {
     const parts=series(values).map(({start,length,index})=>{
       if(!length||length===100||(build&&index===values.length-1)) return "";
       const a=point(start/100).join(" "), b=point((start+length)/100).join(" ");
       const [x,y]=point((start+length/2)/100,42);
-      return '<path d="M100 90 L'+a+' A64 64 0 '+(length>50?1:0)+' 1 '+b+'Z" fill="'+data.colors[index]+'"'+
+      const action=interaction?.names ? ' class="g5-pie-hit" id="g5-gp-sector-'+index+'" data-geometry="sector-'+index+
+        '" role="button" tabindex="0" aria-label="'+interaction.names[index]+'を えらぶ" aria-pressed="'+(highlight===index)+'"' : "";
+      return '<path d="M100 90 L'+a+' A64 64 0 '+(length>50?1:0)+' 1 '+b+'Z" fill="'+data.colors[index]+'"'+action+
         (highlight===index?' stroke="#111827" stroke-width="3"':"")+'/>'+
-        '<text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="white">'+symbols[index]+'</text>';
+        '<text class="g5-pie-symbol" x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="white">'+symbols[index]+'</text>';
     }).join("");
     const ticks=Array.from({length:20},(_,i)=>{
       const a=point(i/20,64),b=point(i/20,i%2?69:73);
@@ -47,8 +49,17 @@ const GradeFiveGraphPattern = (() => {
       return '<path d="M'+a.join(" ")+' L'+b.join(" ")+'"/>'+
         (i%2===0?'<text x="'+x+'" y="'+(y+3)+'" text-anchor="middle">'+(i===0?"0 / 100%":i*5)+'</text>':"");
     }).join("");
-    return '<svg class="g5-gp-pie" viewBox="0 0 200 180" aria-hidden="true"><circle cx="100" cy="90" r="64" fill="#f1f5f9"/>'+
-      parts+'<circle cx="100" cy="90" r="64" fill="none" stroke="#475569"/>'+ticks+'</svg>';
+    const selected=interaction?.edges ? series(values)[highlight] : null;
+    let edges="";
+    if(selected) {
+      const [sx,sy]=point(selected.start/100,68);
+      const [ex,ey]=point((selected.start+selected.length)/100,68);
+      edges='<circle class="g5-pie-boundary" cx="'+sx+'" cy="'+sy+'" r="3.8"/><rect class="g5-pie-boundary" x="'+(ex-3.3)+
+        '" y="'+(ey-3.3)+'" width="6.6" height="6.6"/>';
+    }
+    return '<svg class="g5-gp-pie" viewBox="0 0 200 180" '+(interaction?.names?'role="group" aria-label="円一周が 100%の 円グラフ"':'aria-hidden="true"')+
+      '><circle cx="100" cy="90" r="64" fill="#f1f5f9"/>'+
+      parts+'<circle cx="100" cy="90" r="64" fill="none" stroke="#475569"/>'+ticks+edges+'</svg>';
   }
   function legend(m,showValues) {
     return '<ul class="g5-gp-legend">'+m.names.map((name,i)=>
@@ -94,6 +105,43 @@ const GradeFiveGraphPattern = (() => {
       [20,50].map((total,i)=>'<div><strong>100%は '+total+'人</strong>'+band([30,40,30],0,false)+
         (step>i?'<p>●の 30%は '+total*30/100+'人</p>':"")+'</div>').join("")+
       button("gp-model-example",["上の 30%を 人数に 直す","下の 30%も 直す","練習へ"][step],' data-geometry="model-example"',"primary")+
+      '</section>';
+  }
+
+  const readerItem=item=>({...item,model:{...item.model,total:20*(2+item.model.seed%9)}});
+
+  function readerTask(item,phase) {
+    const name=item.model.names[item.model.index];
+    if(phase===0) return {...item,prompt:"円グラフで "+name+"の 部分を おそう。",
+      control:"chart-pie-sector",issue:"chart-pie-sector"};
+    if(phase===1) return {...item,issue:"chart-pie-percent"};
+    return {...item,prompt:name+"を えらんだのは 何人？",unit:"人",
+      answer:item.model.total*item.answer/100,issue:"chart-pie-people"};
+  }
+
+  function readerFigure(m,s,reader) {
+    const {phase,active}=reader;
+    const selected=phase>0?m.index:s.sector;
+    const {start,length}=series(m.values)[m.index];
+    const description=phase>0?"始まりは "+start+"%。終わりは "+(start+length)+"%。":"凡例の しるしと 同じ 部分を えらぶ。";
+    return '<div class="g5-gp-graph"><p class="g5-pie-total">円 一周 100%は '+m.total+'人</p>'+
+      pie(m.values,selected,false,{names:active&&phase===0?m.names:null,edges:phase>0})+
+      '<span class="g5-gp-sr">'+description+'</span>'+legend(m,false)+
+      (phase===1?'<p>○ 始まりから ■ 終わりまで。小さい 1目盛りは 5%。</p>':"")+
+      (phase>1?'<p>'+m.names[m.index]+'は '+m.values[m.index]+'%</p>':"")+'</div>';
+  }
+
+  const pieExampleLines=[
+    "円 一周が 100%。この 円では ぜんぶで 80人だよ。",
+    "◆は 20%から 55%まで。55 − 20 で 35%だね。",
+    "80人の 35%。80 × 35 ÷ 100 で 28人だね。",
+  ];
+  const pieExampleText=s=>pieExampleLines[s.pieExampleStep||0];
+  function readerExample(s,button) {
+    const step=s.pieExampleStep||0;
+    return '<section class="g5-gp-graph"><p>別の 例</p><h3 id="g5-prompt" tabindex="-1">'+pieExampleText(s)+'</h3>'+
+      pie([20,35,45],step?1:null,false,{edges:step>0})+
+      button("gp-model-pie",["◆の 目盛りを 見る","35%を 人数に 直す","練習へ"][step],' data-geometry="model-pie"',"primary")+
       '</section>';
   }
 
@@ -147,7 +195,8 @@ const GradeFiveGraphPattern = (() => {
       '<tr><th scope="row">形の数（こ）</th>'+counts.map(i=>'<td>'+i+'</td>').join("")+'</tr>'+
       '<tr><th scope="row">棒の数（本）</th>'+counts.map(i=>'<td>'+data.matches(m.sides,i)+'</td>').join("")+'</tr></tbody></table>')+'</div>';
   }
-  function draw(model,state,level,people) {
+  function draw(model,state,level,people,reader) {
+    if(reader) return readerFigure(model,state,reader);
     if(people) return peopleBands(model,state,people.phase,people.active);
     return model.kind.startsWith("stick")?sticks(model,state,level):graph(model,state,level);
   }
@@ -156,6 +205,7 @@ const GradeFiveGraphPattern = (() => {
     const done=ready=>button("check","たしかめる",ready?"":" disabled","primary");
     const undo=disabled=>tool("back","一つ もどす",disabled);
     const m=item.model;
+    if(item.control==="chart-pie-sector") return done(s.sector!=null);
     if(item.control==="chart-people-parts") return done(s.parts?.[0]!=null && s.parts?.[1]!=null);
     if(item.control==="stick-build") {
       const n=s.count||0;
@@ -174,6 +224,11 @@ const GradeFiveGraphPattern = (() => {
     return "";
   }
   function act(s,action,m) {
+    if(action==="model-pie") return {...s,pieExampleStep:Math.min(3,(s.pieExampleStep||0)+1)};
+    if(action.startsWith("sector-")) {
+      const sector=Number(action.slice(7));
+      return {...s,sector:s.sector===sector?null:sector};
+    }
     if(action==="model-example") return {...s,exampleStep:Math.min(3,(s.exampleStep||0)+1)};
     if(action.startsWith("part-")) {
       const [,group,part]=action.split("-").map(Number);
@@ -188,6 +243,7 @@ const GradeFiveGraphPattern = (() => {
     return s;
   }
   function check(item,s) {
+    if(item.control==="chart-pie-sector") return s.sector===item.model.index;
     if(item.control==="chart-people-parts") return s.parts?.[0]===0 && s.parts?.[1]===0;
     return item.control==="chart-build"?(s.marks||[]).join(",")===item.answer:
       s.count===item.model.count&&shapeEdges(item.model.sides,s.count).length===item.answer;
@@ -196,10 +252,14 @@ const GradeFiveGraphPattern = (() => {
   const warnings={
     "chart-build":"最初の区切りは1番目の割合。次の区切りは2つの割合の合計だよ。",
     "chart-compare":"人数と 割合の どちらを くらべるか、もう一度 問題を 読もう。",
+    "chart-pie-sector":"凡例で 項目の しるしを 見て、円の 同じ しるしを おそう。",
+    "chart-pie-percent":"終わりの 目盛りから、始まりの 目盛りを 引こう。",
+    "chart-pie-people":"円 一周の 人数 × 割合の 数 ÷ 100 で たしかめよう。",
     "chart-people-parts":"凡例の 名前と しるしを 見て、両方の 帯で 同じ 項目を えらぼう。押し直すと えらび直せるよ。",
     "chart-people-count":"その 組の 100%は 何人？ 全体の 人数 × 割合の 数 ÷ 100 で たしかめよう。",
     "stick-rule":"最初の形に使う本数と、あとから足す本数を 分けて考えよう。",
   };
-  return {isTask,draw,controls,act,check,warnings,shapeEdges,peopleTask,peopleExample,exampleText};
+  return {isTask,draw,controls,act,check,warnings,shapeEdges,peopleTask,peopleExample,exampleText,
+    readerItem,readerTask,readerExample,pieExampleText};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveGraphPattern;

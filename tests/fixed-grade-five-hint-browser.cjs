@@ -29,6 +29,7 @@ function stage(route){
       phase:0,help:0,visible:false,error:"",marks:[],scale:0,anglePieces:0,usedHelp:false,
       firstMiss:false,passed:false,done:false,recovery:"",chartPeople:definition.kind==="chart-compare",
       ...(definition.kind==="chart-compare"?{geometry:{exampleStep:3}}:{}),
+      ...(route==="part-graphs/5"?{pieReader:true,geometry:{pieExampleStep:3}}:{}),
     }}));
     GradeFiveLesson.route(host,unit,index,()=>{},false);
   }
@@ -63,7 +64,8 @@ function stage(route){
   function geometry(op) {
     const node=[...host.querySelectorAll("[data-geometry]")].find(b=>b.dataset.geometry===op);
     ok(node&&!node.disabled,"unavailable control "+op);
-    node.click();
+    if(typeof node.click==="function") node.click();
+    else node.dispatchEvent(new MouseEvent("click",{bubbles:true}));
   }
   function submit(value) {
     const field=el("value");
@@ -75,6 +77,16 @@ function stage(route){
   function answer(item,wrong){
     const s=read();
     let task=item;
+    if(s.pieReader) {
+      const reader=GradeFiveGraphPattern.readerItem(item);
+      if(!s.phase) {
+        const pick=wrong?(reader.model.index+1)%3:reader.model.index;
+        if(s.geometry?.sector!==pick)geometry("sector-"+pick);
+        click("check");
+        return;
+      }
+      task=GradeFiveGraphPattern.readerTask(reader,s.phase);
+    }
     if(s.chartPeople) {
       if(!s.phase) {
         const targets=[wrong?1:0,0];
