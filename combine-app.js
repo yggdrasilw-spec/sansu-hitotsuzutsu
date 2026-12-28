@@ -28,7 +28,7 @@ const CombineLesson = (() => {
     over: "おなじ ものを 2かい かぞえて いないか、わくの なかを たどろう。",
     under: "かぞえて いない ものが ないか、わくの なかを たどろう。",
   };
-  let panel, index, state, speak;
+  let panel, index, state, speak, drag, suppressClick;
   const stage = () => stages[index];
   const row = () => stage()?.rows[state.outcomes.length];
   const phase = () => stage()?.phases[state.levels.length];
@@ -75,12 +75,12 @@ const CombineLesson = (() => {
       (first && j === 0 ? '<small>1</small>' : "")+'</span>').join("")+'</span>';
   }
 
-  function group(q, i, { control, marked = false, hiddenPieces = false, first = false, newGroup = false } = {}) {
+  function group(q, i, { control, marked = false, hiddenPieces = false, first = false, newGroup = false, movable = false, part = null } = {}) {
     const content = '<span class="combine-label">'+q.groups[i][0]+(marked ? ' <span aria-hidden="true">✓</span>' : "")+'</span>'+
       (hiddenPieces ? "" : pieces(q, i, first));
     const cls = "combine-group"+(marked ? " combine-picked" : "")+(newGroup ? " combine-enter" : "");
-    if (control) return button("group-"+i, content, cls, 'aria-pressed="'+marked+'"');
-    return '<div class="'+cls+'">'+content+'</div>';
+    if (control) return button("group-"+i, content, cls, 'aria-pressed="'+marked+'"'+(movable ? ' data-movable="'+i+'"' : ""));
+    return '<div class="'+cls+'"'+(part === null ? "" : ' data-combine-part="'+part+'"')+'>'+content+'</div>';
   }
 
   function board(q, arrived = null) {
@@ -93,6 +93,7 @@ const CombineLesson = (() => {
       return group(q, i, {
         control: choosing || state.selected.includes(i),
         marked: choosing ? state.selected.includes(i) : state.picked === i,
+        movable: moving && state.selected.includes(i),
         hiddenPieces: choosing && Boolean(q.story),
       });
     }).join("");
@@ -102,6 +103,7 @@ const CombineLesson = (() => {
     const inside = visible.map(i => group(q, i, {
       first: kind === "total" && guides && i === visible.find(id => q.groups[id][1] > 0),
       newGroup: arrived === i,
+      part: kind === "parts" && guides ? q.targets.indexOf(i) : null,
     })).join("");
     const label = q.growth && moving ? "ここに いれる" : moving ? "ひとつの わくに いれる" : "ぜんぶ";
     const ring = circled();
@@ -111,7 +113,8 @@ const CombineLesson = (() => {
       button("tray", canRing ? (ring ? "ぜんぶの しるしを はずす" : "ぜんぶを えらぶ") : label,
         "quiet-button", canRing ? 'aria-pressed="'+ring+'"' : "") : '<p class="combine-frame-label">'+label+'</p>';
     return (sources ? '<div class="combine-sources">'+sources+'</div>' : "")+
-      '<div class="combine-tray'+(ring ? " combine-ring" : "")+'" role="group" aria-label="'+(ring ? "えらんだ ぜんぶ" : "大きな わく")+'">'+
+      '<div class="combine-tray'+(ring ? " combine-ring" : "")+'"'+(moving ? ' data-drop-zone' : '')+
+      ' role="group" aria-label="'+(ring ? "えらんだ ぜんぶ" : "大きな わく")+'">'+
       frameButton+'<div class="combine-groups">'+(inside || '<span class="combine-empty">まだ から</span>')+'</div></div>';
   }
 
@@ -173,7 +176,7 @@ const CombineLesson = (() => {
         "ぜんぶを しらべる ものを ふたつ さがそう。",
       move: "わくに いれても、ひとつずつの まとまりの かずは かわらないよ。",
       ring: "大きな わくには、ふたつの まとまりが どちらも はいって いるよ。",
-      parts: "わくの なまえを たよりに、ひとつの わくずつ かぞえよう。からなら 0だよ。",
+      parts: "かずの らんを おすと、おなじ わくに しるしが つくよ。からなら 0だよ。",
       sign: "ふたつとも わくの なかに あるね。かずが あわさる しるしは どれかな。",
       total: "ひとつめを かぞえたら、その つづきから もう ひとつも かぞえよう。",
     };
@@ -191,39 +194,51 @@ const CombineLesson = (() => {
   }
 
   const starterRows = [
+    {item:"チップ",groups:[["ひだり",1,"dot"],["みぎ",2,"diamond"]],targets:[0,1]},
     {item:"タイル",groups:[["まる",2,"dot"],["しかく",4,"square"]],targets:[0,1]},
-    {item:"つみき",groups:[["はじめ",3,"square"],["あとから",2,"square"]],targets:[0,1]},
+    {item:"つみき",groups:[["はじめ",3,"square"],["あとから",2,"square"]],targets:[0,1],growth:true},
     {item:"カード",groups:[["アキの ぶん",2,"star"],["ヒロの ぶん",3,"star"],["はこの なか",1,"star"]],targets:[0,1]},
     {item:"タイル",groups:[["ひだり",0,"dot"],["みぎ",2,"dot"]],targets:[0,1]},
   ];
-  const introCaption = () => [
-    ["まとまりごとに かぞえよう。","2つの まとまりを ひとつの わくに いれたよ。","わくごとの かずを たすと、ぜんぶの かず。"],
-    ["はじめは 3こ。あとから 2こ きたよ。","はじめの ぶんに、あとからの 2こを いれたよ。","はじめ、あとから、ぜんぶの じゅんで かこう。"],
-    ["アキと ヒロの カードを あわせるよ。","アキと ヒロの ぶんが はいったよ。はこの ぶんは のこる。","おはなしで きかれた ふたりの ぶんだけ たすよ。"],
-    ["ひだりの わくには なにも ないよ。","からの わくを あわせても、ものは ふえないよ。","からの わくは 0こ と かくよ。"],
-  ][index-1][state.intro];
-  function introduction() {
-    const q = starterRows[index-1];
-    const turn = state.intro;
-    const groups = q.targets.map(i=>group(q,i,{})).join("");
-    const [a,b] = counts(q);
-    const separate = q.groups.length > 2 ? group(q,2,{}) : "";
-    return '<small>べつの みほん</small><h3 id="combine-prompt" tabindex="-1">'+introCaption()+'</h3>'+
-      '<div class="combine-groups'+(turn ? " combine-tray" : "")+'">'+groups+'</div>'+separate+
-      (turn === 2 ? '<p class="combine-equation">'+a+' ＋ '+b+' ＝ '+(a+b)+'</p>'+button("begin","れんしゅうへ","primary") :
-        button("intro",turn ? "しきに する" : index === 2 ? "あとからの ぶんを いれる" : "ふたつを あわせる","quiet-button","data-guide"));
+  const introMoved = q => q.targets.slice(0,Math.min(2,state.intro+(q.growth ? 1 : 0)));
+  const introDone = q => state.intro >= (q.growth ? 2 : 3);
+  function introCaption() {
+    const q = starterRows[index];
+    if (introDone(q)) return counts(q).includes(0) ? "からの わくは 0こ。あわせても ふえないね。" :
+      "わくごとの かずを たすと、ぜんぶの かず。";
+    if (!state.intro) return q.growth ? "はじめの ぶんは、もう 大きな わくに あるよ。" :
+      index === 3 ? "アキと ヒロの カードを あわせるよ。" : "ふたつの まとまりを ひとつずつ はこそう。";
+    return introMoved(q).length === 2 ? "ふたつの まとまりが はいったよ。" :
+      "ひとつ はいったね。つぎの まとまりを はこそう。";
   }
-
-  const firstModel = () => index === 0 && phase() === "choose" && !state.outcomes.length;
+  function introduction() {
+    const q = starterRows[index];
+    const moved = introMoved(q);
+    const [a,b] = counts(q);
+    const pending = q.targets.find(i=>!moved.includes(i));
+    const sources = q.groups.map((_,i)=>moved.includes(i) ? "" : group(q,i)).join("");
+    const placed = moved.map(i=>group(q,i)).join("");
+    const finished = introDone(q);
+    return '<small>べつの みほん</small><h3 id="combine-prompt" tabindex="-1">'+introCaption()+'</h3>'+
+      (sources ? '<div class="combine-sources">'+sources+'</div>' : "")+
+      '<div class="combine-tray'+(finished ? " combine-ring" : "")+'" role="group" aria-label="大きな わく">'+
+      '<p class="combine-frame-label">大きな わく</p><div class="combine-groups">'+
+      (placed || '<span class="combine-empty">まだ から</span>')+'</div></div>'+
+      (finished ? '<p class="combine-equation">'+a+' ＋ '+b+' ＝ '+(a+b)+'</p>'+
+        button("begin","れんしゅうへ","primary") :
+        '<div class="combine-actions">'+button("intro",pending === undefined ? "しきに する" : "「"+q.groups[pending][0]+"」を はこぶ","primary")+
+        button("begin","もんだいへ","quiet-button")+'</div>');
+  }
 
   function problem(q, arrived) {
     const kind = phase();
     return '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
       '<p id="combine-story">'+story(q)+'</p><h3 id="combine-prompt" tabindex="-1">'+spoken()+'</h3>'+
-      (firstModel() && !state.open ? '<aside class="combine-starter" aria-label="みほん">'+example(q)+'</aside>' : '')+
+      (kind === "move" ? '<small>まとまりを 大きな わくへ ひっぱっても はこべるよ。</small>' : "")+
       board(q, arrived)+expression(q)+'<p id="combine-feedback" role="status" tabindex="-1">'+
       (feedback[state.issue] || "")+'</p>'+
       (kind ? '<div class="combine-actions">'+button("check", "たしかめる", "primary")+
+        (canUndo(q) ? button("undo","ひとつ もどす","quiet-button") : "")+
         button("hint", state.open ? "ヒントを とじる" : "ヒント", "quiet-button",
           'aria-expanded="'+state.open+'" aria-controls="combine-help"')+'</div>'+
         '<aside id="combine-help" tabindex="-1"'+(state.open ? "" : " hidden")+'>'+
@@ -243,16 +258,25 @@ const CombineLesson = (() => {
     if (target) panel.querySelector(target)?.focus({ preventScroll: target === "#stage-title" });
   }
 
+  const canUndo = q => phase() === "move" && state.moved.some(i=>!starting(q).includes(i));
+  function moveToTray(i) {
+    state.moved.push(i);
+    state.picked = null;
+    state.issue = "";
+    const remaining = row().targets.find(i => !state.moved.includes(i));
+    return remaining === undefined ? "#combine-check" : "#combine-group-"+remaining;
+  }
+
   function handle(event) {
     const control = event.target.closest("button[id^=combine-]");
-    if (!control) return;
+    if (!control || (event.detail && suppressClick)) return;
     const [, action, position] = control.id.split("-");
     let focus = "#"+control.id;
     let arrived;
     switch (action) {
       case "intro":
         state.intro++;
-        if (state.intro === 2) focus = "#combine-begin";
+        if (introDone(starterRows[index])) focus = "#combine-begin";
         speak(spoken());
         break;
       case "begin":
@@ -275,13 +299,17 @@ const CombineLesson = (() => {
         if (phase() === "ring") state.ring = !state.ring;
         else {
           arrived = state.picked;
-          state.moved.push(state.picked);
-          state.picked = null;
-          const remaining = row().targets.find(i => !state.moved.includes(i));
-          focus = remaining === undefined ? "#combine-check" : "#combine-group-"+remaining;
+          focus = moveToTray(arrived);
         }
         state.issue = "";
         break;
+      case "undo": {
+        const last = state.moved.pop();
+        state.picked = null;
+        state.issue = "";
+        focus = "#combine-group-"+last;
+        break;
+      }
       case "plus":
       case "minus": state.sign = action === "plus" ? "＋" : "−"; state.issue = ""; break;
       case "check": {
@@ -294,7 +322,7 @@ const CombineLesson = (() => {
           }
           focus = "#combine-feedback";
         } else {
-          state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
+          state.levels.push(state.level);
           if (kind === "choose") state.moved = starting(row());
           Object.assign(state, { level: 0, open: false, demo: 0 });
           focus = "#combine-prompt";
@@ -311,9 +339,50 @@ const CombineLesson = (() => {
     render(focus, arrived);
   }
 
+  function moveGroup(event) {
+    if (event.type === "pointerdown") {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      const source = event.target.closest("[data-movable]");
+      if (!source) return;
+      drag = {pointer:event.pointerId, source, x:event.clientX, y:event.clientY, moved:false};
+      source.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const {source,x,y} = drag;
+    const tray = panel.querySelector("[data-drop-zone]");
+    if (!source.isConnected || !tray) { drag = null; return; }
+    const box = tray.getBoundingClientRect();
+    const over = event.clientX >= box.left && event.clientX <= box.right &&
+      event.clientY >= box.top && event.clientY <= box.bottom;
+    if (event.type === "pointermove") {
+      if (!drag.moved && Math.hypot(event.clientX-x,event.clientY-y) < 10) return;
+      drag.moved = true;
+      source.classList.add("combine-dragging");
+      source.style.translate = (event.clientX-x)+"px "+(event.clientY-y)+"px";
+      tray.classList.toggle("combine-drop-ready",over);
+      return;
+    }
+    const moved = drag.moved;
+    drag = null;
+    if (!moved) return;
+    suppressClick = true;
+    source.classList.remove("combine-dragging");
+    source.style.removeProperty("translate");
+    tray.classList.remove("combine-drop-ready");
+    if (event.type !== "pointerup" || !over) return;
+    const arrived = Number(source.dataset.movable);
+    const focus = moveToTray(arrived);
+    save();
+    render(focus,arrived);
+  }
+
   function route(app, stageIndex, say, shouldFocus) {
     index = stageIndex;
     speak = say;
+    drag = null;
+    suppressClick = false;
     app.innerHTML = '<section class="lesson-panel combine-lesson" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
     if (index === undefined) {
@@ -327,9 +396,10 @@ const CombineLesson = (() => {
     index = Math.max(0, Math.min(stages.length-1, index));
     const prior = load()[index];
     state = prior || fresh();
-    if (!prior && index > 0) state.intro = 0;
+    if (!prior && !LessonRuns.ordinal) state.intro = 0;
     panel.addEventListener("click", handle);
-    panel.addEventListener("input", event => {
+    for (const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]) panel.addEventListener(type,moveGroup);
+    const inputAnswer = event => {
       const field = event.target;
       const match = /^combine-(part[01]|total)$/.exec(field.id);
       if (!match || event.isComposing) return;
@@ -340,7 +410,9 @@ const CombineLesson = (() => {
       state.issue = "";
       panel.querySelector("#combine-feedback").textContent = "";
       save();
-    });
+    };
+    panel.addEventListener("input",inputAnswer);
+    panel.addEventListener("compositionend",inputAnswer);
     panel.addEventListener("keydown", event => {
       if (event.key !== "Enter" || event.isComposing || event.target.tagName !== "INPUT") return;
       event.preventDefault();
