@@ -110,9 +110,9 @@ const FractionOperationsLesson = (() => {
   function counter(label,count,max,group=0,min=0) {
     const disabled = yes => yes ? "disabled" : "";
     return '<div class="fo-tools" role="group" aria-label="'+label+'">'+
-      button("minus","− 1","quiet-button",'aria-label="'+label+'を1減らす" '+disabled(count<=min))+
+      button("minus","− 1","quiet-button",'data-guide="choice" aria-label="'+label+'を1減らす" '+disabled(count<=min))+
       '<output aria-live="polite">'+label+' '+count+'</output>'+
-      button("plus","＋ 1","quiet-button",'aria-label="'+label+'を1増やす" '+disabled(count>=max))+
+      button("plus","＋ 1","quiet-button",'data-guide="choice" aria-label="'+label+'を1増やす" '+disabled(count>=max))+
       (group > 1 ? button("group","一組を置く","quiet-button",disabled(count+group>max || count%group!==0)) : "")+'</div>';
   }
   function areaFigure(q,columns,rows) {
@@ -150,7 +150,8 @@ const FractionOperationsLesson = (() => {
         return '<figcaption>'+label+'</figcaption><div class="fo-overlay" role="img" aria-label="'+label+'、全体に'+parts+'目盛り">'+
           tape(1,amount,1)+tape(parts,1)+'</div>';
       });
-      return '<figure class="fo-figure">'+scales.join("")+'</figure>'+counter("全体の目盛り",parts,q.unitCount+2,0,1);
+      return '<figure class="fo-figure">'+scales.join("")+'</figure>'+counter("全体の目盛り",parts,q.unitCount+2,0,1)+
+        '<p>目盛りを 変えなくても「たしかめる」を おせます。</p>';
     }
     const placed = countFor("groups",q);
     const max = q.unitCount + q.group;
