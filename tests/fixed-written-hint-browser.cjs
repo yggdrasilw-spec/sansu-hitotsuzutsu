@@ -19,7 +19,21 @@ function stage(route){
     click(button);
     return true;
   }
-  function answer(phase,wrong=false){
+  function number(value){
+    const field=get("value");
+    must(field,"numeric field missing");
+    field.value=String(value);
+    field.dispatchEvent(new Event("input",{bubbles:true}));
+    click(field.form.querySelector('button[type="submit"]'));
+    return true;
+  }
+  function answer(phase,wrong=false,problem){
+    if(mult&&phase.type==="line"&&WrittenMultiplyData.guidesCell(index,phase.type)){
+      const cells=WrittenMultiplyData.partialCells(problem,phase.row);
+      if(wrong) return number((cells[0].digit+1)%10);
+      for(const cell of cells) number(cell.digit);
+      return true;
+    }
     switch(phase.type){
       case "align":
       case "factor":
@@ -32,14 +46,7 @@ function stage(route){
       case "bundle":
         if(wrong)return choice("bundle",phase.answer,true);
         choice("bundle",phase.answer,false);return choice("bundle",phase.to,false);
-      default:{
-        const field=get("value");
-        must(field,"numeric field missing");
-        field.value=String(phase.answer+Number(wrong));
-        field.dispatchEvent(new Event("input",{bubbles:true}));
-        click(field.form.querySelector('button[type="submit"]'));
-        return true;
-      }
+      default:return number(phase.answer+Number(wrong));
     }
   }
   return spec.rows.map((problem,i)=>{
@@ -57,7 +64,7 @@ function stage(route){
         const pending=parts.findIndex(p=>!["align","factor","shift","bundle","exchange"].includes(p.type));
         for(const [part,phase] of parts.entries()){
           if(recovery&&part===(pending<0?0:pending)){
-            if(answer(phase,true))must(read().wrong&&read().part===part,"invalid answer advanced");
+            if(answer(phase,true,problem))must(read().wrong&&read().part===part,"invalid answer advanced");
             else row.wrongUnavailable="no-invalid-first-choice";
             if(get("hint")){
               click(get("hint"));must(read()[flag]&&get("help"),"help did not open");
@@ -65,13 +72,21 @@ function stage(route){
               click(get("hint"));must(!read()[flag]&&!get("help"),"help did not close");
               click(get("hint"));
             }else row.hintUnavailable="independent-stage-suppresses-optional-hints";
-            row.variantUnavailable="controller-corrects-current-item-before-next";
+            if(!mult||!WrittenMultiplyData.independent(index,i)) row.variantUnavailable="controller-corrects-current-item-before-next";
           }
-          answer(phase);
+          answer(phase,false,problem);
           must(!read()[flag]&&!get("help"),"help leaked on correct operation");
         }
         must(read().done&&read().answers.length===parts.length,"correct problem not complete");
         click(get("next"));
+        if(read().retry){
+          const task=WrittenMultiplyData.independent(index,i);
+          must(task&&task!==problem&&!get("hint")&&!get("help"),"separate independent item missing");
+          for(const phase of phases(spec.kind,task)) answer(phase,false,task);
+          must(read().done,"independent retry not completed");
+          click(get("next"));
+          must(read().results[i].retry==="independent","retry evidence missing");
+        }
         must(read().results.length===i+1&&!read()[flag]&&!get("help"),"next leaked help or lost result");
         const result=read().results[i];
         if(!recovery)must(result.support===0&&result.retries.length===0,"unassisted answer received help record");

@@ -1,21 +1,24 @@
 "use strict";
 
 const WrittenMultiplyLesson = (() => {
-  const {title,stages,names,digit,product,part,width,phases,parse,error,hints}=WrittenMultiplyData;
+  const {title,stages,names,digit,product,part,width,phases,parse,error,hints,independent,guidesCell,partialCells}=WrittenMultiplyData;
   const routeId="written-multiply";
   const prefix="wm-";
   const storage="sansu-hitotsuzutsu-written-multiply-v1";
-  const {button,form,insert,bindTrace}=WrittenInput.create(prefix);
+  const {button,field,form,insert,bindTrace}=WrittenInput.create(prefix);
   const place=i=>names[i]+"の位";
   let panel,stage,index,state,say;
 
-  const problem=()=>stage.rows[state.results.length];
+  const problem=()=>state.retry?independent(index,state.results.length):stage.rows[state.results.length];
   const steps=()=>problem() ? phases(stage.kind,problem()) : [];
   const current=()=>steps()[state.part];
   const solo=()=>stage.kind==="solo";
+  const supportAllowed=()=>!solo()&&!state.retry;
+  const inCell=q=>q&&!state.done&&!state.legacyLine&&guidesCell(index,q.type);
+  const lineCell=(p,q)=>partialCells(p,q.row)[state.lineDone];
   const fresh=(results=[],keys=false)=>({
     results,keys,part:0,answers:[],value:"",selected:null,level:0,max:0,open:false,
-    wrong:"",tries:[],traced:[],trace:false,done:false,
+    wrong:"",tries:[],traced:[],trace:false,done:false,lineDone:0,legacyLine:false,retry:false,
   });
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
@@ -35,7 +38,9 @@ const WrittenMultiplyLesson = (() => {
       case "digit": return place(q.place)+"に のこる 数字を 書こう。";
       case "memo": return place(q.place)+"に くり上げる 数を 小さく 書こう。";
       case "last": return place(q.place)+"に のこった まとまりを 書こう。";
-      case "line": return (q.row===0?"一行目":"二行目")+"の 部分積を、数で 書こう。";
+      case "line":
+        if(inCell(q)) return (q.row===0?"一行目":"二行目")+"の "+place(lineCell(problem(),q).place)+"に 一けた 書こう。";
+        return (q.row===0?"一行目":"二行目")+"の 部分積を、数で 書こう。";
       default: return solo()?"筆算で 答えを もとめよう。":"二つの 行を 足して、答えを 書こう。";
     }
   };
@@ -64,18 +69,34 @@ const WrittenMultiplyLesson = (() => {
       positions.map(i=>'<div class="written-cell"'+(!state.done&&q.place===i?' data-current':'')+'>'+content(i)+'</div>').join("")+'</div>';
     const choice=(i,text)=>button("place-"+i,text,' data-place="'+i+'" aria-label="'+place(i)+'"'+
       (state.open&&state.level===3&&i===q.answer?' data-guide':""));
+    const entry=label=>field(state,{embedded:true,limit:2,label});
+    const activeLine=q.type==="line"&&inCell(q);
+    const line=(r,i)=>{
+      if(!activeLine||q.row!==r) return "";
+      const cells=partialCells(p,r);
+      const at=cells.findIndex(cell=>cell.place===i);
+      if(at===state.lineDone) return entry((r===0?"一行目":"二行目")+" "+place(i));
+      return at>=0&&at<state.lineDone?cells[at].digit:"";
+    };
     const labels=row("",i=>names[i],"written-labels");
-    const notes=memo.size || q.type==="memo" ? row("",i=>memo.has(i)?'<small aria-label="'+place(i)+'の メモ '+memo.get(i)+'">'+memo.get(i)+'</small>':"","written-memo"):"";
+    const notes=memo.size || q.type==="memo" ? row("",i=>{
+      if(q.type==="memo"&&q.place===i&&inCell(q)) return entry(place(i)+"の 繰り上がり");
+      return memo.has(i)?'<small aria-label="'+place(i)+'へ '+memo.get(i)+'">'+memo.get(i)+'</small>':"";
+    },"written-memo"):"";
     const bottom=row("×",i=>{
       if (q.type==="align"&&!state.done) return choice(i,"□");
       const value=shownDigit(p.b,i);
       if (q.type==="factor"&&value!==""&&!state.done) return choice(i,value);
       return i===lower && value!=="" ? '<span class="wm-circled">'+value+'</span>':value;
     });
-    const one=row("",i=>first!==undefined?shownDigit(first,i):written.get(i)??"","written-result");
+    const one=row("",i=>{
+      if(["digit","last"].includes(q.type)&&q.place===i&&inCell(q)) return entry(place(i)+"の 答え");
+      return first!==undefined?shownDigit(first,i):written.get(i)??line(0,i);
+    },"written-result");
     const ten=p.b<10 || stage.kind==="first" ? "" : row("+",i=>{
       if(q.type==="shift"&&!state.done) return choice(i,"□");
       if (second!==undefined) return i>0?shownDigit(second,i):'<span aria-label="一の位は0">0</span>';
+      if(activeLine&&q.row===1&&i>0) return line(1,i);
       return shifted&&i===0?'<span aria-label="一の位は0">0</span>':"";
     });
     const total=state.done && ["sum","zero"].includes(stage.kind) ?
@@ -102,7 +123,24 @@ const WrittenMultiplyLesson = (() => {
   }
 
   function model(p,q) {
+    if(state.retry) return "";
+    if(q.type==="line"&&inCell(q)&&state.open&&state.level>=2) {
+      const work=lineCell(p,q);
+      const expression=work.upper===undefined?"残った 繰り上がりを この 位に 書こう。":
+        work.upper+" × "+work.factor+(work.carry?" ＋ "+work.carry:"")+" ＝ □";
+      return '<p class="wm-model">'+p.a+' × '+digit(p.b,q.row)*10**q.row+' の 行。 '+expression+'</p>';
+    }
     const supported=state.open&&state.level>=2;
+    if(index===3&&q.type==="memo"&&supported) {
+      const full=Math.floor(q.amount/10);
+      const groups=Array.from({length:Math.ceil(q.amount/10)},(_,i)=>{
+        const count=Math.min(10,q.amount-i*10);
+        return '<div class="wm-carry-group"'+(i<full?' data-ten-bundle':"")+'>'+
+          '<i></i>'.repeat(count)+'</div>';
+      }).join("");
+      return '<p class="wm-model">'+q.amount+'こを 10こずつ。できた まとまりを 数えよう。</p>'+
+        '<div class="wm-carry-groups" aria-hidden="true">'+groups+'</div>';
+    }
     const early=["digits","bundle","carry"].includes(stage.kind);
     if (q.type==="digit"&&stage.kind==="bundle"&&q.place===0) return '<p class="wm-model">'+
       q.amount+'こ → 十のまとまりが 1こ、一が '+(q.amount-10)+'こ</p>';
@@ -130,22 +168,24 @@ const WrittenMultiplyLesson = (() => {
 
   function render(focus) {
     const p=problem(),q=current();
+    const embedded=inCell(q);
     const formVisible=q&&!["align","factor","shift","bundle"].includes(q.type);
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a> <a class="back-link" href="#'+routeId+'">単元の 入口</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
       (!p?'<h3 id="wm-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
         (stages[index+1]?'<a class="primary" href="#'+routeId+'/'+(index+2)+'">つぎの ステップ</a>':"")+button("restart","もう一度")+PositionLesson.link("written-multiply","/"+(index+1)):
-        '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
-        '<h3 id="wm-prompt" tabindex="-1">'+prompt(q)+'</h3>'+board(p,q)+
+        '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問'+(state.retry?"　別の 問題で 自力確認":"")+'</p>'+
+        '<h3 id="wm-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
+        (embedded?'<p data-action-cue="type">枠の □に 一けた 書こう。</p>':"")+board(p,q)+
         (state.done?"":q.type==="bundle"?bundle(q):formVisible?model(p,q)+form(state,{
           label:q.type==="memo"?place(q.place)+"の メモ":q.type==="line"?"部分積":"答え",
-          traceable:q.type==="memo"&&q.answer===1,
+          embedded,traceable:supportAllowed()&&q.type==="memo"&&q.answer===1,
         }):"")+
         '<p id="wm-status" class="result-slot" role="status">'+(state.wrong?feedback(state.wrong):"")+'</p>'+
-        '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):
-          solo()?"":button("hint","ヒント",' aria-expanded="'+state.open+'"'))+'</div>'+
+        '<div class="written-tools">'+(state.done?button("next",!state.retry&&(state.max||state.tries.length)&&independent(index,state.results.length)?"別の 問題で たしかめる":"つぎへ","","primary"):
+          !supportAllowed()?"":button("hint","ヒント",' aria-expanded="'+state.open+'"'))+'</div>'+
         (state.done?"":clue(q)));
-    if(p && !solo() && !state.done && state.results.length===0 && state.part===0){
+    if(p && supportAllowed() && !state.done && state.results.length===0 && state.part===0){
       SansuG3Examples.attach(panel.querySelector("#wm-prompt"),SansuG3Examples.multiply(index),()=>{state.max=Math.max(1,state.max);save();});
     }
     const input=panel.querySelector("#wm-value");
@@ -156,7 +196,7 @@ const WrittenMultiplyLesson = (() => {
   function fail(code,focus) {
     state.wrong=code;
     if (!state.tries.includes(state.part)) state.tries.push(state.part);
-    if (!solo()) state.max=Math.max(1,state.max);
+    if (supportAllowed()) state.max=Math.max(1,state.max);
     save();
     render(focus);
     say(feedback(code));
@@ -165,9 +205,9 @@ const WrittenMultiplyLesson = (() => {
     const done=state.part+1===steps().length;
     state.answers.push(value);
     if (!done) state.part++;
-    Object.assign(state,{done,value:"",wrong:"",selected:null,trace:false,open:false,level:0});
+    Object.assign(state,{done,value:"",wrong:"",selected:null,trace:false,open:false,level:0,lineDone:0,legacyLine:false});
     save();
-    render(done?"wm-next":"wm-prompt");
+    render(done?"wm-next":inCell(current())?"wm-value":"wm-prompt");
     say(spoken());
   }
   function act(event) {
@@ -198,7 +238,18 @@ const WrittenMultiplyLesson = (() => {
       state.trace=!state.trace;
       if(state.trace) state.max=Math.max(3,state.max);
     } else if(id==="next" || id==="restart") {
-      state=fresh(id==="next"?[...state.results,{support:state.max,retries:state.tries,trace:state.traced}]:[],state.keys);
+      if(id==="restart") state=fresh([],state.keys);
+      else {
+        const evidence={support:state.max,retries:state.tries,trace:state.traced};
+        const {results,keys}=state;
+        if(state.retry) {
+          state=fresh([...results,{...state.prior,retry:state.tries.length?"retried":"independent",retryEvidence:evidence}],keys);
+        } else if((state.max||state.tries.length)&&independent(index,results.length)) {
+          state={...fresh(results,keys),retry:true,prior:evidence};
+        } else {
+          state=fresh([...results,evidence],keys);
+        }
+      }
       focus="wm-prompt";
     } else return;
     save();
@@ -223,6 +274,10 @@ const WrittenMultiplyLesson = (() => {
     }
     index=requested;
     state=records[index]||fresh();
+    if(state.lineDone===undefined) {
+      state.lineDone=0;
+      state.legacyLine=current()?.type==="line"&&Boolean(state.value);
+    }
     panel.addEventListener("click",act);
     const edited=event=>{
       if(event.target.id!=="wm-value"||event.isComposing) return;
@@ -234,7 +289,20 @@ const WrittenMultiplyLesson = (() => {
     panel.addEventListener("compositionend",edited);
     panel.addEventListener("submit",event=>{
       event.preventDefault();
-      const p=problem(),q=current(),value=parse(state.value);
+      const p=problem(),q=current();
+      const raw=state.value.normalize("NFKC").trim();
+      const value=inCell(q)&&!/^\d$/.test(raw)?null:parse(raw);
+      if(inCell(q)&&q.type==="line"){
+        const cells=partialCells(p,q.row);
+        if(value!==cells[state.lineDone].digit) return fail(value===null?"format":"line-cell","wm-value");
+        if(state.lineDone+1===cells.length) return accept(q.answer);
+        state.lineDone++;
+        Object.assign(state,{value:"",wrong:"",open:false,level:0});
+        save();
+        render("wm-value");
+        say(spoken());
+        return;
+      }
       if(value===q.answer) accept(value);
       else fail(error(p,q,value),"wm-value");
     });

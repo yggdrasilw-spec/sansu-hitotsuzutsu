@@ -25,6 +25,31 @@
   const part = (p,row) => p.a*digit(p.b,row)*10**row;
   const width = p => Math.max(...[p.a,p.b,product(p)].map(n=>String(n).length));
 
+  const independentRows={
+    3:[[57,6],[68,4],[79,3]],
+    5:[[42,13],[53,24],[64,15]],
+    6:[[29,42],[56,34],[67,25]],
+  };
+  function independent(index,row) {
+    const pair=independentRows[index]?.[row];
+    if(pair) return {a:pair[0],b:pair[1]};
+  }
+  const guidesCell=(index,type)=>index===3&&["digit","memo","last"].includes(type)||[5,6].includes(index)&&type==="line";
+
+  // A tens row uses the same right-to-left calculation, one place farther left.
+  function partialCells(p,row) {
+    const factor=digit(p.b,row);
+    const cells=[];
+    let carry=0;
+    for(let i=0;i<String(p.a).length;i++) {
+      const upper=digit(p.a,i),fact=upper*factor,amount=fact+carry;
+      cells.push({place:i+row,digit:amount%10,upper,factor,carry,amount});
+      carry=Math.floor(amount/10);
+    }
+    if(carry) cells.push({place:cells.length+row,digit:carry,carry});
+    return cells;
+  }
+
   function phases(kind,p) {
     const steps=[];
     if (kind==="solo") return [{type:"total",answer:product(p)}];
@@ -77,14 +102,15 @@
     bundle:["10こ 集まった 位を さがそう。","同じ 位の10こは、左どなりの 位の1こに なるよ。"],
     move:["えらんだ 位の 左どなりへ うつそう。","一が10こで 十が1こ。まとまりの 大きさが 10倍に なるよ。"],
     digit:["今の 位に のこる 数字を 書こう。","10こずつ 左へ まとめたら、今の 位に のこるのは 0から9こ。"],
-    forgot:["上の 小さな 数字を 見よう。","前の 位から 来た まとまりは、今の 位の かけ算の 答えに 足すよ。"],
+    forgot:["上に 小さく 書いた くり上げの 数を たそう。","前の 位から 来た まとまりは、今の 位の かけ算の 答えに 足すよ。"],
     memo:["左の 位へ うつす まとまりを 数えよう。","10こで 1まとまり。10のまとまりの 数を 小さく 書こう。"],
     last:["左へ うつした 数を 見よう。","上に かける 数字が なければ、メモの まとまりが そのまま 答えの 一番左に なるよ。"],
     factor:["下の 数の、今 使う 位を えらぼう。","一の位で 一行目。十の位は 10のまとまりの 数で、二行目に 使うよ。"],
-    shift:["十の段は 一の位の 左から 書こう。","十の位が2なら 2ではなく20を かける。できる まとまりも 10倍だよ。"],
+    shift:["二行目は 十の位から 書こう。一の位は 0だよ。","十の位が2なら 2ではなく20を かける。できる まとまりも 10倍だよ。"],
     line:["えらんだ 位で、上の数 全体を かけよう。","十の段では 10のまとまりを 一として かけてから、十の位から 書くよ。"],
     total:["二つの 行を 同じ 位で そろえて 足そう。","一の行は 1ずつ、十の行は 10ずつの 分。二つを 合わせると 全部の 答えに なるよ。"],
+    "line-cell":["いまの 位に、数字を 一つ 書こう。","この 位の かけ算を 確かめよう。くり上げが あれば たそう。"],
     format:["数字を 入れよう。","一つの 欄に 書く 数を 確かめよう。"],
   };
-  return {title,stages,digit,names,product,part,width,phases,parse,error,hints};
+  return {title,stages,digit,names,product,part,width,phases,parse,error,hints,independent,guidesCell,partialCells};
 });

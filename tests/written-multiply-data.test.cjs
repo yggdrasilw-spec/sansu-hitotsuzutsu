@@ -55,3 +55,26 @@ test("input is normalized and missing carry has its own hint",()=>{
   const p=stages[3].rows[0],step=phases("carry",p).find(s=>s.type==="digit"&&s.place===1);
   assert.equal(error(p,step,step.fact%10),"forgot");
 });
+
+test("the improved steps have fresh, level-matched independent problems",()=>{
+  const {independent,guidesCell,partialCells}=require("../written-multiply-data.js");
+  const seen=new Set(stages.flatMap(stage=>stage.rows.map(p=>p.a+":"+p.b)));
+  for(const [i,stage] of stages.entries()){
+    for(const [j,base] of stage.rows.entries()){
+      const retry=independent(i,j);
+      if(![3,5,6].includes(i)){assert.equal(retry,undefined);continue;}
+      assert.ok(retry);
+      assert.equal(String(retry.a).length,String(base.a).length);
+      assert.equal(String(retry.b).length,String(base.b).length);
+      assert.ok(!seen.has(retry.a+":"+retry.b));
+      seen.add(retry.a+":"+retry.b);
+      for(const q of phases(stage.kind,retry).filter(q=>q.type==="line")){
+        assert.ok(guidesCell(i,q.type));
+        const cells=partialCells(retry,q.row);
+        assert.equal(cells[0].place,q.row);
+        assert.equal(cells.reduce((n,c)=>n+c.digit*10**c.place,0),q.answer);
+        assert.ok(cells.every((c,at)=>c.place===q.row+at));
+      }
+    }
+  }
+});

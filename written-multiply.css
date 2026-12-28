@@ -4,3 +4,22 @@
 .wm-circled { border: 2px solid #285b83; border-radius: 50%; min-width: 1.65rem; line-height: 1.25; }
 .wm-bundle .written-pieces { display: grid; grid-template-columns: repeat(5, max-content); gap: 4px; }
 .wm-model { color: #223957; font-size: 1.1rem; }
+
+.wm-board .written-cell:has(input) { background: #e4f0fd; }
+.wm-board .written-cell input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #285b83;
+  border-radius: .25rem;
+  color: #162c44;
+  background: #fff;
+  font: inherit;
+  text-align: center;
+  min-width: 0;
+}
+.wm-board .written-cell input:focus-visible { outline: 2px solid #684082; outline-offset: 1px; }
+.wm-carry-groups { display: flex; flex-wrap: wrap; gap: .25rem; margin-block-end: .4rem; }
+.wm-carry-group { display: grid; grid-template-columns: repeat(5, .34rem); gap: .13rem; padding: .24rem; }
+.wm-carry-group[data-ten-bundle] { outline: 1px solid #285b83; border-radius: .22rem; }
+.wm-carry-group i { width: .34rem; height: .34rem; border-radius: 50%; background: #285b83; }
