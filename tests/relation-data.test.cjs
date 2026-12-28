@@ -49,6 +49,11 @@ test("unknowns and inverse operations are consistent across guided and independe
       assert.equal(target(p,"answer"),p.values[p.blank]);
       assert.equal(target(p,"inverse"),p.blank===2?(p.op==="+"?"＋":"×"):(p.op==="+"?"−":"÷"));
       assert.equal(options(p,"equation").filter(([,label])=>label===equation(p)).length,1);
+      const known = p.values.filter((_,i)=>i!==p.blank).sort((x,y)=>x-y);
+      for(const [,label] of options(p,"equation")){
+        assert.equal((label.match(/□/g)||[]).length,1);
+        assert.deepEqual(label.match(/\d+/g).map(Number).sort((x,y)=>x-y),known);
+      }
       assert.equal(checkEquation(p,equation(p)),"");
       assert.equal(checkEquation(p,equation(p,true)),"format");
       assert.equal(checkEquation(p,equation({...p,blank:(p.blank+1)%3})),"relation");

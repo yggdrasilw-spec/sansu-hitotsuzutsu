@@ -112,9 +112,15 @@ const RelationData = (() => {
       ["more","まだ もう一組 作れる"],
     ];
     if (step === "role") return p.roles.map((label,i)=>[String(i),label]);
-    if (step === "equation") return p.roles
-      .map((_,blank)=>[String(blank),equation({...p,blank})])
-      .sort(([a],[b])=>(Number(a)+p.values[0])%3-(Number(b)+p.values[0])%3);
+    if (step === "equation") {
+      // Every choice uses the two quantities from the story, including distractors.
+      const known = p.values.filter((_,i)=>i!==p.blank);
+      return p.roles.map((_,blank)=>{
+        const cells = known.slice();
+        cells.splice(blank,0,"□");
+        return [String(blank),cells[0]+" "+p.op+" "+cells[1]+" ＝ "+cells[2]];
+      }).sort(([a],[b])=>(Number(a)+known[0])%3-(Number(b)+known[0])%3);
+    }
     if (step === "inverse") return [["＋","たし算"],["−","ひき算"],["×","かけ算"],["÷","わり算"]];
     return null;
   }
