@@ -48,6 +48,8 @@ function stage(route){
       if(!wrong && get("swap-right") && Math.abs(live().order.indexOf(choice[0])-live().order.indexOf(choice[1]))>1)click("swap-right");
       for(const n of [0,1,2])if(live().choice.includes(n)!==target.includes(n))click("tile-"+n);
       if(!wrong&&get("exchange"))click("exchange");
+    }else if(get("take-0")){
+      for(let i=0;i<q.numbers[0]%10;i++)if(live().removedOnes.includes(i)!==!wrong)click("take-"+i);
     }else {
       const target=wrong?0:choice;
       while(live().choice<target)click("more");
@@ -82,7 +84,7 @@ function stage(route){
           const q=spec.rows[i];
           const results=Array.from({length:i},()=>({level:0,wrong:false}));
           LessonRuns.storage.setItem(extraKey,"null");
-          LessonRuns.storage.setItem(key,JSON.stringify({[index]:{results,keys:false,...(index===0?{exchange:false}:index===1?{order:[0,1,2]}:{}),phase:spec.solo?"answer":"work",
+          LessonRuns.storage.setItem(key,JSON.stringify({[index]:{results,keys:false,...(index===0?{exchange:false}:index===1?{order:[0,1,2]}:index===5?{removedOnes:[]}:{}),phase:spec.solo?"answer":"work",
             choice:q.kind==="pair"?[]:0,undo:null,values:model.labels(q,spec.solo).map(()=>""),field:0,hint:0,level:0,
             issue:"",wrong:false,modelExample:9}}));
           StrategyLesson.route(root,index,()=>{},false);

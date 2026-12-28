@@ -68,6 +68,26 @@ test("moving a distant addend and independent practice preserve all three quanti
   }
 });
 
+test("taking the ones first reaches a ten and preserves the rest of the subtraction",()=>{
+  const fingerprint=q=>q.kind+":"+q.numbers.join(",");
+  const seen=new Set(stages.flatMap(stage=>stage.rows.map(fingerprint)));
+  for(const q of stages[5].rows){
+    const fresh=confirmationRow(q);
+    assert.ok(!seen.has(fingerprint(fresh)));
+    seen.add(fingerprint(fresh));
+    for(const item of [q,fresh]){
+      const [a,b]=item.numbers, chosen=target(item), result=work(item,chosen);
+      assert.equal(item.kind,"sub");
+      assert.equal(chosen,a%10);
+      assert.ok(chosen>0&&b>chosen);
+      assert.equal(result.middle%10,0);
+      assert.equal(result.rest+chosen,b);
+      assert.equal(result.middle-result.rest,a-b);
+      assert.equal(answerIssue(item,[chosen,result.middle,result.rest,a-b],true,0),"");
+    }
+  }
+});
+
 test("different valid orders are accepted, skipped or repeated terms do not count", () => {
   const q = stages[6].rows[1];
   for (const [pair,middle,rest] of [["３０＋２０","５０","４０"],["40、30","70","20"],["20 40","60","30"]]) {

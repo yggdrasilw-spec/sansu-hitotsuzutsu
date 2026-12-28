@@ -5,6 +5,9 @@
 .strategy-rods i { inline-size:.25rem; block-size:1rem; border-radius:2px; }
 .strategy-ones i { inline-size:.3rem; block-size:.3rem; border-radius:50%; }
 .strategy-tiles .strategy-counters { justify-content:center; }
+.strategy-take-ones { display:flex; flex-wrap:wrap; gap:.35rem; margin-block:.35rem; }
+.strategy-take-ones button { min-inline-size:44px; }
+.strategy-take-ones button[aria-pressed="true"] { border-style:dashed; background:#fff; color:#45626f; }
 #strategy-tiles:focus-visible { outline:2px solid #325996; outline-offset:3px; }
 .strategy-tiles [data-bundled] .strategy-counters { visibility:hidden; }
 #strategy-move .strategy-counters { gap:.7rem; min-block-size:2rem; }

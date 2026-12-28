@@ -30,7 +30,9 @@ const StrategyData = (() => {
       split(36,15,"add",true),split(58,17,"add",true),split(64,19,"add",true),
     ]},
     {title:"分けて 何十まで ひく",topics:[subtraction],rows:[
-      split(47,19,"sub",true),split(63,18,"sub",true),split(75,28,"sub",true),
+      {...split(47,19,"sub",true),confirmation:[56,18]},
+      {...split(63,18,"sub",true),confirmation:[72,17]},
+      {...split(75,28,"sub",true),confirmation:[84,29]},
     ]},
     {title:"じぶんで たしかめよう",topics:[assoc,addition,subtraction],solo:true,rows:[
       pair([28,17,12]),pair([20,30,40],"",true),split(43,25,"add",false),
@@ -45,7 +47,7 @@ const StrategyData = (() => {
     return numbers.map(([a,b])=>split(a,b,q.kind,q.bridge));
   }
 
-  const confirmationRow = q => pair(q.confirmation);
+  const confirmationRow = q => q.kind==="pair"?pair(q.confirmation):split(...q.confirmation,q.kind,q.bridge);
   const sign = q => q.kind === "sub" ? "−" : "＋";
   const expression = q => q.numbers.join(" "+sign(q)+" ");
   const target = ({kind,numbers:[a,b],bridge}) => !bridge ? b-b%10 : kind === "sub" ? a%10 : 10-a%10;

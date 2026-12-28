@@ -44,6 +44,7 @@ const StrategyLesson = (() => {
   const repeatedConfirmation = () => seenConfirmations().includes(confirmationKey());
   const bundled = () => index===0 && state.exchange!==undefined && !extra && !solo();
   const reordering = () => index===1 && Array.isArray(state.order) && !extra && !solo();
+  const takingOnes = () => index===5 && Array.isArray(state.removedOnes) && !extra && !solo();
   const models = [
     {kind:"pair",numbers:[27,13,8], first:"となりの 27と13を 先に まとめよう。"},
     {kind:"pair",numbers:[18,7,12], first:"18と12を 先に たすために、7と12を 入れかえるよ。"},
@@ -107,7 +108,7 @@ const StrategyLesson = (() => {
   }
   function fresh(results = [],keys = false) {
     const q = stage.rows[results.length];
-    return {results,keys,...(index===0?{exchange:false}:index===1?{order:[0,1,2]}:{}),phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
+    return {results,keys,...(index===0?{exchange:false}:index===1?{order:[0,1,2]}:index===5?{removedOnes:[]}:{}),phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
       undo:null,values:q ? labels(q,stage.solo).map(() => "") : [], field:0,hint:0,level:0,issue:"",wrong:false};
   }
   function splitStrip(q,used=state.choice) {
@@ -143,6 +144,8 @@ const StrategyLesson = (() => {
       (step ? (index===0 ? '<p>'+grouped(q,selected)+'</p>'+quantity(result.middle):
         index===1?'<p>（18 ＋ 12）＋ 7</p>':"")+
         '<p>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
+      index===5?'<p>のこっている 数</p>'+quantity(step?result.middle:q.numbers[0])+
+        (step?'<p>先に とった 分</p>'+quantity(result.used):""):
       step ? splitStrip(q,result.used) : '<p class="strategy-whole">'+q.numbers[1]+'を 分ける</p>';
     return '<small>べつの お手本</small><h3 id="strategy-prompt" tabindex="-1">'+sampleText(q,result)+'</h3>'+
       '<div class="strategy-model strategy-example"><p>'+expression(q)+'</p>'+image+
@@ -181,10 +184,32 @@ const StrategyLesson = (() => {
         button("swap-right","まんなかと 右を 入れかえる")+'</div>';
   }
 
+  function onesStatus(q) {
+    const [start,subtract]=q.numbers;
+    const taken=state.removedOnes.length;
+    return '<p>先に とった 分：'+taken+'こ</p>'+
+      '<p>あとで ひく 分：'+subtract+' − '+taken+'</p>'+
+      (taken===start%10?'<p>ばらが なくなり、十の たばだけに なったよ。</p>':"");
+  }
+
+  const oneLabel=(id,taken)=>(id+1)+"ばん目の ばらを "+(taken?"もどす":"とる");
+
+  function subtractBoard(q) {
+    const start=q.numbers[0];
+    return '<p data-action-cue="tap">はじめの 数から ばらを おして 取ろう。おし直すと もどるよ。</p>'+
+      quantity(start-start%10)+'<div class="strategy-take-ones" role="group" aria-label="はじめの 数の ばら">'+
+      Array.from({length:start%10},(_,i)=>{
+        const taken=state.removedOnes.includes(i);
+        return button("take-"+i,'<span aria-hidden="true">'+(taken?"↶":"●")+'</span>',false,
+          'data-take-one="'+i+'" aria-pressed="'+taken+'" aria-label="'+oneLabel(i,taken)+'"');
+      }).join("")+'</div>'+
+      '<div id="strategy-move" role="status">'+onesStatus(q)+'</div>';
+  }
+
   function model(q) {
     const pair = q.kind === "pair";
     const selected = state.choice;
-    const interactive = reordering()?reorderBoard(q):pair ?
+    const interactive = takingOnes()?subtractBoard(q):reordering()?reorderBoard(q):pair ?
       '<p>数を 二つ なぞるか、おそう。</p><div id="strategy-tiles" class="strategy-tiles">'+q.numbers.map((n,i) =>
         button("tile-"+i,n+(bundled()?quantity(n):""),false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"'+
           (bundled()&&movablePair(selected)&&selected.includes(i)?' data-bundled':""))).join("")+'</div>'+
@@ -205,7 +230,8 @@ const StrategyLesson = (() => {
       bundled()?[...state.choice].sort((a,b)=>a-b):state.choice;
     const result = work(q,selected);
     const first = result.first?.join(" ＋ ") || q.numbers[0]+" "+sign(q)+" "+result.used;
-    const model=reordering()?'<p class="strategy-path">'+expression(q)+' ＝ '+orderExpression(q)+'</p>':
+    const model=takingOnes()?'<p class="strategy-path">'+q.numbers[1]+' ＝ '+state.choice+' ＋ □</p>':
+      reordering()?'<p class="strategy-path">'+expression(q)+' ＝ '+orderExpression(q)+'</p>':
       bundled()?'<p class="strategy-path">'+grouped(q,selected)+'</p>'+quantity(result.middle):"";
     return model+
       '<p class="strategy-path">'+first+' ＝ □ <span>→</span> □ '+sign(q)+' □ ＝ □</p>';
@@ -224,12 +250,17 @@ const StrategyLesson = (() => {
   function help(q) {
     const pair = q.kind === "pair";
     const answer = state.phase === "answer";
-    if (state.hint === 1) return notes[state.issue] || (answer ? "先に 使った 数を 見よう。" : instruction(q));
+    if (state.hint === 1) {
+      if(takingOnes()&&!answer)return "十の たばは そのまま。ばらを 取って、十の たばだけに しよう。";
+      return notes[state.issue] || (answer ? "先に 使った 数を 見よう。" : instruction(q));
+    }
     if (state.hint === 2) return pair ? index===0?"数の 順は そのまま。となりの 二つを 先に たし、のこりも たそう。":
       "数の 順を かえても、三つ とも 使うよ。先に たす 二つと、あとで たす 一つに 分けよう。" :
       "二つに 分けても、合わせると 後ろの 数と 同じ。先に 使う 分と、あとで 使う 分を 見よう。";
     if (state.hint === 3) return answer ? "太い わくの □から 入れよう。さいしょの 計算、まだ 使って いない 数、答えの じゅんだよ。" :
-      pair ? "太い わくの 二つを えらぼう。" : "太い わくの ボタンで「先に 使う 数」を "+target(q)+"に しよう。";
+      pair ? "太い わくの 二つを えらぼう。" : takingOnes() ?
+        (state.choice===target(q)?"ばらは 全部 取れたよ。たしかめよう。":"太い わくの ばらを おして 取ろう。"):
+        "太い わくの ボタンで「先に 使う 数」を "+target(q)+"に しよう。";
     return index===0?"たとえば （27＋13）＋8。ばら10こを たば1本に かえると、先に たす 二つで40。あとで8を たすよ。":
       examples[pair ? q.tens ? "tens" : "pair" : q.bridge ? q.kind : "split"];
   }
@@ -242,6 +273,8 @@ const StrategyLesson = (() => {
       ids = [fieldId(at)];
     } else if (q.kind === "pair") {
       ids = preferredPair(q).map(i => "strategy-tile-"+i);
+    } else if(takingOnes() && state.choice!==target(q)) {
+      ids=Array.from({length:q.numbers[0]%10},(_,i)=>i).filter(i=>!state.removedOnes.includes(i)).map(i=>"strategy-take-"+i);
     } else {
       ids = ["strategy-"+(state.choice === target(q) ? "check" : state.choice < target(q) ? "more" : "less")];
     }
@@ -295,6 +328,14 @@ const StrategyLesson = (() => {
       });
       if (bundled()) move.innerHTML = bundleWork(q);
       else move.textContent = reordering()?orderExpression(q):pairReadout(q);
+    } else if(takingOnes()) {
+      panel.querySelectorAll("[data-take-one]").forEach(el=>{
+        const id=Number(el.dataset.takeOne), taken=state.removedOnes.includes(id);
+        el.setAttribute("aria-pressed",String(taken));
+        el.setAttribute("aria-label",oneLabel(id,taken));
+        el.firstElementChild.textContent=taken?"↶":"●";
+      });
+      move.innerHTML=onesStatus(q);
     } else {
       move.innerHTML = splitStrip(q);
     }
@@ -361,6 +402,13 @@ const StrategyLesson = (() => {
     const action = el.id.slice(9);
     let focus = el.id;
     if (action.startsWith("tile-")) { change(toggleTile(Number(el.dataset.tile))); return; }
+    if (action.startsWith("take-") && takingOnes() && state.phase==="work") {
+      const id=Number(el.dataset.takeOne), previous=state.removedOnes;
+      state.undoOnes=previous;
+      state.removedOnes=previous.includes(id)?previous.filter(i=>i!==id):[...previous,id];
+      change(state.removedOnes.length);
+      return;
+    }
     if (action.startsWith("digit-") || action === "plus" || action === "erase") { digit(action); return; }
     switch (action) {
       case "example":
@@ -397,6 +445,10 @@ const StrategyLesson = (() => {
           state.exchange=false;state.issue="";refresh(row());return;
         }
         if (state.undo === null) return;
+        if(takingOnes() && state.undoOnes) {
+          state.removedOnes=state.undoOnes;
+          state.undoOnes=null;
+        }
         const previous = state.undo;
         state.undo = null;
         change(previous,false);
