@@ -28,14 +28,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await hash("#ordinal/"+(i+1),id("prompt"));
     assert.equal(await text("#stage-title"),stage.title);
     assert.equal(await evalIn('new URL(document.querySelector(".lesson-db a").href).searchParams.get("topic")'),stage.topics[0]);
+    assert.equal(await evalIn('!!'+selector("check")),false);
     if (i < 4) {
-      assert.equal(await evalIn('!!'+selector("check")),false);
       await touch(id("intro"));
       await keyboard("intro");
       assert.equal(await evalIn('document.querySelectorAll(".ordinal-first").length'),i === 1 || i === 3 ? 3 : 2);
       assert.equal(await noOverflow(),true);
-      await keyboard("begin");
+    } else {
+      assert.equal(await evalIn('document.querySelectorAll(".ordinal-count-model").length'),1);
     }
+    await keyboard("begin");
     for (const [j,q] of stage.rows.entries()) {
       const start = answer(q,1), end = answer(q,q.rank);
       assert.ok(await noOverflow());
@@ -44,7 +46,8 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await mouse("start-"+answer(q,q.pieces.length));
         await mouse("check");
         assert.match(await text(id("feedback")),/はしの ことば/);
-        assert.equal(await evalIn(selector("hint")+'.getAttribute("aria-expanded")'),"true");
+        assert.equal(await evalIn(selector("hint")+'.getAttribute("aria-expanded")'),"false");
+        await keyboard("hint");
         await keyboard("more");
         await keyboard("more");
         await keyboard("more");
@@ -63,6 +66,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.equal(await evalIn(selector("hint")+'.getAttribute("aria-expanded")'),"false");
       assert.match(await text(".ordinal-origin"),/[→←↓↑]/);
       if (stage.phases.includes("mode")) {
+        assert.equal(await evalIn('document.querySelectorAll(".ordinal-count-model").length'),0);
         await press("range");
         await press("check");
         assert.match(await text(id("feedback")),/ばんめ.*じゅんばん/);
@@ -108,8 +112,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await touch(id("piece-"+end));
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-piece[aria-pressed=true]").length'),q.rank);
         await keyboard("piece-"+end);
+        assert.equal(await evalIn('document.querySelectorAll(".ordinal-piece[aria-pressed=true]").length'),q.rank);
+        await keyboard("undo");
         assert.equal(await evalIn('document.querySelectorAll(".ordinal-lesson > .ordinal-board .ordinal-outline").length'),0);
+        await touch(id("piece-"+start));
         await touch(id("piece-"+end));
+        await keyboard("undo");
+        assert.equal(await evalIn('document.querySelectorAll(".ordinal-piece[aria-pressed=true]").length'),1);
+        await keyboard("piece-"+end);
         await reload();
         const expected = [start,end].sort((a,b)=>a-b);
         assert.equal(await evalIn('document.querySelector(".ordinal-lesson > .ordinal-board .ordinal-outline").style.gridColumn'),(expected[0]+1)+" / "+(expected[1]+2));

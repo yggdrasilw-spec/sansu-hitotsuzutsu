@@ -22,8 +22,6 @@ const OrdinalLesson = (() => {
   const phase = () => stage().phases[state.levels.length];
   const quantity = () => state.levels.length >= 3;
   const drawing = () => phase() === "range" && state.rangeMode !== "tap";
-  const modelShown = () => index === 4 && !state.outcomes.length && !state.open &&
-    (phase() === "range" || phase() === "mode" && !quantity());
   const word = q => directions[q.side];
   const sideNames = q => q.front ? [q.front === "left" ? "まえ" : "うしろ",q.front === "right" ? "まえ" : "うしろ"] :
     q.side === "top" || q.side === "bottom" ? ["うえ","した"] : ["ひだり","みぎ"];
@@ -53,7 +51,7 @@ const OrdinalLesson = (() => {
     long: "ひとつ すすみすぎたよ。はじめの ひとつも「1」と かぞえよう。",
     count: "やじるしから ならびに そって、ひとつずつ たどろう。",
     rangeStart: "やじるしの はしに いる 1人めも、なかに いれよう。",
-    rangeGap: "はしから 1人ずつ。ぬけや はみだしが ないように、かこみなおそう。",
+    rangeGap: "はしから 1人ずつ。ぬけた 人や、はいりすぎた 人が いないかな。",
     openLoop: "せんの はじめに もどって、わを とじよう。",
     emptyLoop: "人が なかに はいる ように かこもう。",
   };
@@ -129,6 +127,7 @@ const OrdinalLesson = (() => {
     {side:"left",rank:3,pieces:"DCAB",other:"BACD",lane:1},
   ];
   const introCaption = () => {
+    if (index === 4) return "なんばんめと なんにんの ちがいを みよう。";
     const q = starterRows[index];
     const direction = word(q);
     if (!state.intro) return direction+"から かぞえるよ。どちらの はしから？";
@@ -138,8 +137,9 @@ const OrdinalLesson = (() => {
   function introduction() {
     const q = starterRows[index];
     const step = state.intro;
-    return '<small>べつの みほん</small><h3 id="ordinal-prompt" tabindex="-1">'+introCaption()+'</h3>'+
-      line(q,{passive:true,demoStep:step,numberThrough:step === 2 ? q.rank : 0,mark:step === 2 && !q.other ? fromStart(q,q.rank-1) : null})+
+    const heading = '<small>べつの みほん</small><h3 id="ordinal-prompt" tabindex="-1">'+introCaption()+'</h3>';
+    if (index === 4) return heading+sameNumberModel()+button("begin","れんしゅうへ","primary");
+    return heading+line(q,{passive:true,demoStep:step,numberThrough:step === 2 ? q.rank : 0,mark:step === 2 && !q.other ? fromStart(q,q.rank-1) : null})+
       (step === 2 ? button("begin","れんしゅうへ","primary") :
         button("intro",step ? "ひとつずつ たどる" : word(q)+"の はしから","quiet-button","data-guide"));
   }
@@ -173,15 +173,39 @@ const OrdinalLesson = (() => {
     if (phase() === "range" && state.issue === "blank") return drawing() ?
       "やじるしの はしから、きかれた かずの 人を せんで かこもう。" :
       "やじるしの はしから かぞえて、さいごの 人を おそう。";
+    if (phase() === "range" && ["rangeStart","rangeGap"].includes(state.issue)) {
+      if (!drawing()) return "やじるしの はしから かぞえて、さいごの 人を おしなおそう。";
+      const selected = state.drawn ?? [];
+      const expected = range(row(),fromStart(row(),row().rank-1));
+      if (selected.some(i=>!expected.includes(i))) return "はいりすぎたよ。「ひとつ もどす」を おして、かこみなおそう。";
+      return feedback[state.issue]+(state.issue === "rangeStart" ? "" : " まだの 人を、せんで かこもう。");
+    }
     return feedback[state.issue] || "";
+  }
+
+  function firstHint(q) {
+    if (state.issue) return feedbackText();
+    if (phase() === "start") return "もんだいの「"+word(q)+"から」と、おなじ ことばの はしを さがそう。";
+    if (phase() === "mode") return "すうじの あとの ことばを みよう。";
+    return "やじるしの はしから みよう。";
+  }
+
+  function refreshFeedback() {
+    panel.querySelector("#ordinal-feedback").textContent = feedbackText();
+    if (state.open && state.level === 1) panel.querySelector("#ordinal-help p").textContent = firstHint(row());
+  }
+
+  function setRange(next) {
+    const current = state.drawn ?? [];
+    if (next.length === current.length && next.every(i=>current.includes(i))) return;
+    (state.rangeUndo ||= []).push(current);
+    state.drawn = next;
   }
 
   function hint(q) {
     const kind = phase();
     if (state.level === 4) return '<h4>べつの れい</h4>'+example(q);
-    const first = state.issue ? feedbackText() : kind === "start" ?
-      "もんだいの「"+word(q)+"から」と、おなじ ことばの はしを さがそう。" :
-      kind === "mode" ? "すうじの あとの ことばを みよう。" : "やじるしの はしから みよう。";
+    const first = firstHint(q);
     const second = kind === "start" ? "はしを ひとつ きめると、そこが 1ばんめに なるよ。" :
       kind === "mode" ? "「ばんめ」は ばしょ。「人」は かず。しるしと わくの どちらを つかうかな。" :
       "やじるしの はしを「1」と いって、となりへ すすむたびに ひとつ ふやそう。";
@@ -205,7 +229,7 @@ const OrdinalLesson = (() => {
     const kind = phase();
     const correct = fromStart(q,q.rank-1);
     const mark = kind === "point" ? state.response : !kind && !quantity() && !q.other ? correct : null;
-    const enclosed = kind === "range" ? state.drawn ?? (state.response!==null ? range(q,state.response) : []) : [];
+    const enclosed = kind === "range" ? (state.drawn ?? []) : [];
     const inputMode = kind === "range" ? '<p>いまは '+(drawing() ? 'せんで かこむ' : 'さいごの 人を おす（てだすけ）')+'。</p>'+
       button("method",drawing() ? "さいごの 人を おす（てだすけ）" : "せんで かこむ","quiet-button")+
       (drawing() ? '<p data-action-cue="trace">せんを かいて、はじめに もどろう。</p>' : '') : '';
@@ -214,7 +238,7 @@ const OrdinalLesson = (() => {
       '</div><div><p>'+word(q)+'から '+q.rank+'人</p>'+line(q,{enclosed:range(q,correct)})+'</div></div>' :
       line(q,{mark,enclosed});
     return '<p>'+ (state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
-      '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+(modelShown() ? sameNumberModel() : '')+inputMode+diagram+
+      '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+inputMode+diagram+
       (kind === "range" ? '<p id="ordinal-count" role="status">えらんだ 人 '+enclosed.length+'人</p>' : '')+
       (!kind && q.other ? '<p>'+word(q)+'から '+q.rank+'ばんめ</p>' : "")+controls(kind)+
       '<p id="ordinal-feedback" role="status" tabindex="-1">'+feedbackText()+'</p>'+
@@ -243,16 +267,16 @@ const OrdinalLesson = (() => {
     EnclosureInput.attach(pad,people,ids=>{
       state.issue = ids===null ? "openLoop" : ids.length===0 ? "emptyLoop" : "";
       if (ids?.length) {
-        (state.rangeUndo ||= []).push(state.drawn || []);
-        state.drawn = ids;
+        setRange([...new Set([...(state.drawn ?? []),...ids])]);
         for (const [i,person] of people.entries()) {
-          person.classList.toggle("ordinal-enclosed",ids.includes(i));
-          person.setAttribute("aria-label",person.dataset.baseLabel+(ids.includes(i) ? "、かこんだ" : ""));
+          const selected = state.drawn.includes(i);
+          person.classList.toggle("ordinal-enclosed",selected);
+          person.setAttribute("aria-label",person.dataset.baseLabel+(selected ? "、かこんだ" : ""));
         }
-        panel.querySelector("#ordinal-count").textContent = "えらんだ 人 "+ids.length+"人";
+        panel.querySelector("#ordinal-count").textContent = "えらんだ 人 "+state.drawn.length+"人";
         panel.querySelector("#ordinal-undo").disabled = false;
       }
-      panel.querySelector("#ordinal-feedback").textContent = feedbackText();
+      refreshFeedback();
       save();
     });
   }
@@ -277,11 +301,11 @@ const OrdinalLesson = (() => {
       case "piece": {
         const next = Number(position);
         if (phase() === "range") {
-          (state.rangeUndo ||= []).push(state.drawn || []);
-          state.drawn = state.response===next && state.drawn?.length ? [] : range(row(),next);
+          setRange(range(row(),next));
           state.rangeAssist = true;
+        } else {
+          state.response = state.response === next ? null : next;
         }
-        state.response = state.response === next ? null : next;
         state.issue = "";
         break;
       }
@@ -290,15 +314,13 @@ const OrdinalLesson = (() => {
       case "method": state.rangeMode = drawing() ? "tap" : "draw"; state.issue = ""; break;
       case "undo": state.drawn = state.rangeUndo?.pop() || []; state.issue = ""; break;
       case "check": {
-        state.issue = check(row(),phase(),phase()==="range" ? state.drawn ?? state.response : state.response,quantity());
+        const issue = check(row(),phase(),phase()==="range" ? state.drawn : state.response,quantity());
+        state.issue = issue === "blank" && drawing() && ["openLoop","emptyLoop"].includes(state.issue) ? state.issue : issue;
         if (state.issue) {
-          if (state.issue !== "blank") {
-            state.level = Math.max(state.level,1);
-            state.open = true;
-          }
+          if (!["blank","openLoop","emptyLoop"].includes(state.issue)) state.level = Math.max(state.level,1);
           focus = "#ordinal-feedback";
         } else {
-          state.levels.push((modelShown() || phase() === "range" && state.rangeAssist) ? Math.max(1,state.level) : state.level);
+          state.levels.push((phase() === "range" && state.rangeAssist) ? Math.max(1,state.level) : state.level);
           Object.assign(state,{ response:null, level:0, open:false, demo:0 });
           focus = "#ordinal-prompt";
         }
@@ -334,11 +356,12 @@ const OrdinalLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,index));
     const prior = load()[index];
     state = prior || fresh();
-    if (!prior && index < starterRows.length) state.intro = 0;
+    if (!prior) state.intro = 0;
     if (phase() === "range" && typeof state.response === "number" && !state.drawn) {
       state.drawn = range(row(),state.response);
       state.rangeAssist = true;
     }
+    if (phase() === "range") state.response = null;
     panel.addEventListener("click",handle);
     EnclosureInput.bindTouchConfirm(panel,"#ordinal-check,#ordinal-undo:not(:disabled),#ordinal-method",drawing,handle);
     panel.addEventListener("input",event=>{
@@ -347,7 +370,7 @@ const OrdinalLesson = (() => {
       event.target.value = digits;
       state.response = digits || null;
       state.issue = "";
-      panel.querySelector("#ordinal-feedback").textContent = "";
+      refreshFeedback();
       save();
     });
     panel.addEventListener("keydown",event=>{
