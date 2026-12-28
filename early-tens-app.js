@@ -114,7 +114,7 @@ const EarlyTensLesson = (() => {
         return state.warmup === 1 ? "10の たばは そのまま。ばらだけ かわったね。" :
           index === 4 ? "ばらを 1こ ふやそう。" : "ばらを 1こ へらそう。";
       }
-      if (placeIntro()) return state.warmup ? "たばは 十に 1つ。ばらは 一に 2こ。" : "10の たばと ばらを、くらいに わけよう。";
+      if (placeIntro()) return state.warmup ? "たばは 十に 1つ。ばらは 一に 2こ。" : "十の わくの ＋を おして、たばを 1つ おこう。";
       if (compareIntro()) return state.warmup ? "◆が ●より みぎ。みぎの かずの ほうが おおきい。" : "かずの せんで、しるしを くらべよう。";
       if (lineIntro()) return state.warmup === 0 ? "0から みぎへ、てんせんの めもりを おそう。" : "となりの めもりは 1。ひとつ すすんだね。";
       if (state.warmup === 1) return courseId === "make-ten" ? "1こ おいて、10こに なったね。" : "1こ とると、そこに ×が つくよ。";
@@ -248,8 +248,10 @@ const EarlyTensLesson = (() => {
     const arithmetic = arithmeticIntro();
     const addingLoose = index === 4;
     const loose = 3+(tried ? (addingLoose ? 1 : -1) : 0);
-    const board = placeIntro() ? pieces(1,2)+(tried ? '<p class="early-tens-equation">十 1　 一 2　＝ 12</p>' :
-      button("try","十と 一に かずを いれる","quiet-button",guide(true))) :
+    const board = placeIntro() ? placeBoard(tried ? 1 : 0, 2, [
+      tried ? '<p>十に 1</p>' : button("try", "＋ たば", "quiet-button", guide(true)+label("十の わくに たばを 1つ おく")),
+      tried ? '<p>一に 2</p>' : ""
+    ])+(tried ? '<p class="early-tens-equation">十 1　 一 2　＝ 12</p>' : "") :
       compareIntro() ? compareSample(tried)+(tried ? '<p class="early-tens-equation">2 ＜ 5</p>' :
         button("try","◆の しるしを つける","quiet-button",guide(true))) : arithmetic ? '<p>10の たば 1つと ばら 3こ から</p>'+pieces(1, loose)+
       (tried ? '<p class="early-tens-equation">'+(addingLoose ? "13 ＋ 1 ＝ 14" : "13 − 1 ＝ 12")+'</p>' :
@@ -346,16 +348,35 @@ const EarlyTensLesson = (() => {
     return board+(workingHint ? '<div id="early-tens-aid" role="region" aria-label="ヒントの たばと ばら" tabindex="-1">'+work+'</div>' : work);
   }
 
+  function placeBoard(bundles, loose, controls = []) {
+    return '<div class="early-tens-pieces early-tens-place-board">'+
+      [["十", "たば", bundles, bundle], ["一", "ばら", loose, dot]].map(([place, name, count, piece], i) =>
+        '<div role="group"'+label(place+"の くらい")+'><strong>'+place+'の くらい</strong>'+
+        '<div class="early-tens-place-pieces" role="img"'+label(name+" "+count+"こ")+'>'+piece.repeat(count)+'</div>'+
+        (controls[i] || "")+'</div>').join("")+'</div>';
+  }
+
   function builder(q, partial) {
-    const needsBundle = state.bundles !== tens(q.total);
-    return pieces(state.bundles, state.loose)+(phase() === "build" ? '<div class="early-tens-counters">'+
-      [["たば", "bundles", 3, needsBundle], ["ばら", "loose", 9, !needsBundle && state.loose !== ones(q.total)]].map(([name, part, max, help]) =>
-        '<div role="group"'+label(name)+'>'+
-        button(part+"-remove", "−", "quiet-button", label(name+"を 1つ へらす")+' aria-disabled="'+(state[part] === 0)+'"'+
-          guide(partial && help && state[part] > (part === "bundles" ? tens(q.total) : ones(q.total))))+
-        button(part+"-add", "＋", "quiet-button", label(name+"を 1つ たす")+' aria-disabled="'+(state[part] === max)+'"'+
-          guide(partial && help && state[part] < (part === "bundles" ? tens(q.total) : ones(q.total))))+
-        '</div>').join("")+'</div>' : "");
+    if (phase() === "digits") {
+      return '<p data-action-cue="type">それぞれの わくに かずを いれよう。</p>'+
+        placeBoard(state.bundles, state.loose, [
+          input(0, "たばの かず", 1, partial), input(1, "ばらの かず", 1, false)
+        ]);
+    }
+    if (phase() !== "build") return placeBoard(state.bundles, state.loose);
+    const checkingBundles = state.bundles !== tens(q.total);
+    const controls = [
+      ["たば", "bundles", 3, tens(q.total)], ["ばら", "loose", 9, ones(q.total)]
+    ].map(([name, part, max, target], i) => {
+      const hinted = partial && i === (checkingBundles ? 0 : 1);
+      return '<div class="early-tens-place-controls">'+
+        button(part+"-add", "＋ "+name, "quiet-button", label(name+"を 1つ おく")+' aria-disabled="'+(state[part] === max)+'"'+
+          guide(hinted && state[part] < target))+
+        button(part+"-remove", "−", "quiet-button", label(name+"を 1つ もどす")+' aria-disabled="'+(state[part] === 0)+'"'+
+          guide(hinted && state[part] > target))+'</div>';
+    });
+    return '<p data-action-cue="tap">わくの ＋で おく。−で 1つ もどす。</p>'+
+      placeBoard(state.bundles, state.loose, controls);
   }
 
   function line(q, partial) {
@@ -386,7 +407,6 @@ const EarlyTensLesson = (() => {
     if (["sumOrDifference", "tenPart", "tenRest"].includes(phase())) return '<div class="early-tens-inputs"><label'+guide(partial)+
       '>こたえ<input id="early-tens-value-0" type="text" inputmode="numeric" autocomplete="off" value="'+state.values[0]+'"></label></div>';
     if (phase() === "total") return '<div class="early-tens-inputs">'+input(0, "ぜんぶ", 2, partial)+'</div>';
-    if (phase() === "digits") return '<div class="early-tens-inputs">'+input(0, "十の くらい", 1, partial)+input(1, "一の くらい", 1, false)+'</div>';
     if (!phase() && q.left !== undefined) return '<p>'+q.left+' '+symbols[state.choice][0]+' '+q.right+'</p>';
     if (!phase() && q.total !== undefined) return '<p>ぜんぶで '+q.total+'こ。</p>';
     if (phase() === "compare") return '<div class="early-tens-compare"><strong>'+q.left+'</strong>'+

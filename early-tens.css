@@ -37,7 +37,7 @@
   width: 12px;
   height: 12px;
 }
-.early-tens-pieces, .early-tens-counters {
+.early-tens-pieces {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -49,10 +49,10 @@
   border-radius: 10px;
 }
 .early-tens-pieces > div > div { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; margin-top: 5px; min-height: 37px; }
-.early-tens-counters { margin-top: 5px; }
-.early-tens-counters > div { display: flex; gap: 5px; }
-.early-tens-counters button { min-width: 44px; padding-inline: 8px; }
-.early-tens-counters [aria-disabled="true"] { opacity: .55; cursor: default; }
+.early-tens-place-board .early-tens-place-pieces { min-height: 52px; }
+.early-tens-place-board .early-tens-place-controls { align-items: center; }
+.early-tens-place-board button { min-width: 44px; padding-inline: 6px; }
+.early-tens-place-board [aria-disabled="true"] { opacity: .55; cursor: default; }
 .early-tens-line {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -93,8 +93,8 @@
 .early-tens-marks { font-size: .8rem; color: #234c87; }
 .early-tens-tick[aria-pressed="true"] { background: #e8f1ff; box-shadow: inset 0 0 0 2px #275eb1; }
 .early-tens-inputs, .early-tens-actions, .early-tens-compare { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
-.early-tens-inputs label { display: grid; gap: 4px; }
-.early-tens-inputs input {
+.early-tens-inputs label, .early-tens-place-board label { display: grid; gap: 4px; }
+.early-tens-inputs input, .early-tens-place-board input {
   width: 5ch;
   min-width: 54px;
   min-height: 44px;

@@ -44,8 +44,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await keyboard("begin");
     }
     if (i === 1 || i === 3) {
+      if (i === 1) {
+        assert.equal(await evalIn('document.querySelectorAll(".early-tens-place-board .early-tens-bundle").length'), 0);
+        assert.ok(await evalIn('document.querySelector(".early-tens-place-board > div:first-child").contains(document.querySelector("#early-tens-try"))'));
+      }
       await touch(id("try"));
       assert.match(await text(".early-tens-equation"),i === 1 ? /十 1.*一 2/ : /2 ＜ 5/);
+      if (i === 1) {
+        assert.equal(await evalIn('document.querySelectorAll(".early-tens-place-board .early-tens-bundle").length'), 1);
+        await reload();
+      }
       await keyboard("begin");
     }
     if (i === 4 || i === 5) {
@@ -117,6 +125,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         }
         await keyboard("value-0");
       } else if (i === 1) {
+        assert.ok(await evalIn('document.querySelector(".early-tens-place-board > div:nth-child(2)").contains(document.querySelector("#early-tens-loose-add"))'));
         if (j === 0) {
           await keyboard("check");
           assert.match(await text(id("feedback")), /たばは いくつ/);
@@ -125,7 +134,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         for (let n = 0; n < ones(q.total); n++) await keyboard("loose-add");
         await press("loose-add");
         await keyboard("loose-remove");
+        if (j === 0) {
+          await reload();
+          assert.equal((await saved(i)).loose, ones(q.total));
+          await shot("early-place-build-320");
+        }
         await keyboard("check");
+        assert.ok(await evalIn('document.querySelector(".early-tens-place-board > div:first-child").contains(document.querySelector("#early-tens-value-0"))'));
+        if (j === 0) await shot("early-place-digits-320");
         await input(0, tens(q.total));
         await keyboard("value-0");
         assert.equal(await evalIn('document.activeElement.id'), "early-tens-value-1");
@@ -239,7 +255,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     const outcomes = (await saved(i)).outcomes;
     assert.equal(outcomes.length, 3);
     if (i === 0) assert.deepEqual(outcomes[0], [4, 0, 1]);
-    if (i === 1) assert.deepEqual(outcomes[2], [0, 1]);
+    if (i === 1) assert.deepEqual(outcomes, [[1, 0], [0, 0], [0, 1]]);
     if (i === 2) assert.deepEqual(outcomes[2], [0, 1, 0]);
     if (i === 3) assert.deepEqual(outcomes[2], [0, 0, 0]);
     if (i === 4 || i === 5) assert.deepEqual(outcomes[0], [3, 1]);

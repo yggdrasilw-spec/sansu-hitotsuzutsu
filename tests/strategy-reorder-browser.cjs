@@ -99,4 +99,3 @@ async function verify(browser,width,touch) {
   try{await verify(browser,320,true);await verify(browser,1024,false);}
   finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
-
