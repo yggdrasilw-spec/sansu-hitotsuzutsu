@@ -62,7 +62,11 @@ const GradeFiveDecimalStructure = (() => {
   }
   function controls(item,s,button) {
     const m=item.model;
-    const tool=(key,label,off)=>button("dp-"+key,label,' data-geometry="'+key+'"'+(off?" disabled":""));
+    // Either direction can be chosen after the guided example. The first
+    // enabled button is not a recommendation to move left.
+    const tool=(key,label,off)=>button("dp-"+key,label,' data-geometry="'+key+'"'+
+      (item.control==="decimal-move"&&!item.guided&&key.startsWith("move-")?' data-guide="choice"':"")+
+      (off?" disabled":""));
     const check=ready=>button("check","たしかめる",ready?"":" disabled","primary");
     if(item.control==="decimal-move") {
       const shift=s.shift||0;
