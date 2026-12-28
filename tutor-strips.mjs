@@ -18,7 +18,7 @@ export function stripPractice(app,part,job,save,complete){
  const initial=results=>({results,round:0,moved:0,help:0,open:false,wrong:false,passed:false})
  const program=(job.set===1?otherBands:bands)[part]
  let s=job.work||initial([])
- const btn=(action,label,primary=false)=>`<button class="${primary?'primary':'quiet-button'}" type="button" data-strip="${action}">${label}</button>`
+ const btn=(action,label,primary=false)=>`<button class="${primary?'primary':'quiet-button'}" type="button" data-strip="${action}" data-kind="${/^(cut|count)-/.test(action)?'choice':action}">${label}</button>`
  const seq=n=>Array.from({length:n},(_,i)=>i)
  function bar(d,up,low,offset=0){
   return `<div class="strip-row" style="--cells:${d}" role="img" aria-label="${d}等分、色が ${up+low}こ">${seq(d).map(i=>`<span class="${i<up?'upper':i>=up+offset&&i<up+low+offset?'lower':''}"></span>`).join('')}</div>`
@@ -56,7 +56,7 @@ export function stripPractice(app,part,job,save,complete){
   const summary=`${b}分の${a} ＋ ${d}分の${c}`
   app.innerHTML=`<section class="lesson-panel step-strips">
    <small>${i+1} / 3 もん　帯1本が 1</small><h2>${summary}</h2>
-   <h3 id="strip-task" tabindex="-1">${prompt}</h3>
+   <h3 id="strip-task" data-action-cue="strip" tabindex="-1">${prompt}</h3>
    ${strip(top,a*top/b,s.moved,'上')}${strip(bottom,0,c*bottom/d-s.moved,'下',s.moved)}
    <aside role="status">${s.passed?'':s.open||mark?tip:'　'}</aside>
    <div class="strip-buttons">${actions}</div>

@@ -1,7 +1,7 @@
 // Step owns the itinerary. The native lessons own every question, hint and mark.
 // Only the explicit same-origin lesson entry uses this adapter.
 import {alternate} from './tutor-variants.mjs?v=2'
-import {stripPractice} from './tutor-strips.mjs?v=2'
+import {stripPractice} from './tutor-strips.mjs?v=3'
 const back='../shogakusansu-trial/tutor-lab/'
 const allowed={
  carry:['carry/1','carry/2','carry/3'],
@@ -134,7 +134,7 @@ export function openPractice(app,id,continued=false){
   }
   const last=job.at===job.routes.length-1
   const again=`<button id="lesson-other" type="button" class="${ready?'quiet-button':'primary'}">かずを かえて やってみる</button><button id="lesson-repeat" type="button" class="quiet-button">おなじ もんだいを もういちど</button>`
-  app.innerHTML=`<section class="lesson-panel step-finish"><h2 tabindex="-1">${count}もん できたね。</h2>
+  app.innerHTML=`<section class="lesson-panel step-finish"><h2 data-action-cue="finish" tabindex="-1">${count}もん できたね。</h2>
   <p>おてほん・ヒント・おさらいなど　${count-clean}もん<br>手助けなしで できた 問題　${clean}もん</p>
   <p>${ready?last?'つぎは ちがう もんだいで ためそう。':reasons[job.routes[job.at+1]]:'もう一度、同じやり方で ゆっくり ためそう。'}</p>
   <div>${ready?`<button type="button" class="primary" id="lesson-on">${last?'べつの もんだいへ':'つぎの れんしゅうへ'}</button>`:''}${again}

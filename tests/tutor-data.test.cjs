@@ -20,6 +20,15 @@ test('Strips preserve both lengths, have distinct choices and require varying cu
  }
  assert.deepEqual(bands.align.map(r=>sizes(r).m/r[1]),[2,3,2])
  assert(bands.collect.every(r=>r[1]===r[3]))
+ const {stripPractice}=await import('../tutor-strips.mjs')
+ const app={querySelector:()=>({})}
+ for(const part of ['align','pair','collect']){
+  const work={results:[{}],round:0,moved:part==='collect'?3:0}
+  stripPractice(app,part,{work},()=>{},()=>{})
+  assert.match(app.innerHTML,/data-action-cue="strip"/)
+  const choices=app.innerHTML.match(/data-strip="(?:cut|count)-\d+" data-kind="choice"/g)
+  assert(choices?.length>=2)
+ }
  assert(bands.pair.every(r=>sizes(r).m>Math.max(r[1],r[3])))
 })
 test('Second sets retain the operation with new examples',async()=>{
