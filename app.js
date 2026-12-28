@@ -1008,6 +1008,18 @@ app.addEventListener("submit", ColumnLesson.onSubmit);
 const stepLesson = new URLSearchParams(location.search).get("stepLesson");
 window.addEventListener("hashchange", () => stepLesson ? location.reload() : route());
 SansuLearningControls.setup(saved, persist);
+// Optional return to a teaching scene. Never forward arbitrary destinations,
+// learner records, or scores. Native exercises own their state as usual.
+const lectureId = new URLSearchParams(location.search).get("lecture");
+const lectureRoutes = {match:"group/1",count:"group/3",compare:"group/5",bundle:"early-tens/1",ten:"make-ten/1"};
+if (!stepLesson && Object.hasOwn(lectureRoutes,lectureId) && location.hash === "#"+lectureRoutes[lectureId]) {
+  const link=document.createElement("a");
+  link.className="quiet-button";
+  link.textContent="おはなしに もどる";
+  link.href="../shogakusansu-trial/tutor-lab/?return=practice#watch/"+lectureId;
+  // Keep the native もくじ control. Share the brand slot on narrow screens.
+  document.querySelector(".site-header-inner .brand").replaceWith(link);
+}
 if (stepLesson) {
   import("./tutor-session.mjs?v=4").then(module => module.openPractice(app,stepLesson)).catch(() => {
     app.innerHTML='<p>練習を 開けませんでした。</p><a href="../shogakusansu-trial/tutor-lab/">レッスンに もどる</a>';
