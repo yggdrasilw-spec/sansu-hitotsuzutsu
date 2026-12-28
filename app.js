@@ -1011,7 +1011,7 @@ SansuLearningControls.setup(saved, persist);
 // Optional return to a teaching scene. Never forward arbitrary destinations,
 // learner records, or scores. Native exercises own their state as usual.
 const lectureId = new URLSearchParams(location.search).get("lecture");
-const lectureRoutes = {match:"group/1",count:"group/3",compare:"group/5",bundle:"early-tens/1",ten:"make-ten/1",together:"combine/1",packs:"g2-group-count/1",times:"kuku/1",pour:"capacity/1",litre:"water/3",mean:"average/1"};
+const lectureRoutes = {match:"group/1",count:"group/3",compare:"group/5",bundle:"early-tens/1",ten:"make-ten/1",together:"combine/1",packs:"g2-group-count/1",times:"kuku/1",pour:"capacity/1",litre:"water/3",mean:"average/1",milli:"water/3",tenths:"decimal-meaning/1",parts:"fraction-three/2",point:"decimal-meaning/7"};
 if (!stepLesson && Object.hasOwn(lectureRoutes,lectureId) && location.hash === "#"+lectureRoutes[lectureId]) {
   const link=document.createElement("a");
   link.className="quiet-button";
