@@ -264,6 +264,7 @@ const GradeFiveLesson = (() => {
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
       '<h3 id="g5-prompt" tabindex="-1">'+t.prompt+'</h3>'+
       (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item)):"")+
+      (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
       (active?controls(t):"")+
       (state.offer && state.attempt ? '<p id="g5-attempt" data-read-question>'+escapeText(state.attempt)+'</p>' : "")+
@@ -442,6 +443,7 @@ const GradeFiveLesson = (() => {
     if (geometry!==undefined) {
       state.geometry=manipulator(item).act(state.geometry || {},geometry,item.model);
       if (state.geometry.mistake) state.firstMiss=true;
+      if (geometry.startsWith("model-")) state.usedHelp=true;
       state.error="";
     } else if (mark!==undefined) {
       state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];

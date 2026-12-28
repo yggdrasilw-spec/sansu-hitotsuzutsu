@@ -36,6 +36,23 @@ const GradeFiveMeasure = (() => {
     return density({first:{label:"A",area:1,people:s.a||0},second:{label:"B",area:1,people:s.b||0}});
   }
 
+  function unitTape(m,s) {
+    const {count,total,division,quantity}=m;
+    const first=s.unit?'<p class="g5-model-result" data-read-question>選んだ 1'+division+'ぶんは □ '+quantity+'。</p>':"";
+    return '<figure class="g5-unit-tape"><figcaption>'+count+' '+division+'で 合わせて '+total+' '+quantity+'</figcaption>'+
+      '<div class="g5-model-track"'+(s.split?' data-split style="--unit-width:'+100/count+'%"':'')+
+      ' aria-hidden="true">'+(s.unit?'<span class="g5-model-first"></span>':"")+'</div>'+
+      (s.split?'<p class="g5-model-result" data-read-question>'+count+'つの 同じ 大きさに 分けたよ。1区切りは 1'+division+'。</p>':"")+first+'</figure>';
+  }
+
+  function previewControls(item,s,button) {
+    if(item.model?.kind!=="unit-tape") return "";
+    const tool=(id,text,state,disabled=false)=>button("measure-model-"+id,text,
+      ' data-geometry="model-'+id+'" aria-pressed="'+Boolean(state)+'"'+(disabled?" disabled":""));
+    return '<div class="written-tools">'+tool("split",s.split?"分ける 前に もどす":"同じ 大きさに 分ける",s.split)+
+      tool("unit",s.unit?"1つ分の 印を はずす":"1"+item.model.division+"ぶんを えらぶ",s.unit,!s.split)+'</div>';
+  }
+
   function table(m) {
     return '<table class="g5-rate-table" aria-label="時間と 道のりの 対応">'+
       '<thead><tr><th scope="col">時間</th><th scope="col">道のり</th></tr></thead>'+
@@ -151,6 +168,7 @@ const GradeFiveMeasure = (() => {
     if (model.kind==="densityTrace") return densityTrace(state);
     if (model.kind==="density") return density(model,support);
     if (model.kind==="rate-table") return table(model);
+    if (model.kind==="unit-tape") return unitTape(model,state);
     if (model.kind==="motion") return motion(model,state);
     if (model.kind==="height") return height(model,state,support);
     if (model.kind==="cut" || model.kind==="double") return transform(model,state);
@@ -198,7 +216,11 @@ const GradeFiveMeasure = (() => {
 
   function act(state,action,model) {
     const s={...state};
-    if (action==="trace-a") s.a=1;
+    if (action==="model-split" && model.kind==="unit-tape") {
+      s.split=!s.split;
+      s.unit=false;
+    } else if (action==="model-unit" && model.kind==="unit-tape" && s.split) s.unit=!s.unit;
+    else if (action==="trace-a") s.a=1;
     else if (action==="trace-b") s.b=Math.min(2,(s.b||0)+1);
     else if (action.startsWith("trace-pick-")) s.guess=action.endsWith("a")?"A":"B";
     else if (action.startsWith("height-")) s.pick=Number(action.slice(7));
@@ -240,6 +262,6 @@ const GradeFiveMeasure = (() => {
     kiteArea:"向かいの 頂点を 結ぶ 2本を 使おう。",
     composite:"かけた 右上の 面積を、外側の 面積から 引こう。",
   };
-  return {draw,controls,act,check,warnings,isTask};
+  return {draw,controls,previewControls,act,check,warnings,isTask};
 })();
 if (typeof module!=="undefined") module.exports=GradeFiveMeasure;

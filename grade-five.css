@@ -70,6 +70,17 @@
 
 .g5-density-unit.g5-focus-unit { outline: 2px dashed #84531c; outline-offset: -3px; }
 
+.g5-unit-tape { margin:.55rem 0; }
+.g5-unit-tape figcaption { margin-bottom:.35rem; font-weight:650; }
+.g5-model-track { position:relative; height:1.75rem; border:1px solid #294967; background:#c5e3fb; }
+.g5-model-track[data-split] {
+  background:repeating-linear-gradient(to right,#c5e3fb 0 calc(var(--unit-width) - 1px),#294967 calc(var(--unit-width) - 1px) var(--unit-width));
+}
+.g5-model-first,.g5-model-cut { display:block; width:var(--unit-width); height:100%; box-sizing:border-box; }
+.g5-model-first { background:#ffd97a; outline:2px solid #795610; outline-offset:-2px; }
+.g5-model-cut { border-inline-end:2px solid #2e4b68; background:repeating-linear-gradient(135deg,#b8c5d4 0 4px,#e3eaf0 4px 8px); }
+.g5-model-cut[data-removed] { background:#fff; border-inline-end:2px dashed #52677b; }
+.g5-model-result { margin:.3rem 0; }
 .g5-ratio-tapes { margin-block: .5rem 1rem; }
 .g5-ratio-tapes p { margin: .65rem 0 .15rem; }
 .g5-ratio-tape { height: 1.35rem; box-sizing: border-box; border: 1px solid #294967; }

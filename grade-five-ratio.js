@@ -26,6 +26,21 @@ const GradeFiveRatio = (() => {
       '</div>';
   }
 
+  function remainingTape(model,state) {
+    return '<figure class="g5-unit-tape"><figcaption>もとの リボン '+model.base+' cm（100%）</figcaption>'+
+      '<div class="g5-model-track" style="--unit-width:'+model.removed+'%" aria-hidden="true">'+
+      '<span class="g5-model-cut"'+(state.removed?' data-removed':'')+'></span></div>'+
+      '<p class="g5-model-result" data-read-question>'+(state.removed ?
+        "切った "+model.removed+"%を はずしたよ。右の 色が ついた 部分が 残り。" :
+        "左の しまの 部分は 切る "+model.removed+"%。")+'</p></figure>';
+  }
+
+  function previewControls(item,s,button) {
+    if(item.model?.kind!=="remaining-tape") return "";
+    return '<div class="written-tools">'+button("ratio-model-remove",s.removed?"切る 前に もどす":"切った 部分を はずす",
+      ' data-geometry="model-remove" aria-pressed="'+Boolean(s.removed)+'"')+'</div>';
+  }
+
   function roles(model,hint) {
     const max=Math.max(model.older,model.newer);
     return '<div class="g5-ratio-tapes"><p>前回　'+model.older+'本</p>'+box(model.older/max*100,"g5-ratio-part")+
@@ -92,6 +107,7 @@ const GradeFiveRatio = (() => {
   function draw(model,state,hint) {
     switch(model.kind) {
       case "tapes":return tapes(model,state,hint);
+      case "remaining-tape":return remainingTape(model,state);
       case "roles":return roles(model,hint);
       case "ratio-line":return ratioLine(model,state,hint);
       case "fraction-line":return fractionLine(model,state,hint);
@@ -122,6 +138,7 @@ const GradeFiveRatio = (() => {
   }
 
   function act(state,action,model) {
+    if (action==="model-remove" && model.kind==="remaining-tape") return {...state,removed:!state.removed};
     if (action==="set-base") return {...state,base:true};
     if (action==="trace-step") return {...state,steps:Math.min(model.n,(state.steps||0)+1)};
     if (action==="trace-back") return {...state,steps:Math.max(0,(state.steps||0)-1)};
@@ -154,6 +171,6 @@ const GradeFiveRatio = (() => {
     "decimal-fraction":"小数の けたを 数え、同じ 大きさの 分数に しよう。",
     "fraction-compare":"丸める前の 値を、同じ 分母で くらべよう。",
   };
-  return {draw,controls,act,check,warnings,isTask};
+  return {draw,controls,previewControls,act,check,warnings,isTask};
 })();
 if (typeof module!=="undefined") module.exports=GradeFiveRatio;

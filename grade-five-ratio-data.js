@@ -69,6 +69,7 @@ const GradeFiveRatioData = (() => {
       const removed=[15,20,35,45][seed%4], rest=(100-removed)/100;
       return {kind,story:base+" cmの リボンから、もとの 長さの "+removed+"%を 切りました。",
         prompt:"残った リボンは 何 cm？",unit:"cm",answer:Math.round(base*(100-removed))/100,
+        model:solo?null:{family:"ratio",kind:"remaining-tape",base,removed},
         equation:equation(base+" × "+rest,base+" × "+removed/100,seed)};
     }
     const fields={

@@ -66,7 +66,9 @@ const GradeFiveMeasureData = (() => {
       const first={label:"A",area:a,people:na}, second={label:"B",area:b,people:nb};
       const people=2+seed%4;
       const m=kind==="density"?{first,second}:{first:person?{label:"A",area:people*rate,people}:{label:"A",area:a,people:na}};
-      const model=solo?null:{family:"measure",kind:"density",perPerson:person,...m};
+      const model=solo?null:kind==="perArea" ?
+        {family:"measure",kind:"unit-tape",count:a,total:na,division:"m²",quantity:"人"} :
+        {family:"measure",kind:"density",perPerson:person,...m};
       if (kind==="density") return {kind,model,story:"Aは "+a+" m²に "+na+"人。Bは "+b+" m²に "+nb+"人。",
         prompt:"どちらが こんでいる？",choices:order(names,seed),answer:compare(na*b,nb*a)};
       const f=m.first;
@@ -87,7 +89,7 @@ const GradeFiveMeasureData = (() => {
     const time=perSecond?seconds:base;
     const distance=speed*time;
     if (kind==="speed") {
-      return {kind, model:solo?null:{family:"measure",kind:"rate-table",distance,time,perSecond},
+      return {kind, model:solo?null:{family:"measure",kind:"unit-tape",count:time,total:distance,division:perSecond?"秒":"分",quantity:"m"},
         story:distance+" mを "+time+(perSecond?"秒":"分")+"で 進みます。", prompt:"速さは いくつ？",
         answer:speed, unit:perSecond?"m/秒":"m/分", equation:equation(distance+" ÷ "+time,time+" ÷ "+distance,seed)};
     }

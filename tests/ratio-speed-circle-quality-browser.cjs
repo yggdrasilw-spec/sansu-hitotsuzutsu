@@ -152,11 +152,11 @@ const file=pathToFileURL(path.resolve(__dirname,"../index.html")).href;
     const rate=speedFinal.rows[2];
     await act("g5-check-choice-"+rate.equation.choices.findIndex(choice=>choice!==rate.equation.answer));
     await act("g5-practice");
-    assert.ok(await page.locator(".g5-rate-table").isVisible());
+    assert.ok(await page.locator(".g5-unit-tape").isVisible());
     for(const mode of ["practice","retry"]) {
       const row=variant(speedCourse,speedFinal,2,mode);
       assert.equal(row.unit,rate.unit);
-      if(mode==="retry") assert.equal(await page.locator(".g5-rate-table,#g5-hint").count(),0);
+      if(mode==="retry") assert.equal(await page.locator(".g5-unit-tape,#g5-hint").count(),0);
       await answerFive(row);
       await act("g5-next");
     }

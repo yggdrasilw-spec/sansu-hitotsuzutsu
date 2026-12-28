@@ -28,8 +28,8 @@ const GradeFiveWorkedExamples = (() => {
       [given,"60 × 0.7 ＝ 42 cm。70%は 100%より 小さいので、できた 帯は 短い。"],
     ];
     if (kind==="remaining") return [
-      [given,"60 cmの 帯を 100%と し、70%の 42 cmを 取る。"],
-      [equation("100% − 70% ＝ 30%　／　60 − 42 ＝ 18 cm"),"残りは 長い 帯と 短い 帯の 右はしの 差。"],
+      [ratio("remaining-tape",{base:60,removed:70}),"60 cmを 100%と見る。しまの 部分が 切る 70%。"],
+      [ratio("remaining-tape",{base:60,removed:70},{removed:true}),"左を はずす。100% − 70% ＝ 30%。残りは 60 × 0.3 ＝ 18 cm。"],
     ];
     return [
       [ratio("tapes",base),"2本の 帯の 左はしを 0に そろえる。「60 cmの 何倍」の 60 cmが もと。"],
@@ -43,8 +43,8 @@ const GradeFiveWorkedExamples = (() => {
       [measure("density",{first:{label:"A",area:1,people:3},second:{label:"B",area:1,people:2}}),"1 m²ずつを 取り出すと、Aは 3人、Bは 2人。全体では 人数が 少ない Aの 方が こんでいる。"],
     ];
     if (kind==="perArea") return [
-      [measure("density",{first:{label:"部屋",area:5,people:15}}),"15人を 5つの 1 m²の ますに 同じ 数ずつ 分ける。"],
-      [measure("density",{first:{label:"1 m²",area:1,people:3}}),"1ますを 取り出す。15 ÷ 5 ＝ 3人/m²。"],
+      [measure("unit-tape",{count:5,total:15,division:"m²",quantity:"人"},{split:true}),"15人を 5つの 1 m²に 同じ 人数ずつ 分ける。"],
+      [measure("unit-tape",{count:5,total:15,division:"m²",quantity:"人"},{split:true,unit:true}),"1ますを 取り出す。15 ÷ 5 ＝ 3人/m²。"],
     ];
     if (kind==="perPerson") return [
       [measure("density",{perPerson:true,first:{people:5}}),"20 m²の 広さを 5人で 使う。帯を 5人分に 分ける。"],
@@ -54,10 +54,15 @@ const GradeFiveWorkedExamples = (() => {
       [measure("motion",{seconds:4,rate:5,other:6},{time:1}),"同じ 1秒の とき、Aは 5 m、Bは 6 mまで 進む。"],
       [measure("motion",{seconds:4,rate:5,other:6},{time:4}),"時刻を 同じ 4秒に そろえる。24 mの Bは 20 mの Aより 先に いる。"],
     ];
-    if (["speed","distance","time"].includes(kind)) {
-      const first={speed:"30 mを 5秒に 分ける。1秒分は いくつ？",distance:"1秒に 6 m。5秒分 同じ 道のりを 集める。",time:"30 mの 中に、1秒分の 6 mが 何回 入るか 数える。"}[kind];
+    if (kind==="speed") {
+      const sample={count:5,total:30,division:"秒",quantity:"m"};
+      return [[measure("unit-tape",sample,{split:true}),"30 mを 5つの 1秒分に 分ける。"],
+        [measure("unit-tape",sample,{split:true,unit:true}),"1秒分を 取り出す。30 ÷ 5 ＝ 6 m/秒。"]];
+    }
+    if (["distance","time"].includes(kind)) {
+      const first={distance:"1秒に 6 m。5秒分 同じ 道のりを 集める。",time:"30 mの 中に、1秒分の 6 mが 何回 入るか 数える。"}[kind];
       return [[measure("rate-table",{distance:30,time:5,perSecond:true}),first],
-        [equation({speed:"30 ÷ 5 ＝ 6 m/秒",distance:"6 × 5 ＝ 30 m",time:"30 ÷ 6 ＝ 5秒"}[kind]),"表の 1秒の 列と、5秒の 列を 結びつける。"]];
+        [equation({distance:"6 × 5 ＝ 30 m",time:"30 ÷ 6 ＝ 5秒"}[kind]),"表の 1秒の 列と、5秒の 列を 結びつける。"]];
     }
   }
 
