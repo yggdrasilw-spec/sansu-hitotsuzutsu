@@ -100,3 +100,8 @@ button.queue-tile { cursor: pointer; }
 .queue-starter-line { display: flex; flex-wrap: nowrap; gap: .15rem; }
 .queue-starter-line span { display: grid; place-items: center; width: 2rem; min-height: 2rem; color: #294553; }
 .queue-starter-line [data-marked] { border: 1px solid #315b65; background: #d9f0ee; border-radius: .3rem; }
+
+.queue-line-model p { margin: 0; font-weight: 700; }
+.queue-line-model .queue-intro { grid-template-columns: repeat(5,44px); }
+.queue-entry { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.queue-entry input { width: 4.5rem; min-height: 44px; box-sizing: border-box; text-align: center; font: inherit; }

@@ -13,9 +13,7 @@ const QueueLesson = (() => {
   const phase = () => question().phases[record.levels.length];
   const finished = () => record.outcomes.length === active().rows.length;
   const spoken = () => stage === undefined ? "れんしゅうを えらぼう。" :
-    record.warmup !== undefined && stage !== 0 ? warmupMessage() :
-    record.warmup === 0 ? "てんせんの 人を おそう。そこが まえの はしだよ。" :
-    record.warmup === 1 ? "そこから 1ばんめ。となりへ かぞえるよ。" :
+    record.warmup !== undefined ? warmupMessage() :
     finished() ? "この れんしゅうは おわったよ。" :
     phase() ? question().facts+" "+phase().prompt : "できたよ。つぎへ すすもう。";
 
@@ -48,6 +46,9 @@ const QueueLesson = (() => {
   const isRange = step => ["fore","rear","all","gap","same","extra","extraEnd","rest"].includes(step?.kind);
   const drawing = step => isRange(step) && record.enclosureMode !== "tap";
   const firstRange = q => !record.outcomes.length && !q.phases.slice(0,record.levels.length).some(isRange);
+  const lineLesson = () => [0,1,6].includes(stage);
+  const writing = step => lineLesson() && record.outcomes.length === active().rows.length-1 && step?.kind === "answer";
+  const drawCount = q => q.groups[0].edge ? "かこんだ 人 "+record.chosen.length+"人" : "かこんだ え "+record.chosen.length+"こ";
 
   function save() {
     const saved = load();
@@ -107,10 +108,12 @@ const QueueLesson = (() => {
   function rangeTools(q,s) {
     if (!isRange(s)) return '';
     const draw = drawing(s);
-    const model = draw && firstRange(q) && !record.open ? '<figure class="queue-draw-model"><figcaption>みほん。えの まわりを ぐるっと かく。ふたつの れつは べつべつに かこめるよ。</figcaption>'+
+    const model = draw && firstRange(q) && !record.open ? '<figure class="queue-draw-model"><figcaption>みほん。えの まわりを ぐるっと かく。'+
+      (q.groups.length > 1 ? 'ふたつの れつは べつべつに かこめるよ。' : '')+'</figcaption>'+
       '<svg width="112" height="65" viewBox="0 0 112 65" aria-hidden="true"><g fill="#407c87"><circle cx="18" cy="17" r="6"/><circle cx="36" cy="17" r="6"/>'+
-      '<circle cx="78" cy="17" r="6"/><circle cx="18" cy="47" r="6"/><circle cx="36" cy="47" r="6"/></g>'+
-      '<g fill="none" stroke="#185966" stroke-width="2"><rect x="5" y="4" width="44" height="26" rx="12"/><rect x="5" y="34" width="44" height="26" rx="12"/></g></svg></figure>' : '';
+      '<circle cx="78" cy="17" r="6"/>'+(q.groups.length > 1 ? '<circle cx="18" cy="47" r="6"/><circle cx="36" cy="47" r="6"/>' : '')+'</g>'+
+      '<g fill="none" stroke="#185966" stroke-width="2"><rect x="5" y="4" width="44" height="26" rx="12"/>'+
+      (q.groups.length > 1 ? '<rect x="5" y="34" width="44" height="26" rx="12"/>' : '')+'</g></svg></figure>' : '';
     return model+'<p>いまは '+(draw ? 'せんで かこむ' : 'おして えらぶ（てだすけ）')+'。</p>'+
       button("enclose-mode",draw ? "おして えらぶ（てだすけ）" : "せんで かこむ","quiet-button")+
       (draw ? '<p data-action-cue="trace">はじめの ところへ もどって、わを とじよう。</p>' : '')+
@@ -133,7 +136,7 @@ const QueueLesson = (() => {
             tile.classList.add("queue-enclosed");
             tile.setAttribute("aria-label",tile.dataset.tileLabel+"、かこんだ");
           }
-          panel.querySelector("#queue-draw-count").textContent = "かこんだ え "+record.chosen.length+"こ";
+          panel.querySelector("#queue-draw-count").textContent = drawCount(question());
           panel.querySelector("#queue-undo").disabled = false;
         }
         feedback.textContent = record.error;
@@ -167,37 +170,52 @@ const QueueLesson = (() => {
   }
 
   const stageCases = {
-    1:["まえから しるしの 人までを みよう。","ぜんぶの 6人から、まえの はしから ★までの 2人を のぞくと うしろは 4人。","6 − 2 ＝ 4"],
     2:["たての ペアと、その となりの 1こを みよう。","ペアの ない 1こも、ぜんぶに はいる。","3 ＋ 2 ＝ 5"],
     3:["ロボットと いすを、たてに ペアに しよう。","いすの ない ロボットは 1たい。","3 − 2 ＝ 1"],
-    6:["★の 人の まえと うしろを みよう。","まえの 2人、★の 1人、うしろの 3人を あわせる。","2 ＋ 1 ＋ 3 ＝ 6"],
   };
-  const warmupMessage = () => stageCases[stage][record.warmup];
+  const lineMessages = () => [
+    "てんせんの 人を おそう。そこが まえの はしだよ。",
+    stage === 6 ? "★の 人の まえは どこ？" : "そこから 1ばんめ。★の 人までを みよう。",
+    stage === 6 ? "★の 人だけで 1人。まえの 2人とは べつだよ。" : "★の 人は まえから 3ばんめ。うしろは となりから。",
+    stage === 6 ? "うしろは ★の 人の となりから。":"うしろは 2人。★の 人は うしろに いれないよ。",
+    "まえの 2人、★の 1人、うしろの 2人。",
+  ];
+  const warmupMessage = () => lineLesson() ? lineMessages()[record.warmup] : stageCases[stage][record.warmup];
   function stageExample() {
     const tried = record.warmup === 1;
-    const rows = stage === 2 || stage === 3;
-    const people = stage === 1 ? "●★●●●●" : "●●★●●●";
-    const strips = rows ? ["●●●","■■"] : [people];
-    const diagram = strips.map((strip,i)=>'<div class="queue-starter-line">'+[...strip].map((shape,j)=>
-      '<span'+(tried && (rows ? j < 2 : stage === 1 ? j < 2 : j === 2) ? ' data-marked' : '')+'>'+shape+'</span>').join("")+'</div>').join("");
-    const label = rows ? "うえ 3こ、した 2こ。たての 2くみと、うえに あまり 1こ。" :
-      stage === 1 ? "まえから 2ばんめに しるし。うしろは 4人。" : "まえに 2人。しるしの 人。うしろに 3人。";
+    const [, ,equation] = stageCases[stage];
+    const diagram = ["●●●","■■"].map(strip=>'<div class="queue-starter-line">'+[...strip].map((shape,i)=>
+      '<span'+(tried && i < 2 ? ' data-marked' : '')+'>'+shape+'</span>').join("")+'</div>').join("");
+    const label = tried ? "うえ 3こ、した 2こ。たての 2くみと、うえに あまり 1こ。" : "うえ 3こ、した 2こ。";
     return '<small>べつの みほん</small><h3 id="queue-prompt" tabindex="-1">'+warmupMessage()+'</h3>'+
-      '<div class="queue-starter" role="img" aria-label="'+label+'">'+(rows ? '' : '<small aria-hidden="true">ひだりが まえ。みぎへ かぞえる →</small>')+
-      diagram+'</div>'+(tried ? '<p class="queue-equation">'+stageCases[stage][2]+'</p>'+button("begin","れんしゅうへ","primary") :
-        button("try",rows ? "たての ペアに しるし" : "しるしの 人を みる","quiet-button"));
+      '<div class="queue-starter" role="img" aria-label="'+label+'">'+diagram+'</div>'+
+      (tried ? '<p class="queue-equation">'+equation+'</p>'+button("begin","れんしゅうへ","primary") :
+        button("try","たての ペアに しるし","quiet-button"));
   }
 
   function renderWarmup() {
-    if (stage !== 0) return stageExample();
-    const tried = record.warmup === 1;
+    if (!lineLesson()) return stageExample();
+    const step = record.warmup;
+    const middle = stage === 6;
+    const done = step >= (middle ? 4 : 3);
     const shape = '<span class="queue-shape" aria-hidden="true"></span>';
-    const first = tried ? '<span class="queue-tile person queue-start" role="img" aria-label="1ばんめの 人">'+shape+'</span>' :
-      button("try",shape,"queue-tile person queue-guided",'aria-label="てんせんの まえの 人"');
-    return '<p>おためし。まえは ひだりの はし。</p><h3 id="queue-prompt" tabindex="-1">'+spoken()+'</h3>'+
-      '<div class="queue-tiles queue-intro" role="group" aria-label="3人の れつ">'+first+
-      '<span class="queue-tile person" aria-hidden="true">'+shape+'</span>'.repeat(2)+'</div>'+
-      (tried ? button("begin","れんしゅうへ","primary") : "");
+    const people = Array.from({length:5},(_,i) => {
+      if (!step && i === 0) return button("try",shape,"queue-tile person queue-guided",'aria-label="てんせんの まえの 人"');
+      const mark = step >= 2 && (i < 2 || (!middle && i===2)) ? "｜" :
+        middle && step >= 3 && i===2 ? "1" : done && i>2 ? "●" : "";
+      return '<span class="queue-tile person'+(i === 2 ? ' queue-who' : '')+
+        (i === 0 && step ? ' queue-start' : '')+(mark ? ' queue-tagged' : '')+'" role="img" aria-label="'+
+        (i+1)+'ばんめ'+(i===2 ? '、しるしの 人' : '')+(mark ? '、しるしを つけた' : '')+'">'+shape+
+        (mark ? '<span class="queue-range" aria-hidden="true">'+mark+'</span>' : '')+'</span>';
+    }).join("");
+    const action = step === 1 ? (middle ? "まえの 人に しるし" : "★の 人まで しるし") :
+      middle && step === 2 ? "★の 1人に しるし" : "うしろの 人に しるし";
+    const equation = middle ? "2 ＋ 1 ＋ 2 ＝ 5" : stage === 1 ? "5 − 3 ＝ 2" : "3 ＋ 2 ＝ 5";
+    return '<small>べつの みほん</small><h3 id="queue-prompt" tabindex="-1">'+warmupMessage()+'</h3>'+
+      '<div class="queue-starter queue-line-model"><p>ひだりが まえ　→</p>'+
+      '<div class="queue-tiles queue-intro" role="group" aria-label="5人の れつ">'+people+'</div></div>'+
+      (done ? '<p class="queue-equation">'+equation+'</p>'+button("begin","れんしゅうへ","primary") :
+        step ? button("mark-model",action,"primary") : "");
   }
 
   function render(focus) {
@@ -212,11 +230,13 @@ const QueueLesson = (() => {
       '<h2 id="stage-title" tabindex="-1">'+active().title+'</h2>'+
       (record.warmup !== undefined ? renderWarmup() : !q ? '<h3 id="queue-prompt" tabindex="-1">この れんしゅうは おわったよ</h3>'+result() :
         '<p class="queue-progress">'+(record.outcomes.length+1)+' / '+active().rows.length+'もん</p>'+
-        '<p class="queue-facts">'+q.facts+'</p><h3 id="queue-prompt" tabindex="-1">'+(s?.prompt || "できたよ。")+'</h3>'+
+        '<p class="queue-facts">'+q.facts+'</p><h3 id="queue-prompt" tabindex="-1">'+(writing(s) ? "しきの こたえを かこう。" : s?.prompt || "できたよ。")+'</h3>'+
         rangeTools(q,s)+board(q,s)+'<p class="queue-count">'+(markSummary || '')+'</p>'+
-        (isRange(s) ? '<p id="queue-draw-count" role="status">かこんだ え '+record.chosen.length+'こ</p>' : '')+
+        (isRange(s) ? '<p id="queue-draw-count" role="status">'+drawCount(q)+'</p>' : '')+
         (record.levels.length > q.phases.length-2 ? '<p class="queue-equation">'+q.formula+'＝'+(s ? "□" : q.answer+q.unit)+'</p>' : '')+
-        (s?.options ? '<div class="queue-options" role="group" aria-label="えらぶ">'+s.options.map((option,i) =>
+        (writing(s) ? '<label class="queue-entry" for="queue-value">こたえ <input id="queue-value" inputmode="numeric" type="text" autocomplete="off" maxlength="2" value="'+
+          (record.chosen[0]?.replace(/[^0-9]/g,"") || "")+'"> '+q.unit+'</label>' :
+          s?.options ? '<div class="queue-options" role="group" aria-label="えらぶ">'+s.options.map((option,i) =>
           button("option-"+i,option,"option",'aria-pressed="'+record.chosen.includes(option)+'"')).join("")+'</div>' : '')+
         '<p id="queue-feedback" class="queue-feedback" role="status">'+record.error+'</p><div class="queue-actions">'+
         (s ? button("check","たしかめる","primary")+(isRange(s) ? button("undo","ひとつ もどす","quiet-button",record.enclosureUndo?.length ? '' : 'disabled') : '')+button("hint",record.open ? "ヒントを とじる" : "ヒント","quiet-button",
@@ -245,7 +265,8 @@ const QueueLesson = (() => {
   }
 
   function mistake(s, q) {
-    if (!record.chosen.length) return s.options ? "まず ひとつ えらぼう。" : "まず 図に しるしを つけよう。";
+    if (!record.chosen.length) return writing(s) ? "かずを いれよう。" :
+      s.options ? "まず ひとつ えらぼう。" : "まず 図に しるしを つけよう。";
     if (s.targets.length === record.chosen.length && s.targets.every(value => record.chosen.includes(value))) return "";
     if (s.kind === "equation" && record.chosen[0].includes("＋") !== q.formula.includes("＋")) {
       return "もとめるのは、あわせた ぶんかな。それとも のこる ぶんかな。";
@@ -275,9 +296,10 @@ const QueueLesson = (() => {
     }
     let focus = "#"+control.id;
     let announce = false;
-    if (action === "try") {
-      record.warmup = 1;
-      focus = "#queue-begin";
+    if (action === "try" || action === "mark-model") {
+      record.warmup++;
+      const done = !lineLesson() || record.warmup >= (stage === 6 ? 4 : 3);
+      focus = done ? "#queue-begin" : "#queue-mark-model";
       announce = true;
     } else if (action === "begin") {
       delete record.warmup;
@@ -348,8 +370,25 @@ const QueueLesson = (() => {
     stage = Math.max(0,Math.min(stages.length-1,stage));
     const previous = load()[stage];
     record = previous || fresh();
-    if (!LessonRuns.ordinal && !previous && (stage === 0 || stageCases[stage])) record.warmup = 0;
+    if (!LessonRuns.ordinal && !previous && (lineLesson() || stageCases[stage])) record.warmup = 0;
     panel.addEventListener("click",handle);
+    const recordAnswer = event => {
+      if (event.target.id !== "queue-value" || event.isComposing) return;
+      const digits = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,2);
+      event.target.value = digits;
+      record.chosen = digits ? [Number(digits)+question().unit] : [];
+      record.error = "";
+      panel.querySelector("#queue-feedback").textContent = "";
+      save();
+    };
+    panel.addEventListener("input",recordAnswer);
+    panel.addEventListener("compositionend",recordAnswer);
+    panel.addEventListener("keydown",event => {
+      if (event.target.id === "queue-value" && event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        panel.querySelector("#queue-check").click();
+      }
+    });
     EnclosureInput.bindTouchConfirm(panel,"#queue-check",()=>!finished() && drawing(phase()),handle);
     render(shouldFocus ? "#stage-title" : "");
     if (shouldFocus) speak(spoken());
