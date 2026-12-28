@@ -13,6 +13,45 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
     return [r.left,r.right,r.width,r.height];
   })`);
   const bound = (x,y) => assert.ok(Math.abs(x-y)<.15,[x,y].join(" / "));
+  const gap = async (q, selfCheck) => {
+    assert.equal(await exists("#length-check"),false);
+    const before = await geometry();
+    assert.notEqual(before[0][0],before[1][0]);
+    await touch("#length-lineUp");
+    const aligned = await geometry();
+    bound(aligned[0][0],aligned[1][0]);
+    aligned.forEach((bar,i)=>bound(bar[2],before[i][2]));
+    await focus("#length-cover");
+    await enter();
+    const common = Math.min(...q.sizes);
+    const expected = Math.abs(q.sizes[0]-q.sizes[1]);
+    const count = selector => evalIn("document.querySelectorAll("+JSON.stringify(selector)+").length");
+    assert.equal(await count(".length-tile-covered"),common*2);
+    assert.equal(await count(".length-tile:not(.length-tile-covered)"),expected);
+    assert.equal(await noOverflow(),true);
+    if (q.sizes[0] === 5 && q.sizes[1] === 3) {
+      await focus("#length-value");
+      await send("Input.insertText",{text:"５"});
+      await enter();
+      assert.match(await text("#length-status"),/こまだけ/);
+      await press("hint");
+      for(let i=0;i<3;i++) await press("more");
+      assert.match(await text("#length-help"),/4こ/);
+      await press("hint");
+      await send("Page.reload");
+      await wait('document.readyState==="complete"&&!!document.querySelector("#length-value")');
+      assert.equal((await saved())[2].gapAnswer,"5");
+      assert.equal(await count(".length-tile-covered"),common*2);
+      await shot("03-gap-320");
+    }
+    if (selfCheck) assert.equal(await exists("#length-hint"),false);
+    await focus("#length-value");
+    await evalIn('document.querySelector("#length-value").select()');
+    await send("Input.insertText",{text:String(expected)});
+    await enter();
+    assert.equal(await exists("#length-next"),true);
+    await press("next");
+  };
   const dragStrip = async (cells, cancel = false, mouse = false) => {
     const {x,y,unit} = await evalIn(`(() => {
       const handle=document.querySelector("#length-grab");
@@ -64,9 +103,13 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
     } else assert.equal(await exists("#length-model"),false);
     for (const [number,q] of stage.rows.entries()) {
       assert.equal(await noOverflow(),true);
-      const isSolo = index === 3;
+      const isSolo = index === 3 || q.kind === "difference";
       assert.equal(await exists("#length-hint"),!isSolo);
       if (isSolo || (index === 0 && number > 0)) assert.equal(await exists(".length-guide"),false);
+      if (q.kind === "difference") {
+        await gap(q,true);
+        continue;
+      }
       if (index === 0 && number === 0) {
         await wait('document.querySelectorAll(".length-lesson .carry-choices [data-lesson-target=choose]").length===2 && !document.querySelector("#lesson-action-note")');
         await shot("01-align-320");
@@ -166,19 +209,24 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
       await touch("#length-choice-"+answer);
       await focus("#length-check");
       await enter();
+      if (q.difference) {
+        await gap(q,false);
+        continue;
+      }
       assert.equal(await exists("#length-next"),true);
       await press("next");
     }
     const result = (await saved())[index].results;
-    assert.equal(result.length,3);
-    assert.equal(result.flat().length,index === 2 ? 9 : index === 3 ? 7 : 6);
+    assert.equal(result.length,stage.rows.length);
+    assert.equal(result.flat().length,index === 2 ? 13 : index === 3 ? 7 : 6);
     if (index === 0) assert.equal(result[0][0],4);
     if (index === 3) assert.deepEqual(result,[[0,1],[0,0],[0,0,0]]);
+    if (index === 2) assert.deepEqual(result.map(levels=>levels.at(-1)),[4,0,0,0]);
   }
   await dimensions(1024,640,false);
   await hash("#length/3","#length-restart");
   await press("restart");
   await shot("05-desktop");
   assert.equal(await noOverflow(),true);
-  console.log("Length: 12 questions, 28 checks, 162 entry widths, touch, keyboard, scale, retry and reload.");
+  console.log("Length: 13 questions, 32 checks, touch, keyboard, scale, difference, retry and reload.");
 };

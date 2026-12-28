@@ -2,7 +2,7 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { stages, example, phases, issue } = require("../length-data.js");
+const { stages, example, phasesFor, issue } = require("../length-data.js");
 
 test("length practice and independent questions have distinct sizes and reachable fair comparisons", () => {
   const seen = new Set();
@@ -20,6 +20,16 @@ test("length practice and independent questions have distinct sizes and reachabl
       for (const choice of ["a","b","same"]) {
         assert.equal(issue(q,"compare",{...work,choice},false) === "",choice === answer);
       }
+      if (q.difference || q.kind === "difference") {
+        const work = {aligned:true, covered:true, gapAnswer:String(Math.abs(a-b))};
+        assert.equal(issue(q,"gapAnswer",{...work,aligned:false},false),"pairFirst");
+        assert.equal(issue(q,"gapAnswer",{...work,covered:false},false),"pairFirst");
+        assert.equal(issue(q,"gapAnswer",{...work,gapAnswer:""},false),"gapBlank");
+        for (let n=0;n<=9;n++) {
+          assert.equal(issue(q,"gapAnswer",{...work,gapAnswer:String(n)},false),n===Math.abs(a-b)?"":"gapCount");
+        }
+      }
+      if (q.kind === "difference") continue;
       if (q.kind === "measure") {
         for (const [i,size] of q.sizes.entries()) {
           const phase = i === 0 ? "a" : "b";
@@ -51,5 +61,5 @@ test("length practice and independent questions have distinct sizes and reachabl
   }
   assert.ok(!seen.has([example.kind,...example.sizes].join()));
   assert.deepEqual(stages[3].rows.map(q=>q.kind),["direct","copy","measure"]);
-  assert.equal(stages.flatMap(s=>s.rows).reduce((n,q)=>n+phases[q.kind].length,0),28);
+  assert.equal(stages.flatMap(s=>s.rows).reduce((n,q)=>n+phasesFor(q).length,0),32);
 });

@@ -28,6 +28,10 @@ function stage(route){
     }else if(phase==="compare"){
       const answer=data.longer(q.sizes);
       click("choice-"+(wrong?(answer==="same"?"a":"same"):answer));
+    }else if(phase==="gapAnswer"){
+      if(!live().aligned)click("lineUp");
+      if(!live().covered)click("cover");
+      put(get("value"),Math.abs(q.sizes[0]-q.sizes[1])+Number(wrong));
     }else{
       const i=phase==="a"?0:1,target=q.sizes[i]-Number(wrong);
       for(let n=live().tiles[i];n<target;n++)click("add");
@@ -90,7 +94,7 @@ function stage(route){
             }
           }
           solve(q);
-        }else for(const [n,phase] of data.phases[q.kind].entries()){
+        }else for(const [n,phase] of data.phasesFor(q).entries()){
           if(recovery){
             length(q,phase,true);must(live().issue&&live().levels.length===n,"wrong comparison not recorded");
             if(get("hint"))hint();
@@ -103,7 +107,12 @@ function stage(route){
         click("next");
         const result=read().results[i];
         must(result&&!help(),"next lost results or kept hint");
-        if(!recovery)must(result.every(n=>!n),"unassisted response recorded as helped");
+        if(!recovery){
+          if(route==="length/1"&&i===0){
+            must(result.length===2&&result[0]===1&&result[1]===0,"the first dotted guide must only support alignment");
+            row.builtInGuidance="first-alignment-dotted-guide";
+          }else must(result.every(n=>!n),"unassisted response recorded as helped");
+        }
         row[label]=true;
       }catch(error){row[label]=false;row[label+"Issue"]=error.message;}
     }

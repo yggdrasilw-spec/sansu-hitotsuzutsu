@@ -1,7 +1,7 @@
 "use strict";
 
 const LengthLesson = (() => {
-  const { title, stages, example, phases, issue } = LengthData;
+  const { title, stages, example, phasesFor, issue } = LengthData;
   const storage = "sansu-hitotsuzutsu-length-v1";
   const names = ["あ","い"];
   const feedback = {
@@ -15,6 +15,9 @@ const LengthLesson = (() => {
     length: "はしから はしまでを みよう。ふとさは くらべないよ。",
     count: "おなじ こまを、いくつ つかったか くらべよう。",
     blank: "あ・い・おなじ から えらぼう。",
+    pairFirst: "はしを そろえて、おなじ ぶぶんを かくそう。",
+    gapBlank: "でた こまの かずを いれよう。",
+    gapCount: "かくれた ところは かぞえないよ。でた こまだけ みよう。",
   };
   const clues = {
     align: ["どちらか かたほうの はしを みよう。", "はしを そろえると、かたほうの はしが おなじ ばしょに くるよ。", "てんせんに むけて、おびを ひとつ うごかそう。"],
@@ -26,8 +29,8 @@ const LengthLesson = (() => {
   let panel, index, state, say, drag;
   const stage = () => stages[index];
   const row = () => stage()?.rows[state.results.length];
-  const phase = () => row() && phases[row().kind][state.levels.length];
-  const solo = () => index === stages.length-1;
+  const phase = () => row() && phasesFor(row())[state.levels.length];
+  const solo = () => index === stages.length-1 || row()?.kind === "difference";
   const leftOnly = () => index === 0;
   const firstGuide = () => leftOnly() && !state.results.length && phase() === "align";
   const introEnd = () => index+1;
@@ -35,7 +38,7 @@ const LengthLesson = (() => {
 
   function fresh(q, results = []) {
     return { results, levels: [], position: q?.start ?? 0, copy: false, tiles: [0,0],
-      choice: "", hint: 0, level: 0, open: false, issue: "" };
+      choice: "", hint: 0, level: 0, open: false, issue: "", aligned: false, covered: false, gapAnswer: "" };
   }
 
   function load() {
@@ -54,6 +57,14 @@ const LengthLesson = (() => {
     if (!row()) return "この れんしゅうは おわったよ。";
     if (!phase()) return "できたね。";
     if (phase() === "compare") return "ながいのは どちら？ おなじ ながさも あるよ。";
+    if (phase() === "gapAnswer") {
+      if (!state.aligned) return "こまの ひだりの はしを そろえよう。";
+      if (!state.covered) return "あ と い の おなじ ぶぶんを かくそう。";
+      if (row().difference && row().sizes[0] !== row().sizes[1]) {
+        return (row().sizes[0] > row().sizes[1] ? "あ は い" : "い は あ")+" より なんこぶん ながい？";
+      }
+      return "ながさは なんこぶん ちがう？";
+    }
     if (phase() === "align") {
       if (row().kind === "copy" && !state.copy) return "あの ながさを、いの そばに うつそう。";
       const moving = row().kind === "copy" ? "うつした あ" : "い";
@@ -70,7 +81,7 @@ const LengthLesson = (() => {
     '<span class="length-strip" data-side="'+side+'"'+(thick ? ' data-thick' : '')+
     ' style="--start:'+position+';--size:'+size+'"></span>';
 
-  function lane(q, side, position, label = names[side], tileCount = null, showCount = true, mode = "") {
+  function lane(q, side, position, label = names[side], tileCount = null, showCount = true, mode = "", covered = 0) {
     const movable = mode === "move";
     const bar = movable ? '<div id="length-grab" class="length-grab" role="slider" tabindex="0" '+
       'aria-label="'+label+'の おびの ばしょ" aria-valuemin="1" aria-valuemax="8" aria-valuenow="'+(position+1)+
@@ -78,16 +89,25 @@ const LengthLesson = (() => {
       strip(q.sizes[side],0,side,q.thick === side)+'<span aria-hidden="true">↔</span></div>' :
       strip(q.sizes[side],position,side,q.thick === side);
     const tiles = tileCount === null ? "" : '<div class="length-tiles" aria-hidden="true" style="--start:'+position+'">'+
-      Array.from({length:tileCount}, () => '<i class="length-tile"></i>').join("")+'</div>';
+      Array.from({length:tileCount}, (_,i) => '<i class="length-tile'+(i < covered ? ' length-tile-covered' : '')+'"></i>').join("")+'</div>';
     return '<div class="length-label">'+label+
       (tileCount === null || !showCount ? "" : ' <small>'+tileCount+'こ</small>')+'</div>'+
       '<div class="length-track"'+(mode === "measure" ? ' data-length-active' : "")+
       (movable ? "" : ' role="img" aria-label="'+label+'のおび。ひだりはしの ばしょ '+(position+1)+
-        '、みぎはしの ばしょ '+(position+q.sizes[side]+1)+(tileCount === null ? "" : '。こま '+tileCount+'こ')+'"')+
+        '、みぎはしの ばしょ '+(position+q.sizes[side]+1)+(tileCount === null || !showCount ? "" : '。こま '+tileCount+'こ')+'"')+
       '>'+bar+tiles+'</div>';
   }
 
+  function gapBoard(q, aligned, covered) {
+    const count = covered ? Math.min(...q.sizes) : 0;
+    return '<div class="length-board length-gap-board">'+(aligned ? anchor(q.fixed) : "")+
+      q.sizes.map((size,i) => lane(q,i,i && !aligned ? q.start : q.fixed,names[i],size,false,"",count)).join("")+'</div>';
+  }
+
   function board(q) {
+    if (phase() === "gapAnswer" || q.kind === "difference" || q.difference && state.covered) {
+      return gapBoard(q,state.aligned,state.covered);
+    }
     if (q.kind === "measure") {
       const active = phase() === "a" ? 0 : phase() === "b" ? 1 : -1;
       return '<div class="length-board">'+q.sizes.map((_, i) =>
@@ -129,6 +149,13 @@ const LengthLesson = (() => {
   }
 
   function response(q) {
+    if (phase() === "gapAnswer") {
+      if (!state.aligned) return button("lineUp","ひだりを そろえる","","primary");
+      if (!state.covered) return button("cover","おなじ ぶぶんを かくす","","primary");
+      return '<div class="length-gap-input"><label for="length-value">ちがい</label>'+
+        '<input id="length-value" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-describedby="length-unit" value="'+
+        (state.gapAnswer || "")+'"><span id="length-unit">こぶん</span></div>';
+    }
     if (phase() === "align") {
       if (q.kind === "copy" && !state.copy) return button("copy","あを うつす","","primary");
       return '<div class="carry-choices" role="group" aria-label="'+(q.kind === "copy" ? "うつした あ" : "い")+
@@ -144,6 +171,14 @@ const LengthLesson = (() => {
   }
 
   function hint(q) {
+    if (phase() === "gapAnswer") {
+      if (state.hint === 4) {
+        const sample = {...example, sizes:[3,7]};
+        return '<p>べつの れい。でた こまは 4こ。</p>'+gapBoard(sample,true,true);
+      }
+      const cue = ["ひだりの はしから みよう。", "上下に ならぶ こまは おなじ ながさ。", "でた こまだけ 1こずつ かぞえよう。なければ 0。"];
+      return '<p>'+cue[state.hint-1]+'</p>'+button("more",state.hint === 3 ? "べつの れい" : "つぎの ヒント");
+    }
     if (state.hint === 4) {
       return '<p>べつの れい。</p><div class="length-board">'+
         lane(example,0,example.fixed,"み",example.sizes[0],false)+
@@ -160,17 +195,17 @@ const LengthLesson = (() => {
     drag = null;
     const q = row();
     const active = phase();
-    const status = state.issue ? (solo() && state.issue !== "blank" ? "もういちど たしかめよう。" : feedback[state.issue]) : "";
+    const status = state.issue ? (solo() && !["blank","gapBlank"].includes(state.issue) ? "もういちど たしかめよう。" : feedback[state.issue]) : "";
     const independent = state.results.filter(result => result.every(level => level === 0)).length;
     panel.innerHTML = '<a class="back-link" href="#length">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.intro !== undefined ? introduction() :
       (q ? '<small class="carry-progress">'+(state.results.length+1)+' / '+stage().rows.length+'もん</small>' : "")+
       '<h3 class="carry-prompt" id="length-prompt" tabindex="-1"'+
-        (["align","a","b"].includes(active) ? ' data-action-cue' : '')+'>'+spoken()+'</h3>'+
+        (["align","a","b","gapAnswer"].includes(active) ? ' data-action-cue' : '')+'>'+spoken()+'</h3>'+
       (q ? board(q)+(active ? response(q)+'<p class="carry-status" id="length-status" role="status" tabindex="-1">'+status+'</p>'+
         '<div class="carry-actions">'+
-        (q.kind === "copy" && !state.copy ? "" : button("check","たしかめる","","primary"))+
+        ((q.kind === "copy" && !state.copy) || (active === "gapAnswer" && !state.covered) ? "" : button("check","たしかめる","","primary"))+
         (solo() ? "" : button("hint",state.open ? "ヒントを とじる" : "ヒント",
           ' aria-controls="length-help" aria-expanded="'+state.open+'"'))+'</div>'+
         (state.open ? '<aside id="length-help" class="carry-help" tabindex="-1">'+hint(q)+'</aside>' :
@@ -185,7 +220,7 @@ const LengthLesson = (() => {
   function check(q) {
     state.issue = issue(q,phase(),state,leftOnly());
     if (state.issue) {
-      if (state.issue !== "blank") state.level = Math.max(state.level,1);
+      if (!["blank","gapBlank"].includes(state.issue)) state.level = Math.max(state.level,1);
       say(solo() ? "もういちど たしかめよう。" : feedback[state.issue]);
       return "length-status";
     }
@@ -231,6 +266,16 @@ const LengthLesson = (() => {
       case "choice-a":
       case "choice-b":
       case "choice-same": state.choice = action.slice(7); break;
+      case "lineUp":
+        state.aligned = true;
+        focus = "length-cover";
+        say(spoken());
+        break;
+      case "cover":
+        state.covered = true;
+        focus = "length-prompt";
+        say(spoken());
+        break;
       case "check": focus = check(q); break;
       case "hint":
         state.open = !state.open;
@@ -293,6 +338,12 @@ const LengthLesson = (() => {
   }
 
   function keyboard(event) {
+    if (event.target.id === "length-value" && event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      event.stopPropagation();
+      panel.querySelector("#length-check").click();
+      return;
+    }
     if (event.target.id !== "length-grab") return;
     const next = {ArrowLeft:state.position-1,ArrowRight:state.position+1,Home:0,End:7};
     if (!Object.hasOwn(next,event.key)) return;
@@ -320,6 +371,11 @@ const LengthLesson = (() => {
     if (!saved[index] && !solo()) state.intro = 0;
     panel.addEventListener("click",click);
     panel.addEventListener("keydown",keyboard);
+    panel.addEventListener("input",event => {
+      if (event.target.id !== "length-value" || event.isComposing) return;
+      state.gapAnswer = event.target.value = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,1);
+      save();
+    });
     for (const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]) {
       panel.addEventListener(type,pointer);
     }

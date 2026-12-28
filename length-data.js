@@ -7,6 +7,7 @@ const LengthData = (() => {
   const length = "tb-me1-length-compare";
   // Coordinates and lengths use one shared scale. Thickness is independent of length.
   const row = (kind, a, b, fixed, start, thick) => ({ kind, sizes: [a,b], fixed, start, thick });
+  const measuringGap = (a,b,fixed,start,thick) => ({...row("measure",a,b,fixed,start,thick), difference:true});
   const stages = [
     { title: "はしを そろえる", topics: [direct,length], rows: [
       row("direct", 7, 5, 2, 5, 1),
@@ -19,9 +20,10 @@ const LengthData = (() => {
       row("copy", 4, 4, 2, 5, 1),
     ] },
     { title: "おなじ こまで はかる", topics: [length], rows: [
-      row("measure", 5, 3, 2, 5, 1),
-      row("measure", 6, 7, 5, 2, 0),
-      row("measure", 3, 3, 5, 2, 0),
+      measuringGap(5, 3, 2, 5, 1),
+      measuringGap(6, 7, 5, 2, 0),
+      measuringGap(3, 3, 5, 2, 0),
+      row("difference", 5, 8, 1, 4, 0),
     ] },
     { title: "じぶんで たしかめよう", topics: [length,direct,indirect], rows: [
       row("direct", 5, 6, 4, 1, 0),
@@ -34,7 +36,9 @@ const LengthData = (() => {
     direct: ["align","compare"],
     copy: ["align","compare"],
     measure: ["a","b","compare"],
+    difference: ["gapAnswer"],
   };
+  const phasesFor = q => q.difference ? [...phases.measure,"gapAnswer"] : phases[q.kind];
   const longer = ([a,b]) => a === b ? "same" : a > b ? "a" : "b";
   function alignment(q, position, leftOnly) {
     const [a,b] = q.sizes;
@@ -43,6 +47,11 @@ const LengthData = (() => {
     return left || (!leftOnly && right);
   }
   function issue(q, phase, work, leftOnly) {
+    if (phase === "gapAnswer") {
+      if (!work.aligned || !work.covered) return "pairFirst";
+      if (!/^[0-9]$/.test(work.gapAnswer ?? "")) return "gapBlank";
+      return Number(work.gapAnswer) === Math.abs(q.sizes[0]-q.sizes[1]) ? "" : "gapCount";
+    }
     if (phase === "align") return q.kind === "copy" && !work.copy ? "copy" :
       alignment(q,work.position,leftOnly) ? "" : leftOnly ? "left" : "ends";
     if (phase === "compare") {
@@ -55,6 +64,6 @@ const LengthData = (() => {
     const goal = q.sizes[phase === "a" ? 0 : 1];
     return count < goal ? "gap" : count > goal ? "over" : "";
   }
-  return { title, stages, example, phases, longer, alignment, issue };
+  return { title, stages, example, phases, phasesFor, longer, alignment, issue };
 })();
 if (typeof module !== "undefined") module.exports = LengthData;

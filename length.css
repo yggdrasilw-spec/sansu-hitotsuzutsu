@@ -84,3 +84,15 @@
   pointer-events: none;
 }
 .length-track[data-length-active] { background: #e7f2eb; border-radius: .25rem; }
+.length-tile.length-tile-covered { background: #e1e8ed; border-color: #758694; border-style: dashed; }
+.length-tile-covered + .length-tile:not(.length-tile-covered) { border-left-width: 1px; }
+.length-gap-input { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.length-gap-input input {
+  width: 3.5rem;
+  min-height: 44px;
+  border: 1px solid #758694;
+  border-radius: .45rem;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
