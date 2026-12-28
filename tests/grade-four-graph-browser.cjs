@@ -65,6 +65,7 @@ async function main(){
       await page.evaluate(steps=>{
         for(const step of steps) {
           if(step.options) document.querySelector("#g4next-option-"+step.answer).click();
+          else if(step.kind==="g4-plot") document.querySelector('[data-g4-plot="'+step.answer+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
           else {
             const input=document.querySelector(step.range?"#g4next-range":"#g4next-value");
             input.value=step.answer;
@@ -110,15 +111,17 @@ async function main(){
     await showWork("line-graph/2");
     const drawing=graph.stages[1].build(1);
     const first=drawing.steps[0];
-    const slider=button("range");
-    assert.equal(await slider.getAttribute("step"),String(drawing.model.tick));
-    await slider.press("ArrowRight");
-    assert.equal(await slider.inputValue(),String(drawing.model.tick));
-    await page.locator('[data-g4-plot="'+first.answer+'"]').tap();
-    assert.equal(await slider.inputValue(),String(first.answer));
+    assert.equal(await button("range").count(),0);
+    const points=page.locator("[data-g4-plot]");
+    await points.first().press("ArrowUp");
+    await points.nth(1).press("Enter");
+    assert.equal(await points.nth(1).getAttribute("aria-pressed"),"true");
+    const selected=page.locator('[data-g4-plot="'+first.answer+'"]');
+    await selected.tap();
+    assert.equal(await selected.getAttribute("aria-pressed"),"true");
     await save("line-graph-plot-320");
     await page.reload();
-    assert.equal(await slider.inputValue(),String(first.answer));
+    assert.equal(await selected.getAttribute("aria-pressed"),"true");
     await button("check").tap();
     assert.equal(await page.locator(".series-a-point").count(),1);
     assert.equal(await page.locator(".series-a").count(),0);

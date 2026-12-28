@@ -174,8 +174,24 @@ const GradeFourNextLesson = (() => {
     return (Number(value??step.range.initial??step.range.min??0)+(step.range.offset??0))+(step.range.unit??"");
   }
 
+  const countedRanges=new Set(["amount","cut","change-move","bundle-fill","op-group","op-mul-dot",
+    "op-share","fr-fill","fr-exchange","fr-carry","fr-borrow","bridge-rows","bridge-circle-count"]);
+
+  function pickRange(step) {
+    const {min=0,max,step:interval=1,label}=step.range;
+    const value=state.answer;
+    return '<label class="g4measure-slider">'+label+' <select id="g4next-range"><option value="" disabled'+(value===null?' selected':'')+'>えらぶ</option>'+
+      Array.from({length:Math.floor((max-min)/interval)+1},(_,i)=>{
+        const n=min+i*interval;
+        return '<option value="'+n+'"'+(n===value?' selected':'')+'>'+displayRange(step,n)+'</option>';
+      }).join("")+'</select></label>';
+  }
+
   function form(step) {
     const guided=state.mode==="guide";
+    if (step.kind==="dec-fill" || step.kind==="g4-plot") return guided ?
+      button("trace",step.kind==="dec-fill"?"見本を ぬる":"見本の 点を 打つ","","primary") :
+      '<form class="g4next-form"><button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
     if (guided && !step.range) {
       if (dropStep(step)) return button("trace",state.dropPicked ? "同じ 列へ おろす" : "おろす すうじを えらぶ","","primary");
       const value=step.options ? step.options[step.answer] : step.range ? displayRange(step,step.answer) : step.answer;
@@ -183,7 +199,7 @@ const GradeFourNextLesson = (() => {
       return '<p class="g4next-guide">見本の 手を、指か キーで なぞろう。</p>'+
         button("trace","見本を なぞる　"+value,'aria-label="見本を なぞる '+value+'"',"primary");
     }
-    const slider=step.range ? '<label class="g4measure-slider">'+(step.range.label || "位置を 動かす")+' <output id="g4next-range-value" '+
+    const slider=countedRanges.has(step.kind) ? pickRange(step) : step.range ? '<label class="g4measure-slider">'+(step.range.label || "位置を 動かす")+' <output id="g4next-range-value" '+
       (guided || state.hint>=2 || step.range.show ? "" : "hidden")+'>'+displayRange(step,state.answer)+'</output><input id="g4next-range" type="range" min="'+(step.range.min??0)+'" max="'+step.range.max+'" step="'+(step.range.step??1)+
       '" value="'+(state.answer??step.range.initial??step.range.min??0)+'" aria-valuetext="'+displayRange(step,state.answer)+'"></label>' : "";
     if(guided){
@@ -245,7 +261,7 @@ const GradeFourNextLesson = (() => {
     return (interactive ? '<p data-action-cue="tap">'+message+'</p>' : "")+
       (firstRound() && demo ? roundDemo(q,completed) : entry ?
       '<p id="g4next-round-action" data-action-cue="type">筆算の □に 書こう。</p>' : "")+
-      model(q.model,{entry,drop:interactive ? dropControls(q,step) : undefined,fadeDrop:dropStep(step),view:state.view,support:(!firstRound() && demo) ||
+      model(q.model,{entry,paint:state.paint,drop:interactive ? dropControls(q,step) : undefined,fadeDrop:dropStep(step),view:state.view,support:(!firstRound() && demo) ||
         (state.hint>=2 && (!firstRound() || step?.kind==="quotient")),folded:state.folded,
       guide:demo,current:step,completed,share:state.share,
       guess:state.answer??(state.mode==="guide" && step?.range ? step.range.initial??step.range.min??0 : null),solved:done});
@@ -311,7 +327,7 @@ const GradeFourNextLesson = (() => {
   function check() {
     const step=current();
     if(!step || state.mode==="guide") return;
-    const issue=response(step,state.answer);
+    const issue=response(step,step.kind==="dec-fill" ? paintCells().length : state.answer);
     if(!issue) {advance();return;}
     state.note=issue;
     if(!["blank","format","fraction-format"].includes(issue)) {
@@ -319,7 +335,33 @@ const GradeFourNextLesson = (() => {
       if(stage.example) state.firstMiss ??= {kind:step.kind,prompt:step.prompt,input:step.options?.[state.answer] ?? state.answer};
     }
     save();
-    render(step.options?"g4next-check":step.range?"g4next-range":"g4next-value");
+    const direct=["dec-fill","g4-plot"].includes(step.kind);
+    render(step.options||direct?"g4next-check":step.range?"g4next-range":"g4next-value");
+  }
+
+  function setRange(value) {
+    state.answer=value;
+    state.note="";
+    host.querySelector("#g4next-visual").innerHTML=questionModel(active(),current(),false);
+    host.querySelector(".carry-status")?.remove();
+    save();
+  }
+
+  function plotKeys(event) {
+    const point=event.target.closest("[data-g4-plot]");
+    if (!point || current()?.kind!=="g4-plot") return;
+    if (event.key===" " || event.key==="Enter") {
+      event.preventDefault();
+      point.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+    }
+    if (event.key!=="ArrowUp" && event.key!=="ArrowDown") return;
+    event.preventDefault();
+    const next=Number(point.dataset.g4Plot)+(event.key==="ArrowUp"?1:-1)*current().range.step;
+    const target=host.querySelector('[data-g4-plot="'+next+'"]');
+    if (!target) return;
+    host.querySelector('[data-g4-plot][tabindex="0"]').setAttribute("tabindex","-1");
+    target.setAttribute("tabindex","0");
+    target.focus({preventScroll:true});
   }
 
   function next() {
@@ -338,10 +380,9 @@ const GradeFourNextLesson = (() => {
   function click(event) {
     const plot=event.target.closest("[data-g4-plot]");
     if(plot && current()?.kind==="g4-plot") {
-      const field=host.querySelector("#g4next-range");
-      field.value=plot.dataset.g4Plot;
-      field.dispatchEvent(new Event("input",{bubbles:true}));
-      field.focus({preventScroll:true});
+      const value=Number(plot.dataset.g4Plot);
+      setRange(value);
+      host.querySelector('[data-g4-plot="'+value+'"]')?.focus({preventScroll:true});
       return;
     }
     const target=event.target.closest("button[type=button][id^=g4next-]");
@@ -383,6 +424,7 @@ const GradeFourNextLesson = (() => {
     } else {
       switch(action) {
         case "trace":
+          if (step.kind==="dec-fill") state.paint=Array.from({length:step.answer},(_,i)=>i);
           if (dropStep(step) && !state.dropPicked) {
             state.dropPicked=true;
             state.note="";
@@ -411,6 +453,17 @@ const GradeFourNextLesson = (() => {
     if (focus==="g4next-prompt") narrate(spoken());
   }
 
+  function paintCells() {
+    return state.paint ?? Array.from({length:state.answer ?? 0},(_,i)=>i);
+  }
+
+  function setPaint(cells) {
+    state.paint=cells;
+    state.answer=cells.length;
+    state.note="";
+    save();
+  }
+
   function route(app,unit,requested,speech,focus,twoDigits=false) {
     id=unit;
     course=courses[unit];
@@ -432,17 +485,17 @@ const GradeFourNextLesson = (() => {
       host.classList.toggle("g4next-first-round",firstRound());
       render();
       host.addEventListener("click",click);
+      if(unit==="line-graph") host.addEventListener("keydown",plotKeys);
+      if(unit==="decimal-place" && index<3) GradeFourPaint.attach(host,paintCells,setPaint);
       const edit=event=>{
         if(event.target.id==="g4next-range"){
-          state.answer=Number(event.target.value);
-          state.note="";
-          const step=current();
-          const display=displayRange(step,state.answer);
-          event.target.setAttribute("aria-valuetext",display);
-          host.querySelector("#g4next-range-value").textContent=display;
-          host.querySelector("#g4next-visual").innerHTML=questionModel(active(),step,false);
-          host.querySelector(".carry-status")?.remove();
-          save();
+          const display=displayRange(current(),event.target.value);
+          const output=host.querySelector("#g4next-range-value");
+          if(output) {
+            event.target.setAttribute("aria-valuetext",display);
+            output.textContent=display;
+          }
+          setRange(Number(event.target.value));
           return;
         }
         if(event.target.id!=="g4next-value" || event.isComposing)return;

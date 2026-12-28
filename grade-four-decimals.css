@@ -40,3 +40,46 @@
 .g4dec-row small { font-size: .64rem; text-decoration: line-through; color: #345775; }
 .g4dec-row .result { background: #eaf3fc; }
 .g4dec-row.result { border-block-start: 2px solid #254e77; }
+
+.g4dec-paint-cells, .g4dec-hundred-rest, .g4dec-zoom {
+  display: grid;
+  grid-template-columns: repeat(10,minmax(0,1fr));
+  width: min(100%,23rem);
+}
+.g4dec-hundred-rest,
+.g4dec-zoom {
+  background: #f1f5f8;
+}
+.g4dec-paint-cells {
+  outline: 2px solid #14654e;
+  margin-block: .45rem;
+}
+.g4dec-hundred .g4dec-paint-cells { margin-block-end: 0; }
+.g4dec-paint-cells > *, .g4dec-hundred-rest > *, .g4dec-zoom > * {
+  aspect-ratio: 1;
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid #9aa9b7;
+}
+.g4dec-paint-cells button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: #fff;
+  touch-action: none;
+  cursor: pointer;
+}
+.g4dec-paint-cells button[aria-pressed=true], .g4dec-paint-cells .filled {
+  background: #247052;
+}
+.g4dec-paint-cells button:focus-visible {
+  outline-offset: -3px;
+}
+.g4dec-zoom {
+  width: min(40%,8rem);
+}
+.g4dec-zoom > :first-child {
+  background: #d7f0e5;
+  border: 2px solid #14654e;
+}

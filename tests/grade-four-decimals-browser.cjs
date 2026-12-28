@@ -66,6 +66,9 @@ async function main(){
       await page.evaluate(steps=>{
         for(const step of steps) {
           if(step.options) document.querySelector("#g4next-option-"+step.answer).click();
+          else if(step.kind==="dec-fill") {
+            for(const cell of [...document.querySelectorAll("[data-paint-cell]")].slice(0,step.answer)) cell.click();
+          }
           else {
             const input=document.querySelector(step.range?"#g4next-range":"#g4next-value");
             input.value=step.answer;
@@ -98,17 +101,20 @@ async function main(){
     }
     console.log(models+" guided introductions and "+solved+" new first-attempt problems");
     async function showWork(route){
+      await page.goto(appHome+"#home");
+      await page.evaluate(unit=>localStorage.removeItem("sansu-hitotsuzutsu-"+unit+"-v1"),route.split("/")[0]);
       await go(route);
-      await button("restart").tap();
+      await button("trace").waitFor();
       await page.evaluate(()=>{for(let btn; (btn=document.querySelector("#g4next-trace"));) btn.click();});
       await button("next").tap();
     }
     const full=value=>String(value).replace(/[0-9.]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xfee0));
     await showWork("decimal-place/2");
     const split=decimal.place.stages[1].build(1);
-    const fill=button("range");
-    for(let i=0;i<split.steps[0].answer;i++) await fill.press("ArrowRight");
-    assert.equal(await page.locator(".g4dec-strip .filled").count(),split.steps[0].answer);
+    const fill=page.locator("[data-paint-cell]");
+    for(let i=0;i<split.steps[0].answer;i++) await fill.nth(i).tap();
+    assert.equal(await page.locator('[data-paint-cell][aria-pressed="true"]').count(),split.steps[0].answer);
+    assert.equal(await button("range").count(),0);
     assert.equal(await button("help").count(),0);
     await save("decimal-partition-320");
     await button("check").tap();
@@ -216,8 +222,7 @@ async function main(){
       await go("grade-four-decimal-add-sub/8");
       assert.ok(await fits());
     }
-    await go("decimal-place/1");
-    await button("restart").tap();
+    await showWork("decimal-place/1");
     await page.locator("#read-aloud").click();
     await page.waitForFunction(()=>qa.speech.length>0);
     await page.locator("#audio-settings summary").click();

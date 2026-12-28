@@ -208,7 +208,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const [min,max] = limits(q);
     return '<div class="time-model"><div id="time-diagram">'+diagram(q)+'</div>'+
       (state.phase === "trace" ?
-        '<label class="time-slider"><span>'+(gradeThree?"線を 指で なぞろう":"下の つまみを うごかすか、ボタンを おそう")+'</span><input id="time-position" type="range" min="'+min+'" max="'+max+
+        '<label class="time-slider"><span>'+"つまみで 時間を たどろう。ボタンで 少しずつ 進めるよ。"+'</span><input id="time-position" type="range" min="'+min+'" max="'+max+
         '" step="'+step(q)+'" value="'+state.position+'" aria-label="時間の 線。矢印キーで '+step(q)+small(q)+'ずつ 動かす" aria-valuetext="'+sliderText(q,state.position)+'"></label>'+
         '<div class="time-actions">'+(min < 0 ? button("less","← "+step(q)+small(q)+" もどる") : "")+button("more",step(q)+small(q)+" すすむ →")+
         (gradeThree && step(q) === 1 ? (min < 0 ? button("less-jump","← 10"+small(q)+" もどる") : "")+

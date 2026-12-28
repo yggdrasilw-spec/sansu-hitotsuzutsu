@@ -93,7 +93,6 @@ const StrategyLesson = (() => {
     return {results,keys,phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
       undo:null,values:q ? labels(q,stage.solo).map(() => "") : [], field:0,hint:0,level:0,issue:"",wrong:false};
   }
-  const progress = q => "のこり "+(q.numbers[1]-state.choice)+"。先に 使う 数 "+state.choice;
   function splitStrip(q,used=state.choice) {
     const other = q.numbers[1]-used;
     const current = q.numbers[0]+(q.kind === "sub" ? -used : used);
@@ -122,8 +121,7 @@ const StrategyLesson = (() => {
       '<p>数を 二つ なぞるか、おそう。</p><div id="strategy-tiles" class="strategy-tiles">'+q.numbers.map((n,i) =>
         button("tile-"+i,n,false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"')).join("")+'</div>'+
       '<p id="strategy-move">'+pairReadout(q)+'</p>' :
-      '<div id="strategy-move">'+splitStrip(q)+'</div><label class="strategy-range">つまみを うごかして 分けよう'+
-      '<input id="strategy-range" type="range" min="0" max="'+q.numbers[1]+'" value="'+selected+'" aria-valuetext="'+progress(q)+'"></label>'+
+      '<div id="strategy-move">'+splitStrip(q)+'</div><p data-action-cue="action">ボタンで 1こずつ 動かして 分けよう。</p>'+
       '<div class="strategy-actions">'+button("less","← 1 もどす")+button("more","1 うごかす →")+'</div>';
     return '<div class="strategy-model">'+interactive+
       button("undo","ひとつ もどす",false,'aria-disabled="'+(state.undo === null)+'"')+'</div>';
@@ -213,9 +211,6 @@ const StrategyLesson = (() => {
       panel.querySelectorAll("[data-tile]").forEach(el => el.setAttribute("aria-pressed",String(state.choice.includes(Number(el.dataset.tile)))));
       move.textContent = pairReadout(q);
     } else {
-      const range = panel.querySelector("#strategy-range");
-      range.value = state.choice;
-      range.setAttribute("aria-valuetext",progress(q));
       move.innerHTML = splitStrip(q);
     }
     panel.querySelector("#strategy-undo").setAttribute("aria-disabled",String(state.undo === null));
@@ -330,14 +325,8 @@ const StrategyLesson = (() => {
   }
   function bindInputs() {
     let trace;
-    let sliding = false;
-    let slid = false;
     let suppressTileClick = false;
     panel.addEventListener("pointerdown",event => {
-      if (event.target.id === "strategy-range") {
-        sliding = true;
-        slid = false;
-      }
       const tile = event.target.closest("[data-tile]");
       if (tile && event.isPrimary && event.button === 0) {
         suppressTileClick = false;
@@ -356,7 +345,6 @@ const StrategyLesson = (() => {
       suppressTileClick = true;
     });
     for (const type of ["pointerup","pointercancel","lostpointercapture"]) panel.addEventListener(type,event => {
-      if (event.target.id === "strategy-range") sliding = false;
       if (trace?.id !== event.pointerId) return;
       if (type === "pointercancel" && trace.last !== null) {
         const previous = state.undo;
@@ -372,10 +360,7 @@ const StrategyLesson = (() => {
     });
     const onInput = event => {
       const input = event.target;
-      if (input.id === "strategy-range") {
-        change(Number(input.value),!sliding || !slid);
-        if (sliding) slid = true;
-      } else if (input.matches(".strategy-fields input") && !event.isComposing) edit(input);
+      if (input.matches(".strategy-fields input") && !event.isComposing) edit(input);
     };
     panel.addEventListener("input",onInput);
     panel.addEventListener("compositionend",onInput);

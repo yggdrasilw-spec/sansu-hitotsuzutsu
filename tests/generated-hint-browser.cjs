@@ -20,7 +20,12 @@ async function visit(page,route,supported){
     const verify=()=>{need(el("check"),"missing check");el("check").form.requestSubmit();};
     const enter=(step,value)=>{
       if(step.options) act("option-"+value);
-      else {
+      else if(step.kind==="dec-fill"){
+        for(const [i,cell] of [...document.querySelectorAll("#g4next-visual [data-paint-cell]")].entries())
+          if((i<value)!==(cell.getAttribute("aria-pressed")==="true"))cell.click();
+      }else if(step.kind==="g4-plot"){
+        document.querySelector('[data-g4-plot="'+value+'"]').dispatchEvent(new MouseEvent("click",{bubbles:true}));
+      }else {
         const input=el(step.range?"range":"value");
         need(input,"missing input for "+step.kind);
         input.value=value;

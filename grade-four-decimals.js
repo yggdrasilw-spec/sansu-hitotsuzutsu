@@ -21,7 +21,6 @@ const GradeFourDecimals = (() => {
   const answer=(kind,prompt,value,clue,why,extra={})=>({kind,prompt,answer:value,clue,why,...extra});
   const exact=(kind,prompt,value,clue,why,extra={})=>answer(kind,prompt,mill(value),clue,why,{decimal:true,milli:true,...extra});
   const choose=(kind,prompt,options,value,clue,why,extra={})=>answer(kind,prompt,value,clue,why,{options,...extra});
-  const slider=(kind,prompt,value,range,clue,why)=>answer(kind,prompt,value,clue,why,{range});
   const split=number=>sizes.map(size=>Math.floor(number/size)%10);
   const positionNames=places.map(name=>name+"の 位");
   const groups=[2,5,7,4,6,8,3,9,1,5];
@@ -35,9 +34,8 @@ const GradeFourDecimals = (() => {
     const n=digit(seed,index), unit=sizes[index], previous=sizes[index-1];
     const model={kind:"g4dec-partition",n,unit,previous,index};
     return question(model,[
-      slider("dec-fill",mill(previous)+"を 10等分した うち、"+n+"つ分を ぬろう。",n,
-        {min:0,max:10,initial:0,label:"ぬる ますの 数",unit:"こ",show:true},
-        "同じ 大きさの ますを 左から 数えよう。",n+"つ分を ぬったね。"),
+      answer("dec-fill",mill(previous)+"を 10等分した うち、"+n+"ますを ぬろう。",n,
+        "わくの ますを 一つずつ 数えよう。",n+"ますを ぬったね。"),
       exact("dec-read","ぬった 部分は いくつですか。小数で 書こう。",n*unit,
         "1ますが "+mill(unit)+"です。ぬった ますは "+n+"こ。",mill(unit)+"が "+n+"つ分で "+mill(n*unit)+"です。")
     ]);

@@ -53,12 +53,10 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await hash("#strategy/5",sel("example"));
   await worked(4);
   await press("more");
-  await focus(sel("range"));
-  await send("Input.dispatchKeyEvent",{type:"keyDown",key:"ArrowRight",code:"ArrowRight",windowsVirtualKeyCode:39});
-  await send("Input.dispatchKeyEvent",{type:"keyUp",key:"ArrowRight",code:"ArrowRight",windowsVirtualKeyCode:39});
+  await press("more");
   assert.match(await text(sel("move")),/先に 使う 2/);
   await hash("#strategy",".group-menu");
-  await hash("#strategy/5",sel("range"));
+  await hash("#strategy/5",sel("more"));
   assert.match(await text(sel("move")),/先に 使う 2/);
   await shot("strategy-split-320");
   await run("localStorage.removeItem('sansu-hitotsuzutsu-strategy-v1')");
@@ -80,8 +78,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         assert.equal(await exists("move"),false);
       } else {
         if (q.kind === "pair") for (const tile of choice) await click("tile-"+tile);
-        else await run("const range=document.querySelector('#strategy-range');range.value="+choice+
-          ";range.dispatchEvent(new Event('input',{bubbles:true}))");
+        else for(let n=0;n<choice;n++) await press("more");
         await press("check");
         phases++;
       }

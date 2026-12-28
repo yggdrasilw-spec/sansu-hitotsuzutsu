@@ -223,3 +223,8 @@
   background: #d7eadd;
   border: 2px solid #256849;
 }
+
+.g4measure-slider select {
+  min-height: 44px;
+  font: inherit;
+}

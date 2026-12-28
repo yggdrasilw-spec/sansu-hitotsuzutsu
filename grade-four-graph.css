@@ -45,3 +45,10 @@
   min-height: 44px;
   margin-top: .35rem;
 }
+
+.g4line-target:focus-visible {
+  fill: rgb(37 104 73 / 18%);
+  stroke: #256849;
+  stroke-width: 2;
+  outline: none;
+}

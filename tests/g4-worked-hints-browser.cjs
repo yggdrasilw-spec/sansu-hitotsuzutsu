@@ -8,17 +8,17 @@ const base = pathToFileURL(path.resolve(__dirname,"../index.html")).href;
 
 async function plotWithTouch(page) {
   await page.goto(base+"#line-graph/1");
-  const slider=page.locator("#g4next-range");
+  assert.equal(await page.locator("#g4next-range").count(),0);
   const points=page.locator("#g4next-visual [data-g4-plot]");
   await points.first().waitFor();
   const target=points.nth(2);
-  const expected=await target.getAttribute("data-g4-plot");
   await target.tap();
-  assert.equal(await slider.inputValue(),expected);
+  assert.equal(await target.getAttribute("aria-pressed"),"true");
   assert.ok(await points.evaluateAll(items=>items.every((item,i)=>i===0 ||
     Math.abs(Number(item.getAttribute("y"))-Number(items[i-1].getAttribute("y"))) >= Number(item.getAttribute("height"))-0.00001)));
-  await slider.press("ArrowUp");
-  assert.notEqual(await slider.inputValue(),expected);
+  await target.press("ArrowUp");
+  await points.nth(3).press("Enter");
+  assert.equal(await points.nth(3).getAttribute("aria-pressed"),"true");
 }
 
 async function tiling(page) {

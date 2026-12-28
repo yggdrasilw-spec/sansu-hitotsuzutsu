@@ -10,10 +10,24 @@ const GradeFourDecimalModel = (() => {
 
   function partition(m,ctx) {
     const set=done(ctx,"dec-fill");
-    const filled=set?.answer ?? ctx.guess ?? 0;
+    const interactive=is(ctx.current,"dec-fill") && !set;
+    const fallback=set?.answer ?? ctx.guess ?? 0;
+    const painted=ctx.paint ?? Array.from({length:fallback},(_,i)=>i);
+    const cells=Array.from({length:10},(_,i)=>{
+      const marked=painted.includes(i);
+      return interactive ? '<button type="button" data-paint-cell="'+i+'" aria-label="'+(i+1)+
+        'ばんめの ます" tabindex="'+(i===0?0:-1)+'" aria-pressed="'+marked+'"></button>' :
+        '<span class="'+(marked?"filled":"")+'"></span>';
+    }).join("");
+    const rest=Array.from({length:90},()=>'<span aria-hidden="true"></span>').join("");
+    const visual=m.index===2 ? '<div class="g4dec-hundred"><div class="g4dec-paint-cells" role="group" aria-label="0.1の わく。1ますが 0.01">'+cells+'</div>'+
+      '<div class="g4dec-hundred-rest" aria-hidden="true">'+rest+'</div></div>' :
+      '<div class="g4dec-paint-cells" role="group" aria-label="'+mill(m.previous)+'の わく。1ますが '+mill(m.unit)+'">'+cells+'</div>';
+    const zoom=m.index===3 ? '<div class="g4dec-zoom" aria-hidden="true"><span></span>'+rest+'<span></span>'.repeat(9)+'</div>'+
+      note("100ますの うち、1ますを 大きく して 10に 分けたよ。") : "";
     return note(mill(m.previous)+"を 10に 分けました。小さい 1ますは "+mill(m.unit)+"。")+
-      strip(filled,"10等分した 帯。ぬった ますは "+filled+"こ。")+
-      note("ぬった ますは "+filled+"こ。");
+      (interactive ? '<p data-action-cue="tap">わくの ますを おすか なぞって ぬろう。もう一度 おすと けせるよ。</p>' : "")+
+      zoom+visual+'<p id="g4next-paint-count" aria-live="polite">ぬった ますは '+painted.length+'こ。</p>';
   }
 
   function placeCells(n,precision,ctx,mode) {

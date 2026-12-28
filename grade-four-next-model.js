@@ -180,7 +180,7 @@ const GradeFourNextModel = (() => {
       '<p data-read-question>ためしに '+example+"回分 → "+d+"×"+example+"。点線を こえると 多すぎます。</p></figure>";
   }
 
-  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop}={}) {
+  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint}={}) {
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
     if(model.kind==="net-build") {
@@ -210,7 +210,7 @@ const GradeFourNextModel = (() => {
     if(model.kind==="chunks") return chunks(model,completed,share);
     if(model.kind==="work") return work(model,current,completed,entry,drop,fadeDrop)+(support && !drop ? visual(model,current,true,guess) : "");
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
-    const context={current,completed,support,guess,solved,guide};
+    const context={current,completed,support,guess,solved,guide,paint};
     if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))
       return GradeFourPairModel.render(model,context);
     if(model.kind.startsWith("large-") || model.kind==="change-shape")

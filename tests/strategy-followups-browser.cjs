@@ -33,9 +33,7 @@ module.exports = async ({hash,wait,send,evalIn,dimensions,noOverflow,focus,enter
         await touch(id("tile-"+next[0]));
         await press("tile-"+next[1]);
       }else{
-        await evalIn('(()=>{const e=document.querySelector("#strategy-range");e.value='+String(next-1)+
-          ';e.dispatchEvent(new Event("input",{bubbles:true}));})()');
-        await touch(id("more"));
+        for(let n=0;n<next;n++) await touch(id("more"));
       }
       if(index===0 && i===0){
         await send("Page.reload");

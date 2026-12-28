@@ -66,19 +66,23 @@ const GradeFourGraphModel = (() => {
       (m.second ? [0,1,2,3].map(i=>triangle(b(i))).join("") : "");
     const connect=current?.kind==="g4-connect" && ctx.guess!=null ?
       line(a(current.column),a(current.endpoints[ctx.guess]),"preview-link") : "";
-    const plot=current?.kind==="g4-plot";
+    const plot=current?.kind==="g4-plot" && !placed.includes(current.column);
     const preview=plot ? point([x(current.column),y(ctx.guess??m.low)],"preview-point") : "";
     const hitHeight=Math.min(24, (y(m.low)-y(m.low+tick)));
     const hit=plot ? Array.from({length:m.max+1},(_,i)=>{
       const value=m.low+i*m.tick;
-      return '<rect class="g4line-target" x="'+(x(current.column)-24)+'" y="'+(y(value)-hitHeight/2)+'" width="48" height="'+hitHeight+'" data-g4-plot="'+value+'"/>';
+      const focused=value===(ctx.guess??m.low);
+      return '<rect class="g4line-target" x="'+(x(current.column)-24)+'" y="'+(y(value)-hitHeight/2)+'" width="48" height="'+hitHeight+
+        '" role="button" tabindex="'+(focused?0:-1)+'" aria-label="'+value+'こに 点を 打つ" aria-pressed="'+(value===ctx.guess)+
+        '" data-g4-plot="'+value+'"/>';
     }).join("") : "";
     const assist=m.low ? " たての 0と "+m.low+"の 間は 省略されています。" : "";
     const chartReading=drawing ? placed.map(i=>m.days[i]+" "+m.values[i]+"こ").join("、") :
       m.days.map((name,i)=>name+" "+(m.second?"A "+m.values[i]+"こ、B "+m.second[i]:m.values[i])+(relation?"まい":"こ")).join("、");
     return note(m.title)+(drawing||m.mode==="readback"?record(m,ctx):"")+
       (m.second?'<p class="g4line-key"><span>● A（実線）</span><span>▲ B（破線）</span></p>':"")+
-      '<svg class="g4line-chart" viewBox="0 0 320 216" role="img" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
+      (plot?'<p data-action-cue="tap">グラフの 高さを おそう。キーなら ↑↓で えらび、Enterで 打とう。</p>':"")+
+      '<svg class="g4line-chart" viewBox="0 0 320 216" role="'+(plot?"group":"img")+'" aria-label="'+(relation?"回数と カードの 枚数の グラフ。":"よう日ごとの 数の グラフ。")+assist+
       (chartReading?" "+chartReading:"まだ 点が ありません。")+'">'+chart+connect+preview+hit+'</svg>'+
       (m.low?note("切れ目は、0から "+m.low+"までの 途中の 目盛りを 省いている しるしです。"):"");
   }
