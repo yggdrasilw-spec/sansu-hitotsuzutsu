@@ -25,6 +25,7 @@ const GradeFiveLesson = (() => {
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
     chartPeople:course.stages[index]?.kind==="chart-compare",
     pieReader:unit==="part-graphs" && index===4,
+    pieBuilder:unit==="part-graphs" && index===3,
   });
   const stage = () => LessonRuns.order(course.stages[index]);
   function current() {
@@ -40,6 +41,7 @@ const GradeFiveLesson = (() => {
       return {...item,control:undefined,prompt:"この 位に たつ 商の 数字は いくつ？"};
     if(item?.model?.independent && item.model.kind==="div-remainder" && state.geometry?.back!==undefined)
       return {...item,control:"div-remainder",model:{...item.model,independent:false}};
+    if(state.pieBuilder && item) return GradeFiveGraphPattern.builderItem(item);
     return state.pieReader && item ? GradeFiveGraphPattern.readerItem(item) : item;
   }
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
@@ -47,6 +49,7 @@ const GradeFiveLesson = (() => {
 
   const peopleSteps=()=>state.chartPeople;
   const chartSteps=()=>state.pieReader || peopleSteps();
+  const showBuildExample=()=>state.pieBuilder && state.results.length===0 && !state.recovery && (state.geometry?.pieBuildExampleStep||0)<3;
   const showPieExample=()=>state.pieReader && state.results.length===0 && !state.recovery && (state.geometry?.pieExampleStep||0)<3;
   const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
 
@@ -66,6 +69,7 @@ const GradeFiveLesson = (() => {
     if (!stage() || !state) return course?.title;
     if (state.done) return "ステップ おしまい。";
     if (state.passed) return "できました。";
+    if (showBuildExample()) return GradeFiveGraphPattern.buildExampleText(state.geometry||{});
     if (showPieExample()) return GradeFiveGraphPattern.pieExampleText(state.geometry||{});
     if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
     const item = current();
@@ -282,7 +286,7 @@ const GradeFiveLesson = (() => {
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},support);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},support);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support,
-      peopleSteps()?{phase:state.phase,active}:null,state.pieReader?{phase:state.phase,active}:null);
+      peopleSteps()?{phase:state.phase,active}:null,state.pieReader?{phase:state.phase,active}:null,state.pieBuilder?{active}:null);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},support);
     if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},support);
     if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},support,active);
@@ -293,6 +297,7 @@ const GradeFiveLesson = (() => {
   }
 
   function content(item) {
+    if(showBuildExample()) return GradeFiveGraphPattern.builderExample(state.geometry||{},button);
     if(showPieExample()) return GradeFiveGraphPattern.readerExample(state.geometry||{},button);
     if(showPeopleExample()) return GradeFiveGraphPattern.peopleExample(state.geometry||{},button);
     const t = task(item);
@@ -302,7 +307,7 @@ const GradeFiveLesson = (() => {
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+(peopleSteps()?"一人一つまで 選んだよ。":item.story)+'</p>':"")+
-      '<h3 id="g5-prompt" tabindex="-1"'+(chartSteps()&&state.phase===0?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
+      '<h3 id="g5-prompt" tabindex="-1"'+((chartSteps()&&state.phase===0)||state.pieBuilder?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
       (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
       (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
@@ -472,6 +477,17 @@ const GradeFiveLesson = (() => {
   }
 
   function click(event) {
+    const dial=event.target.closest("[data-g5-pie-dial]");
+    if(dial && state.pieBuilder && !state.offer && !state.passed) {
+      const position=GradeFiveGraphPattern.pieDraftFromTap(dial.ownerSVGElement,event);
+      if(position!=null) {
+        state.geometry=GradeFiveGraphPattern.act(state.geometry||{},"pie-draft-"+position);
+        state.error="";
+        save();
+        render();
+      }
+      return;
+    }
     const axis=event.target.closest("[data-ratio-axis]");
     if(axis && !state.passed && !state.offer) {
       const i=GradeFiveRatio.axisChoice(current().model,axis,event);
@@ -560,6 +576,8 @@ const GradeFiveLesson = (() => {
       "g5-ng-group-add":state.geometry?.groups===item?.answer?"g5-check":pressed.id,
       "g5-ng-pair-back":state.geometry?.pairs===0?"g5-ng-pair-add":pressed.id,
       "g5-ng-group-back":state.geometry?.groups===0?"g5-ng-group-add":pressed.id,
+      "g5-gp-pie-place":state.geometry?.marks?.length===2?"g5-check":"g5-gp-pie-plus",
+      "g5-gp-pie-undo":"g5-gp-pie-plus",
       "g5-more-hint":state.help===4?"g5-hint":pressed.id,
       "g5-add-angle":state.anglePieces===3?"g5-reset-angles":pressed.id,
       "g5-reset-angles":"g5-add-angle",
@@ -568,7 +586,7 @@ const GradeFiveLesson = (() => {
       "g5-clear":"g5-choice-0",
       "g5-restart":"g5-prompt",
     }[pressed.id] || pressed.id;
-    const chartExample=geometry==="model-example"||geometry==="model-pie";
+    const chartExample=geometry==="model-example"||geometry==="model-pie"||geometry==="model-build";
     render(chartExample?"g5-prompt":focus);
     if(chartExample) say(spoken());
   }

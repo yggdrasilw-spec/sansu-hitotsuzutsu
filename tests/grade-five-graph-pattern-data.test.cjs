@@ -123,6 +123,36 @@ test("chart construction rejects incorrect boundaries and supports undo",()=>{
   }
 });
 
+test("pie construction lets children undo and place ordered, nonempty cuts",()=>{
+  const stage=graph.stages[3];
+  for(const [index,item] of stage.rows.entries()) {
+    for(const original of [item,data.variant(stage,index,"practice"),data.variant(stage,index,"retry")]) {
+      const q=board.builderItem(original);
+      const [first,second]=q.answer.split(",").map(Number);
+      const move=(state,value)=>board.act(state,"pie-draft-"+value,q.model);
+      const place=state=>board.act(state,"pie-place",q.model);
+      assert.equal(q.guided,false);
+      assert.equal(board.check(q,{}),false);
+      const empty=move({},0), crowded=move({},95);
+      assert.deepEqual(place(empty),empty);
+      assert.deepEqual(place(crowded),crowded);
+      const a=place(move({},first));
+      assert.deepEqual(a.marks,[first]);
+      const duplicated=move(a,first), end=move(a,100);
+      assert.deepEqual(place(duplicated),duplicated);
+      assert.deepEqual(place(end),end);
+      const b=place(move(a,second));
+      assert.ok(board.check(q,b));
+      assert.deepEqual(board.act(b,"pie-undo",q.model).marks,[first]);
+      assert.deepEqual(place(move(b,20)).marks,[first,second]);
+      const graphic=board.draw(q.model,move(a,second),0,null,null,{active:true});
+      assert.match(graphic,/g5-pie-preview/);
+      assert.match(graphic,/data-g5-pie-dial/);
+      assert.doesNotMatch(board.draw(q.model,b,0,null,null,{active:true}),/data-g5-pie-dial/);
+    }
+  }
+});
+
 test("joined triangles and squares count each shared edge once",()=>{
   for(const sides of [3,4]) for(let count=0;count<=12;count++) {
     const edges=board.shapeEdges(sides,count);

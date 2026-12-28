@@ -30,6 +30,7 @@ function stage(route){
       firstMiss:false,passed:false,done:false,recovery:"",chartPeople:definition.kind==="chart-compare",
       ...(definition.kind==="chart-compare"?{geometry:{exampleStep:3}}:{}),
       ...(route==="part-graphs/5"?{pieReader:true,geometry:{pieExampleStep:3}}:{}),
+      ...(route==="part-graphs/4"?{pieBuilder:true,geometry:{pieBuildExampleStep:3}}:{}),
     }}));
     GradeFiveLesson.route(host,unit,index,()=>{},false);
   }
@@ -76,7 +77,7 @@ function stage(route){
   }
   function answer(item,wrong){
     const s=read();
-    let task=item;
+    let task=s.pieBuilder ? GradeFiveGraphPattern.builderItem(item) : item;
     if(s.pieReader) {
       const reader=GradeFiveGraphPattern.readerItem(item);
       if(!s.phase) {
@@ -204,7 +205,8 @@ function stage(route){
     return level;
   }
 
-  return definition.rows.map((q,i)=>{
+  return definition.rows.map((row,i)=>{
+    const q=route==="part-graphs/4"?GradeFiveGraphPattern.builderItem(row):row;
     const evidence={route,position:i+1,kind:q.kind};
     for(const assisted of [false,true]){
       const name=assisted?"recovery":"independent";

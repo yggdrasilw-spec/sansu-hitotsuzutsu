@@ -57,9 +57,11 @@ const GradeFiveGraphPattern = (() => {
       edges='<circle class="g5-pie-boundary" cx="'+sx+'" cy="'+sy+'" r="3.8"/><rect class="g5-pie-boundary" x="'+(ex-3.3)+
         '" y="'+(ey-3.3)+'" width="6.6" height="6.6"/>';
     }
+    const aim=interaction?.draft==null ? "" : '<path class="g5-pie-preview" d="M100 90 L'+point(interaction.draft/100,70).join(" ")+'"/>';
+    const input=interaction?.dial ? '<circle class="g5-pie-dial" cx="100" cy="90" r="80" data-g5-pie-dial=""/>' : "";
     return '<svg class="g5-gp-pie" viewBox="0 0 200 180" '+(interaction?.names?'role="group" aria-label="円一周が 100%の 円グラフ"':'aria-hidden="true"')+
       '><circle cx="100" cy="90" r="64" fill="#f1f5f9"/>'+
-      parts+'<circle cx="100" cy="90" r="64" fill="none" stroke="#475569"/>'+ticks+edges+'</svg>';
+      parts+'<circle cx="100" cy="90" r="64" fill="none" stroke="#475569"/>'+ticks+edges+aim+input+'</svg>';
   }
   function legend(m,showValues) {
     return '<ul class="g5-gp-legend">'+m.names.map((name,i)=>
@@ -106,6 +108,52 @@ const GradeFiveGraphPattern = (() => {
         (step>i?'<p>●の 30%は '+total*30/100+'人</p>':"")+'</div>').join("")+
       button("gp-model-example",["上の 30%を 人数に 直す","下の 30%も 直す","練習へ"][step],' data-geometry="model-example"',"primary")+
       '</section>';
+  }
+
+  const builderItem=item=>({...item,control:"pie-builder",guided:false,
+    story:"しるしの 順に 割合を足して、区切りを 2本 入れよう。"});
+  const draft=s=>s.cutDraft??null;
+  function canPlace(s) {
+    const marks=s.marks||[];
+    const value=draft(s);
+    return marks.length<2 && value!=null && value>(marks.at(-1)||0) && value<=(marks.length?95:90);
+  }
+
+  function pieDraftFromTap(svg,event) {
+    const transform=svg.getScreenCTM();
+    if(!transform) return null;
+    const {x,y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());
+    if(Math.hypot(x-100,y-90)<28) return null;
+    const fraction=(Math.atan2(x-100,90-y)/(2*Math.PI)+1)%1;
+    return Math.round(fraction*20)*5;
+  }
+
+  function builderFigure(m,s,active) {
+    const marks=s.marks||[];
+    const editing=active && marks.length<2;
+    const value=editing?draft(s):null;
+    const stats=marks.length?"区切り　"+marks.join("%、")+"%":"区切り　まだなし";
+    const place=marks.length===0?"1つ目":"2つ目";
+    const feedback=value==null?place+"の 位置を えらぼう。":canPlace(s)?place+"の 候補は "+value+"%。":
+      value<=(marks.at(-1)||0)?"前の 区切りより 後ろに しよう。候補 "+value+"%。":"残りの 部分の 場所も あけよう。候補 "+value+"%。";
+    return '<div class="g5-gp-graph">'+legend(m,true)+'<p>円 一周は 100%。</p>'+
+      (editing?'<p class="g5-pie-tap">円の 目盛りを おして 位置を えらぼう。</p>':"")+
+      pie(selectedValues(s),undefined,marks.length<2,{draft:value,dial:editing})+
+      '<p role="status">'+stats+(editing?'。 '+feedback:"")+'</p></div>';
+  }
+
+  const buildExampleLines=[
+    "円 一周は 100%。0%から 時計の 向きに、25%、30%、45%と 並べるよ。",
+    "●の 25%は、0%から 25%まで。25%の 目盛りに 区切りを 入れるよ。",
+    "◆の 30%は 25%から。25＋30で 55%に 区切ると、残りは 45%だよ。",
+  ];
+  const buildExampleText=s=>buildExampleLines[s.pieBuildExampleStep||0];
+  function builderExample(s,button) {
+    const step=s.pieBuildExampleStep||0;
+    const marks=[25,55].slice(0,step);
+    return '<section class="g5-gp-graph"><p>別の 例</p><h3 id="g5-prompt" tabindex="-1">'+buildExampleText(s)+'</h3>'+
+      pie(selectedValues({marks}),undefined,marks.length<2)+
+      button("gp-model-build",["25%に 区切りを 入れる","55%に 区切りを 入れる","練習へ"][step],' data-geometry="model-build"',"primary")+'</section>';
   }
 
   const readerItem=item=>({...item,model:{...item.model,total:20*(2+item.model.seed%9)}});
@@ -195,16 +243,25 @@ const GradeFiveGraphPattern = (() => {
       '<tr><th scope="row">形の数（こ）</th>'+counts.map(i=>'<td>'+i+'</td>').join("")+'</tr>'+
       '<tr><th scope="row">棒の数（本）</th>'+counts.map(i=>'<td>'+data.matches(m.sides,i)+'</td>').join("")+'</tr></tbody></table>')+'</div>';
   }
-  function draw(model,state,level,people,reader) {
+  function draw(model,state,level,people,reader,builder) {
+    if(builder) return builderFigure(model,state,builder.active);
     if(reader) return readerFigure(model,state,reader);
     if(people) return peopleBands(model,state,people.phase,people.active);
     return model.kind.startsWith("stick")?sticks(model,state,level):graph(model,state,level);
   }
   function controls(item,s,button) {
-    const tool=(key,label,disabled=false)=>button("gp-"+key,label,' data-geometry="'+key+'"'+(disabled?" disabled":""));
+    const tool=(key,label,disabled=false,attrs="")=>button("gp-"+key,label,' data-geometry="'+key+'"'+(disabled?" disabled":"")+attrs);
     const done=ready=>button("check","たしかめる",ready?"":" disabled","primary");
     const undo=disabled=>tool("back","一つ もどす",disabled);
     const m=item.model;
+    if(item.control==="pie-builder") {
+      const marks=s.marks||[];
+      const value=draft(s);
+      const adjust=marks.length===2?"":tool("pie-minus","−5%",value===0,' aria-label="目盛りを 一つ もどす"')+
+        tool("pie-plus","＋5%",value===100,' aria-label="目盛りを 一つ すすむ"')+
+        tool("pie-place","区切りを 入れる",!canPlace(s));
+      return '<div class="written-tools">'+adjust+tool("pie-undo","一つ もどす",!marks.length)+done(marks.length===2)+'</div>';
+    }
     if(item.control==="chart-pie-sector") return done(s.sector!=null);
     if(item.control==="chart-people-parts") return done(s.parts?.[0]!=null && s.parts?.[1]!=null);
     if(item.control==="stick-build") {
@@ -224,6 +281,17 @@ const GradeFiveGraphPattern = (() => {
     return "";
   }
   function act(s,action,m) {
+    if(action==="model-build") return {...s,pieBuildExampleStep:Math.min(3,(s.pieBuildExampleStep||0)+1)};
+    if(action==="pie-undo") {
+      const marks=s.marks||[];
+      return {...s,marks:marks.slice(0,-1),cutDraft:marks.at(-1)??null};
+    }
+    if(action==="pie-place" && canPlace(s)) return {...s,marks:[...(s.marks||[]),s.cutDraft],cutDraft:null};
+    if((s.marks||[]).length<2 && (action==="pie-minus" || action==="pie-plus" || /^pie-draft-\d+$/.test(action))) {
+      const initial=draft(s)??s.marks?.at(-1)??0;
+      const value=action==="pie-minus"?initial-5:action==="pie-plus"?initial+5:Number(action.slice(10));
+      return {...s,cutDraft:Math.max(0,Math.min(100,value))};
+    }
     if(action==="model-pie") return {...s,pieExampleStep:Math.min(3,(s.pieExampleStep||0)+1)};
     if(action.startsWith("sector-")) {
       const sector=Number(action.slice(7));
@@ -245,11 +313,12 @@ const GradeFiveGraphPattern = (() => {
   function check(item,s) {
     if(item.control==="chart-pie-sector") return s.sector===item.model.index;
     if(item.control==="chart-people-parts") return s.parts?.[0]===0 && s.parts?.[1]===0;
-    return item.control==="chart-build"?(s.marks||[]).join(",")===item.answer:
+    return ["chart-build","pie-builder"].includes(item.control)?(s.marks||[]).join(",")===item.answer:
       s.count===item.model.count&&shapeEdges(item.model.sides,s.count).length===item.answer;
   }
 
   const warnings={
+    "pie-builder":"1つ目は 表の 最初の割合。2つ目は、そこに 次の割合を 足した 目盛りだよ。まちがえた 区切りは もどせるよ。",
     "chart-build":"最初の区切りは1番目の割合。次の区切りは2つの割合の合計だよ。",
     "chart-compare":"人数と 割合の どちらを くらべるか、もう一度 問題を 読もう。",
     "chart-pie-sector":"凡例で 項目の しるしを 見て、円の 同じ しるしを おそう。",
@@ -260,6 +329,7 @@ const GradeFiveGraphPattern = (() => {
     "stick-rule":"最初の形に使う本数と、あとから足す本数を 分けて考えよう。",
   };
   return {isTask,draw,controls,act,check,warnings,shapeEdges,peopleTask,peopleExample,exampleText,
-    readerItem,readerTask,readerExample,pieExampleText};
+    readerItem,readerTask,readerExample,pieExampleText,
+    builderItem,builderExample,buildExampleText,pieDraftFromTap};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveGraphPattern;
