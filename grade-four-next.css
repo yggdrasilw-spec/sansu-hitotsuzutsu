@@ -147,3 +147,49 @@
 .g4next-lesson button[aria-disabled="true"] { opacity: .6; }
 
 .g4next-sketch-hidden { stroke-dasharray: 5 4; }
+
+.g4next-round-model {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block: .4rem;
+}
+.g4next-round-model span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .28rem;
+  padding: .3rem .5rem;
+  border: 1px solid #6d839e;
+  border-radius: .4rem;
+}
+.g4next-round-model i {
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: #256849;
+}
+.g4next-first-round .g4next-paper-row {
+  grid-template-columns: repeat(var(--digits), 2.8rem);
+  align-items: stretch;
+}
+.g4next-first-round .g4next-paper-row span {
+  min-height: 2.8rem;
+  display: grid;
+  place-items: center;
+}
+.g4next-first-round .g4next-divisor {
+  padding-top: calc(2.8rem + 2px);
+}
+.g4next-round-entry {
+  width: 100%;
+  min-height: 44px;
+  border: 2px solid #42618a;
+  border-radius: .3rem;
+  background: #fff;
+  color: #172538;
+  font: inherit;
+  line-height: normal;
+  text-align: center;
+  padding: 0;
+}

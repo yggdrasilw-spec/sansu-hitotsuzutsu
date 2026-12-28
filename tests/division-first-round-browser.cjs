@@ -1,0 +1,90 @@
+"use strict";
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const {pathToFileURL}=require("node:url");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
+
+async function main() {
+  const base=process.env.QA_APP_URL || pathToFileURL(path.join(__dirname,"..","index.html")).href;
+  const browser=await chromium.launch({channel:"chrome"});
+  try{
+    const page=await browser.newPage({viewport:{width:320,height:780},hasTouch:true,isMobile:true});
+    const baseUrl=new URL(base);
+    await page.route(/^https?:/, route=>new URL(route.request().url()).origin===baseUrl.origin ? route.continue() : route.abort());
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    page.setDefaultTimeout(8000);
+    const button=id=>page.locator("#g4next-"+id);
+    const enter=async (text, row, name)=>{
+      const entry=button("value");
+      assert.equal(await entry.getAttribute("aria-label"),name);
+      assert.equal(await page.locator(row).locator("#g4next-value").count(),1);
+      assert.equal(await entry.inputValue(),"");
+      await entry.fill(text);
+      await entry.press("Enter");
+    };
+    const fit=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    await page.goto(base+"#division-column");
+    await page.locator('a[href="#division-column/2"]').first().tap();
+    await button("trace").waitFor();
+    assert.equal(await button("value").count(),0);
+    assert.equal(await page.locator(".g4next-round-model i").count(),6);
+    assert.doesNotMatch(await page.locator(".g4next-round-model").innerText(),/1人分/);
+    await button("trace").tap();
+    assert.equal(await page.locator(".g4next-round-model span").count(),3);
+    assert.match(await page.locator(".g4next-quotient").innerText(),/2/);
+    await button("trace").press("Enter");
+    assert.match(await page.locator(".g4next-paper-row.product").innerText(),/6/);
+    await button("trace").tap();
+    await button("next").tap();
+    assert.match(await page.locator(".g4next-paper > p").innerText(),/12 ÷ 4/);
+    assert.equal(await page.locator(".g4next-round-model").count(),0);
+    assert.equal(await button("value").inputValue(),"");
+    await button("value").fill("4");
+    await button("check").tap();
+    assert.match(await page.locator(".carry-status").innerText(),/大きすぎる/);
+    await button("hint").tap();
+    await button("more").tap();
+    await button("phase-1").tap();
+    assert.match(await button("help").innerText(),/もう一度 えらぼう/);
+    await button("phase-0").press("Enter");
+    assert.match(await button("help").innerText(),/筆算の □に 書こう/);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await button("phase-0").waitFor();
+    assert.equal(await button("phase-0").getAttribute("aria-pressed"),"true");
+    assert.equal(await button("value").inputValue(),"4");
+    if(process.env.QA_SHOTS) await page.screenshot({path:path.join(process.env.QA_SHOTS,"division-first-round-hint.png"),fullPage:true});
+    await button("hint").tap();
+    await button("keys").tap();
+    await button("erase").tap();
+    await button("key-3").tap();
+    await button("check").tap();
+    assert.equal(await button("help").count(),0);
+    await enter("１２",".g4next-paper-row.product","わった分の 積");
+    await enter("0",".g4next-paper-row.remainder","下の あまり");
+    await button("next").tap();
+    assert.match(await page.locator(".carry-progress").innerText(),/べつの 問題/);
+    for(const [n,d,q] of [[42,7,6],[20,5,4],[30,6,5]]){
+      assert.match(await page.locator(".g4next-paper > p").innerText(),new RegExp(n+" ÷ "+d));
+      await enter(String(q),".g4next-quotient","上の 商");
+      await enter(String(n),".g4next-paper-row.product","わった分の 積");
+      await enter("0",".g4next-paper-row.remainder","下の あまり");
+      await button("next").tap();
+    }
+    assert.match(await page.locator(".g4next-lesson").innerText(),/自分で できた 2問/);
+    assert.match(await page.locator(".g4next-lesson").innerText(),/支援を 使って できた 1問/);
+    assert.match(await page.locator(".g4next-lesson").innerText(),/べつの 問題で 自分で できた 1問/);
+    assert(await fit());
+    await page.setViewportSize({width:1024,height:780});
+    await page.goto(base.replace(/[#?].*$/,"")+"?lecture=divpen#division-column/3");
+    await button("trace").waitFor();
+    assert.match(await page.locator("#stage-title").innerText(),/2けたの 筆算/);
+    assert.equal(await page.locator(".g4next-round-model").count(),0);
+    assert.equal(await page.locator('a[href*="tutor-lab"][href$="#watch/divpen"]').count(),1);
+    assert.equal(await page.locator('a[href="?lecture=divpen&practice=standard#division-column/3"]').count(),1);
+    assert(await fit());
+    assert.deepEqual(errors,[]);
+    console.log("Division /2: separate demonstration, four practice problems, twelve cells, wrong quotient, phase hint, reload, touch keypad, keyboard and independent outcomes; /3 lecture return intact.");
+  }finally{await browser.close();}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

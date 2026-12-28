@@ -143,3 +143,17 @@ test("authored nets fold with no repeated face and sketches join adjacent box ve
     }
   }
 });
+
+test("first written division stays within one exact round for every seed in its cycle",()=>{
+  const stage=division.stages[1];
+  assert.equal(stage.firstRound,true);
+  for(let seed=0;seed<35;seed++){
+    const {model,steps}=stage.build(seed);
+    assert.ok(model.n<100 && model.d>=2 && model.d<=9);
+    assert.ok(model.math.quotient>=1 && model.math.quotient<=9);
+    assert.equal(model.n,model.d*model.math.quotient);
+    assert.equal(model.math.rounds.length,1);
+    assert.deepEqual(steps.map(step=>step.kind),["quotient","multiply","subtract"]);
+    assert.equal(steps.at(-1).answer,0);
+  }
+});

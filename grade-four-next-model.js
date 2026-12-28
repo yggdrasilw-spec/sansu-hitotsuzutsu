@@ -103,14 +103,15 @@ const GradeFourNextModel = (() => {
       text([193,199],"横")+text([119,115],"奥")+text([45,49],"高さ")+text([32,198],"0"),"横・たて・高さの 目盛りと 目標の 点");
   }
 
-  function work(model,current,completed) {
+  function work(model,current,completed,entry="") {
     const {n,d,math,story}=model;
     const length=math.digits.length;
-    const grid=(value,index,style="",padding=false)=>{
+    const grid=(value,index,style="",padding=false,active=false)=>{
       const chars=value==null ? ["□"] : [...String(value)];
       const start=index+1-chars.length;
       return '<div class="g4next-paper-row '+style+'" style="--digits:'+length+'">'+
-        math.digits.map((_,i)=>'<span>'+((padding && i===index ? "↓" : "")+(chars[i-start]??""))+'</span>').join("")+"</div>";
+        math.digits.map((_,i)=>'<span>'+((active && entry && i===index) ? entry :
+          (padding && i===index ? "↓" : "")+(chars[i-start]??""))+'</span>').join("")+"</div>";
     };
     const has=(kind,round)=>completed.some(step=>step.kind===kind && step.round===round);
     const rows=math.rounds;
@@ -124,7 +125,7 @@ const GradeFourNextModel = (() => {
       (story ? '<p id="g4next-story">'+story+"</p>" : "")+
       '<div class="g4next-notebook" aria-label="筆算の 記録"><span class="g4next-divisor" aria-hidden="true">'+d+'</span>'+
       '<div><div class="g4next-paper-row g4next-quotient" style="--digits:'+length+'">'+
-      math.digits.map((_,i)=>"<span>"+(quotients[i]??"")+"</span>").join("")+"</div>"+
+      math.digits.map((_,i)=>"<span>"+(entry && quotients[i]==="□" ? entry : quotients[i]??"")+"</span>").join("")+"</div>"+
       grid(n,length-1,"dividend")+
       (showHistory ? rows.map((r,i)=>{
         if(i>0 && i>(current?.round ?? rows.length-1)) return "";
@@ -132,9 +133,9 @@ const GradeFourNextModel = (() => {
         if(i>0 && (has("drop",i) || current?.kind==="drop" && current.round===i))
           lines.push(grid(has("drop",i)?r.partial:null,r.index,"partial",current?.kind==="drop"&&current.round===i));
         if(has("multiply",i) || current?.kind==="multiply"&&current.round===i)
-          lines.push(grid(has("multiply",i)?r.product:null,r.index,"product"));
+          lines.push(grid(has("multiply",i)?r.product:null,r.index,"product",false,current?.kind==="multiply"&&current.round===i));
         if(has("subtract",i) || current?.kind==="subtract"&&current.round===i)
-          lines.push(grid(has("subtract",i)?r.remainder:null,r.index,"remainder"));
+          lines.push(grid(has("subtract",i)?r.remainder:null,r.index,"remainder",false,current?.kind==="subtract"&&current.round===i));
         return lines.join("");
       }).join("") : "")+"</div></div></div>";
   }
@@ -170,7 +171,7 @@ const GradeFourNextModel = (() => {
       '<p data-read-question>ためしに '+example+"回分 → "+d+"×"+example+"。点線を こえると 多すぎます。</p></figure>";
   }
 
-  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide}={}) {
+  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry=""}={}) {
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
     if(model.kind==="net-build") {
@@ -198,7 +199,7 @@ const GradeFourNextModel = (() => {
     }
     if(model.kind==="position") return coordinates({...model,index:current?.axis??2},support);
     if(model.kind==="chunks") return chunks(model,completed,share);
-    if(model.kind==="work") return work(model,current,completed)+(support ? visual(model,current,true,guess) : "");
+    if(model.kind==="work") return work(model,current,completed,entry)+(support ? visual(model,current,true,guess) : "");
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
     const context={current,completed,support,guess,solved,guide};
     if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))

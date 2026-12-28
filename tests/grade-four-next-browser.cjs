@@ -125,7 +125,11 @@ async function main(){
     await button("next").tap();
     await solve(stage.build(3));
     await button("next").tap();
-    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-division-column-v1"))[2]);
+    const [saved,original]=await page.evaluate(()=>{
+      const key="sansu-hitotsuzutsu-division-column-v1";
+      return [JSON.parse(LessonRuns.storage.getItem(key))[2],JSON.parse(localStorage.getItem(key))[2]];
+    });
+    assert.equal(original.results[0].first.kind,"independent");
     assert.deepEqual(saved.results[0],{first:{kind:"supported",level:4,wrong:true},retry:{kind:"independent",level:0,wrong:false}});
 
     await go("solid-space/6");

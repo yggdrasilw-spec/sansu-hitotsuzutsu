@@ -132,9 +132,16 @@ const GradeFourDivision = (() => {
   }
 
   const stage=(title,topics,build,solo=false)=>({title,topics,build,solo});
+  // The exact-division rule from genLevel1: make the dividend from divisor × quotient.
+  // Keep the existing seeds so an unfinished practice keeps the same problem.
+  function firstRound(seed) {
+    const divisor=3+seed%5;
+    const quotient=2+seed%7;
+    return workTask(divisor*quotient,divisor,"work");
+  }
   const stages=[
     stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
-    stage("たてる・かける・ひくを 一けたずつ",[column],n=>workTask((3+n%5)*(2+n%7),3+n%5,"work")),
+    {...stage("たてる・かける・ひくを 一けたずつ",[column],firstRound),firstRound:true},
     stage("あまりの 右へ 次の 数を おろす",[column],n=>workTask((3+n%5)*(24+n)+n%3,3+n%5,"work")),
     stage("商の さいしょの 位を 見つける",[column],n=>workTask(206+n*70,3+n%7,"position")),
     stage("商の 途中や 最後に 0を 書く",[column],n=>{
