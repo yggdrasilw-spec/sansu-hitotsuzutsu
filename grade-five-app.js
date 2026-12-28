@@ -226,18 +226,19 @@ const GradeFiveLesson = (() => {
   }
 
   function drawModel(model) {
+    const support = state.visible && !state.passed && !state.offer ? state.help : 0;
     if (model.family === "practice-four") return GradeFivePracticeFour.draw(model,state.geometry || {});
-    if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},state.visible?state.help:0);
-    if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},state.visible?state.help:0);
+    if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},support);
+    if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},support);
+    if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},support);
+    if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support);
+    if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},support);
+    if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},support);
+    if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},support);
+    if (model.family === "measure") return GradeFiveMeasure.draw(model,state.geometry || {},support);
     if (model.kind === "strips") return strips(model);
     if (["triangle","parallelogram","quad","polygon"].includes(model.kind)) return polygon(model);
-    return GradeFiveGeometry.draw(model,state.geometry || {},state.visible?state.help:0);
+    return GradeFiveGeometry.draw(model,state.geometry || {},support);
   }
 
   function content(item) {
@@ -312,6 +313,7 @@ const GradeFiveLesson = (() => {
       return;
     }
     state.passed=true;
+    state.visible=false;
     save();
     render(state.recovery==="practice" && state.volumePractice?"g5-prompt":"g5-next");
     say("できました。");

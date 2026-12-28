@@ -43,9 +43,13 @@ const base=process.env.LESSON_URL || pathToFileURL(resolve(__dirname,"../index.h
       await id("right-"+i).tap();
     }
     assert.deepEqual(await spoken(),["いち"]);
-    await flush();
-    assert.deepEqual(await spoken(),["いち","に","さん","よん"]);
+    await p.evaluate(()=>window.qaEnd());
     await id("check").tap();
+    assert.equal(await id("next").isVisible(),true);
+    assert.deepEqual(await spoken(),["いち","に"]);
+    await flush();
+    assert.deepEqual((await spoken()).slice(0,4),["いち","に","さん","よん"]);
+    assert.match((await spoken())[4],/できた/u);
     await id("next").tap();
     await id("show-mark").tap();
     await id("show-mark").tap();

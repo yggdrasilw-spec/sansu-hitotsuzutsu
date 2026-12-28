@@ -576,7 +576,11 @@ const GroupLesson = (() => {
     save();
     render(focus);
     if (landed) panel.querySelector(landed)?.classList.add("group-landed");
-    if (announce) speak(feedbackText() || spoken());
+    if (announce) {
+      const message = feedbackText() || spoken();
+      if (kind === "mark" && action === "check") SansuLearningControls.speakCountResult(message);
+      else speak(message);
+    }
   }
 
   function seedFruitField() {

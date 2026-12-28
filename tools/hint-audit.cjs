@@ -1,32 +1,45 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {writeFileSync} = require("node:fs");
+const {readFileSync,writeFileSync} = require("node:fs");
 const {resolve} = require("node:path");
 const {pathToFileURL} = require("node:url");
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {catalogue,classify} = require("./replay-audit.cjs");
 const catalog = catalogue();
 const entries = classify(catalog);
 const base = process.env.LESSON_URL || pathToFileURL(resolve(__dirname,"../index.html")).href;
 const count = bank => Array.isArray(bank) ? bank.length : null;
+const lifecycle = new Map();
+if (process.env.QA_LIFECYCLE_FILE) {
+  const {results,failures} = JSON.parse(readFileSync(process.env.QA_LIFECYCLE_FILE,"utf8"));
+  assert.deepEqual(failures,[]);
+  for (const pass of results) {
+    const key = pass.route+(pass.supported?":recovery":":independent");
+    assert.ok(!lifecycle.has(key),key);
+    lifecycle.set(key,pass.count);
+  }
+}
 function inventory({route,stage,grade,reason,title}) {
   const [unit] = route.split("/");
   const fixed = [count(stage?.rows), count(stage?.questions), count(stage?.items), count(stage?.pairs), count(stage?.values)].find(n=>n!==null);
   const fixedActivity = catalog.foundation[unit]?.items?.length;
   const items = fixed ?? fixedActivity ?? stage?.count ??
     (stage?.build || unit === "numbers" ? 3 : route==="rectangle/6" ? 2 : null);
+  const bankKind = stage?.build ? "runtime-generator" :
+    unit==="column" || unit==="numbers" && !stage?.rows ? "controller-generator" :
+    stage?.create ? "prebuilt-parameters" : stage?.mode==="seed" || stage?.seed ? "seed-bank" : "fixed-bank";
   const questions = Array.from({length:items??0},(_,i)=>{
     const position=i+1;
     const source = stage?.rows?.[i] ?? stage?.questions?.[i] ?? stage?.items?.[i] ??
       stage?.pairs?.[i] ?? stage?.values?.[i] ?? catalog.foundation[unit]?.items?.[i] ?? stage?.build?.(position);
     return {position,sourceType:source==null?"controller-count":"question-bank"};
   });
-  return {route,grade,reason,title,items,questions,generated:!!stage?.build,explicitRetries:count(stage?.retries)};
+  return {route,grade,reason,title,items,questions,bankKind,generated:!!stage?.build,explicitRetries:count(stage?.retries)};
 }
 (async()=>{
   let rows = entries.map(inventory);
   const errors=[];
   if (process.env.QA_STATIC !== "1") {
+    const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     const browser=await chromium.launch({channel:"chrome"});
     try {
       const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
@@ -98,18 +111,20 @@ function inventory({route,stage,grade,reason,title}) {
   if (process.env.QA_STATIC !== "1") assert.ok(rows.every(row=>row.browser?.title));
   assert.deepEqual(errors,[]);
   const tsv = [
-    ["grade","route","title","bank_items","generated","explicit_retries","sequence","browser_title",
+    ["grade","route","title","bank_items","bank_kind","generated","explicit_retries","sequence","browser_title",
       "view","progress","model_labels","intro_button_clicks","hint_button","opened_controls","close_button","added_hint_text","text_remaining_after_close"],
-    ...rows.map(r=>[r.grade,r.route,r.title,r.items??"",Number(r.generated),r.explicitRetries??"",r.reason,
+    ...rows.map(r=>[r.grade,r.route,r.title,r.items??"",r.bankKind,Number(r.generated),r.explicitRetries??"",r.reason,
       r.browser?.title,r.browser?.model.join(" | "),r.browser?.introClicks,r.browser?.label,r.browser?.opens,r.browser?.closeLabel,
       r.browser?.additions.join(" | "),r.browser?.residual.join(" | ")])
   ].map(row=>row.map(cell=>String(cell??"").replace(/\s+/g," ")).join("\t")).join("\n");
   if(process.argv[2]) writeFileSync(process.argv[2],tsv+"\n");
   if(process.argv[3]) writeFileSync(process.argv[3],JSON.stringify(rows,null,2)+"\n");
   if(process.argv[4]) {
-    const header="grade\troute\tquestion_index\tstatic_source\tbrowser_scope\n";
-    const items=rows.flatMap(r=>r.questions.map(q=>[r.grade,r.route,q.position,q.sourceType,
-      q.position===1 && r.browser ? "stage-entry-only" : "unexercised"].join("\t")));
+    const header="grade\troute\tquestion_index\tbank_kind\tstatic_source\tentry_scope\tlifecycle_without_help\tlifecycle_with_recovery\n";
+    const items=rows.flatMap(r=>r.questions.map(q=>[r.grade,r.route,q.position,r.bankKind,q.sourceType,
+      q.position===1 && r.browser ? "stage-entry-only" : "unexercised",
+      q.position<=(lifecycle.get(r.route+":independent")||0) ? "automated-browser" : "",
+      q.position<=(lifecycle.get(r.route+":recovery")||0) ? "automated-browser" : ""].join("\t")));
     writeFileSync(process.argv[4],header+items.join("\n")+"\n");
   }
   console.log(JSON.stringify({
@@ -117,6 +132,8 @@ function inventory({route,stage,grade,reason,title}) {
     staticKnown:rows.filter(r=>r.items!==null).length,
     knownItems:rows.reduce((n,r)=>n+(r.items??0),0),
     questionRows:rows.reduce((n,r)=>n+r.questions.length,0),
+    byBank: rows.reduce((totals,r)=>(totals[r.bankKind]=(totals[r.bankKind]||0)+r.items,totals),{}),
+    lifecyclePasses: lifecycle.size,
     initialView:rows.filter(r=>r.browser?.title).length,
     introButtonClicks: rows.reduce((n,r)=>n+(r.browser?.introClicks??0),0),
     hintButton:rows.filter(r=>r.browser?.label).length,

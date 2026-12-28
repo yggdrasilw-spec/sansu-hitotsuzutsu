@@ -87,17 +87,19 @@ const SansuAudio = (() => {
     };
   }
 
-  function createNarrator(player, changed, beforePlay) {
+  function createNarrator(player, changed, beforePlay, currentRoute = () => true) {
     let active = false;
     let generation = 0;
     let counting = false;
     const counts = [];
+    let countResult;
     function stop() {
       generation++;
       const wasActive = active;
       active = false;
       counting = false;
       counts.length = 0;
+      countResult = undefined;
       if (wasActive) player.stop();
       changed(active);
     }
@@ -114,13 +116,20 @@ const SansuAudio = (() => {
       const finish = (error) => {
         if (current !== generation) return;
         active = false;
+        if (!currentRoute(request)) {
+          stop();
+          return;
+        }
         if (!error && counts.length) {
           begin(counts.shift());
           return;
         }
+        const result = countResult;
         counting = false;
         counts.length = 0;
-        changed(active, error);
+        countResult = undefined;
+        if (!error && result) play(result);
+        else changed(active, error);
       };
       try {
         if (player.play(request, finish) === false) finish("unavailable");
@@ -136,6 +145,7 @@ const SansuAudio = (() => {
       begin({...request,text});
     }
     function count(request) {
+      countResult = undefined;
       if (!counting) {
         stop();
         counting = true;
@@ -146,7 +156,11 @@ const SansuAudio = (() => {
     function stopCounting() {
       if (counting) stop();
     }
-    return { play, stop, count, stopCounting, active: () => active };
+    function afterCounting(request) {
+      if (counting) countResult = request;
+      else play(request);
+    }
+    return { play, stop, count, afterCounting, stopCounting, active: () => active };
   }
 
   // Individual soft cues, each a single enveloped tone.

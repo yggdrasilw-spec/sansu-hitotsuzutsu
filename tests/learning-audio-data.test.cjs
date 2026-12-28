@@ -100,3 +100,32 @@ test("effect playback cancels pending work, disconnects old cues and yields to s
   assert.equal(outputs.size, 0);
   assert.equal(tones.length, 2);
 });
+test("count result waits for every current mark and is canceled when its route changes", () => {
+  const spoken = [];
+  let finish;
+  let current = "group/1";
+  const narrator = createNarrator({
+    canPlay: () => true,
+    play: ({text},done) => { spoken.push(text); finish=done; },
+    stop: () => {},
+  },()=>{},()=>{},request=>request.route===current);
+  const request = text => ({text,route:"group/1"});
+  narrator.count(request("いち"));
+  narrator.count(request("に"));
+  narrator.count(request("さん"));
+  narrator.afterCounting(request("できたよ。"));
+  assert.deepEqual(spoken,["いち"]);
+  finish();
+  finish();
+  assert.deepEqual(spoken,["いち","に","さん"]);
+  finish();
+  assert.deepEqual(spoken,["いち","に","さん","できたよ。"]);
+  finish();
+  narrator.count(request("いち"));
+  narrator.count(request("に"));
+  narrator.afterCounting(request("できたよ。"));
+  current="group";
+  finish();
+  assert.deepEqual(spoken,["いち","に","さん","できたよ。","いち"]);
+  assert.equal(narrator.active(),false);
+});

@@ -62,7 +62,7 @@ const SansuLearningControls = (() => {
   const narrator = SansuAudio.createNarrator(player, (active, error) => {
     readLabel.textContent = active ? "とめる" : "よみあげ";
     notice.textContent = error ? "この 端末では 日本語の よみあげを つかえません。" : "";
-  }, () => effects.stop());
+  }, () => effects.stop(), request => !document.hidden && request.route === location.hash.slice(1));
   const effects = SansuAudio.createEffects(window.AudioContext || window.webkitAudioContext,
     () => narrator.active());
 
@@ -109,7 +109,7 @@ const SansuLearningControls = (() => {
 
   function request(text) { return { text, route:location.hash.slice(1) }; }
 
-  function speak(text, force = false) {
+  function speak(text, force = false, afterCount = false) {
     if (!preferences.sound && !force) return;
     const token = ++pending;
     const currentHash = location.hash;
@@ -119,7 +119,8 @@ const SansuLearningControls = (() => {
       const prompt = visibleText(promptSelector).at(-1);
       const readsQuestion = text === lessonPrompt() || clean(text) === clean(prompt);
       const message = readsQuestion || force ? spoken(text) : text;
-      narrator.play(request(message), force);
+      if (afterCount) narrator.afterCounting(request(message));
+      else narrator.play(request(message), force);
     });
   }
 
@@ -268,5 +269,6 @@ const SansuLearningControls = (() => {
     document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   }
 
-  return { setup, startRoute, speak, countMarked, stopCounting:narrator.stopCounting };
+  const speakCountResult = text => speak(text,false,true);
+  return { setup, startRoute, speak, countMarked, speakCountResult, stopCounting:narrator.stopCounting };
 })();
