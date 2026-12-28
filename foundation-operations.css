@@ -1,3 +1,19 @@
+.fo-story-trays {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem;
+  max-inline-size: 27rem; margin-block: .6rem;
+}
+.fo-story-trays > :is(button,.fo-story-tray) {
+  display: grid; place-items: center; gap:.25rem; min-block-size: 5rem;
+  padding:.35rem; border:1px dashed #55728f; border-radius:.55rem;
+  background:#fff; color:#14364f;
+}
+.foundation-operations .fo-story-trays > :is(button[aria-pressed="true"],.fo-story-tray) {
+  border-style:solid; background:#eef5fc; color:#14364f;
+}
+.fo-story-trays button:focus-visible { outline:3px solid #24599a; outline-offset:1px; }
+.fo-story-dots { display:flex; justify-content:center; flex-wrap:wrap; gap:.3rem; min-block-size:.8rem; }
+.fo-story-dots i { inline-size:.8rem; block-size:.8rem; border-radius:50%; background:#315979; }
+
 .foundation-operations { display: grid; gap: .7rem; align-items: start; }
 .foundation-operations > * { margin: 0; }
 .foundation-operations button { min-height: 44px; min-width: 44px; }

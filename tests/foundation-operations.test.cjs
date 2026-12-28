@@ -54,6 +54,21 @@ test("choosing a mixed operation assesses the situation before the numerical val
   assert.ok(steps.find(([route])=>route==="choose-operation/1").includes("tb-o2-mul-meaning"));
 });
 
+test("guided story tiles keep each group distinct before reading the expression",()=>{
+  const q=data["choose-operation"].items[0];
+  const guided=draft(q,true);
+  guided.answers={op:"2",total:String(q.a*q.b)};
+  assert.equal(correct(q,guided),false);
+  guided.storyGroups=[3,2,0,1];
+  assert.equal(correct(q,guided),true);
+  guided.storyGroups=[3,2,0,0];
+  assert.equal(correct(q,guided),false);
+  guided.storyGroups=[3,2,0,4];
+  assert.equal(correct(q,guided),false);
+  const independent=draft(data["choose-operation"].items[2]);
+  assert.equal(independent.storyGroups,undefined);
+});
+
 test("the three original operations return to their exact canonical topic",()=>{
   for(const [id,topic] of Object.entries({
     "measure-tiles":"tb-me1-arbitrary-unit",

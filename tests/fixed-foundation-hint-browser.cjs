@@ -50,8 +50,10 @@ function stage(route){
       act("compare-"+(wrong?(index+1)%3:index));
     }else if(q.kind==="operation"){
       const answer=[q.a+q.b,q.a-q.b,q.a*q.b][q.op];
-      act("operation-"+q.op);
-      put("total",answer+Number(wrong));
+      const placed=read().draft.storyGroups;
+      if(placed)for(let i=0;i<q.b;i++)if(!placed.includes(i))act("storytray-"+i);
+      act("operation-"+(wrong?(q.op+1)%3:q.op));
+      put("total",answer);
     }else if(q.kind==="bundle"){
       const n=Math.floor(q.total/q.unit);
       for(let group=read().draft.groups.length;group<n;group++){
