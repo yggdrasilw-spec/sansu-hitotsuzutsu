@@ -1,7 +1,9 @@
-.sugoroku-example { margin: .5rem 0; }
-.sugoroku-example-cells { display: flex; align-items: center; gap: .3rem; }
-.sugoroku-example-cells span { padding: .22rem .4rem; border: 1px solid #a1afbc; border-radius: .3rem; }
-.sugoroku-example-cells b { color: #285a83; }
+.sugoroku-example {
+  margin: .55rem 0 1rem; padding: .6rem; border: 1px solid #a1b4c4;
+  background: #f7fbfd; border-radius: .65rem;
+}
+.sugoroku-example p { margin: .2rem 0; }
+.sugoroku-example button { min-height: 44px; }
 .sugoroku-story { font-size: clamp(1.15rem, 4vw, 1.45rem); font-weight: 750; margin: .45rem 0; }
 .sugoroku-board { display: flex; gap: 3px; max-width: 440px; margin: .55rem 0; padding: 4px 2px; }
 .sugoroku-cell {
@@ -14,13 +16,14 @@ button.sugoroku-cell[aria-disabled="true"] { cursor: default; }
 .sugoroku-cell strong { font-size: clamp(1.25rem, 5vw, 1.65rem); font-variant-numeric: tabular-nums; line-height: 1.25; }
 .sugoroku-cell small { font-size: .72rem; line-height: 1.2; font-weight: 750; white-space: nowrap; }
 .sugoroku-cell[data-origin] { background: #edf3f9; box-shadow: inset 0 -3px #617b94; }
-.sugoroku-cell[data-step] { box-shadow: inset 0 -3px #53877c; }
+.sugoroku-cell[data-visited], .sugoroku-cell[data-step] { box-shadow: inset 0 -3px #53877c; }
 .sugoroku-cell[data-here] { border: 2px solid #1b6653; padding-block: calc(.15rem - 1px); background: #e5f4ed; }
 .sugoroku-token { width: min(100%, 32px); height: 32px; }
 .sugoroku-cell[data-here] .sugoroku-token {
-  touch-action: none; border: 2px solid #264a66; background: #2c617b; border-radius: 50%;
+  border: 2px solid #264a66; background: #2c617b; border-radius: 50%;
   box-shadow: inset 0 0 0 4px #dceed8;
 }
+button.sugoroku-cell[data-here] .sugoroku-token { touch-action: none; }
 .sugoroku-cell:focus-visible { outline-offset: -3px; }
 .sugoroku-trace { font-size: .9rem; margin: .4rem 0; }
 .sugoroku-move button, .sugoroku-lesson #sugoroku-check { min-height: 48px; }
@@ -36,3 +39,8 @@ button.sugoroku-cell[aria-disabled="true"] { cursor: default; }
 }
 .sugoroku-lesson button { touch-action: manipulation; }
 .sugoroku-lesson #stage-title { text-wrap: balance; }
+
+.sugoroku-roles { display: flex; gap: .45rem; margin: .45rem 0; align-items: start; }
+.sugoroku-roles span { text-align: center; font-size: 1.35rem; }
+.sugoroku-roles small { display: block; font-size: .78rem; }
+.sugoroku-roles b { font-size: 1.2rem; }
