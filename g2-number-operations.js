@@ -117,6 +117,28 @@ const GradeTwoNumberOperations = (() => {
       '<div class="g2-number-boards">'+bins+'</div>'+input(d,"sum","くみと ばらを 合わせて 何こ？");
   }
 
+  // The host replaces the panel synchronously after an action. Animate only
+  // that exchange, never a render caused by reload, a hint or a check.
+  function moveInverseParts(){
+    if(typeof document==="undefined"||globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+    queueMicrotask(()=>{
+      const bar=document.querySelector("#app .g2-inverse-joined");
+      if(!bar||!bar.animate)return;
+      const width=bar.getBoundingClientRect().width;
+      for(const [i,part] of [...bar.children].entries()){
+        const {width:w,height:h}=part.getBoundingClientRect();
+        const dx=(i===0?1:-1)*(width-w);
+        const dy=(part.classList.contains("g2-inverse-part-0")?-1:1)*(h/2+2);
+        part.animate([
+          {transform:"translateX("+dx+"px)"},
+          {transform:"translate("+dx+"px,"+dy+"px)",offset:.23},
+          {transform:"translateY("+dy+"px)",offset:.77},
+          {transform:"translate(0,0)"}
+        ],{duration:660,easing:"ease-in-out"});
+      }
+    });
+  }
+
   function inverseActivity(q,d,{button,input}){
     const {phase,removed}=d.number.inverse, [a,b]=q.parts;
     const whole=d.answers.forward||"ぜんぶ";
@@ -126,17 +148,23 @@ const GradeTwoNumberOperations = (() => {
       input(d,"remain",whole+" − "+q.parts[q.take]+" ＝"),
       input(d,"part",whole+" − "+q.parts[1-q.take]+" ＝"),
     ];
-    const bars=phase===0?[0,1]:[1,0];
-    const model='<div class="g2-inverse-bar'+(phase?" g2-inverse-joined":"")+'" role="img" aria-label="'+
+    const bars=phase<2?[0,1]:[1,0];
+    const tracks=bars.map(i=>q.parts[i]+"fr").join(" ");
+    const model='<div class="g2-inverse-bar'+(phase?" g2-inverse-joined":"")+'" style="display:grid;grid-template-columns:'+tracks+';margin-block:1.65rem" role="img" aria-label="'+
       bars.map(i=>q.parts[i]+(i===removed?"（とった）":"")).join(" と ")+'">'+bars.map(i=>
       '<span class="g2-inverse-part'+(i===removed?" g2-inverse-removed":"")+
-      ' g2-inverse-part-'+i+'" style="flex-grow:'+q.parts[i]+'">'+q.parts[i]+'</span>').join("")+'</div>';
-    const inverse=phase>=2?'<p>'+q.parts[q.take]+'の 部分を とろう。</p><div class="fo-entry">'+
+      ' g2-inverse-part-'+i+'">'+q.parts[i]+'</span>').join("")+'</div>';
+    const target=q.parts[q.take]+(phase===3?"の 部分を とれたかな？":"の 部分を とろう。");
+    const inverse=phase>=2?'<p>'+target+'</p><div class="fo-entry">'+
       bars.map(i=>button("inverse-3-"+i,q.parts[i]+"を とる")).join("")+'</div>':"";
-    return '<p>二つの 部分を つないで、順番を かえよう。つぎに 一つの 部分を とって たしかめよう。</p>'+
+    const cue=["二つの 部分を つなごう。","左から 順に たそう。",
+      "順番を かえても、ぜんぶは 同じかな？","とった 部分と のこった 部分を 見よう。"];
+    const back=phase===3?button("inverse-2-back","とった 部分を もどす"):
+      phase===2?button("inverse-1-back","もとの 順番に もどす"):"";
+    return '<p>'+cue[phase]+'</p>'+
       model+(!phase?button("inverse-1","二つを つなぐ"):fields[0])+
       (phase===1?button("inverse-2","二つの 順番を かえる"):"")+
-      (phase>=2?fields[1]:"")+inverse+(phase===3?'<p>のこった 部分と、とった 部分を、ひき算で たしかめよう。</p>'+
+      (phase>=2?fields[1]:"")+back+inverse+(phase===3?'<p>のこった 部分と、とった 部分を、ひき算で たしかめよう。</p>'+
         '<div class="fo-entry">'+fields.slice(2).join("")+'</div>':"");
   }
 
@@ -198,8 +226,23 @@ const GradeTwoNumberOperations = (() => {
       if(op==="sortundo"&&s.bundles[i]?.[Number(value)])s.bundles[i].splice(Number(value),1);
     }else if(q.kind==="number-inverse"&&op==="inverse"){
       const move=value===undefined?null:Number(value);
-      if(i===1&&s.inverse.phase===0)s.inverse.phase=1;
-      if(i===2&&s.inverse.phase===1)s.inverse.phase=2;
+      const previous=s.inverse.phase;
+      // Back actions name the phase to restore, so the host focuses its input.
+      if(value==="back"){
+        if(previous===3&&i===2){
+          s.inverse.removed=null;
+          s.inverse.phase=2;
+        }else if(previous===2&&i===1){
+          s.inverse.phase=1;
+          moveInverseParts();
+        }
+        return;
+      }
+      if(i===1&&previous===0)s.inverse.phase=1;
+      if(i===2&&previous===1){
+        s.inverse.phase=2;
+        moveInverseParts();
+      }
       if(i===3&&s.inverse.phase>=2&&(move===0||move===1)){
         s.inverse.phase=3;
         s.inverse.removed=move;
