@@ -150,6 +150,7 @@
   gap: 5px;
 }
 .make-ten-count { margin-block: 4px 8px; }
+.make-ten-fill-frame .make-ten-cell { min-height: 44px; }
 .take-ten-frame { gap: 3px; padding: 3px; }
 .take-ten-frame .make-ten-cell { min-height: 44px; }
 .take-ten-frame .early-tens-token { width: 100%; touch-action: manipulation; }

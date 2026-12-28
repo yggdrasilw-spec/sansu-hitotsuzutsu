@@ -48,7 +48,18 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
           await shot("make-ten-start-320");
           await press("check");
           assert.match(await text(id("feedback")), /あき/);
-          for (let k = 0; k < part+1; k++) await touch(id("addBlock"));
+          assert.equal(await count(".make-ten-frame button"), 1);
+          await touch(id("addBlock-"+q.given));
+          await touch(cells+":nth-child("+(q.given+1)+")");
+          assert.equal(await count(cells+" .make-ten-new"), 1);
+          await press("undoBlock");
+          assert.equal(await count(cells+" .make-ten-new"), 0);
+          await press("addBlock-"+q.given);
+          assert.equal(await evalIn("document.activeElement.id"), "early-tens-addBlock-"+(q.given+1));
+          for (let k = 1; k < part; k++) await enter();
+          assert.equal(await evalIn("document.activeElement.id"), "early-tens-check");
+          assert.equal(await count(".make-ten-frame button"), 0);
+          await touch(id("addBlock"));
           assert.equal(await count(".make-ten-overflow .make-ten-block"), 1);
           await press("check");
           assert.match(await text(id("feedback")), /そと/);
@@ -80,6 +91,7 @@ module.exports = async ({ hash, send, wait, evalIn, dimensions, noOverflow, focu
           assert.equal(await count(cells), 0);
           await press("hint");
           assert.equal(await count(cells), 10);
+          assert.equal(await count(".make-ten-frame button"), 0);
           assert.equal(await evalIn("document.activeElement.id"), "early-tens-aid");
           await press("hint");
           assert.equal(await count(cells), 0);

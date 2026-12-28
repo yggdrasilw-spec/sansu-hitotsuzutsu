@@ -189,16 +189,21 @@ const EarlyTensLesson = (() => {
     return q.start+" "+(q.change < 0 ? "−" : "＋")+" "+Math.abs(q.change)+" ＝ "+answer;
   }
 
-  function tenFrame(given, added, tryCell = -1) {
+  function tenFrame(given, added, tryCell = -1, filling = false, partial = false) {
     const total = given+added;
     const cells = Array.from({ length: 10 }, (_, i) => {
       const content = i < given ? "はじめの ブロック" : i < total ? "あとから おいた ブロック" : "あき";
       const block = i < total ? '<i aria-hidden="true" class="make-ten-block'+(i < given ? '' : ' make-ten-new')+'"></i>' : "";
       if (i === tryCell) return tryBlock("＋", "ここに 1こ おく");
+      if (filling && i === total) {
+        return '<span role="listitem">'+button("addBlock-"+i, "＋", "early-tens-token ten-try",
+          label((i+1)+"ばんめに 1こ おく")+guide(partial))+'</span>';
+      }
       return '<span class="make-ten-cell" role="listitem">'+block+
         '<span class="visually-hidden">'+content+'</span></span>';
     });
-    return '<div class="early-tens-pile make-ten-frame" role="list" aria-label="10この わく">'+cells.join("")+'</div>';
+    return '<div class="early-tens-pile make-ten-frame'+(filling ? ' make-ten-fill-frame' : '')+
+      '" role="list" aria-label="10この わく">'+cells.join("")+'</div>';
   }
 
   function subtractionFrame(marked, interactive, guideIndex, tryCell = -1) {
@@ -293,7 +298,8 @@ const EarlyTensLesson = (() => {
     const added = worked ? state.added : 0;
     const total = q.given+added;
     const showFrame = symbolicTen() && state.open && state.level < 4;
-    const frame = worked ? tenFrame(q.given, added) : showFrame ? visualHint(tenFrame(q.given, 0)) : "";
+    const frame = worked ? tenFrame(q.given, added, -1, kind === "fillTen", partial) :
+      showFrame ? visualHint(tenFrame(q.given, 0)) : "";
     if (kind !== "fillTen") {
       return frame+'<p class="early-tens-equation">'+tenEquation(q, kind ? "□" : 10-q.given)+'</p>';
     }
@@ -302,8 +308,9 @@ const EarlyTensLesson = (() => {
       (outside ? '<span class="visually-hidden">。わくの そとに '+outside+'こ</span>' : '')+'</p>';
     const overflow = '<div class="make-ten-overflow" aria-hidden="true">'+
       '<i class="make-ten-block make-ten-new"></i>'.repeat(outside)+'</div>';
-    return '<p>はじめ '+q.given+'こ</p>'+frame+overflow+count+'<div class="early-tens-actions">'+
-      button("addBlock", "1こ おく", "quiet-button", 'aria-disabled="'+(total === 12)+'"'+guide(partial && total < 10))+
+    return '<p>はじめ '+q.given+'こ</p>'+(total < 10 ? '<p data-action-cue="tap">わくの ＋を おすと、1こ おけるよ。</p>' : '')+
+      frame+overflow+count+'<div class="early-tens-actions">'+
+      button("addBlock", "1こ おく", "quiet-button", 'aria-disabled="'+(total === 12)+'"')+
       button("undoBlock", "1こ もどす", "quiet-button", 'aria-disabled="'+(added === 0)+'"'+guide(partial && total > 10))+
       '</div>';
   }
@@ -507,12 +514,20 @@ const EarlyTensLesson = (() => {
     const control = event.target.closest("button");
     if (!control || control.getAttribute("aria-disabled") === "true") return;
     const [action, value] = control.id.slice("early-tens-".length).split("-");
+    if (action === "addBlock" && value !== undefined &&
+        (phase() !== "fillTen" || Number(value) !== row().given + state.added)) return;
     let focus = control.id;
     if (["mark", "transfer", "point", "choice", "bundles", "loose", "addBlock", "undoBlock", "take"].includes(action)) state.issue = "";
     switch (action) {
       case "try": state.warmup = 1; focus = "early-tens-begin"; speak(spoken()); break;
       case "begin": delete state.warmup; focus = "early-tens-prompt"; speak(spoken()); break;
-      case "addBlock": state.added++; break;
+      case "addBlock":
+        state.added++;
+        if (value !== undefined) {
+          const next = row().given + state.added;
+          focus = next < 10 ? "early-tens-addBlock-"+next : "early-tens-check";
+        }
+        break;
       case "undoBlock": state.added--; break;
       case "mode": state.enclosureMode = drawingTen() ? "tap" : "draw"; break;
       case "undoLoop": state.marked = state.enclosureUndo?.pop() || state.marked; break;
