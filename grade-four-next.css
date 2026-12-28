@@ -283,3 +283,14 @@
   outline: 2px dashed #42618a;
   outline-offset: -3px;
 }
+
+.g4next-trial-product select {
+  margin-inline-start: .25rem;
+  min-width: 3.75rem;
+  min-height: 44px;
+  font: inherit;
+}
+.g4next-trial-product select:focus-visible {
+  outline: 3px solid #7433a1;
+  outline-offset: 2px;
+}

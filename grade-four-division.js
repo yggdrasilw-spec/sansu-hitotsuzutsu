@@ -165,6 +165,17 @@ const GradeFourDivision = (() => {
     }
     return q;
   }
+  function oldTwoDigitQuotient(seed) {
+    return workTask((24+seed)*(12+seed)+seed%7,24+seed,"work");
+  }
+
+  function twoDigitQuotient(seed) {
+    const divisor=24+seed;
+    const quotient=[17,13,24,32,16,29,31,28,24,27][seed];
+    if(quotient===undefined) return oldTwoDigitQuotient(seed);
+    const remainder=seed===2 ? 0 : seed%7;
+    return workTask(divisor*quotient+remainder,divisor,"work");
+  }
   const stages=[
     stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
     {...stage("たてる・かける・ひくを 一けたずつ",[column],firstRound),firstRound:true},
@@ -175,7 +186,8 @@ const GradeFourDivision = (() => {
     stage("商と あまりを 逆の 計算で たしかめる",[column],n=>workTask(192+n*13,4+n%4,"verify")),
     stage("二けたの 数で わる",[column],n=>workTask((21+n)*(2+n%5)+n%4,21+n,"work")),
     stage("ためしの 商を 大きく・小さく なおす",[column],trialQuotient),
-    stage("二けたで わって 二けたの 商を 書く",[column],n=>workTask((24+n)*(12+n)+n%7,24+n,"work")),
+    {...stage("二けたで わって 二けたの 商を 書く",[column],twoDigitQuotient),dropPractice:true,
+      twoDigitQuotient:true,legacyBuild:oldTwoDigitQuotient},
     stage("三けたの 数で わる",[column],n=>workTask((103+n*6)*(2+n%5)+n%8,103+n*6,"work")),
     stage("同じ 数で わって、あまりを もどす",[same,properties],invariant),
     stage("文章から、商や あまりの 使い方を 決める",[column],n=>{
