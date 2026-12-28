@@ -59,8 +59,14 @@ async function test(){
     assert(await fit());
     await shot("multiply-carry-cell-320");
     await by("value").fill("５");
+    await page.evaluate(key=>{
+      const records=JSON.parse(localStorage.getItem(key));
+      records[3].cellVersion=1;
+      localStorage.setItem(key,JSON.stringify(records));
+    },key);
     await page.reload();
     assert.equal(await by("value").inputValue(),"５");
+    assert.equal(await board.locator(".written-memo input").count(),1);
     await by("value").press("Enter");
     await value(8);
     assert.match(await by("status").innerText(),/くり上げ/);

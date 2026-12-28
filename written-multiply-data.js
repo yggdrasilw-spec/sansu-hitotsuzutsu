@@ -26,7 +26,11 @@
   const width = p => Math.max(...[p.a,p.b,product(p)].map(n=>String(n).length));
 
   const independentRows={
+    0:[[22,3],[14,2],[33,3]],
+    1:[[32,2],[21,4],[23,2]],
+    2:[[47,2],[26,2],[16,3]],
     3:[[57,6],[68,4],[79,3]],
+    4:[[482,7],[296,4],[607,8]],
     5:[[42,13],[53,24],[64,15]],
     6:[[29,42],[56,34],[67,25]],
     7:[[57,36],[67,48],[96,57]],
@@ -36,7 +40,7 @@
     const pair=independentRows[index]?.[row];
     if(pair) return {a:pair[0],b:pair[1]};
   }
-  const guidesCell=(index,type)=>index===3&&["digit","memo","last"].includes(type)||
+  const guidesCell=(index,type)=>index<5&&["digit","memo","last"].includes(type)||
     [5,6,7,8].includes(index)&&type==="line"||[7,8].includes(index)&&type==="total";
 
   // A tens row uses the same right-to-left calculation, one place farther left.

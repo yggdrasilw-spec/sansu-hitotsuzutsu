@@ -62,7 +62,7 @@ test("the improved steps have fresh, level-matched independent problems",()=>{
   for(const [i,stage] of stages.entries()){
     for(const [j,base] of stage.rows.entries()){
       const retry=independent(i,j);
-      if(![3,5,6,7,8].includes(i)){assert.equal(retry,undefined);continue;}
+      if(i===9){assert.equal(retry,undefined);continue;}
       assert.ok(retry);
       assert.equal(String(retry.a).length,String(base.a).length);
       assert.equal(String(retry.b).length,String(base.b).length);

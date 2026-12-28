@@ -19,7 +19,7 @@ const WrittenMultiplyLesson = (() => {
   const activeCell=(p,q)=>cellsFor(p,q)[state.lineDone];
   const fresh=(results=[],keys=false)=>({
     results,keys,part:0,answers:[],value:"",selected:null,level:0,max:0,open:false,
-    wrong:"",tries:[],traced:[],trace:false,done:false,lineDone:0,legacyLine:false,retry:false,sumCarry:false,sumMemos:{},cellVersion:1,
+    wrong:"",tries:[],traced:[],trace:false,done:false,lineDone:0,legacyLine:false,retry:false,sumCarry:false,sumMemos:{},cellVersion:2,
   });
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
@@ -75,7 +75,8 @@ const WrittenMultiplyLesson = (() => {
     const focusPlace=inCell(q)&&q.type==="total"?state.lineDone+Number(state.sumCarry):q.place;
     const row=(operator,content,cls="")=>'<div class="written-row '+cls+'"><span aria-hidden="true">'+operator+'</span>'+
       positions.map(i=>'<div class="written-cell"'+(!state.done&&focusPlace===i?' data-current':'')+'>'+content(i)+'</div>').join("")+'</div>';
-    const choice=(i,text)=>button("place-"+i,text,' data-place="'+i+'" aria-label="'+place(i)+'"'+
+    const choice=(i,text)=>button("place-"+i,text,' data-place="'+i+'" aria-label="'+
+      (q.type==="align"?p.b+"を "+place(i)+"に 置く":place(i))+'"'+
       (state.open&&state.level===3&&i===q.answer?' data-guide':""));
     const entry=label=>field(state,{embedded:true,limit:2,label});
     const activeLine=q.type==="line"&&inCell(q);
@@ -162,7 +163,7 @@ const WrittenMultiplyLesson = (() => {
       return '<p class="wm-model">'+p.a+' × '+digit(p.b,q.row)*10**q.row+' の 行。 '+expression+'</p>';
     }
     const supported=state.open&&state.level>=2;
-    if(index===3&&q.type==="memo"&&supported) {
+    if([3,4].includes(index)&&q.type==="memo"&&supported) {
       const full=Math.floor(q.amount/10);
       const groups=Array.from({length:Math.ceil(q.amount/10)},(_,i)=>{
         const count=Math.min(10,q.amount-i*10);
@@ -173,8 +174,13 @@ const WrittenMultiplyLesson = (() => {
         '<div class="wm-carry-groups" aria-hidden="true">'+groups+'</div>';
     }
     const early=["digits","bundle","carry"].includes(stage.kind);
-    if (q.type==="digit"&&stage.kind==="bundle"&&q.place===0) return '<p class="wm-model">'+
-      q.amount+'こ → 十のまとまりが 1こ、一が '+(q.amount-10)+'こ</p>';
+    if (q.type==="digit"&&stage.kind==="bundle"&&q.place===0) {
+      const loose=q.amount-10;
+      return '<div class="wm-exchanged" role="group" aria-label="十の位に 1まとまり、一の位に '+loose+'こ">'+
+        '<div><strong>十の位へ</strong><span class="wm-exchanged-ten" aria-hidden="true">10</span></div>'+
+        '<div><strong>一の位に のこった</strong><span class="wm-exchanged-loose" aria-hidden="true">'+
+        '<i></i>'.repeat(loose)+'</span></div></div>';
+    }
     if (q.type==="digit"&&(early||supported)) return '<p class="wm-model">'+
       digit(p.a,q.place)+' × '+p.b+(q.carry?' ＋ '+q.carry:'')+' ＝ □</p>';
     if (q.type==="memo"&&(stage.kind==="bundle"||supported)) return '<p class="wm-model">'+q.amount+'こを 10こずつに まとめよう。</p>';
@@ -209,7 +215,7 @@ const WrittenMultiplyLesson = (() => {
         '<h3 id="wm-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
         (embedded?'<p data-action-cue="type">枠の □に 一けた 書こう。</p>':"")+board(p,q)+
         (state.done?"":q.type==="bundle"?bundle(q):formVisible?model(p,q)+form(state,{
-          label:q.type==="memo"?place(q.place)+"の メモ":q.type==="line"?"部分積":"答え",
+          label:q.type==="memo"?place(q.place)+"の メモ":q.type==="line"?"部分積":q.type==="fact"?"九九の 答え":"答え",
           embedded,traceable:supportAllowed()&&q.type==="memo"&&q.answer===1,
         }):"")+
         '<p id="wm-status" class="result-slot" role="status">'+(state.wrong?feedback(state.wrong):"")+'</p>'+
@@ -312,15 +318,18 @@ const WrittenMultiplyLesson = (() => {
     }
     index=requested;
     state=records[index]||fresh();
-    if(state.lineDone===undefined||!state.cellVersion&&[7,8].includes(index)) {
+    const upgradingEarly=state.cellVersion!==2&&[0,1,2,4].includes(index);
+    if(state.lineDone===undefined||!state.cellVersion&&[7,8].includes(index)||upgradingEarly) {
       state.lineDone=0;
-      state.legacyLine=["line","total"].includes(current()?.type)&&Boolean(state.value);
+      const type=current()?.type;
+      state.legacyLine=Boolean(state.value)&&(["line","total"].includes(type)||upgradingEarly&&guidesCell(index,type));
     }
     if(!state.cellVersion) {
       state.cellVersion=1;
       state.sumMemos={};
       state.sumCarry=false;
     }
+    state.cellVersion=2;
     panel.addEventListener("click",act);
     const edited=event=>{
       if(event.target.id!=="wm-value"||event.isComposing) return;

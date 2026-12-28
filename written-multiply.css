@@ -32,3 +32,9 @@
   width: 4.2rem;
   background: repeating-linear-gradient(to right,#c2dff1 0,#c2dff1 calc(10% - 1px),#285b83 calc(10% - 1px),#285b83 10%);
 }
+
+.wm-exchanged { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-block: .55rem; }
+.wm-exchanged > div { padding: .4rem; border: 1px solid #8097b4; border-radius: .35rem; }
+.wm-exchanged-ten { display: block; width: max-content; padding: .1rem .35rem; margin-top: .22rem; background: #d7ebfa; border-radius: .23rem; }
+.wm-exchanged-loose { display: flex; flex-wrap: wrap; gap: .28rem; margin-top: .35rem; }
+.wm-exchanged-loose i { width: .48rem; height: .48rem; border-radius: 50%; background: #285b83; }
