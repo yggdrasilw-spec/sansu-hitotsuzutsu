@@ -123,6 +123,14 @@ const SansuLearningControls = (() => {
     });
   }
 
+  function countMarked(amount) {
+    if (!preferences.sound || route !== "group" || location.hash !== "#group/1") return;
+    const word = ["","いち","に","さん","よん","ご","ろく","なな"][amount];
+    if (!word) return;
+    pending++;
+    narrator.count(request(word));
+  }
+
   function stop() {
     pending++;
     interaction = undefined;
@@ -260,5 +268,5 @@ const SansuLearningControls = (() => {
     document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   }
 
-  return { setup, startRoute, speak };
+  return { setup, startRoute, speak, countMarked, stopCounting:narrator.stopCounting };
 })();

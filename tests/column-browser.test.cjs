@@ -66,6 +66,11 @@ async function run(){
     return r.result.value;
   };
   const wait=async (expression,attempts=80)=>{for(let i=0;i<attempts;i++){if(await evalIn(expression))return;await delay(50);}throw new Error('Wait: '+expression);};
+  const reloadDocument=async ()=>{
+    await evalIn('window.__sansuQaPreviousDocument=true');
+    await send('Page.reload');
+    await wait('!window.__sansuQaPreviousDocument && document.readyState==="complete" && !!document.querySelector("#app .lesson-panel")');
+  };
   const navigate=async hash=>{await send('Page.navigate',{url:appUrl+hash});await wait('document.readyState==="complete"&&!!document.querySelector("#app")');};
   const click=async selector=>{
     await wait('!!document.querySelector('+JSON.stringify(selector)+')');
@@ -335,7 +340,7 @@ async function run(){
   await touch('#column-work-to-0');
   assert.match(await text('#column-result'),/10こ/);
   await touch('#column-hint');
-  await send("Page.reload"); await wait('document.readyState==="complete"&&document.querySelector("[data-column-action=work-tile][aria-pressed=true]")');
+  await reloadDocument(); await wait('document.readyState==="complete"&&document.querySelector("[data-column-action=work-tile][aria-pressed=true]")');
   assert.match(await text('#column-hint-text'),/十のくらい/);
   await shot('02-small-exchange');
   await touch('[data-column-action=work-clear]');
@@ -411,7 +416,7 @@ async function run(){
         assert.equal(await evalIn('document.querySelectorAll(".column-exchange-lanes del").length'),i?2:0);
         assert.ok(await noOverflow());
         if(s===7 && i===1){
-          await send("Page.reload");
+          await reloadDocument();
           await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
           assert.deepEqual(await values(),places);
         }
@@ -435,7 +440,7 @@ async function run(){
         assert.equal(places[0]*100+places[1]*10+places[2],example[0]+example[1]);
         assert.ok(await noOverflow());
         if(s===2 && i===1){
-          await send("Page.reload");
+          await reloadDocument();
           await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
           assert.deepEqual(await values(),places);
         }
@@ -456,7 +461,7 @@ async function run(){
         assert.equal(await evalIn('document.querySelectorAll(".column-exchange-lanes del").length'),s===9&&i?2:0);
         assert.ok(await noOverflow());
         if(s===8 && i===1){
-          await send("Page.reload");
+          await reloadDocument();
           await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
           assert.deepEqual(await values(),places);
         }
@@ -472,9 +477,11 @@ async function run(){
       await wait('!!document.querySelector("#column-example-next")');
       assert.equal(await evalIn('!!document.querySelector("#column-form")'),false);
       assert.equal(await evalIn('!!document.querySelector("'+figure+'")'),true);
+      const opening=await text("#column-prompt");
       await touch("#column-example-next");
+      await wait('document.querySelector("#column-prompt")?.textContent!=='+JSON.stringify(opening));
       const middle=await text("#column-prompt");
-      await send("Page.reload");
+      await reloadDocument();
       await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
       assert.equal(await text("#column-prompt"),middle);
       await focus("#column-example-next"); await enter();
@@ -504,7 +511,7 @@ async function run(){
         const read=()=>evalIn('Array.from(document.querySelectorAll(".column-exchange-lanes [data-count]"),e=>Number(e.dataset.count))');
         const expected=state.transitions[0].after;
         if(s===17){
-          await send("Page.reload");
+          await reloadDocument();
           await wait('document.readyState === "complete" && !!document.querySelector("#column-example-next")');
         }
         assert.deepEqual(await read(),expected);

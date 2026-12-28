@@ -520,6 +520,9 @@ const GroupLesson = (() => {
         selectMatch(kind,action,n);
         if (state.pairs.length > before) {
           landed = kind === "compare" ? "#group-pair-"+before : focus;
+          if (kind === "mark") SansuLearningControls.countMarked(state.pairs.length);
+        } else if (kind === "mark" && state.pairs.length < before) {
+          SansuLearningControls.stopCounting();
         } else if (kind === "mark" && action === "left" && state.pending !== null) {
           const emptyMark = Array.from({length:row()+2},(_,i)=>i).find(i=>!state.pairs.some(([,b])=>b===i));
           focus = "#group-right-"+emptyMark;
@@ -530,6 +533,7 @@ const GroupLesson = (() => {
       case "erase": enterDigits(state.digits.slice(0,-1)); break;
       case "relation": state.value = [1,0,-1][n]; break;
       case "undo":
+        if (kind === "mark") SansuLearningControls.stopCounting();
         if (kind === "parts") state.selected = state.enclosureUndo?.pop() || state.selected;
         else if (state.pending !== null) state.pending = null;
         else state.pairs.pop();

@@ -49,6 +49,11 @@ async function routine(page,width,touch) {
         await click(page,"model",touch);
         await page.reload();
         assert.equal(await page.evaluate(([key,i])=>JSON.parse(localStorage.getItem(key))[i].modelStep,[key,i]),1);
+        await click(page,"model-close",touch);
+        assert.equal(await page.locator(".mc-starter").count(),0);
+        await page.reload();
+        await page.locator("#mc-prompt").waitFor();
+        assert.equal(await page.locator(".mc-starter").count(),0);
       }
       if (["choose","place"].includes(stage.kind)) await select(stage.kind,m);
       else if (stage.kind === "trace") {
@@ -134,6 +139,11 @@ async function recovery(page) {
   assert.match(await page.locator("#mc-example-hint-text").textContent(),/6じ 0ふん/);
   await click(page,"example-close",true);
   assert.equal(await page.locator("#mc-hint").evaluate(el=>el===document.activeElement),true);
+  await click(page,"hint-close",true);
+  assert.equal(await page.locator("#mc-help").textContent(),"");
+  assert.equal(await page.locator(".mc-anchor").count(),0);
+  await page.reload();
+  assert.equal(await page.locator("#mc-help").textContent(),"");
   assert.equal(await page.locator("#mc-value-minute").inputValue(),"1");
   await write(page,12,"０",true);
   await page.waitForFunction(()=>window.cues.includes(659));

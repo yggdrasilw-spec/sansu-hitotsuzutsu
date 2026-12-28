@@ -49,7 +49,25 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.match(await text("#tri-help"),/べつの れい/);
   await press("undo");
 
+  await hash("#triangle/2","#tri-mark-0");
+  await touch("#tri-mark-0");
+  await press("hint");
+  await press("more");
+  await press("more");
+  assert.equal(await count("#tri-help .tri-bars i"),3);
+  await press("hint");
+  assert.equal(await count(".tri-bars i"),1);
+  assert.equal(await evalIn("document.querySelector('#tri-mark-0').getAttribute('aria-pressed')"),"true");
+  assert.equal(await evalIn("document.querySelector('#tri-mark-1').getAttribute('aria-pressed')"),"false");
+  await press("undo");
+
   await hash("#triangle/3","#tri-overlap");
+  await press("hint");
+  await press("more");
+  await press("more");
+  assert.equal(await count("#tri-help .tri-overlay"),1);
+  await press("hint");
+  assert.equal(await count(".tri-overlay"),0);
   await touch("#tri-overlap");
   assert.equal(await count(".tri-overlay"),1);
   assert.equal(await evalIn("document.querySelector('#tri-turn').value"),"38");

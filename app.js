@@ -72,6 +72,7 @@ function resetItem() {
   state.starterUsed = false;
   state.choice=null;
   state.hint=0;
+  state.hintClosed=false;
   state.feedback=null;
   state.groups=0;
   state.wrong=false;
@@ -764,7 +765,7 @@ function positionTargets(q) {
   return q.options.map(({value,label},index)=>{
     const p=point(value*6,111);
     const dial=value/5||12;
-    const showMinutes=v.choices.length>2 && (state.item===0 || state.hint>=2);
+    const showMinutes=v.choices.length>2 && (state.item===0 || visibleLegacyHint()>=2);
     return marker(value,v.choices.length===2?dial:showMinutes?value:"•","clock-target",index)
       .replace(' id="pick-'+index+'"',' id="pick-'+index+'" style="left:'+p.x/2.4+'%;top:'+p.y/2.4+'%" aria-label="'+(showMinutes?label:'もじばんの '+dial)+'"');
   }).join("");
@@ -772,7 +773,7 @@ function positionTargets(q) {
 
 function renderVisual(q) {
   const v=q.visual;
-  const clue=state.hint;
+  const clue=visibleLegacyHint();
   if (v.type==="none") return "";
   if (v.type==="clock") {
     const description = v.faceOnly ? (v.m/5)+"の めもり" : clockDescription(v.h,v.m);
@@ -862,11 +863,15 @@ function numberStageExample() {
   return '<details class="comparison-hint numbers-model" tabindex="-1"><summary>べつの みほん</summary><div>'+diagram()+'</div></details>';
 }
 
+function visibleLegacyHint() {
+  return state.hintClosed || state.feedback === "correct" ? 0 : state.hint;
+}
+
 function renderQuestion(focusId) {
   try {
-    const {item,complete,results,recovery,choice,hint,feedback,groups,wrong,model,starterOpen,starterUsed} = state;
+    const {item,complete,results,recovery,choice,hint,hintClosed,feedback,groups,wrong,model,starterOpen,starterUsed} = state;
     LessonRuns.storage.setItem("sansu-legacy-draft:"+state.unit+"/"+(state.stage+1),
-      JSON.stringify({item,complete,results,recovery,choice,hint,feedback,groups,wrong,model,starterOpen,starterUsed}));
+      JSON.stringify({item,complete,results,recovery,choice,hint,hintClosed,feedback,groups,wrong,model,starterOpen,starterUsed}));
   } catch {}
   const container=document.querySelector("#question");
   setProgress();
@@ -885,22 +890,25 @@ function renderQuestion(focusId) {
     const correct=state.feedback==="correct";
     const comparison=q.visual.type==="compare";
     const hasVisual=q.visual.type!=="none"&&!comparison;
-    const message=correct?(q.explanation||"できたね。"):state.hint?q.hints[state.hint-1]:"";
-    const example=state.model ? legacyVariant(units[state.unit].stages[state.stage][1](state.item),1) : null;
+    const hint = visibleLegacyHint();
+    const message=correct?(q.explanation||"できたね。"):hint?q.hints[hint-1]:"";
+    const example=hint && state.model ? legacyVariant(units[state.unit].stages[state.stage][1](state.item),1) : null;
     const exampleDial = example && (example.options[0].h ?
       example.options.find(choice=>choice.value===example.correct) : example.visual);
     const priorHelp=state.hint || state.wrong || state.starterUsed;
     container.innerHTML='<div class="question"><h3 id="prompt" tabindex="-1">'+q.prompt+'</h3>'+
       (state.unit==="numbers" && state.item===0 && !state.recovery && !correct ? numberStageExample() : "")+
       (hasVisual?'<div class="question-visual">'+renderVisual(q)+'</div>':'')+choiceRow(q)+
-      (comparison&&state.hint?'<div class="comparison-hint">'+renderVisual(q)+'</div>':'')+
+      (comparison&&hint?'<div class="comparison-hint">'+renderVisual(q)+'</div>':'')+
       (example?'<div class="comparison-hint" id="legacy-example-help" tabindex="-1"><p>べつの もんだいの おてほん</p><p>'+example.prompt+'</p>'+
         (exampleDial.h ? '<div class="clock-widget">'+clock(exampleDial.h,exampleDial.m,exampleDial)+'</div>':"")+
         '<p>'+example.hints.at(-1)+'</p>'+
         '<p>'+(example.explanation||'こたえは '+example.options.find(choice=>choice.value===example.correct).label+'。')+'</p></div>':"")+
       '<p class="result-slot" id="feedback"'+(correct?' data-kind="success"':'')+'>'+message+'</p><div class="action-row">'+
-      '<button type="button" class="quiet-button" data-action="hint" id="hint"'+(correct||state.model||state.hint===2&&state.recovery?' disabled':'')+'>'+
-        (state.hint===2 && state.recovery!=="retry"?"べつの れい":state.hint===1?"つぎの ヒント":"ヒント")+'</button>'+
+      (!correct?'<button type="button" class="quiet-button" data-action="hint" id="hint" aria-expanded="'+Boolean(hint)+'"'+
+        (hint && (state.model || hint===2 && state.recovery) ? ' disabled':'')+'>'+
+        (hint===2 && state.recovery!=="retry"?"べつの れい":hint===1?"つぎの ヒント":"ヒント")+'</button>'+
+        (hint?'<button type="button" class="quiet-button" data-action="close-hint" id="close-hint">ヒントを とじる</button>':''):'')+
       (correct?'<button type="button" class="primary" data-action="next" id="next">'+
         (priorHelp && !state.recovery?"べつの もんだいで たしかめる":"つぎへ")+'</button>':
         '<button type="button" class="primary" data-action="check" id="check"'+(state.choice===null?' disabled':'')+'>たしかめる</button>')+'</div></div>';
@@ -944,9 +952,14 @@ app.addEventListener("click", (event) => {
     state.groups++;
     renderQuestion("group");
   }
+  if (action==="close-hint") {
+    state.hintClosed=true;
+    renderQuestion("hint");
+  }
   if (action==="hint") {
     if (!state.recovery) rememberLegacyResult({firstIndependent:false,supported:false,retryIndependent:false});
-    if (state.hint===2 && !state.recovery) state.model=true;
+    if (state.hintClosed) state.hintClosed=false;
+    else if (state.hint===2 && !state.recovery) state.model=true;
     else state.hint=Math.min(state.hint+1,2);
     renderQuestion(state.model?"legacy-example-help":state.hint===2&&state.recovery?"prompt":"hint");
     const source = document.querySelector(state.model ? "#legacy-example-help" : "#feedback");
@@ -965,6 +978,7 @@ app.addEventListener("click", (event) => {
       renderQuestion("next");
     } else {
       state.wrong=true;
+      state.hintClosed=false;
       if (!state.recovery) rememberLegacyResult({firstIndependent:false,supported:false,retryIndependent:false});
       state.hint=Math.min(state.hint+1,2);
       renderQuestion("check");

@@ -76,14 +76,14 @@ const SorobanLesson = (() => {
           '<div class="action-row">' + (saved.done ?
             '<button type="button" class="primary" id="sb-next" data-sb="next" data-action="next">次へ</button>' :
             '<button type="button" class="quiet-button" id="sb-undo" data-sb="undo">一手もどす</button>' +
-            (lesson.independent ? '' : '<button type="button" class="quiet-button" id="sb-hint" data-sb="hint" data-action="hint">手がかり</button>') +
+            (lesson.independent ? '' : '<button type="button" class="quiet-button" id="sb-hint" data-sb="hint" data-action="hint" aria-expanded="'+
+              hintOpen(step)+'">'+(hintOpen(step) ? '手がかりを とじる' : '手がかり')+'</button>') +
             '<button type="button" class="primary" id="sb-check" data-sb="check" data-action="check">たしかめる</button>') + '</div></div>';
       }
       if (focus) shell.querySelector("#" + focus)?.focus({preventScroll:true});
     }
 
-    function hint(step) {
-      saved.usedHint = true;
+    function hintText(step) {
       const from = data.placeName(current(), step.position) + "の位";
       const direction = current().direction > 0 ? "入れる" : "取る";
       const wording = {
@@ -92,7 +92,10 @@ const SorobanLesson = (() => {
         five:"1玉5つ分の大きさは5玉1つ。5玉と1玉を組みかえよう。",
         "":from + "で、はりに寄った珠を見て、必要な分を" + direction + "。",
       };
-      saved.feedback = wording[step.exchange];
+      return wording[step.exchange];
+    }
+    function hintOpen(step) {
+      return Boolean(step && saved.usedHint && saved.feedback === hintText(step));
     }
     function check() {
       const q = current();
@@ -159,7 +162,12 @@ const SorobanLesson = (() => {
             saved.feedback = "一手もどしたよ。";
           } else saved.feedback = "この位では、まだ珠を動かしていないよ。";
         } else if (control.dataset.sb === "hint" && !lesson.independent) {
-          hint(current().steps[saved.checkpoint]);
+          const step = current().steps[saved.checkpoint];
+          if (hintOpen(step)) saved.feedback = "";
+          else {
+            saved.usedHint = true;
+            saved.feedback = hintText(step);
+          }
         } else if (control.dataset.sb === "check") {
           focus = check();
         }

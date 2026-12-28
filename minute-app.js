@@ -15,6 +15,7 @@ const MinuteClockLesson = (() => {
   const place = () => kind() === "place";
   const chosen = () => kind() === "choose";
   const cursor = () => state.cursor ?? data.anchor(pair()[1]);
+  const hintLevel = () => state.hintClosed || state.correct ? 0 : state.hint;
   const firstModel = () => state.item === 0 && !state.retry;
   const needsRetry = () => !state.retry && (firstModel() || stage.kind === "trace" || state.wrong || state.hint > 0);
   const models = [
@@ -53,10 +54,10 @@ const MinuteClockLesson = (() => {
   function clockView() {
     const [hour,minute] = pair();
     const anchor = data.anchor(minute);
-    const focusHand = state.hint ? (state.focus === "hour" ? "short" : "long") : null;
+    const focusHand = hintLevel() ? (state.focus === "hour" ? "short" : "long") : null;
     const shown = place() ? state.selected ?? 0 : minute;
     const options = place() ? {hiddenHand:state.selected == null,focusHand} :
-      {target:chosen(),focusHand,start:kind() === "trace" || state.hint >= 3 && focusHand === "long" ? anchor : null,
+      {target:chosen(),focusHand,start:kind() === "trace" || hintLevel() >= 3 && focusHand === "long" ? anchor : null,
         end:kind() === "trace" ? cursor() : null};
     const label = chosen() ? data.faceNumber(minute)+"の めもりに しるし。" : place() && state.selected == null ?
       "ながい はりは まだ おいていない。" : clockDescription(hour,shown);
@@ -79,7 +80,7 @@ const MinuteClockLesson = (() => {
 
   function fields() {
     return '<div class="hc-fields mc-fields">'+(kind() === "read" ? ["hour","minute"] : ["minute"]).map(name=>
-      '<label'+(state.hint && state.focus === (name === "hour" ? "hour" : "long") ? ' class="hc-focus"' : '')+'><input id="mc-value-'+name+
+      '<label'+(hintLevel() && state.focus === (name === "hour" ? "hour" : "long") ? ' class="hc-focus"' : '')+'><input id="mc-value-'+name+
       '" aria-label="'+(name === "hour" ? "なんじ" : "なんぷん")+'" type="text" inputmode="numeric" autocomplete="off" maxlength="4"'+
       (state.correct ? " readonly" : "")+'><span>'+(name === "hour" ? "じ" : "ふん")+'</span></label>').join("")+'</div>';
   }
@@ -97,7 +98,8 @@ const MinuteClockLesson = (() => {
   }
 
   function guidance() {
-    const {issue,focus,hint} = state;
+    const {issue,focus} = state;
+    const hint = hintLevel();
     if (issue?.type === "blank") return place() || chosen() ? "さきに えらぼう。" : issue.name === "hour" ? "「じ」の かずを かこう。" : "「ふん」の かずを かこう。";
     if (issue?.type === "range") return issue.name === "hour" ? "「じ」は 1から 12で かこう。" : "「ふん」は 0から 59で かこう。";
     if (issue?.type === "stop") return "しるしを ながい はりの めもりに あわせよう。";
@@ -144,7 +146,8 @@ const MinuteClockLesson = (() => {
       '<div class="mc-starter-body"><div class="clock-widget" role="img" aria-label="'+clockDescription(h,m)+'">'+
       dial([h,m],{target:true,start:move ? back : null,end:move ? m : null,focusHand:"long"})+'</div>'+
       '<p role="status">'+notes[step]+'</p></div>'+
-      button("model",step === points.length-1 ? "はじめから みる" : "つぎの うごきを みる")+'</figure>';
+      button("model",step === points.length-1 ? "はじめから みる" : "つぎの うごきを みる")+
+      button("model-close","もんだいへ")+'</figure>';
   }
 
   function finish() {
@@ -176,13 +179,14 @@ const MinuteClockLesson = (() => {
       const instruction = kind() === "trace" ?
         '<p class="mc-instruction" role="status">'+data.minuteText(data.anchor(pair()[1]))+'から '+(cursor()-data.anchor(pair()[1]))+'つ すすんだよ。</p>' : "";
       question.innerHTML = '<div class="question hc-question mc-question"><h3 id="mc-prompt" tabindex="-1">'+heading+'</h3>'+
-        (firstModel() && !state.correct && !state.example ? starterModel() : "")+clockView()+instruction+
+        (firstModel() && !state.modelClosed && !state.correct && !state.example ? starterModel() : "")+clockView()+instruction+
         '<form id="mc-form">'+inputControls()+
         '<p class="result-slot" id="mc-help" role="status"'+(state.correct ? ' data-kind="success"' : '')+'>'+
         (state.correct ? feedback() : guidance())+'</p>'+
         '<div class="action-row">'+(state.correct ?
           button("next",needsRetry() ? "べつの とけいで たしかめる" : state.item+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",{primary:true}) :
-          button("hint",state.hint >= 3 || state.example ? "べつの おてほん" : state.hint ? "つぎの ヒント" : "ヒント")+
+          button("hint",hintLevel() >= 3 || state.example ? "べつの おてほん" : hintLevel() ? "つぎの ヒント" : "ヒント")+
+          (hintLevel() || state.example ? button("hint-close","ヒントを とじる") : "")+
           button(tracing() ? "stop" : "check",tracing() ? "ここで とまる" : "たしかめる",{primary:!tracing(),submit:!tracing()}))+
         '</div></form>'+(state.example ? example() : "")+'</div>';
       for (const input of question.querySelectorAll("input")) {
@@ -195,12 +199,14 @@ const MinuteClockLesson = (() => {
   function grade(event) {
     event.preventDefault();
     if (state.correct || tracing()) return;
+    state.modelClosed = true;
     const values = chosen() || place() ? {minute:state.selected} : state.values;
     state.issue = data.check(kind(),pair(),values);
     const issue = state.issue;
     if (issue && issue.type !== "blank") state.wrong = true;
     if (issue?.type === "wrong") {
       state.wrong = true;
+      state.hintClosed = false;
       state.focus = issue.name === "hour" ? "hour" : "long";
       state.hint = Math.min(3,state.hint+1);
     }
@@ -231,15 +237,24 @@ const MinuteClockLesson = (() => {
     if (!control?.id.startsWith("mc-") || control.type === "submit" || control.getAttribute("aria-disabled") === "true") return;
     const [,action,arg] = control.id.split("-");
     let focus = control.id.slice(3);
-    if (action === "hint") {
+    if (action === "hint" && arg === "close") {
+      state.hintClosed = true;
+      state.example = false;
+      focus = "hint";
+    } else if (action === "hint") {
+      state.modelClosed = true;
       state.issue = null;
       state.focus ??= kind() === "read" && Number(String(state.values.hour ?? "").normalize("NFKC")) !== pair()[0] ? "hour" : "long";
-      if (state.hint >= 3) {
+      if (state.hintClosed) state.hintClosed = false;
+      else if (state.hint >= 3) {
         state.example = true;
         focus = "example-title";
       } else state.hint++;
     } else if (action === "model") {
-      state.modelStep = ((state.modelStep || 0)+1) % models[index].points.length;
+      if (arg === "close") {
+        state.modelClosed = true;
+        focus = "prompt";
+      } else state.modelStep = ((state.modelStep || 0)+1) % models[index].points.length;
     } else if (action === "example") {
       if (arg === "step") state.exampleStep = (state.exampleStep || 0)+1;
       else {
@@ -247,14 +262,17 @@ const MinuteClockLesson = (() => {
         focus = "hint";
       }
     } else if (action === "at") {
+      state.modelClosed = true;
       state.selected = place() ? (Number(arg)%12)*5 : Number(arg);
       state.issue = null;
     } else if (action === "forward" || action === "back") {
+      state.modelClosed = true;
       const delta = action === "forward" ? 1 : -1;
       if (place()) state.selected += delta;
       else state.cursor = cursor()+delta;
       state.issue = null;
     } else if (action === "stop") {
+      state.modelClosed = true;
       if (cursor() === pair()[1]) {
         state.traced = true;
         state.issue = null;
@@ -294,6 +312,8 @@ const MinuteClockLesson = (() => {
     container.addEventListener("submit",grade);
     container.addEventListener("input",event=>{
       if (!event.target.matches("input[id^='mc-value-']")) return;
+      state.modelClosed = true;
+      container.querySelector(".mc-starter")?.remove();
       state.values[event.target.id.split("-").at(-1)] = event.target.value;
       save();
     });

@@ -85,7 +85,7 @@ const PairedBarsLesson=(()=>{
           targets(q).join("と ")+'を くらべよう。</h3><p id="paired-instruction" tabindex="-1">'+prompt[p]+'</p>'+
           (p==="find"?choices:"")+chart(q)+(p==="find"?"":choices)+'<p id="paired-note" class="result-slot" role="status"'+
           (s.done?' data-kind="success"':'')+'>'+s.note+'</p><div class="action-row">'+
-          (s.done?button("next","次へ",null,true):(!stage.solo?button("hint","手がかり",s.open):"")+
+          (s.done?button("next","次へ",null,true):(!stage.solo?button("hint",s.open ? "手がかりを とじる" : "手がかり",s.open):"")+
             '<button id="paired-check" type="submit" class="primary">たしかめる</button>')+'</div>'+
           (!stage.solo&&!s.done&&s.open?'<p class="paired-help">'+hints[p]+'</p>':"")+'</form>';
       }

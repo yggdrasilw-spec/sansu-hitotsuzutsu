@@ -90,19 +90,23 @@ const SansuAudio = (() => {
   function createNarrator(player, changed, beforePlay) {
     let active = false;
     let generation = 0;
+    let counting = false;
+    const counts = [];
     function stop() {
       generation++;
       const wasActive = active;
       active = false;
+      counting = false;
+      counts.length = 0;
       if (wasActive) player.stop();
       changed(active);
     }
-    function play(request, toggle = false) {
-      if (toggle && active) { stop(); return; }
-      const text = mathReading(request.text);
-      if (!text) return;
-      stop();
-      if (!player.canPlay(request)) { changed(false, "unavailable"); return; }
+    function begin(request) {
+      if (!player.canPlay(request)) {
+        stop();
+        changed(false, "unavailable");
+        return;
+      }
       const current = generation;
       beforePlay();
       active = true;
@@ -110,15 +114,39 @@ const SansuAudio = (() => {
       const finish = (error) => {
         if (current !== generation) return;
         active = false;
+        if (!error && counts.length) {
+          begin(counts.shift());
+          return;
+        }
+        counting = false;
+        counts.length = 0;
         changed(active, error);
       };
       try {
-        if (player.play({...request, text}, finish) === false) finish("unavailable");
+        if (player.play(request, finish) === false) finish("unavailable");
       } catch {
         finish("unavailable");
       }
     }
-    return { play, stop, active: () => active };
+    function play(request, toggle = false) {
+      if (toggle && active) { stop(); return; }
+      const text = mathReading(request.text);
+      if (!text) return;
+      stop();
+      begin({...request,text});
+    }
+    function count(request) {
+      if (!counting) {
+        stop();
+        counting = true;
+      }
+      if (active) counts.push(request);
+      else begin(request);
+    }
+    function stopCounting() {
+      if (counting) stop();
+    }
+    return { play, stop, count, stopCounting, active: () => active };
   }
 
   // Individual soft cues, each a single enveloped tone.

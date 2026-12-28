@@ -126,7 +126,7 @@ const CircleLesson = (() => {
     });
   }
 
-  function circleBoard(p) {
+  function circleBoard(p,guideSplit = false) {
     let art = dot(middle,p.radius,"circle-outline");
     if (p.kind==="center") {
       const points = centerPoints(p);
@@ -158,11 +158,11 @@ const CircleLesson = (() => {
     const a = point(middle,p.diameter>20 ? 81 : 68,p.turn);
     const b = point(middle,p.diameter>20 ? 81 : 68,p.turn+180);
     art = dot(middle,distance(a,middle),"circle-outline")+line(a,b)+dot(middle,5,"circle-center");
-    if (state.split) {
+    if (state.split || guideSplit) {
       art += line(a,middle,"circle-active")+line(middle,b,"circle-guide");
       art += [a,b].map(end => textAt([(end[0]+160)/2,(end[1]+110)/2-12],"？ cm")).join("");
     }
-    return withBoard(art,"中心で 二つに 分けられる "+p.diameter+"センチメートルの 直径",stage.solo ? "" : "split");
+    return withBoard(art,"中心で 二つに 分けられる "+p.diameter+"センチメートルの 直径",stage.solo || guideSplit ? "" : "split");
   }
 
   function arc(radius,start,end) {
@@ -230,6 +230,8 @@ const CircleLesson = (() => {
     return button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+Boolean(state.hint)+'"')+
       (state.hint ? '<div id="circle-help" class="carry-help" tabindex="-1"><p>'+
         (state.hint===1 && errors[state.issue] || hints[p.kind][state.hint-1])+'</p>'+
+        (state.hint===3 && p.kind==="length" ? circleBoard(p,true) : "")+
+        (state.hint===3 && p.kind==="slice" ? sphereArt(p,0).replace(/<defs>.*?<\/defs>/,"") : "")+
         (state.hint<4 ? button("more",state.hint===3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "");
   }
 
@@ -367,8 +369,6 @@ const CircleLesson = (() => {
   function showHint(level) {
     state.hint = level;
     state.level = Math.max(state.level,level);
-    if (level===3 && row().kind==="length") state.split = true;
-    if (level===3 && row().kind==="slice") state.section = 0;
   }
 
   function click(event) {

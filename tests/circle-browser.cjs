@@ -29,6 +29,15 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.equal(await count('details[data-unit="circle"] .contents-steps a'),7);
   await hash("#circle",".group-menu");
   assert.equal(await count(".group-menu a"),7);
+  await route(4);
+  await press("hint");
+  await press("more");
+  await press("more");
+  assert.equal(await count("#circle-help .circle-board"),1);
+  assert.equal(await evalIn("document.querySelector('#circle-split').getAttribute('aria-pressed')"),"false");
+  await press("hint");
+  assert.equal(await count("#circle-help"),0);
+  assert.equal(await evalIn("document.querySelector('#circle-split').getAttribute('aria-pressed')"),"false");
   await route(1);
   await touch(target("choose-0"));
   await press("check");

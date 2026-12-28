@@ -30,6 +30,8 @@ const HalfClockLesson = (() => {
   const guided = () => state.phase === "practice" || ["short","long","guided"].includes(kind());
   const prompt = () => data.isReading(kind()) ? directions[kind()] : data.text(row())+"。"+directions[kind()];
 
+  const visibleClue = () => state.clueClosed || state.correct ? null : state.clue;
+
   function guidance() {
     const issue = state.issue;
     if (issue?.type === "blank") return data.isReading(kind()) ?
@@ -37,7 +39,7 @@ const HalfClockLesson = (() => {
       names[issue.name]+"の いちを えらぼう。";
     if (issue?.type === "range") return issue.name === "short" ?
       "「じ」は 1から 12の すうじで かこう。" : "「ふん」は 0から 59の すうじで かこう。";
-    if (!state.clue) return "";
+    if (!visibleClue()) return "";
     if (state.clue === "long") return "ながい はりに ちゅうもく。"+(state.detail ? data.explanation.long : "もじばんの どこを さすかな。");
     return "みじかい はりに ちゅうもく。"+(state.detail ? (data.isReading(kind()) ? "あいだに ある ときは、はりが さっき とおった すうじを よむよ。" : data.explanation.short) : "すうじの ところかな。あいだかな。");
   }
@@ -47,7 +49,7 @@ const HalfClockLesson = (() => {
     if (data.isReading(kind())) {
       const description = clockDescription(h,m);
       return '<div class="clock-widget" role="img" aria-label="'+description+'" data-read-question data-read-text="'+description+'">'+
-        clock(h,m,{simple:true,focusHand:state.clue})+'</div>';
+        clock(h,m,{simple:true,focusHand:visibleClue()})+'</div>';
     }
     const target = data.hands(row());
     const short = kind() === "long" ? target.short : state.values.short;
@@ -55,7 +57,7 @@ const HalfClockLesson = (() => {
     const shortPosition = short == null ? "まだ おいていない" : (Math.floor(short/2)+(short%2 ? "と "+data.nextHour(Math.floor(short/2))+"の あいだ" : "の ところ"));
     const description = "みじかい はりは "+shortPosition+"。ながい はりは "+(long ?? "まだ おいていない")+"。";
     return '<div class="clock-widget" role="img" aria-label="'+description+'">'+
-      clock(h,m,{simple:true,placed:[short,long],focusHand:state.clue})+'</div>';
+      clock(h,m,{simple:true,placed:[short,long],focusHand:visibleClue()})+'</div>';
   }
 
   function handModel() {
@@ -107,7 +109,7 @@ const HalfClockLesson = (() => {
 
   function inputControls() {
     return '<div class="hc-fields">'+data.fields.map((name,i)=>
-      '<label'+(state.clue === name ? ' class="hc-focus"' : '')+'><input id="hc-value-'+name+'" aria-label="'+
+      '<label'+(visibleClue() === name ? ' class="hc-focus"' : '')+'><input id="hc-value-'+name+'" aria-label="'+
       (i ? "なんぷん" : "なんじ")+'" type="text" inputmode="numeric" autocomplete="off" maxlength="4"'+
       (state.correct ? " readonly" : "")+'><span>'+(i ? "ふん" : "じ")+'</span></label>').join("")+'</div>';
   }
@@ -152,7 +154,8 @@ const HalfClockLesson = (() => {
         '<div class="action-row">'+(state.correct ?
           '<button type="button" class="primary" id="hc-next" data-action="next">'+(retry ? "べつの とけいで たしかめる" :
             state.item+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい")+'</button>' :
-          '<button type="button" class="quiet-button" id="hc-hint" data-action="hint">ヒント</button>'+
+          '<button type="button" class="quiet-button" id="hc-hint" data-action="hint" aria-expanded="'+Boolean(visibleClue())+'">ヒント</button>'+
+          (visibleClue()?'<button type="button" class="quiet-button" id="hc-close" data-action="close-hint">ヒントを とじる</button>':"")+
           '<button type="submit" class="primary" id="hc-check">たしかめる</button>')+'</div>'+
         (!state.correct && stage.kind === "read" && state.phase === "base" && state.clue ?
           '<button type="button" class="quiet-button hc-practice" id="hc-practice">はりを うごかして れんしゅう</button>' : "")+
@@ -169,6 +172,7 @@ const HalfClockLesson = (() => {
   }
 
   function reveal(name, detail) {
+    state.clueClosed = false;
     state.clue = name;
     state.detail = detail;
     state.support = true;
@@ -243,6 +247,9 @@ const HalfClockLesson = (() => {
         delete state.preview;
         focus = "hc-prompt";
       }
+    } else if (action === "close") {
+      state.clueClosed = true;
+      focus = "hc-hint";
     } else if (action === "hint") {
       const readHour = String(state.values.short ?? "").normalize("NFKC").trim();
       const name = state.issue?.name || state.clue || (kind() === "long" ||

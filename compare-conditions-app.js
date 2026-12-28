@@ -99,7 +99,7 @@ const CompareConditionsLesson=(()=>{
         panel.innerHTML='<form class="question conditions"><h3 id="conditions-prompt" tabindex="-1" data-read-question>'+title(q)+'</h3>'+
           (stage.trial?"":headline(q))+'<p id="conditions-instruction" tabindex="-1">'+instructions[phase()]+'</p>'+task(q)+
           '<p id="conditions-note" class="result-slot" role="status"'+(s.done?' data-kind="success"':'')+'>'+s.note+'</p><div class="action-row">'+
-          (s.done?button("next","次へ",null,true):(!stage.solo?button("hint","手がかり",s.open):"")+
+          (s.done?button("next","次へ",null,true):(!stage.solo?button("hint",s.open ? "手がかりを とじる" : "手がかり",s.open):"")+
             '<button id="conditions-check" class="primary" type="submit">たしかめる</button>')+'</div>'+
           (!stage.solo&&!s.done&&s.open?'<p class="conditions-help">'+advice[phase()]+'</p>':"")+'</form>';
       }

@@ -20,8 +20,16 @@ async function legacy(page) {
   await page.getByRole("button",{name:"べつの れい"}).tap();
   assert.match(await page.locator("#legacy-example-help").textContent(),/45 − 5 ＝ 40/);
   await checkNoOverflow(page);
+  await page.locator("#close-hint").press("Enter");
+  assert.equal(await page.locator("#legacy-example-help").count(),0);
+  assert.equal(await page.locator("#feedback").textContent(),"");
+  await page.reload();
+  assert.equal(await page.locator("#hint").getAttribute("aria-expanded"),"false");
+  await page.locator("#hint").tap();
+  assert.equal(await page.locator("#legacy-example-help").count(),1);
   await page.getByRole("button",{name:"30",exact:true}).tap();
   await page.locator("#check").tap();
+  assert.equal(await page.locator("#legacy-example-help,#close-hint").count(),0);
   await page.getByRole("button",{name:"べつの もんだいで たしかめる"}).tap();
   assert.equal(await page.locator("#legacy-example-help").count(),0);
   await page.getByRole("button",{name:"50",exact:true}).tap();

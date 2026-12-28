@@ -16,6 +16,7 @@ const NumbersPracticeLesson = (() => {
   const equation = () => stage.kind === "equation";
   const isGuided = () => equation() && state.results.length === 0 && !state.retry;
   const working = () => isGuided() && !state.worked;
+  const visibleHint = () => state.hintClosed || state.correct ? 0 : state.level;
   const retryNeeded = () => !state.retry && (state.wrong || state.level || isGuided());
 
   function load() {
@@ -42,7 +43,7 @@ const NumbersPracticeLesson = (() => {
       '<div class="early-tens-pile np-pile" role="group" aria-label="ばらの つぶ">'+tokens.map(i=>{
         const marked = state.selected.includes(i);
         return button("dot-"+i,'<i class="dot" aria-hidden="true"></i>'+(marked ? '<small aria-hidden="true">✓</small>' : ""),
-          ' aria-label="'+(i+1)+'ばんめの つぶ" aria-pressed="'+marked+'"'+(state.level>=3 && i===tip && state.selected.length!==10 ? " data-guide" : ""),"early-tens-token");
+          ' aria-label="'+(i+1)+'ばんめの つぶ" aria-pressed="'+marked+'"'+(visibleHint()>=3 && i===tip && state.selected.length!==10 ? " data-guide" : ""),"early-tens-token");
       }).join("")+'</div><p class="np-count" role="status">えらんだ つぶ '+state.selected.length+'こ</p>';
   }
 
@@ -74,21 +75,21 @@ const NumbersPracticeLesson = (() => {
     if (issue === "digit") return stage.kind === "place" ? "0から 9の すうじを 1つ かこう。" : "すうじで かこう。";
     if (issue === "few") return "まだ 10こに ならないよ。もうすこし えらぼう。";
     if (issue === "many") return "10こより おおいよ。おしなおすと もどるよ。";
-    if (!state.level) return "";
-    if (grouping()) return state.level === 1 ? "しるしを かぞえよう。" : "10こに なるまで、ひとつずつ しるしを つけよう。";
+    if (!visibleHint()) return "";
+    if (grouping()) return visibleHint() === 1 ? "しるしを かぞえよう。" : "10こに なるまで、ひとつずつ しるしを つけよう。";
     if (stage.kind === "place") {
-      return state.field === 1 ? (state.level === 1 ? "ばらを みよう。" : "ばらの かずは 一の らん。なければ 0。") :
-        (state.level === 1 ? "10の たばを みよう。" : "たばが いくつ あるか、十の らんに かこう。");
+      return state.field === 1 ? (visibleHint() === 1 ? "ばらを みよう。" : "ばらの かずは 一の らん。なければ 0。") :
+        (visibleHint() === 1 ? "10の たばを みよう。" : "たばが いくつ あるか、十の らんに かこう。");
     }
     if (!equation()) return "たばを 10ずつ かぞえて、ばらを たそう。";
     if (working()) return "10の たばは そのまま。とった ぶんを のぞいて、ばらを かぞえよう。";
-    return state.level===1 ? equationHints[issue] || "はじめの かずと、とった かずを みよう。" :
-      state.level===2 ? "とると へるよ。へる ときは − を つかうよ。" :
+    return visibleHint()===1 ? equationHints[issue] || "はじめの かずと、とった かずを みよう。" :
+      visibleHint()===2 ? "とると へるよ。へる ときは − を つかうよ。" :
       "たばは そのまま。ばらから とった かずを ひいて、のこった かずを かこう。";
   }
 
   function input(id,label,length) {
-    return '<label for="np-digit-'+id+'"'+(state.level>=3 && id===(state.field ?? 0) ? ' class="np-focus"' : "")+'>'+label+
+    return '<label for="np-digit-'+id+'"'+(visibleHint()>=3 && id===(state.field ?? 0) ? ' class="np-focus"' : "")+'>'+label+
       '<input id="np-digit-'+id+'" type="text" inputmode="numeric" maxlength="'+length+'" autocomplete="off"></label>';
   }
 
@@ -113,13 +114,13 @@ const NumbersPracticeLesson = (() => {
       const [first,taken] = q;
       const {tens,ones} = data.split(first);
       visual = '<p class="np-story">'+first+'こ あります。'+taken+'こ とりました。</p>'+
-        (!state.correct && (isGuided() || state.level>=3) ? passiveGroup(tens,ones,0,0,taken) : "")+
+        (!state.correct && (isGuided() || visibleHint()>=3) ? passiveGroup(tens,ones,0,0,taken) : "")+
         (isGuided() && state.worked && !state.correct ? '<p class="np-instruction">のこった ばらは '+(ones-taken)+'こ。</p>' : "");
     } else if (grouping() && !state.correct) visual = pile();
     else {
       const {tens,ones} = data.split(q);
       if (stage.kind==="place") {
-        visual = state.retry && state.level<3 ? '<p data-read-question>10の たばが '+tens+'つ。ばらが '+ones+'こ。</p>' :
+        visual = state.retry && visibleHint()<3 ? '<p data-read-question>10の たばが '+tens+'つ。ばらが '+ones+'こ。</p>' :
           '<div class="np-places"><div><span>10の たば</span>'+passiveGroup(tens,0)+'</div><div><span>ばら</span>'+
           (ones ? passiveGroup(0,ones) : '<p>なし</p>')+'</div></div>';
       } else visual = passiveGroup(tens,ones);
@@ -130,10 +131,11 @@ const NumbersPracticeLesson = (() => {
       (state.retry ? '<p class="np-instruction">べつの もんだい。</p>' : "")+visual+
       (state.correct ? '<p id="np-status" data-kind="success">'+success+'</p>'+button("next",nextLabel(),'',"primary") :
         response()+'<p id="np-help" class="result-slot" role="status">'+help()+'</p>'+
-        button("hint",state.open ? "みほんを とじる" : state.level>=3 ? "べつの みほん" : state.level ? "つぎの ヒント" : "ヒント",
-          ' aria-controls="np-help"')+
+        button("hint",visibleHint()>=3 ? "べつの みほん" : visibleHint() ? "つぎの ヒント" : "ヒント",
+          ' aria-controls="np-help" aria-expanded="'+Boolean(visibleHint())+'"')+
+        (visibleHint() ? button("close","ヒントを とじる") : "")+
         (state.open ? '<section class="np-example" aria-labelledby="np-example"><h4 id="np-example" tabindex="-1">べつの もんだいの みほん</h4>'+
-          example()+button("close","もんだいに もどる")+'</section>' : ""));
+          example()+button("return","もんだいに もどる")+'</section>' : ""));
   }
 
   function finish() {
@@ -178,6 +180,7 @@ const NumbersPracticeLesson = (() => {
     state.field = field;
     if (issue === "blank") return;
     state.wrong = true;
+    state.hintClosed = false;
     if (issue !== "digit" && state.level<3) state.level++;
   }
 
@@ -253,13 +256,15 @@ const NumbersPracticeLesson = (() => {
         state.issue = "";
         focus = grouping() ? "dot-"+Array.from({length:current()},(_,i)=>i).find(i=>!state.bundled.includes(i)) : "digit-0";
       }
-    } else if (action==="hint" || action==="close") {
+    } else if (action==="hint" || action==="close" || action==="return") {
       state.issue = "";
-      if (state.open) {
+      if (action==="close" || action==="return") {
         state.open = false;
+        state.hintClosed = true;
         focus = "hint";
       } else {
-        state.level = Math.min(4,state.level+1);
+        if (state.hintClosed) state.hintClosed = false;
+        else state.level = Math.min(4,state.level+1);
         state.open = state.level===4;
         if (state.open) focus = "example";
       }

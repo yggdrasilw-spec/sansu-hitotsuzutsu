@@ -201,11 +201,19 @@ const TriangleLesson = (() => {
       [()=>model(p.kind,index),captions[1]]];
   }
 
+  function guidePicture(p) {
+    if (p.kind==="name") return bars(p,[0,1,2]);
+    if (p.kind==="draw") return model("draw",index);
+    if (p.kind==="angle") return overlay(p.size.map((size,index)=>({size,index})));
+    return "";
+  }
+
   function help(p) {
     if (stage.solo || state.done) return "";
     return button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+
       (state.hint ? '<div id="tri-help" class="carry-help" tabindex="-1">'+(state.hint===4 ? "<p>べつの れいで、同じ 手順を 見よう。</p>"+model(p.kind,index) :
       '<p>'+(state.hint===1 && errors[state.issue] || hints[p.kind][state.hint-1])+'</p>'+
+      (state.hint===3 ? guidePicture(p) : "")+
       button("more",state.hint===3 ? "べつの れい" : "つぎの ヒント"))+'</div>' : "");
   }
 
@@ -281,11 +289,6 @@ const TriangleLesson = (() => {
   function hint(level) {
     state.hint = level;
     state.level = Math.max(state.level,level);
-    if (level!==3) return;
-    const p = row();
-    if (p.kind==="name") state.marks = [0,1,2];
-    if (p.kind==="draw") state.arcs = [0,1];
-    if (p.kind==="angle") Object.assign(state,{overlap:true,turn:0});
   }
 
   function click(event) {

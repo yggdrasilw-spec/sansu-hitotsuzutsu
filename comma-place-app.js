@@ -53,6 +53,10 @@ const CommaPlaceLesson = (() => {
           button("toggle",saved.marks.includes(saved.cursor)?"ここを消す":"ここを区切る",'aria-pressed="'+
             saved.marks.includes(saved.cursor)+'"')+button("right","右へ →")+'</div>');
     }
+    const hintText = () => row().kind==="read"?"コンマを消して考えると、万・億・兆の位は 右から 4けたずつ。":
+      "右はしから 左へ 3つ数え、次の数字との間に コンマを入れよう。";
+    const hintOpen = () => saved.hint && saved.note === hintText();
+
     function render(focus) {
       host.querySelector("#cp-progress").textContent=(saved.item+1)+" / "+stage.rows.length;
       if (saved.complete) {
@@ -74,7 +78,7 @@ const CommaPlaceLesson = (() => {
                 (saved.done?' readonly':'')+'></label>')+
           '<p id="cp-help" class="result-slot" role="status"'+(saved.done?' data-kind="success"':'')+'>'+saved.note+'</p>'+
           '<div class="action-row">'+(saved.done?button("next","次へ",'data-action="next"',"primary"):
-            (stage.independent?'':button("hint","手がかり",'data-action="hint"'))+
+            (stage.independent?'':button("hint",hintOpen()?"手がかりを とじる":"手がかり",'data-action="hint" aria-expanded="'+hintOpen()+'"'))+
             '<button type="submit" id="cp-check" class="primary" data-action="check">たしかめる</button>')+'</div></form></div>';
         if (!read&&!mark) exercise.querySelector("#cp-value").value=saved.value;
       }
@@ -131,9 +135,8 @@ const CommaPlaceLesson = (() => {
           saved.selected=Number(action.slice(5));
           saved.note="";
         }else if(action==="hint"&&!stage.independent){
+          saved.note=hintOpen()?"":hintText();
           saved.hint=true;
-          saved.note=row().kind==="read"?"コンマを消して考えると、万・億・兆の位は 右から 4けたずつ。":
-            "右はしから 左へ 3つ数え、次の数字との間に コンマを入れよう。";
         }
       }
       persist();render(focus);
