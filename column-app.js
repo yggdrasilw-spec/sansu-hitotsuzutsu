@@ -358,7 +358,7 @@ const ColumnLesson = (() => {
         (live.verified?'<button type="button" class="primary" id="column-next" data-column-action="next">'+(live.phase+1<prob.phases.length?"つぎの てじゅん":"つぎへ")+'</button>':
           working||crossing?"":'<button class="primary" id="column-check" type="submit">たしかめる</button>')+'</div></form>'+
         (working&&live.work.level?'<div class="column-hint" id="column-hint-text">'+esc(ColumnWork.hint(q.work,live.work))+
-          (live.work.level===4?worked(prob,q):"")+'</div>':detail?'<p class="column-hint" id="column-hint-text">'+esc(q.hint)+'</p>':'')+
+          (live.work.level===4?worked(prob,q):"")+'</div>':detail&&!live.verified?'<p class="column-hint" id="column-hint-text">'+esc(q.hint)+'</p>':'')+
         (aidActive("example",q)&&q.example?worked(prob,q):'')+
         (Object.keys(supports).some(id=>supportAvailable(id,q))?
           '<button type="button" class="quiet-button column-support-button" data-column-action="settings" id="column-settings" aria-expanded="'+settings+'">てだすけの 表示</button>'+supportPanel(q):"")+'</div>';
@@ -391,7 +391,7 @@ const ColumnLesson = (() => {
     if (!value.trim()) { message=q.type==="choice"?"ひとつ えらぼう。":"こたえを いれよう。"; render(q.type==="choice"?"column-choice-0":"column-value"); return; }
     if (q.type==="number" && !/^[0-9]+$/.test(value.normalize("NFKC").trim())) { message="すうじを いれよう。"; render("column-value"); return; }
     const result=data.check(q,value);
-    if(result.ok) { live.verified=true; message="できたね。"; }
+    if(result.ok) { live.verified=true; detail=false; message="できたね。"; }
     else { live.retry=true; if(result.hint) markAid("error"); message=result.hint||"もういちど たしかめよう。"; }
     save();
     render(result.ok?"column-next":q.type==="number"?"column-value":"column-choice-"+q.options.map(String).indexOf(value));

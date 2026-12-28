@@ -391,7 +391,7 @@ const GradeFiveLesson = (() => {
       "分子は 上、分母は 下。スラッシュの 前と 後を たしかめよう。" : "";
     const solidUnit = issue==="format" && ["cm³","m³"].includes(item.unit) && /(?:m2|cm2|平方|cm|m)$/i.test(state.value.normalize("NFKC").trim()) ?
       "体積は 立方単位。長さや 面積の 単位と ちがうよ。" : "";
-    state.error=solidUnit || fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings[issue] || "答えを たしかめよう。";
+    state.error=solidUnit || fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings?.[issue] || "答えを たしかめよう。";
     if (!solo() && issue !== "format" && !onDemand(item)) {
       state.help=Math.min(4,state.help+1);
       state.visible=true;

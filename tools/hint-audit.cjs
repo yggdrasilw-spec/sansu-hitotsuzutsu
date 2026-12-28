@@ -18,6 +18,15 @@ if (process.env.QA_LIFECYCLE_FILE) {
     lifecycle.set(key,pass.count);
   }
 }
+// Keep the two-path coverage separate from stages visited and from the round count.
+const fixedLifecycle = new Map();
+for (const file of (process.env.QA_FIXED_FILES||"").split(",").filter(Boolean)) {
+  for (const evidence of JSON.parse(readFileSync(file,"utf8"))) {
+    const id = evidence.route+"#"+evidence.position;
+    assert.ok(!fixedLifecycle.has(id),id);
+    fixedLifecycle.set(id,evidence);
+  }
+}
 function inventory({route,stage,grade,reason,title}) {
   const [unit] = route.split("/");
   const fixed = [count(stage?.rows), count(stage?.questions), count(stage?.items), count(stage?.pairs), count(stage?.values)].find(n=>n!==null);
@@ -120,11 +129,16 @@ function inventory({route,stage,grade,reason,title}) {
   if(process.argv[2]) writeFileSync(process.argv[2],tsv+"\n");
   if(process.argv[3]) writeFileSync(process.argv[3],JSON.stringify(rows,null,2)+"\n");
   if(process.argv[4]) {
-    const header="grade\troute\tquestion_index\tbank_kind\tstatic_source\tentry_scope\tlifecycle_without_help\tlifecycle_with_recovery\n";
-    const items=rows.flatMap(r=>r.questions.map(q=>[r.grade,r.route,q.position,r.bankKind,q.sourceType,
-      q.position===1 && r.browser ? "stage-entry-only" : "unexercised",
-      q.position<=(lifecycle.get(r.route+":independent")||0) ? "automated-browser" : "",
-      q.position<=(lifecycle.get(r.route+":recovery")||0) ? "automated-browser" : ""].join("\t")));
+    const header="grade\troute\tquestion_index\tbank_kind\tstatic_source\tentry_scope\tlifecycle_without_help\tlifecycle_with_recovery\tindependent_limit\twrong_input_limit\toptional_hint_limit\tvariant_limit\tindependent_issue\trecovery_issue\n";
+    const items=rows.flatMap(r=>r.questions.map(q=>{
+      const e=fixedLifecycle.get(r.route+"#"+q.position);
+      const passed=mode=>e?.[mode]||q.position<=(lifecycle.get(r.route+":"+mode)||0);
+      return [r.grade,r.route,q.position,r.bankKind,q.sourceType,
+        q.position===1 && r.browser ? "stage-entry-only" : "unexercised",
+        passed("independent") ? "automated-browser" : "",passed("recovery") ? "automated-browser" : "",
+        e?.independentUnavailable,e?.wrongUnavailable,e?.hintUnavailable,e?.variantUnavailable,
+        e?.independentIssue,e?.recoveryIssue].map(cell=>String(cell??"").replace(/[\t\r\n]/g," ")).join("\t");
+    }));
     writeFileSync(process.argv[4],header+items.join("\n")+"\n");
   }
   console.log(JSON.stringify({
