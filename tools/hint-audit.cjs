@@ -119,6 +119,22 @@ function inventory({route,stage,grade,reason,title}) {
   assert.ok(rows.every(row=>row.items>0));
   if (process.env.QA_STATIC !== "1") assert.ok(rows.every(row=>row.browser?.title));
   assert.deepEqual(errors,[]);
+  const validQuestions = new Set(rows.flatMap(r=>r.questions.map(q=>r.route+"#"+q.position)));
+  for (const id of fixedLifecycle.keys()) assert.ok(validQuestions.has(id),"Evidence outside the inventory: "+id);
+  for (const r of rows) {
+    for (const mode of ["independent","recovery"]) {
+      assert.ok((lifecycle.get(r.route+":"+mode)||0)<=r.questions.length,
+        "Generated evidence exceeds the inventory: "+r.route);
+    }
+  }
+  const passed = (r,q,mode) => {
+    const e=fixedLifecycle.get(r.route+"#"+q.position);
+    return e?.[mode]===true||q.position<=(lifecycle.get(r.route+":"+mode)||0);
+  };
+  const lifecycleRows = rows.reduce((total,r)=>total+r.questions.filter(q=>
+    passed(r,q,"independent")&&passed(r,q,"recovery")).length,0);
+  const questionRows=validQuestions.size;
+  if(process.env.QA_REQUIRE_COMPLETE==="1") assert.equal(lifecycleRows,questionRows,"Question lifecycle evidence is incomplete");
   const tsv = [
     ["grade","route","title","bank_items","bank_kind","generated","explicit_retries","sequence","browser_title",
       "view","progress","model_labels","intro_button_clicks","hint_button","opened_controls","close_button","added_hint_text","text_remaining_after_close"],
@@ -132,10 +148,9 @@ function inventory({route,stage,grade,reason,title}) {
     const header="grade\troute\tquestion_index\tbank_kind\tstatic_source\tentry_scope\tlifecycle_without_help\tlifecycle_with_recovery\tindependent_limit\twrong_input_limit\toptional_hint_limit\tvariant_limit\tindependent_issue\trecovery_issue\n";
     const items=rows.flatMap(r=>r.questions.map(q=>{
       const e=fixedLifecycle.get(r.route+"#"+q.position);
-      const passed=mode=>e?.[mode]||q.position<=(lifecycle.get(r.route+":"+mode)||0);
       return [r.grade,r.route,q.position,r.bankKind,q.sourceType,
         q.position===1 && r.browser ? "stage-entry-only" : "unexercised",
-        passed("independent") ? "automated-browser" : "",passed("recovery") ? "automated-browser" : "",
+        passed(r,q,"independent") ? "automated-browser" : "",passed(r,q,"recovery") ? "automated-browser" : "",
         e?.independentUnavailable,e?.wrongUnavailable,e?.hintUnavailable,e?.variantUnavailable,
         e?.independentIssue,e?.recoveryIssue].map(cell=>String(cell??"").replace(/[\t\r\n]/g," ")).join("\t");
     }));
@@ -145,7 +160,7 @@ function inventory({route,stage,grade,reason,title}) {
     stages: rows.length, routesUnique:new Set(rows.map(r=>r.route)).size,
     staticKnown:rows.filter(r=>r.items!==null).length,
     knownItems:rows.reduce((n,r)=>n+(r.items??0),0),
-    questionRows:rows.reduce((n,r)=>n+r.questions.length,0),
+    questionRows, lifecycleRows, pendingLifecycleRows:questionRows-lifecycleRows,
     byBank: rows.reduce((totals,r)=>(totals[r.bankKind]=(totals[r.bankKind]||0)+r.items,totals),{}),
     lifecyclePasses: lifecycle.size,
     initialView:rows.filter(r=>r.browser?.title).length,

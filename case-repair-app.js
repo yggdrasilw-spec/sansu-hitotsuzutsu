@@ -109,7 +109,7 @@ const CaseRepairLesson=(()=>{
       }else if(saved.rule===null&&(action==="ordered"||action==="unordered")){
         const rule=action==="ordered";
         if(rule!==row().ordered)fail("rule","順番が 変わると、役目や 場所も 変わるか考えよう。");
-        else {saved.rule=rule;saved.note="";focus="view";}
+        else {saved.rule=rule;saved.open=false;saved.note="";focus="view";}
       }else if(saved.rule!==null){
         if(action==="check"){
           check();focus=saved.done?"next":"check";

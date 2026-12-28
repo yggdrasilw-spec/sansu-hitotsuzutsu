@@ -16,7 +16,9 @@ const NumbersPracticeLesson = (() => {
   const equation = () => stage.kind === "equation";
   const isGuided = () => equation() && state.results.length === 0 && !state.retry;
   const working = () => isGuided() && !state.worked;
-  const visibleHint = () => state.hintClosed || state.correct ? 0 : state.level;
+  const hintLevel = () => state.hintLevel ?? state.level;
+  const visibleHint = () => state.hintClosed || state.correct ? 0 : hintLevel();
+  const resetHint = () => Object.assign(state,{hintLevel:0,hintClosed:false,open:false});
   const retryNeeded = () => !state.retry && (state.wrong || state.level || isGuided());
 
   function load() {
@@ -181,7 +183,10 @@ const NumbersPracticeLesson = (() => {
     if (issue === "blank") return;
     state.wrong = true;
     state.hintClosed = false;
-    if (issue !== "digit" && state.level<3) state.level++;
+    if (issue !== "digit" && hintLevel()<3) {
+      state.hintLevel = hintLevel()+1;
+      state.level = Math.max(state.level,state.hintLevel);
+    }
   }
 
   function grade() {
@@ -201,6 +206,7 @@ const NumbersPracticeLesson = (() => {
       }
       if (working()) {
         state.worked = true;
+        resetHint();
         state.issue = "";
         return "prompt";
       }
@@ -252,6 +258,7 @@ const NumbersPracticeLesson = (() => {
       if (issue) miss(issue);
       else {
         state.bundled.push(...state.selected);
+        resetHint();
         state.selected = [];
         state.issue = "";
         focus = grouping() ? "dot-"+Array.from({length:current()},(_,i)=>i).find(i=>!state.bundled.includes(i)) : "digit-0";
@@ -264,8 +271,11 @@ const NumbersPracticeLesson = (() => {
         focus = "hint";
       } else {
         if (state.hintClosed) state.hintClosed = false;
-        else state.level = Math.min(4,state.level+1);
-        state.open = state.level===4;
+        else {
+          state.hintLevel = Math.min(4,hintLevel()+1);
+          state.level = Math.max(state.level,state.hintLevel);
+        }
+        state.open = hintLevel()===4;
         if (state.open) focus = "example";
       }
     } else if (action==="keys") state.keys = !state.keys;
