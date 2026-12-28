@@ -80,6 +80,16 @@ async function select(page,key,q,index,touch) {
         values[to]++;
       }
     }
+  } else if (key === "sortValues") {
+    const values=[...q.values];
+    const sorted=d.sorted(values);
+    for (let i=0; i<values.length; i++) {
+      if(values[i]===sorted[i]) continue;
+      const j=values.indexOf(sorted[i],i+1);
+      await tap("stats-sort-"+i);
+      await tap("stats-sort-"+j);
+      [values[i],values[j]]=[values[j],values[i]];
+    }
   } else if (d.board.includes(key)) {
     for (let n=0;n<answer;n++) await tap("plus");
   } else if (d.numeric.includes(key)) {

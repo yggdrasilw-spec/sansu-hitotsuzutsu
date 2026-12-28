@@ -173,14 +173,36 @@ const GradeSixRelationsStatsVisuals = (() => {
     }).join("")+'</ol>';
   }
 
-  function balancePicture(q,ctx) {
+  function balancePicture(q,ctx,locked=false) {
     const piles=ctx.statsPiles.length?ctx.statsPiles:q.values;
-    const max=Math.max(...q.values,...piles);
-    return '<figure class="geo-figure rs-balance"><div class="rs-piles" style="--pile-max:'+max+'">'+piles.map((count,i)=>
-      '<div class="rs-pile"><div class="rs-stack" aria-hidden="true">'+("<i></i>").repeat(count)+'</div>'+
-      ctx.button("stats-pile-"+i,"箱 "+(i+1)+"<br>"+count+" "+q.unit,'aria-label="箱 '+(i+1)+'、'+count+
-        ' '+q.unit+'" aria-pressed="'+(ctx.statsFrom===i)+'"')+'</div>').join("")+'</div><figcaption>合計 '+piles.reduce((a,b)=>a+b,0)+
-      ' '+q.unit+'。'+(ctx.statsFrom===null?"移す元の箱を選ぼう。":"移す先の箱を選ぶと、1 "+q.unit+"移ります。")+'</figcaption></figure>';
+    const total=piles.reduce((a,b)=>a+b,0);
+    const stack=(count,i)=>{
+      const selected=ctx.statsFrom===i;
+      const face='<span class="rs-stack" aria-hidden="true">'+("<i></i>").repeat(count)+'</span>'+
+        '<strong>箱 '+(i+1)+'</strong><span>'+count+' '+q.unit+'</span>';
+      return locked?'<div class="rs-pile">'+face+'</div>':
+        ctx.button("stats-pile-"+i,face,'aria-label="箱 '+(i+1)+'、'+count+' '+q.unit+
+          '" aria-pressed="'+selected+'"',"rs-pile quiet-button");
+    };
+    const instructions=locked?"ならした後の、同じ高さを見よう。":ctx.statsFrom===null?
+      "積み木を移す元の箱を押そう。":"移す先の箱を押すと、1 "+q.unit+"移ります。";
+    const ruler=[0,5,10,15].filter(n=>n<=total).map(n=>'<span style="--tick:'+n+'">'+n+'</span>').join("");
+    return '<figure class="geo-figure rs-balance" data-action-cue="tap"><figcaption>'+instructions+'</figcaption>'+
+      '<div class="rs-piles" style="--pile-max:'+total+'"><div class="rs-stack-axis" aria-hidden="true">'+ruler+'</div>'+
+      piles.map(stack).join("")+'</div>'+
+      '<p role="status">合計 '+total+' '+q.unit+'。積み木一つが 1 '+q.unit+'。</p>'+
+      (!locked&&ctx.statsBack?ctx.button("stats-move-back","一つ分の移動を戻す"):"")+'</figure>';
+  }
+
+  function orderPicture(q,ctx,locked=false) {
+    const values=ctx.statsOrder||(locked||ctx.value("sortValues")?d.sorted(q.values):q.values);
+    const cards=values.map((n,i)=>locked?'<span>'+n+'</span>':
+      ctx.button("stats-sort-"+i,String(n),'aria-label="'+(i+1)+' 番目の札、'+n+' '+q.unit+
+        '" aria-pressed="'+(ctx.statsFrom===i)+'"')).join("");
+    return '<figure class="geo-figure rs-order" data-action-cue="tap"><figcaption>'+
+      (locked?"小さい順の札。真ん中の位置を見よう。":ctx.statsFrom===null?"入れ替えたい札を一枚押そう。":
+        "次の札を押すと、二枚の場所が入れ替わります。")+
+      '</figcaption><div class="rs-order-cards" aria-label="数札（'+q.unit+'）">'+cards+'</div></figure>';
   }
 
   function statsPicture(q,key,ctx) {
@@ -188,7 +210,9 @@ const GradeSixRelationsStatsVisuals = (() => {
     if (key==="barHeight"||key==="histTotal") return histogram(q,key,ctx);
     if (key==="dotCount"||key==="compareView"||key==="rangeGroup") return dotsPicture(q,key,ctx);
     if (key==="balance") return balancePicture(q,ctx);
-    if (key==="sortValues"&&ctx.value("sortValues")) return '<p class="rs-sorted" aria-live="polite">小さい順 '+dataText(d.sorted(q.values))+'。</p>';
+    if (key==="mean" && old(ctx,"balance")) return balancePicture(q,ctx,true);
+    if (key==="sortValues") return orderPicture(q,ctx);
+    if (key==="median" && old(ctx,"sortValues")) return orderPicture(q,ctx,true);
     return "";
   }
 
@@ -202,8 +226,8 @@ const GradeSixRelationsStatsVisuals = (() => {
       return '<div class="geo-options">'+button("minus","棒を1下げる",count<=0?"disabled":"")+
         button("plus","棒を1上げる",count>=Math.max(5,...d.hist(q))?"disabled":"")+'</div>';
     }
-    if (key==="compareView"||key==="sortValues") return button("plus",key==="compareView" ?
-      (ctx.value(key)?"A を見る":"B を見る"):(ctx.value(key)?"元の順に戻す":"小さい順に並べる"));
+    if (key==="sortValues") return '<span class="visually-hidden">数札は二枚ずつ入れ替えられます。</span>';
+    if (key==="compareView") return button("plus",ctx.value(key)?"A を見る":"B を見る");
     return null;
   }
 

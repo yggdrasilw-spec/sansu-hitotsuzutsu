@@ -117,12 +117,17 @@ const GradeSixWorkedExamples = (() => {
     if (key==="balance" || key==="mean") {
       const m={mode:"statistics",values:[3,6,9],unit:"こ"};
       return [[draw(visuals,m,"balance"),"9この 箱から 3この 箱に 1こずつ 移す。"],
-        [draw(visuals,m,"balance",{}, {statsPiles:[6,6,6]}),"三つとも6こに なっても 合計は18この まま。ならした 一つ分は 6こ。"]];
+        [draw(visuals,m,"balance",{}, {statsPiles:[4,6,8]}),"9この箱を押し、次に3この箱を押す。1こ移ると4、6、8こ。合計18こはそのまま。"]];
+    }
+    if (key==="sortValues") {
+      const sample={mode:"statistics",values:[8,2,5,11],unit:"冊"};
+      return [[draw(visuals,sample,"sortValues"),"8冊の札を押し、次に2冊の札を押して入れ替える。"],
+        [draw(visuals,sample,"sortValues",{},{statsOrder:[2,8,5,11]}),"2、8、5、11に変わった。次は8と5を入れ替えて、小さい順にする。"]];
     }
     const m={mode:"statistics",values:[7,2,11,4,7],unit:"cm",mark:7};
     return [
       [draw(visuals,m,"dotCount"),"同じ 値は、その 目盛りの 上に 縦に 重ねる。7 cmには 点が 2つ。"],
-      [draw(visuals,m,"sortValues",{sortValues:1}),"小さい 順に 並べると 真ん中は7。中央値の 場所と、最も 点が 多い 値を それぞれ 見る。"],
+      [draw(visuals,m,"sortValues",{},{statsOrder:[2,4,7,7,11]}),"小さい 順に 並べると 真ん中は7。中央値の 場所と、最も 点が 多い 値を それぞれ 見る。"],
     ];
   }
 

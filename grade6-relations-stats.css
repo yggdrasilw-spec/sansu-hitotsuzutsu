@@ -68,6 +68,37 @@
 }
 .rs-chart button.rs-height-tick[aria-pressed="true"] { background:#335d7d; color:white; }
 .rs-chart button.rs-height-tick:focus-visible { outline:2px solid #132f46; z-index:1; }
+.rs-balance { --rs-unit:0.7rem; }
+.rs-balance .rs-piles { gap:0.2rem; flex-wrap:nowrap; }
+.rs-balance .rs-pile {
+  min-width: 56px;
+  padding: 0.25rem 0.2rem;
+  grid-template-rows:calc(var(--pile-max)*var(--rs-unit)) 1.25rem 1.25rem;
+  gap:0.1rem;
+  color: #24394a;
+}
+.rs-balance .rs-pile > span:last-child { white-space: nowrap; }
+.rs-balance .rs-pile[aria-pressed="true"], .rs-order-cards button[aria-pressed="true"] {
+  outline: 2px solid #315e7d;
+  outline-offset: -2px;
+  background: #e1edf5;
+}
+.rs-order-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-block: 0.6rem;
+}
+.rs-order-cards > * {
+  min-width: 38px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0.35rem;
+  font-weight: 700;
+}
+.rs-order-cards > span { background: #eef4f8; border-radius: 0.35rem; }
 .rs-piles {
   display: flex;
   flex-wrap: wrap;
@@ -81,17 +112,28 @@
   gap: 0.35rem;
 }
 .rs-stack {
-  min-height: calc(var(--pile-max) * 0.77rem);
+  min-height: calc(var(--pile-max) * var(--rs-unit,0.7rem));
   display: flex;
   flex-direction: column-reverse;
   align-items: stretch;
   width: 1.4rem;
 }
 .rs-stack i {
-  height: 0.76rem;
+  height: var(--rs-unit,0.7rem);
+  box-sizing:border-box;
   border: 1px solid #587993;
   background: #d5e7f3;
 }
+.rs-stack-axis {
+  position:relative; align-self:flex-start; flex:0 0 1.35rem;
+  height:calc(var(--pile-max)*var(--rs-unit));
+  margin-top:0.25rem; border-right:1px solid #7e97aa;
+}
+.rs-stack-axis span {
+  position:absolute; right:0; bottom:calc(var(--tick)*var(--rs-unit)); transform:translateY(50%);
+  padding-right:0.3rem; color:#304b5e; font-size:0.73rem;
+}
+.rs-stack-axis span::after { content:""; position:absolute; right:0; top:50%; width:0.24rem; border-top:1px solid #7e97aa; }
 .rs-piles button[aria-pressed="true"] {
   border: 2px solid #315e7d;
   background: #e1edf5;

@@ -101,3 +101,24 @@ test("histogram review variants keep disjoint equal bins and change the practice
   }
   assert.ok(checked.size>=60);
 });
+
+test("mean and median review changes the data and asks for the same measure unaided",()=>{
+  for (let i of [3,4]) {
+    for(const original of d.units["data-investigation"].stages[i].rows) {
+      const key=original.phases.at(-1);
+      const identities=new Set();
+      for(let offset=1;offset<=30;offset++) {
+        const q=d.practiceVariant(original,offset);
+        identities.add(d.practiceIdentity(q));
+        const ordered=q.values.slice().sort((a,b)=>a-b), n=ordered.length;
+        const answer=key==="mean"?ordered.reduce((a,b)=>a+b)/n:(ordered[(n-1)>>1]+ordered[n>>1])/2;
+        assert.deepEqual(q.phases,[key]);
+        assert.equal(q.unit,original.unit);
+        assert.notEqual(answer,d.targets[key](original));
+        if(key==="median") assert.equal(n%2,original.values.length%2);
+        assert.equal(d.check(q,key,String(answer)),"");
+      }
+      assert.equal(identities.size,30);
+    }
+  }
+});

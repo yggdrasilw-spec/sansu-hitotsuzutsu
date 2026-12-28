@@ -161,6 +161,19 @@ const GradeSixRelationsStatsData = (() => {
     return {...q,bounds,values,bin,intro:false};
   }
 
+  function representativeReview(q,offset) {
+    const key=q.phases.at(-1);
+    const base=19+2*offset;
+    const gap=2+offset%4;
+    const upper=1+offset%3;
+    const values=key==="mean" ? (q.values.length===4?[base-gap,base-1,base+1,base+gap]:[base-gap,base-1,base+gap+1]) :
+      q.values.length%2 ? [base+gap+2,base-2,base,base+1,base-4] : [base+gap+3,base-2,base+upper,base,base+upper+1,base-4];
+    return {...q,values,phases:[key],intro:false};
+  }
+
+  const practiceIdentity=q=>q.bounds?histogramIdentity(q):[q.phases.at(-1),q.unit,...q.values].join(":");
+  const practiceVariant=(q,offset)=>q.bounds?histogramReview(q,offset):representativeReview(q,offset);
+
   const histogramIdentity=q=>[q.phases[0],q.unit,q.bin,...q.bounds,"values",...q.values].join(":");
 
   const prompts={
@@ -244,6 +257,6 @@ const GradeSixRelationsStatsData = (() => {
     if (key==="plotRelation" && value===[y(q,q.x),q.x].join(",") && value!==expected) return "swapAxes";
     return value===expected?"":value===""?"empty":key;
   }
-  return {units,prompts,options,targets,numeric,board,check,y,average,median,range,frequencies,modes,bucket,hist,interval,sorted,histogramReview,histogramIdentity};
+  return {units,prompts,options,targets,numeric,board,check,y,average,median,range,frequencies,modes,bucket,hist,interval,sorted,histogramReview,histogramIdentity,practiceIdentity,practiceVariant};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixRelationsStatsData;
