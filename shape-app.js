@@ -6,20 +6,21 @@ const ShapeLesson = (() => {
   const fresh = (outcomes = []) => ({
     outcomes, phase: 0, levels: [], level: 0, open: false, demo: false, error: "", issue: "",
     tray: [], pieces: [], turn: 0, edges: [], start: null, count: null,
+    modelStep: 0, modelClosed: false, modelUsed: false, modelError: false,
   });
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(key)) || {}; } catch { return {}; }
   }
-  let panel, index, state, speak;
+  let panel, index, state, speak, stroke, suppressClick;
   const stage = () => stages[index];
   const finished = () => state.outcomes.length === stage().rows.length;
   const current = () => problem(stage(), state.outcomes.length);
   const phases = q => q.kind === "take" || q.kind === "sticks" ? 2 : 1;
-  const firstModel = () => !state.outcomes.length && state.phase === 0;
+  const firstModel = () => !LessonRuns.ordinal && !state.outcomes.length && state.phase === 0 && !state.modelClosed;
   const prompt = q => state.phase === phases(q) ? "できたよ。" : state.phase === 0 ? q.prompt :
     q.kind === "take" ? "トレーの さんかくは なんまい？" : "しるしを つけた ぼうは なんぼん？";
   const spoken = () => index === undefined ? "れんしゅうを えらぼう。" :
-    finished() ? "この れんしゅうは おわったよ。" : prompt(current());
+    finished() ? "この れんしゅうは おわったよ。" : firstModel() ? "べつの れいで、やりかたを みよう。" : prompt(current());
 
   function save() {
     const all = load();
@@ -133,17 +134,24 @@ const ShapeLesson = (() => {
 
   const point = dot => [26+50*(dot%3), 26+50*Math.floor(dot/3)];
   const drawEdge = (id,css) => line(...id.split(":").map(n => point(Number(n))),css);
-  function dotBoard(q, model = false) {
-    const reference = q.row.map(([a,b]) => edgeKey(a,b));
-    const actual = model || q.kind === "sticks" ? reference : [];
-    const guide = !model && state.open && state.level === 3 && reference.find(id => !state.edges.includes(id));
-    const segments = actual.map(id => drawEdge(id,"shape-line")).join("")+
-      (!model ? state.edges.map(id => drawEdge(id,"shape-line-marked")).join("") : "")+
-      (guide ? drawEdge(guide,"shape-line-guide") : "");
-    const dots = Array.from({length:9},(_,dot) => {
+  function dotGrid() {
+    return Array.from({length:9},(_,dot) => {
       const [x,y] = point(dot);
       return '<circle class="shape-dot" cx="'+x+'" cy="'+y+'" r="4"/>';
     }).join("");
+  }
+  function dotBoard(q, model = false) {
+    const reference = q.row.map(([a,b]) => edgeKey(a,b));
+    const actual = model || q.kind === "sticks" ? reference : [];
+    const drawn = q.kind === "dots" ? lineSegments(state.edges) : new Set(state.edges);
+    const guide = !model && state.open && state.level === 3 &&
+      (q.kind === "dots" ? [...lineSegments(reference)] : reference).find(id => !drawn.has(id));
+    const tracing = !model && q.kind === "dots" && state.phase === 0;
+    const segments = actual.map(id => drawEdge(id,"shape-line")).join("")+
+      (!model ? state.edges.map(id => drawEdge(id,"shape-line-marked")).join("") : "")+
+      (guide ? drawEdge(guide,"shape-line-guide") : "");
+    const dots = dotGrid();
+    const preview = tracing ? '<line class="shape-line-guide shape-drag-preview" visibility="hidden"/>' : '';
     const controls = Array.from({length:9},(_,dot) => {
       const neighbors = state.edges.map(id => id.split(":").map(Number)).filter(pair => pair.includes(dot))
         .map(pair => dotName(pair.find(n => n !== dot)));
@@ -152,9 +160,9 @@ const ShapeLesson = (() => {
     }).join("");
     const label = q.row.map(([a,b]) => dotName(a)+" と "+dotName(b)).join("。");
     const boardLabel = q.kind !== "sticks" ? "てんを むすぶ ところ" : state.phase === 0 ? "ぼうの てん" : "しるしの ある ぼう。"+label;
-    return '<div class="shape-dots" '+(model ? 'role="img" aria-label="みほん。'+label+'"' :
+    return '<div class="shape-dots'+(tracing ? ' shape-trace-surface' : '')+'" '+(model ? 'role="img" aria-label="みほん。'+label+'"' :
       'role="'+(state.phase === 0 ? "group" : "img")+'" aria-label="'+boardLabel+'"')+'>'+
-      svg(152,152,segments+dots)+(!model && state.phase === 0 ? '<div class="shape-points">'+controls+'</div>' : '')+'</div>';
+      svg(152,152,segments+preview+dots)+(!model && state.phase === 0 ? '<div class="shape-points">'+controls+'</div>' : '')+'</div>';
   }
 
   function lines(q) {
@@ -198,14 +206,32 @@ const ShapeLesson = (() => {
       }).join("")+'</div>';
   }
 
+  const exampleDots = [2,7];
+  function dotStarter(step) {
+    const [a,b] = exampleDots;
+    const target = exampleDots[step];
+    const edge = edgeKey(a,b);
+    const control = (i) => button("modeldot-"+i,"","shape-point"+(i === target ? " shape-model-target" : ""),
+      'aria-label="'+dotName(i)+'" aria-pressed="'+(step === 1 && i === a)+'"');
+    return '<div class="shape-model-pair"><div>みほん<div class="shape-dots" role="img" aria-label="'+
+      dotName(a)+'と'+dotName(b)+'が つながっている">'+svg(152,152,drawEdge(edge,"shape-line")+dotGrid())+
+      '</div></div><div>じぶんの ず<div class="shape-dots" role="group" aria-label="みほんと おなじ てんを おす">'+
+      svg(152,152,(step === 2 ? drawEdge(edge,"shape-line-marked") : "")+dotGrid())+
+      (step < 2 ? '<div class="shape-points">'+Array.from({length:9},(_,i)=>control(i)).join("")+'</div>' : "")+
+      '</div></div></div><p role="status">'+(state.modelError ? "みほんと おなじ ばしょを さがそう。" :
+        step === 0 ? "じぶんの ずの みぎうえを おそう。" : step === 1 ? "つぎは、したの れつの まんなか。" : "おなじ ばしょに せんが できたね。")+'</p>';
+  }
+
   function starterModel(kind) {
-    const step = state.modelStep || 0;
+    const step = state.modelStep;
+    if (kind === "dots") return '<section class="shape-starter" aria-label="べつの れい">'+dotStarter(step)+
+      '<div class="shape-actions">'+button("modelclose","もんだいへ",step === 2 ? "primary" : "quiet-button")+
+      (step === 2 ? button("modelagain","みほんを はじめから","quiet-button") : "")+'</div></section>';
     const notes = {
       take: ["さかいめで 分けると、さんかくは 2まい。", "1まいを おして、トレーへ。", "もう 1まいも うつす。ばしょが かわっても 2まい。"],
       turn: ["わくの かどと、さんかくの かどを みる。", "『まわす』を 1回 おすと、かどの むきが あう。", "あう ばしょを おすと、わくに ぴったり おける。"],
       build: ["あいている わくを みる。まず 1まいを おく。", "ななめの へんの となりに、もう 1まい。", "へんが ぴったり つながって、すきまは ない。"],
       sticks: ["ぼうを 1ぽん みつける。てんが りょうはし。", "てんを ひとつ おす。", "もう いっぽうの てんを おすと、その ぼうに しるしが つく。"],
-      dots: ["みほんは、ひだりしたと まんなかの うえが つながって いる。", "じぶんの ずの、ひだりしたを おす。", "まんなかの うえを おすと、おなじ せんが できる。"],
     }[kind];
     let drawing;
     if (kind === "take") drawing = triangle([step>0 ? 1 : 0,0],"shape-tile")+triangle([step===2 ? 1 : 0,2],"shape-tile");
@@ -216,13 +242,19 @@ const ShapeLesson = (() => {
       const points = [[20,38],[65,15],[90,38]];
       const dots = points.map(([x,y],i)=>'<circle class="shape-dot" cx="'+x+'" cy="'+y+'" r="'+(step===1 && i===0 ? 7 : 4)+'"/>').join("");
       const edge = cls=>line(points[0],points[1],cls);
-      if (kind === "dots") return '<figure class="shape-starter"><figcaption>べつの れい</figcaption><div class="shape-model-pair">'+
-        '<div>みほん'+svg(104,50,edge("shape-line")+dots)+'</div><div>じぶんの ず'+svg(104,50,(step===2 ? edge("shape-line-marked") : "")+dots)+
-        '</div></div><p role="status">'+notes[step]+'</p>'+button("model",step===2?"はじめを みる":"つぎの てを みる","quiet-button")+'</figure>';
       drawing = edge(step===2 ? "shape-line-marked" : "shape-line")+line(points[1],points[2],"shape-line")+dots;
     }
+    const steps = {
+      take:["1まいを はこぶ","もう 1まいを はこぶ"],
+      turn:["まわす","わくに おく"],
+      build:["1まい おく","もう 1まい おく"],
+      sticks:["はじめの てんを みる","つぎの てんに つなぐ"],
+    };
     return '<figure class="shape-starter"><figcaption>べつの れい</figcaption>'+svg(104,50,drawing)+
-      '<p role="status">'+notes[step]+'</p>'+button("model",step===2?"はじめを みる":"つぎの てを みる","quiet-button")+'</figure>';
+      '<p role="status">'+notes[step]+'</p><div class="shape-actions">'+
+      (step < 2 ? button("model",steps[kind][step],"primary") : "")+
+      button("modelclose","もんだいへ",step === 2 ? "primary" : "quiet-button")+
+      (step === 2 ? button("modelagain","みほんを はじめから","quiet-button") : "")+'</div></figure>';
   }
 
   function render(focus) {
@@ -232,16 +264,16 @@ const ShapeLesson = (() => {
     const canUndo = q && (state.edges.length || state.start !== null || state.tray.length || state.pieces.length);
     panel.innerHTML = '<a class="back-link" href="#shape">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p class="shape-progress">'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
-        '<h3 id="shape-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
-        (firstModel() && !state.open ? starterModel(q.kind) : '')+
-        (q.kind === "sticks" || q.kind === "dots" ? lines(q) : tiles(q))+
+        '<h3 id="shape-prompt" tabindex="-1">'+(firstModel() ? "べつの れいを みよう。" : prompt(q))+'</h3>'+
+        (firstModel() ? starterModel(q.kind) : (q.kind === "sticks" || q.kind === "dots" ? lines(q) : tiles(q))+
+        (q.kind === "dots" && live ? '<p class="shape-trace-note">てんを ふたつ おすか、てんから てんへ なぞろう。</p>' : "")+
         (live && state.phase === 1 ? countChoices(q) : "")+
         '<p id="shape-feedback" role="status">'+(feedback[state.error] || "")+'</p><div class="shape-actions">'+
         (live ? button("check","たしかめる","primary")+
           (state.phase === 0 && canUndo ? button("undo","ひとつ もどす","quiet-button") : "")+
           button("hint",state.open ? "ヒントを とじる" : "ヒント","quiet-button",'aria-expanded="'+state.open+'" aria-controls="shape-help"') :
           button("next","つぎへ","primary"))+'</div>'+
-        (live ? '<div id="shape-help" tabindex="-1"'+(state.open ? "" : " hidden")+'>'+(state.open ? hint(q) : "")+'</div>' : "") :
+        (live ? '<div id="shape-help" tabindex="-1"'+(state.open ? "" : " hidden")+'>'+(state.open ? hint(q) : "")+'</div>' : "")) :
         '<h3 id="shape-prompt" tabindex="-1">この れんしゅうは おわったよ</h3><p>じぶんで '+done+'もん ／ てだすけあり '+
         (state.outcomes.length-done)+'もん</p>'+(stages[index+1] ? '<a href="#shape/'+(index+2)+'">つぎの れんしゅうへ</a>' : ''));
     if (focus) (panel.querySelector(focus) || panel.querySelector("#shape-check"))?.focus({preventScroll:true});
@@ -271,8 +303,12 @@ const ShapeLesson = (() => {
       state.start = start === null ? dot : null;
       return "";
     }
+    return connectDots(q,start,dot);
+  }
+
+  function connectDots(q, start, end) {
     state.start = null;
-    const id = edgeKey(start,dot);
+    const id = edgeKey(start,end);
     if (q.kind === "sticks" && !q.row.some(pair => edgeKey(...pair) === id)) return "missing";
     state.edges = state.edges.includes(id) ? state.edges.filter(edge => edge !== id) : [...state.edges,id];
     return "";
@@ -297,7 +333,7 @@ const ShapeLesson = (() => {
 
   function handle(event) {
     const control = event.target.closest("[data-shape]");
-    if (!control) return;
+    if (!control || (event.detail && suppressClick && control.dataset.shape.startsWith("dot-"))) return;
     const q = current();
     const [action,value] = control.dataset.shape.split("-");
     let focus = "#"+control.id;
@@ -324,7 +360,7 @@ const ShapeLesson = (() => {
         const error = check(q);
         showError(error);
         if (error) break;
-        state.levels.push(firstModel() ? Math.max(1,state.level) : state.level);
+        state.levels.push(state.modelUsed && state.phase === 0 ? Math.max(1,state.level) : state.level);
         state.phase++;
         Object.assign(state,{level:0, open:false, issue:"", demo:false, start:null});
         focus = "#shape-prompt";
@@ -334,7 +370,24 @@ const ShapeLesson = (() => {
       case "hint": state.open = !state.open; state.level = Math.max(1,state.level); break;
       case "more": state.level = Math.min(4,state.level+1); focus = "#shape-help"; break;
       case "demo": state.demo = !state.demo; break;
-      case "model": state.modelStep = ((state.modelStep || 0)+1)%3; break;
+      case "model":
+        state.modelUsed = true;
+        state.modelStep++;
+        if (state.modelStep === 2) focus = "#shape-modelclose";
+        break;
+      case "modeldot":
+        state.modelUsed = true;
+        state.modelError = Number(value) !== exampleDots[state.modelStep];
+        if (!state.modelError) {
+          state.modelStep++;
+          focus = state.modelStep === 2 ? "#shape-modelclose" : "#shape-modeldot-"+exampleDots[state.modelStep];
+        }
+        break;
+      case "modelclose": state.modelClosed = true; focus = "#shape-prompt"; announce = true; break;
+      case "modelagain":
+        state.modelStep = 0;
+        focus = q.kind === "dots" ? "#shape-modeldot-"+exampleDots[0] : "#shape-model";
+        break;
       case "next": state = fresh([...state.outcomes,state.levels]); focus = "#shape-prompt"; announce = true; break;
     }
     save();
@@ -342,9 +395,51 @@ const ShapeLesson = (() => {
     if (announce) speak(spoken());
   }
 
+  function trace(event) {
+    if (event.type === "pointerdown") {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      const dot = event.target.closest(".shape-trace-surface .shape-point");
+      if (!dot) return;
+      stroke = {pointer:event.pointerId, dot, at:point(Number(dot.id.at(-1))), x:event.clientX,y:event.clientY, moved:false};
+      dot.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (!stroke || event.pointerId !== stroke.pointer) return;
+    const from = stroke.dot;
+    const board = from.closest(".shape-trace-surface");
+    if (!board?.isConnected) { stroke = null; return; }
+    const preview = board.querySelector(".shape-drag-preview");
+    if (event.type === "pointermove") {
+      if (!stroke.moved && Math.hypot(event.clientX-stroke.x,event.clientY-stroke.y)<8) return;
+      stroke.moved = true;
+      const box = preview.ownerSVGElement.getBoundingClientRect();
+      const scale = (value,min,size) => Math.max(0,Math.min(152,(value-min)*152/size));
+      preview.setAttribute("x1",stroke.at[0]);
+      preview.setAttribute("y1",stroke.at[1]);
+      preview.setAttribute("x2",scale(event.clientX,box.left,box.width));
+      preview.setAttribute("y2",scale(event.clientY,box.top,box.height));
+      preview.setAttribute("visibility","visible");
+      return;
+    }
+    const moved = stroke.moved;
+    stroke = null;
+    preview.setAttribute("visibility","hidden");
+    if (!moved) return;
+    suppressClick = true;
+    if (event.type !== "pointerup") return;
+    const end = document.elementFromPoint(event.clientX,event.clientY)?.closest(".shape-point");
+    if (!end || end === from || !board.contains(end)) return;
+    state.error = connectDots(current(),Number(from.id.at(-1)),Number(end.id.at(-1)));
+    save();
+    render("#"+end.id);
+  }
+
   function route(app, stageIndex, say, shouldFocus) {
     index = stageIndex;
     speak = say;
+    stroke = null;
+    suppressClick = false;
     app.innerHTML = '<section class="shape lesson-panel" aria-label="'+title+'"></section>';
     panel = app.firstElementChild;
     if (index === undefined) {
@@ -356,8 +451,13 @@ const ShapeLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,index));
-    state = load()[index] || fresh();
+    const previous = load()[index];
+    state = { ...fresh(), ...previous };
+    // Resume a pre-existing exercise where the learner left off.
+    if (previous && previous.modelClosed === undefined &&
+        (state.level || state.start !== null || state.tray.length || state.pieces.length || state.edges.length)) state.modelClosed = true;
     panel.addEventListener("click",handle);
+    for (const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]) panel.addEventListener(type,trace);
     render(shouldFocus ? "#stage-title" : "");
     if (shouldFocus) speak(spoken());
     return index;

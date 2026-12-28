@@ -87,3 +87,14 @@
 .shape-starter figcaption { font-weight: 750; }
 .shape-starter button { min-height: 44px; }
 .shape-model-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+
+.shape-trace-surface .shape-point { touch-action: none; }
+.shape-trace-note { margin-block: .5rem; }
+.shape-drag-preview { pointer-events: none; }
+.shape-starter .shape-dots svg { width: 100%; }
+.shape-model-target { outline: 2px dashed #846122; outline-offset: -4px; }
+.shape-model-pair .shape-dots { width: 100%; }
+@media (max-width: 390px) {
+  .shape-model-pair:has(.shape-dots) { grid-template-columns: 1fr; }
+  .shape-model-pair .shape-dots { width: 144px; }
+}
