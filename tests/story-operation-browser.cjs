@@ -98,11 +98,71 @@ async function complete(browser,width,touch) {
   }finally{await context.close();}
 }
 
+async function supportedRetry(browser,width,touch){
+  const ctx=await browser.newContext({viewport:{width,height:720},hasTouch:touch});
+  try{
+    await ctx.route(/^https?:/,route=>route.abort());
+    const p=await ctx.newPage(),errors=[];
+    p.on("pageerror",error=>errors.push(error.message));
+    const loc=id=>p.locator('[data-action="'+id+'"]');
+    const act=id=>loc(id)[touch?"tap":"press"](...(touch?[]:["Enter"]));
+    const answer=p.locator('[data-answer="total"]');
+    const status=p.locator('#fo-status');
+    const state=()=>p.evaluate(key=>JSON.parse(LessonRuns.storage.getItem(key))["choose-operation"],key);
+    const validate=async(op,n)=>{await act("operation-"+op);await answer.fill(String(n));await act("check");};
+    await p.goto(entry);
+    await act("intro");await act("intro");
+    for(let i=0;i<4;i++)await act("storytray-"+i);
+    await validate(2,12);await act("next");
+
+    await validate(2,35);
+    assert.match(await status.innerText(),/しゅるいを えらび直そう.*合わせる/);
+    assert.equal(await p.locator("mark").count(),0);
+    await validate(0,1);
+    assert.match(await status.innerText(),/しゅるいは 合っています.*こたえ/);
+    assert.equal(await p.locator("mark").count(),0);
+    await act("hint");
+    assert.equal(await p.locator("[data-read-text] mark").textContent(),"合わせる");
+    await act("storymodel");
+    assert.equal(await p.locator("#fo-story-help .fo-bundle").count(),2);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+    await act("hint");
+    await p.reload();
+    assert.equal((await state()).draft.storyAid,true);
+    assert.equal(await p.locator("[data-read-text] mark").count(),0);
+    await validate(0,12);
+    assert.equal((await state()).results.at(-1).observation,"supported");
+    await act("next");
+    const first=(await state()).storyPair;
+    assert(first && first.join(":")!=="7:5");
+    assert.match(await p.locator("[data-read-text]").innerText(),/黄色い 花/);
+    await p.reload();
+    assert.deepEqual((await state()).storyPair,first);
+    assert.equal(await loc("hint").count(),0);
+    await validate(0,first[0]+first[1]);
+    assert.deepEqual((await state()).results.at(-1),{item:1,observation:"first-independent",question:"0:"+first.join(":"),followUp:true});
+    await act("next");
+
+    await validate(1,2);
+    assert.match(await status.innerText(),/しゅるいを えらび直そう.*ずつ/);
+    await validate(2,15);
+    assert.equal((await state()).results.at(-1).observation,"retry");
+    await act("next");
+    await validate(1,12);
+    assert.equal((await state()).results.at(-1).observation,"first-independent");
+    await act("next");
+    assert.match(await p.locator("[data-stage-complete]").innerText(),/2 \/ 3/);
+    assert.deepEqual(errors,[]);
+    console.log(width+"px: distinct errors, optional support, restored draft, unexposed independent check and separate records");
+  }finally{await ctx.close();}
+}
+
 (async()=>{
   const browser=await chromium.launch({channel:"chrome"});
   try{
     await complete(browser,320,true);
     await complete(browser,1024,false);
+    for(const width of [320,390,1024]) await supportedRetry(browser,width,width<500);
   } finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

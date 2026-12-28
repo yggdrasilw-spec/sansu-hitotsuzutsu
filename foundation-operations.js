@@ -4,6 +4,33 @@ const FoundationOperationsLesson = (() => {
   const key = "sansu-hitotsuzutsu-foundation-operations-v1";
   const same = (a,b) => a.length === b.length && [...a].sort((x,y)=>x-y).every((x,i)=>x === b[i]);
   const range = size => Array.from({length:size}, (_,i)=>i);
+  const storyKey = q => [q.op,q.a,q.b].join(":");
+  const storyFocus = q => q.op===2?"ずつ":q.op===1?"のこる":"合わせる";
+  const storyAnswer = q => [q.a+q.b,q.a-q.b,q.a*q.b][q.op];
+  const storyCheck = (q,pair) => {
+    if (!pair) return q;
+    const [a,b]=pair;
+    const story=[
+      "黄色い 花が "+a+"本、むらさきの 花が "+b+"本。二つを 合わせると 何本？",
+      "シールが "+a+"まい。"+b+"まいを わたすと、何まい のこる？",
+      "おさらが "+b+"まい。どの おさらにも、いちごが "+a+"こずつ あります。ぜんぶで 何こ？",
+    ][q.op];
+    return {...q,a,b,story};
+  };
+  function newStoryPair(q, items, results) {
+    const seen = new Set([...items.map(storyKey),...results.map(row=>row.question)]);
+    const start = q.op===1?10:2;
+    const count = q.op===1?20:8;
+    // Start near the current quantities, then try other pairs of the same operation.
+    for (let shift=1;shift<=count;shift++) {
+      const a = start+((q.a-start+shift)%count+count)%count;
+      for (let extra=0;extra<8;extra++) {
+        const b = 2+((q.b-2+extra)%8+8)%8;
+        if (!seen.has(storyKey({op:q.op,a,b}))) return [a,b];
+      }
+    }
+    return null;
+  }
   const stripTarget = q => range(q.length).map(i=>q.start+i);
   const stripCovered = (q,pieces) => pieces.flatMap(p=>range(q.size).map(i=>p+i));
   const numbers = typeof GradeTwoNumberOperations === "undefined" ? null : GradeTwoNumberOperations;
@@ -31,7 +58,7 @@ const FoundationOperationsLesson = (() => {
     }
     if (isNumber(q)) return numbers.correct(q,d);
     if (q.kind === "operation") {
-      const answer=[q.a+q.b,q.a-q.b,q.a*q.b][q.op];
+      const answer=storyAnswer(q);
       const placed=!d.storyGroups || same(d.storyGroups,range(q.b));
       return placed && d.answers.op===String(q.op) && d.answers.total===String(answer);
     }
@@ -104,8 +131,14 @@ const FoundationOperationsLesson = (() => {
   function route(app,id,speak,focus) {
     const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id] || upperCurriculum.units[id] || middleCurriculum.units[id];
     const pass = read()[id];
-    const state = pass && Array.isArray(pass.results) && pass.results.length <= lesson.items.length
+    const storyLesson = id==="choose-operation";
+    const state = pass && Array.isArray(pass.results) &&
+      (storyLesson?pass.results.filter(row=>!row.followUp).length:pass.results.length) <= lesson.items.length
       ? pass : {index:0,results:[],intro:0,draft:draft(lesson.items[0],true)};
+    const current = () => {
+      const item=lesson.items[state.index];
+      return item&&storyLesson?storyCheck(item,state.storyPair):item;
+    };
     const panel = document.createElement("section");
     panel.className = "lesson-panel foundation-operations";
     panel.setAttribute("aria-labelledby","stage-title");
@@ -214,7 +247,8 @@ const FoundationOperationsLesson = (() => {
       if (q.kind === "operation") {
         const labels=["たし算","ひき算","かけ算"], signs=["＋","−","×"];
         const selected=d.answers.op;
-        const story='<p data-read-text>'+q.story+'</p>';
+        const focus=storyFocus(q);
+        const story='<p data-read-text>'+(d.storyAid&&d.help?q.story.replace(focus,"<mark>"+focus+"</mark>"):q.story)+'</p>';
         const placed=d.storyGroups;
         const filled=placed?.length===q.b;
         const cue=filled?"できた 図に 合う 計算を えらぼう。":
@@ -262,6 +296,23 @@ const FoundationOperationsLesson = (() => {
         '</div><div class="fo-entry">'+input(d,"groups","何くみ？")+input(d,"loose","ばらは 何こ？")+'</div>';
     }
 
+    function storyHelp(q,d) {
+      const words=[
+        "二つを「合わせる」とき。二つの 花の まとまりを ならべよう。",
+        "「のこる」とき。はじめの 数から、わたす 分を とって みよう。",
+        "「ずつ」の 前が 一つ分。いくつの くみに 同じ 数が あるか 見よう。",
+      ][q.op];
+      const action=["二つの まとまりを ならべる","わたす 分を とる","同じ 数ずつ 入れる"][q.op];
+      const dots = n=>'●'.repeat(Math.max(n,0));
+      const model=[
+        '<div class="fo-entry"><span class="fo-bundle">'+q.a+'本 '+dots(q.a)+'</span><span class="fo-bundle">'+q.b+'本 '+dots(q.b)+'</span></div>',
+        '<div class="fo-entry"><span class="fo-bundle">まだ ある分 '+dots(q.a-q.b)+'</span><span class="fo-bundle">わたした分 <s>'+dots(q.b)+'</s></span></div>',
+        storyTrays(q,range(q.b),false),
+      ][q.op];
+      return '<div class="question" id="fo-story-help"><p>'+words+'</p>'+
+        (d.storyModel?model:button("storymodel",action,'data-action-cue="action"'))+'</div>';
+    }
+
     function introduction() {
       const model=introductions[id], step=state.intro;
       if(!model||state.index!==0||!(step<2)) return "";
@@ -273,15 +324,16 @@ const FoundationOperationsLesson = (() => {
 
     function render(focusTarget, message="") {
       const example=introduction();
-      const q = lesson.items[state.index];
+      const q = current();
       const d = state.draft;
       const results = state.results;
       const firstCorrect = results.filter(row=>row.observation==="first-independent").length;
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 tabindex="-1" id="stage-title">'+lesson.title+'</h2>'+
         (example || (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
-          ' '+(state.index+1)+' / '+lesson.items.length+'</p>' + (d.done ? button("next","つぎへ","class=\"primary\"") :
-          activity(q,d)+(state.index===0?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
-          (d.help&&!d.done?'<p>'+ (d.storyGroups?"どの わくにも 同じ 数が 入るよ。1わくの 数と、わくの 数を 見よう。":lesson.hint)+'</p>'+(q.kind==="strip" && d.tried ?
+          ' '+(state.index+1)+' / '+lesson.items.length+(state.storyPair?'　別の 問題':'')+'</p>' +
+          (d.done ? button("next",d.storyAid&&newStoryPair(q,lesson.items,results)?"別の 問題を 自分で":"つぎへ","class=\"primary\"") :
+          activity(q,d)+((state.index===0||storyLesson&&d.storyIssue)?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
+          (d.help&&d.storyAid?storyHelp(q,d):d.help?'<p>'+ (d.storyGroups?"どの わくにも 同じ 数が 入るよ。1わくの 数と、わくの 数を 見よう。":lesson.hint)+'</p>'+(q.kind==="strip" && d.tried ?
             '<figure class="fo-strip-board fo-strip-sample">'+stripDiagram({start:0,length:4,size:2},[0,2],4)+
             '<figcaption>みほん。こまの はしと はしを そろえる。</figcaption></figure>' : ""):"")+(d.done||d.storyGroups&&d.storyGroups.length!==q.b?"":button("check","たしかめる",'class="primary"'))) :
           '<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
@@ -315,7 +367,7 @@ const FoundationOperationsLesson = (() => {
       const [op,first,second] = action.split("-");
       const i = Number(first);
       const d = state.draft;
-      const q = lesson.items[state.index];
+      const q = current();
       let message = "";
       let focusTarget = '[data-action="'+action+'"]';
       if (op==="scene") {
@@ -382,11 +434,20 @@ const FoundationOperationsLesson = (() => {
         if(change.message)message=change.message;
         if(change.focus)focusTarget=change.focus;
       }
-      if (op==="hint") d.help = !d.help;
+      if (op==="hint") {
+        d.help = !d.help;
+        if (storyLesson&&state.index>0&&d.help) d.storyAid = true;
+      }
+      if (op==="storymodel" && d.storyAid) {
+        d.storyModel = true;
+        focusTarget='button[data-action="hint"]';
+      }
       if (op==="check" && !d.done) {
         if (correct(q,d)) {
           d.done = true;
-          state.results.push({item:state.index,observation:state.index===0?"practice":d.tried?"retry":"first-independent"});
+          const observation=state.index===0?"practice":d.storyAid?"supported":d.tried?"retry":"first-independent";
+          state.results.push({item:state.index,observation,
+            ...(storyLesson?{question:storyKey(q),...(state.storyPair?{followUp:true}:{})}:{})});
           focusTarget = '[data-action="next"]';
           message = "できたよ。";
         } else {
@@ -398,7 +459,10 @@ const FoundationOperationsLesson = (() => {
             message = q.kind==="scene" ? "おはなしを さいごまで うごかそう。" : "こたえを 入れてから たしかめよう。";
           } else {
             d.tried = true;
-            message = q.kind==="strip" && state.index===0?"こまの あいだの すきま、かさなり、おびから はみでた ところを みよう。":
+            if(storyLesson&&state.index>0) d.storyIssue=d.answers.op!==String(q.op)?"operation":"number";
+            message = d.storyIssue==="operation"?"計算の しゅるいを えらび直そう。お話の「"+storyFocus(q)+"」の あたりを 読もう。":
+              d.storyIssue==="number"?"計算の しゅるいは 合っています。式の 二つの 数を 見ながら、こたえを たしかめよう。":
+              q.kind==="strip" && state.index===0?"こまの あいだの すきま、かさなり、おびから はみでた ところを みよう。":
               q.kind==="share" && state.index===0?"のこっている 数と、それぞれの おさらの 数を 見くらべよう。":
               d.storyGroups && d.answers.op!==String(q.op)?"同じ 数が いくつの わくに 入っているかな。図を 見て、計算を えらび直そう。":
               state.index===0 ? "もう一度。ヒントも 見られるよ。" : "もう一度 たしかめよう。";
@@ -406,8 +470,13 @@ const FoundationOperationsLesson = (() => {
         }
       }
       if (op==="next") {
-        state.index++;
-        if (lesson.items[state.index]) state.draft = draft(lesson.items[state.index]);
+        const freshPair = storyLesson&&d.storyAid?newStoryPair(q,lesson.items,state.results):null;
+        if (freshPair) state.storyPair = freshPair;
+        else {
+          delete state.storyPair;
+          state.index++;
+        }
+        if (current()) state.draft = draft(current());
         focusTarget = "#stage-title";
       }
       save();
