@@ -34,7 +34,7 @@ const CarryLesson = (() => {
     rest: ["うしろの かずを ふたつに わけたよ。", "10に いれた ぶんと のこりを あわせると、もとの かずだよ。", "10に いれた ぶんを とって、のこりを かぞえよう。"],
     total: ["10と、のこりの ふたつを みよう。", "わくの なかの まとまりは 10こだよ。のこりも いっしょに かぞえるよ。", "10から はじめて、のこりを ひとつずつ たそう。"],
   };
-  let panel, index, state, say, stroke, swallowClick;
+  let panel, index, state, say, stroke, swallowClick, connectFrame;
   const current = () => stages[index];
   const row = () => current().rows[state.results.length];
   const phase = () => current().phases[state.levels.length];
@@ -136,6 +136,12 @@ const CarryLesson = (() => {
 
   function equation({ a, b, gap, rest, total }, kind) {
     const base = '<div class="carry-equation">'+a+' ＋ '+b+' ＝ '+(kind ? '？' : total)+'</div>';
+    if (connectFrame && index < 2 && ["ring","move","rest","total",undefined].includes(kind)) {
+      const tail = !kind || kind==="total" ? rest : "□";
+      return '<div class="carry-equation">'+a+' ＋ '+b+' ＝ 10 ＋ '+tail+'</div>'+
+        '<small>'+a+' に '+gap+'こ いれて 10。'+b+'この うち のこりは '+tail+'こ。</small>'+
+        (!kind ? '<p>10 ＋ '+rest+' ＝ '+total+'</p>' : "");
+    }
     if (index !== 2) return base;
     if (kind === "gap") return base+'<p data-read-question>'+a+' ＋ □ ＝ 10</p>';
     if (kind === "rest") return base+'<p>'+b+' を '+gap+' と □ に わける</p>';
@@ -344,7 +350,8 @@ const CarryLesson = (() => {
     render("carry-prompt");
   }
 
-  function route(app, stageIndex, speak, shouldFocus) {
+  function route(app, stageIndex, speak, shouldFocus, connect = false) {
+    connectFrame = connect;
     index = stageIndex;
     say = speak;
     stroke = null;

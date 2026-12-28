@@ -1,0 +1,19 @@
+.step-mode .site-header .brand,.step-mode #exercise-contents,.step-mode #app .back-link,.step-mode #app .lesson-db{display:none}
+.step-mode .site-header{background:white;padding:0}
+.step-mode .site-header-inner{justify-content:flex-end;min-height:0;padding-block:2px}
+.step-mode .step-head,.step-mode #learning-audio:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;padding-block:2px}
+.step-mode .step-head strong{color:#075e54}
+.step-mode button{min-height:44px}
+.step-mode .step-finish,.step-mode .step-strips{text-align:center;max-width:680px;margin:auto}
+.step-mode .step-finish div,.step-mode .step-strips .strip-buttons{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem}
+.step-mode .step-strips button{margin:.25rem}
+.step-strips h2,.step-strips h3{margin:8px auto}
+.step-strips .strip-box{position:relative;margin:18px auto;max-width:510px}
+.step-strips .strip-row{display:grid;grid-template-columns:repeat(var(--cells),1fr);height:52px;border:2px solid #193954}
+.step-strips .strip-row span+span{border-left:2px solid #193954}
+.step-strips .strip-row .upper{background:#5fc7b6}
+.step-strips .strip-row .lower{background:repeating-linear-gradient(115deg,#f9c776,#f9c776 6px,#ec9c37 6px,#ec9c37 10px)}
+.step-strips .strip-ghost{position:absolute;inset:0}
+.step-strips .strip-ghost .strip-row span+span{border-left:2px dashed #374457}
+.step-strips aside{color:#81430a;font-weight:700}
+@media(max-width:420px){.step-mode .shell{padding-inline:10px}.step-mode .lesson-panel{padding:10px}.step-mode #stage-title{font-size:1.15rem}.step-mode .step-strips button{padding:9px}}

@@ -1005,6 +1005,11 @@ app.addEventListener("click", ColumnLesson.onClick);
 app.addEventListener("input", event => { if (!event.target.dataset.columnAid) ColumnLesson.onInput(event); });
 app.addEventListener("change", event => { if (event.target.dataset.columnAid) ColumnLesson.onInput(event); });
 app.addEventListener("submit", ColumnLesson.onSubmit);
-window.addEventListener("hashchange", () => route());
+const stepLesson = new URLSearchParams(location.search).get("stepLesson");
+window.addEventListener("hashchange", () => stepLesson ? location.reload() : route());
 SansuLearningControls.setup(saved, persist);
-route(new URLSearchParams(location.search).has("review") || location.hash.startsWith("#review-one/") || new URLSearchParams(location.search).has("review6") || location.hash.startsWith("#review-six/"));
+if (stepLesson) {
+  import("./tutor-session.mjs?v=2").then(module => module.openPractice(app,stepLesson)).catch(() => {
+    app.innerHTML='<p>練習を 開けませんでした。</p><a href="../shogakusansu-trial/tutor-lab/">レッスンに もどる</a>';
+  });
+} else route(new URLSearchParams(location.search).has("review") || location.hash.startsWith("#review-one/") || new URLSearchParams(location.search).has("review6") || location.hash.startsWith("#review-six/"));
