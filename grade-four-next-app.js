@@ -25,7 +25,8 @@ const GradeFourNextLesson = (() => {
   };
   const phases=["quotient","multiply","subtract","drop"];
   let host,id,course,stage,index,state,narrate;
-  const key=()=> "sansu-hitotsuzutsu-"+id+"-v1";
+  const key=()=> stage===GradeFourDivision.twoDigitDrop ? "sansu-hitotsuzutsu-divpen-2digits-v1" :
+    "sansu-hitotsuzutsu-"+id+"-v1";
   function read() {
     try { return JSON.parse(LessonRuns.storage.getItem(key())) || {}; } catch { return {}; }
   }
@@ -179,7 +180,7 @@ const GradeFourNextLesson = (() => {
       '<p>はじめに 自分で できた '+solved+'問 ／ 3問</p>'+
       '<p>支援を 使って できた '+supported+'問。べつの 問題で 自分で できた '+retry+'問。</p>'+
       button("restart","はじめから")+
-      (course.stages[index+1] ? '<a class="back-link" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>' : "");
+      (stage===GradeFourDivision.twoDigitDrop ? "" : course.stages[index+1] ? '<a class="back-link" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>' : "");
   }
 
   function questionModel(q,step,done){
@@ -219,6 +220,13 @@ const GradeFourNextLesson = (() => {
     }
     host.innerHTML='<a class="back-link" href="'+SansuContents.hashFor(id)+'">もくじへ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    if(stage===GradeFourDivision.twoDigitDrop) {
+      const link=document.createElement("a");
+      link.className=state.mode==="end" ? "primary" : "back-link";
+      link.href="?lecture=divpen&practice=standard#division-column/3";
+      link.textContent="3けたも ある 練習へ";
+      host.append(link);
+    }
     const value=host.querySelector("#g4next-value");
     if(value) value.value=state.answer??"";
     if (focus) (host.querySelector("#"+focus) || host.querySelector("#g4next-prompt")).focus({preventScroll:focus!=="g4next-help"});
@@ -311,10 +319,10 @@ const GradeFourNextLesson = (() => {
     if (focus==="g4next-prompt") narrate(spoken());
   }
 
-  function route(app,unit,requested,speech,focus) {
+  function route(app,unit,requested,speech,focus,twoDigits=false) {
     id=unit;
     course=courses[unit];
-    stage=null;
+    stage=twoDigits ? GradeFourDivision.twoDigitDrop : null;
     narrate=speech;
     app.innerHTML='<section class="lesson-panel g4next-lesson" aria-label="'+course.title+'"></section>';
     host=app.firstElementChild;
@@ -326,7 +334,7 @@ const GradeFourNextLesson = (() => {
         '<details><summary>おさらい</summary><p><a href="#'+prerequisite[id][0]+'">'+prerequisite[id][1]+"</a></p></details>";
     } else {
       index=Math.max(0,Math.min(course.stages.length-1,requested));
-      stage=LessonRuns.order(course.stages[index]);
+      if(!twoDigits) stage=LessonRuns.order(course.stages[index]);
       if(saved[index]) state=saved[index];
       else fresh(stage.solo?"work":"guide");
       render();

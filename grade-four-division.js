@@ -157,6 +157,13 @@ const GradeFourDivision = (() => {
     stage("別の わり算を 自分で たしかめる",[column,same],n=>n%3===1 ?
       invariant(n+13) : workTask((19+n)*(31+n)+3+n%4,19+n,"work"),true),
   ];
-  return {title:"わり算の筆算",stages,calculate};
+  // Only the return path from the two-digit film. Reuse the existing
+  // diagram, trace, support and scoring. Seeds 7–9 are separate examples.
+  const dropPairs=[[56,2],[58,2],[72,3],[73,3],[76,2],[78,3],[77,3],[86,3],[82,3],[70,2]];
+  const twoDigitDrop=stage("2けたの 筆算　おろす",[column],seed=>{
+    const [n,d]=dropPairs[seed];
+    return workTask(n,d,"work");
+  });
+  return {title:"わり算の筆算",stages,calculate,twoDigitDrop};
 })();
 if (typeof module === "object") module.exports = GradeFourDivision;

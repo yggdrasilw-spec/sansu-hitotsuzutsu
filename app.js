@@ -193,8 +193,12 @@ function routeLesson(shouldFocus) {
   if (gradeFourNext) {
     state.unit = null;
     const [, unit, step] = gradeFourNext;
-    const stage = GradeFourNextLesson.route(app, unit, step ? Number(step)-1 : undefined, speak, shouldFocus);
+    const twoDigits = lectureId==="divpen" && unit==="division-column" && step==="3" &&
+      !LessonRuns.ordinal && new URLSearchParams(location.search).get("practice")!=="standard";
+    const stage = GradeFourNextLesson.route(app, unit, step ? Number(step)-1 : undefined, speak, shouldFocus,twoDigits);
     if (stage !== null) addDbReturn(unit,stage);
+    // Preserve the topic link, but never award completion of the regular stage.
+    if (twoDigits) currentExercise=null;
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
