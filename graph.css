@@ -123,6 +123,10 @@
   outline: 3px solid #1c59ab;
   outline-offset: -3px;
 }
+.graph-lesson .graph-column-select { min-height:44px; width:100%; padding:.2rem .35rem; }
+.graph-lesson .graph-column-select[aria-pressed="true"] { outline:2px solid #306186; outline-offset:-2px; }
+.graph-grid td.graph-column-picked, .graph-table tr.graph-column-picked > * { box-shadow:inset 0 0 0 2px #306186; }
+.graph-grid td.graph-column-picked > .graph-cell { border-inline:3px solid #306186; }
 .graph-tally-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2rem; }
 .graph-tally-row .quiet-button { min-width: 44px; padding-inline: .25rem; }
 .graph-tallies { min-width: 2rem; color: #163b66; font-weight: 800; overflow-wrap: anywhere; }
@@ -143,6 +147,7 @@
 .graph-lesson .column-hint { max-width: 33rem; }
 .graph-pair { font-weight: 700; }
 @media (max-width:420px) {
+  .graph-lesson .graph-reading .graph-cell { min-height: 32px; }
   .graph-table th, .graph-table td { padding-inline: .25rem; }
   .graph-table tbody th .graph-icon { display: block; margin: 0 0 .15rem; }
   .graph-tally-row .graph-tallies { min-width: 1.6rem; }

@@ -112,3 +112,26 @@ test("unseen tally examples keep exact one-to-one totals and numeric rows",()=>{
     assert.equal(verdict(q,"table",{numbers:q.counts.map(String)}).code,"ok");
   }
 });
+
+test("fresh comparisons require reading names across orders and cover tie, greater, less and zero",()=>{
+  const {comparisonReview,comparisonReviewCount}=require("../graph-data.js");
+  const signature=q=>[q.subject,...q.counts].join(":");
+  const used=new Set(stages.flatMap(stage=>stage.rows.map((_,i)=>signature(problem(stage,i)))));
+  const relations=new Set();
+  let hasZero=false;
+  for(let i=0;i<comparisonReviewCount;i++){
+    const q=comparisonReview(i);
+    assert.ok(!used.has(signature(q)),signature(q));
+    used.add(signature(q));
+    assert.notDeepEqual(q.order,[0,1,2]);
+    const counts=q.names.map((_,k)=>q.pictures.filter(kind=>kind===k).length);
+    const [a,b]=q.pair.map(k=>counts[k]);
+    const relation=a===b?"equal":a>b?"more":"less";
+    relations.add(relation);
+    hasZero ||= counts.includes(0);
+    assert.equal(verdict(q,"readTable",{numbers:counts.map(String)}).code,"ok");
+    assert.equal(verdict(q,"compare",{choice:relation}).code,"ok");
+  }
+  assert.deepEqual([...relations].sort(),["equal","less","more"]);
+  assert.ok(hasZero);
+});
