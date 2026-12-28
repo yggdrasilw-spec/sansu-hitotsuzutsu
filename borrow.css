@@ -31,3 +31,7 @@
 }
 
 .bridge-preview .carry-cell .unit-glyph { filter: grayscale(1); }
+
+.borrow-lesson .borrow-count-cell { position: relative; }
+.borrow-lesson .borrow-count-cell[aria-pressed="true"]::after { content: none; }
+.borrow-count-cell b { position: absolute; inset-block-start: 0; inset-inline-end: 2px; color: #123e2e; background: #fff; padding-inline: 2px; }

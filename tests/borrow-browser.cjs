@@ -50,7 +50,14 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await tap("try-remove");
       await press("try-remove");
       assert.equal(await count("[data-cut]"), 3);
+      assert.match(await text(".borrow-lesson"),/10 − 3 ＝ 7/);
+      assert.equal(await count(id("begin")),0);
+      assert.equal(await count(".borrow-joined"),0);
+      await tap("try-add-loose");
       assert.match(await text(".borrow-lesson"),/7 ＋ 2 ＝ 9/);
+      assert.equal(await count(".borrow-joined [data-cut]"),3);
+      assert.equal(await count(".borrow-joined .carry-cell:not([data-cut])"),9);
+      await shot("00-joining-warmup");
       await tap("begin");
     }
     if (i === 1 || i === 2) {
@@ -149,11 +156,35 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
               await shot("04-independent");
             }
           }
+          if (phase === "rest" && i < 2 && !first) {
+            assert.equal(await count(id("count-toggle")),0);
+            if (i === 1 && j === 0) {
+              await tap("hint");
+              await press("more");
+              await tap("count-toggle");
+              await press("count-"+b);
+              assert.equal(await count('[data-count][aria-pressed="true"]'),1);
+              await tap("hint");
+              assert.equal(await count("[data-count]"),0);
+              assert.equal(await count(id("count-toggle")),0);
+            }
+          }
           if (i === 0 && phase === "rest") {
             if (first) {
               await tap("choice-"+b);
               await press("check");
               assert.match(await text(id("status")), /とった/);
+              await tap("count-toggle");
+              assert.equal(await count("[data-cut]"),b);
+              assert.equal(await count("[data-count]"),rest);
+              await press("count-"+b);
+              assert.equal(await count('[data-count][aria-pressed="true"]'),1);
+              await evalIn("window.__borrowQaPrevious = true");
+              await send("Page.reload");
+              await wait('!window.__borrowQaPrevious && !!document.querySelector("[data-count][aria-pressed=true]")');
+              await shot("02-count-remaining");
+              await tap("count-toggle");
+              assert.equal(await count("[data-count]"),0);
             }
             await tap("choice-"+rest);
             await press("check");

@@ -46,12 +46,15 @@ const BorrowLesson = (() => {
   const solo = () => index === stages.length - 1;
   const guided = () => state.hint === 3 && state.open;
   const takeCount = () => state.selected.length;
+  const firstCount = () => index === 0 && !state.results.length;
+  const countTool = kind => kind === "rest" && !bridge() && index < 2 &&
+    (state.counting || firstCount() || state.open && state.hint >= 2);
   const tile = '<span class="unit-glyph shape0" aria-hidden="true"></span>';
   const guide = visible => visible ? " data-guide" : "";
   const button = (id, label, attrs = "", style = "quiet-button") =>
     '<button type="button" id="borrow-'+id+'" class="'+style+'"'+attrs+'>'+label+'</button>';
   const fresh = (results = [], keypad = false) =>
-    ({ results, keypad, levels: [], selected: [], value: "", hint: 0, level: 0, open: false, issue: "" });
+    ({ results, keypad, levels: [], selected: [], countMarks: [], counting: false, value: "", hint: 0, level: 0, open: false, issue: "" });
 
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
@@ -97,16 +100,24 @@ const BorrowLesson = (() => {
         return button("piece-"+i, tile, ' data-piece="'+i+'" aria-label="'+(i+1)+'ばんめの ブロック" aria-pressed="'+removed(i)+'"'+
           guide(guided() && takeCount() < b && i === first), "carry-piece");
       }
-      return removed(i)
-        ? cell("×", ' data-cut role="img" aria-label="とった あと"')
-        : cell(tile, ' role="img" aria-label="わくの ブロック"'+guide(guided() && kind === "rest" && i === first));
+      if (removed(i)) return cell("×", ' data-cut role="img" aria-label="とった あと"');
+      if (kind === "rest" && state.counting) {
+        const marked = state.countMarks.includes(i);
+        return button("count-"+i, tile+(marked ? '<b aria-hidden="true">✓</b>' : ""),
+          ' data-count="'+i+'" aria-label="わくの '+(i+1)+'ばんめ。のこった ブロック" aria-pressed="'+marked+'"',
+          "carry-piece borrow-count-cell");
+      }
+      return cell(tile, ' role="img" aria-label="わくの ブロック"'+guide(guided() && kind === "rest" && i === first));
     }).join("");
     const joined = !kind || kind === "total";
     const original = '<div class="carry-grid">'+pile(ones)+'</div>';
     return '<div class="carry-board"><div class="borrow-group">'+
       '<h4>'+(joined ? "のこった ブロック" : "10を ほどいた わく")+'</h4>'+
       (joined ? '<div class="borrow-joined">'+frame(cells)+
-        '<div class="carry-beside carry-second" aria-label="あわせた ばら">'+pile(ones)+'</div></div>' : frame(cells))+'</div>'+
+        '<div class="carry-beside carry-second" aria-label="あわせた ばら">'+pile(ones)+'</div></div>' : frame(cells))+
+      (kind === "rest" ? '<small>×は とった あと。</small>' : "")+
+      (countTool(kind) ? button("count-toggle",state.counting ? "しるしを けす" : "のこりに しるし",
+        ' aria-pressed="'+state.counting+'"') : "")+'</div>'+
       (joined ? '' : '<div class="borrow-group carry-second">'+
         (kind === "join" ? button("join", "もとの ばらを はこぶ", guide(guided())) : '<h4>もとの ばら</h4>')+original+'</div>')+
       '</div>'+
@@ -145,7 +156,8 @@ const BorrowLesson = (() => {
     }
     if (state.warmup === 0) return "2こでは たりないね。10の たばを おそう。";
     if (state.warmup < 4) return "ほどいた 10から、てんせんの ブロックを とろう。";
-    return "×は とった ところ。そとの 2こは そのまま。";
+    if (state.warmup === 4) return "×は とった あと。のこりに、そとの 2こを あわせよう。";
+    return "わくの 7こと、もとの 2こを あわせると 9こ。";
   }
 
   function tryBorrow() {
@@ -154,7 +166,7 @@ const BorrowLesson = (() => {
         '<i class="dot"></i>'.repeat(10)+'</span>';
       return button("try-open", bundle, ' data-guide aria-label="10の たばを ほどく"', "quiet-button borrow-bundle");
     }
-    const removed = state.warmup-1;
+    const removed = Math.min(3,state.warmup-1);
     const cells = Array.from({length:10},(_,i)=>{
       if (i < removed) return cell("×", ' data-cut role="img" aria-label="とった あと"');
       if (i === removed && removed < 3) {
@@ -192,9 +204,13 @@ const BorrowLesson = (() => {
         (step === 0 ? "" : bridgeSteps(q, step === 1 ? "carry" : "total", "try-carry"))+
         (step === 2 ? '<p>わくに のこった 2こと、もとの ばら 2こを あわせたよ。</p>' : "")+
         (step === 2 ? button("begin", "れんしゅうへ", "", "primary") : "") :
-        '<p class="borrow-equation-line">12 − 3</p><div class="carry-board"><div class="borrow-group">'+tryBorrow()+'</div>'+
-          '<div class="borrow-group carry-second"><strong>もとの ばら 2こ</strong><div class="carry-grid">'+pile(2)+'</div></div></div>'+
-          (step === 4 ? '<p>10 − 3 ＝ 7。7 ＋ 2 ＝ 9。</p>'+button("begin", "れんしゅうへ", "", "primary") : "")));
+        '<p class="borrow-equation-line">12 − 3</p><div class="carry-board">'+
+          (step === 5 ? '<div class="borrow-joined">'+tryBorrow()+
+            '<div class="carry-beside carry-second" aria-label="あわせた ばら">'+pile(2)+'</div></div>' :
+            '<div class="borrow-group">'+tryBorrow()+'</div><div class="borrow-group carry-second"><strong>もとの ばら 2こ</strong>'+
+            '<div class="carry-grid">'+pile(2)+'</div></div>')+'</div>'+
+          (step === 4 ? '<p>10 − 3 ＝ 7。</p>'+button("try-add-loose","もとの 2こを はこぶ","","primary") : "")+
+          (step === 5 ? '<p>10 − 3 ＝ 7。7 ＋ 2 ＝ 9。</p>'+button("begin", "れんしゅうへ", "", "primary") : "")));
     if (focus) panel.querySelector("#"+focus)?.focus();
   }
 
@@ -292,7 +308,7 @@ const BorrowLesson = (() => {
 
   function advance() {
     state.levels.push(state.level);
-    Object.assign(state, { value: "", hint: 0, level: 0, open: false, issue: "" });
+    Object.assign(state, { value: "", hint: 0, level: 0, open: false, issue: "", countMarks: [], counting: false });
     say(spoken());
     if (bridge() && phase() === "carry") return "borrow-carry-rest";
     return phase() ? "borrow-prompt" : "borrow-next";
@@ -330,6 +346,9 @@ const BorrowLesson = (() => {
       const i = Number(control.dataset.piece);
       state.selected = state.selected.includes(i) ? state.selected.filter(n => n !== i) : [...state.selected, i];
       state.issue = "";
+    } else if (control.hasAttribute("data-count")) {
+      const i = Number(control.dataset.count);
+      state.countMarks = state.countMarks.includes(i) ? state.countMarks.filter(n => n !== i) : [...state.countMarks,i];
     } else if (control.hasAttribute("data-choice")) {
       state.value = control.dataset.choice;
       state.issue = "";
@@ -338,6 +357,16 @@ const BorrowLesson = (() => {
       state.issue = "";
     } else {
       switch (action) {
+        case "count-toggle":
+          state.counting = !state.counting;
+          state.countMarks = [];
+          if (state.counting) state.level = Math.max(1,state.level);
+          break;
+        case "try-add-loose":
+          state.warmup = 5;
+          focus = "borrow-begin";
+          say(spoken());
+          break;
         case "try-join":
           state.warmup = 1;
           focus = "borrow-begin";
@@ -349,7 +378,7 @@ const BorrowLesson = (() => {
         case "try-remove":
           state.warmup++;
           focus = bridge() ? (state.warmup === 1 ? "borrow-try-carry" : "borrow-begin") :
-            (state.warmup < 4 ? "borrow-try-remove" : "borrow-begin");
+            (state.warmup < 4 ? "borrow-try-remove" : "borrow-try-add-loose");
           say(spoken());
           break;
         case "begin":
@@ -370,6 +399,10 @@ const BorrowLesson = (() => {
           break;
         case "hint":
           state.open = !state.open;
+          if (!state.open && !firstCount()) {
+            state.counting = false;
+            state.countMarks = [];
+          }
           state.hint = Math.max(1,state.hint);
           state.level = Math.max(state.hint,state.level);
           if (state.open) focus = "borrow-help";
@@ -450,7 +483,7 @@ const BorrowLesson = (() => {
       return null;
     }
     index = Math.max(0, Math.min(stages.length-1, index));
-    state = prior[index] || fresh();
+    state = { ...fresh(), ...prior[index] };
     if (!LessonRuns.ordinal && !prior[index] && (index === 0 || joiningIntro())) state.warmup = 0;
     panel.addEventListener("click", click);
     for (const type of ["pointerdown","pointermove","pointerup","pointercancel"]) panel.addEventListener(type, pointer);
