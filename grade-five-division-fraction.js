@@ -40,6 +40,10 @@ const GradeFiveDivisionFraction = (() => {
   }
   const columnControl=item=>["div-column","div-zero"].includes(item.control);
 
+  const quotientEntry=(label)=>'<input id="g5-df-value" class="g5-df-cell-entry" form="g5-df-digit-form" type="text" '+
+    'inputmode="numeric" autocomplete="off" maxlength="2" placeholder="□" aria-label="'+label+'">';
+  const digitControl=item=>columnControl(item)||item.control==="div-trial";
+  const digitForm=label=>'<form id="g5-df-digit-form" class="written-tools"><button type="submit" class="primary">'+label+'</button></form>';
   function paper(m,s,level,interactive) {
     const index=s.step||0, now=m.steps[index], prior=m.steps[index-1];
     const point=m.transformed.split(".")[0].length;
@@ -59,10 +63,7 @@ const GradeFiveDivisionFraction = (() => {
           '" aria-label="左から '+(i+1)+'けた目の 右に 小数点を 置く">・</button>');
       }
       if(now?.column===i && !choosingPoint) {
-        const entry=interactive ?
-          '<input id="g5-df-value" class="g5-df-cell-entry" form="g5-df-digit-form" type="text" inputmode="numeric" '+
-            'autocomplete="off" maxlength="2" placeholder="□" aria-label="商の '+(index+1)+'けた目">' :
-          "□";
+        const entry=interactive ? quotientEntry("商の "+(index+1)+"けた目") : "□";
         return cell(" data-current-digit",entry+dot);
       }
       return cell("",(completed[i]??"")+dot);
@@ -92,21 +93,59 @@ const GradeFiveDivisionFraction = (() => {
       (level>=2?(choosingPoint?'<p>整数に 直した 式で、下の 小数点の 真上を 見よう。</p>':
         '<p>引いた 残りが 0以上で、わる数より 小さければ 進めるよ。</p>'):""));
   }
+  function trialBoard(m,s,level,interactive) {
+    const {divisor,amount,shift}=m;
+    const width=Math.max(String(amount).length,String(divisor*9).length);
+    const digit=s.tried;
+    const tested=Number.isInteger(digit);
+    const product=tested?divisor*digit:0;
+    const left=amount-product;
+    const row=(value)=>String(value).padStart(width).split("").map(x=>"<span>"+x.trim()+"</span>").join("");
+    const entry=interactive?quotientEntry("仮の 商 一けた"):(tested?digit:"□");
+    const rows='<div class="g5-df-digit-row g5-df-column-quotient">'+
+      '<span></span>'.repeat(width-1)+'<span data-current-digit>'+entry+'</span></div>'+
+      '<div class="g5-df-digit-row g5-df-column-dividend">'+row(amount)+'</div>'+
+      (tested?'<div class="g5-df-digit-row g5-df-product-row">'+row(product)+'</div>':"");
+    const evidence=tested?
+      '<p>試した 計算　'+divisor+' × '+digit+' ＝ '+product+'</p>'+
+      (left>=0?'<p>'+amount+' − '+product+' ＝ '+left+'</p>':""):"";
+    const feedback=s.feedback?'<p class="g5-df-warning" role="status">'+s.feedback+'</p>':"";
+    const hint=level>=2?'<p>かけた 数が 大きすぎず、引いた 残りが '+divisor+' より 小さく なれば いいよ。</p>':"";
+    const cue=interactive?'<p data-action-cue="type">商の □に 一けた 書こう。</p>':"";
+    return wrap('<p>両方を '+10**shift+'倍すると、'+amount+' ÷ '+divisor+'。</p>'+cue+
+      '<div class="g5-df-column-grid g5-df-trial-grid" style="--df-digits:'+width+'"><span class="g5-df-column-divisor">'+divisor+
+      '</span><div>'+rows+'</div></div>'+evidence+feedback+hint);
+  }
+
+  function remainderBoard(m,s,level) {
+    const back=s.back||0;
+    const restored=decimal.valueAt(String(m.scaledR),-back);
+    const scaledUnit=m.shift===1?"dm":"cm";
+    if(m.independent) return wrap('<p>計算した あまり　<strong>'+m.scaledR+' '+scaledUnit+'</strong></p>');
+    const original=back===m.shift;
+    const currentUnit=back>m.shift?"":original?"m":m.shift-back===1?"dm":"cm";
+    const factor=10**m.shift;
+    return wrap('<p>整数に した 式　'+decimal.valueAt(m.a,m.shift)+' ÷ '+decimal.valueAt(m.b,m.shift)+'</p>'+
+      '<p>長さの 単位を 変えても、商は '+m.q+' の まま。</p>'+
+      '<div class="g5-df-remainder-track" aria-label="あまりの 単位を もどす">'+
+        '<div><small>計算した あまり</small><strong>'+m.scaledR+' '+scaledUnit+'</strong></div>'+
+        '<span aria-hidden="true">→</span>'+
+        '<div><small>'+(back>m.shift?"mを 通りすぎた":original?"もとの あまり":"いまの あまり")+'</small><strong role="status">'+restored+' '+currentUnit+'</strong></div>'+
+      '</div>'+
+      (level>=2?'<p>'+decimal.valueAt(m.a,m.shift)+' − '+decimal.valueAt(m.b,m.shift)+' × '+m.q+' ＝ '+m.scaledR+' '+scaledUnit+'</p>'+
+        '<p>もとの 単位は m。1 m ＝ '+factor+' '+scaledUnit+'。</p>'+
+        '<p>'+m.a+' m ＝ '+m.b+' m × '+m.q+' ＋ □ m</p>':""));
+  }
   function draw(m,s,level,interactive=false) {
     if(m.kind.startsWith("frac-")) return equivalent(m,s,level);
     if(m.kind==="div-scale") return scale(m,s,level);
     if(m.kind==="div-column" || m.kind==="div-zero" && (interactive||s.point)) return paper(m,s,level,interactive);
-    if(m.kind==="div-remainder") {
-      const back=s.back||0;
-      const restored=decimal.valueAt(String(m.scaledR),-back);
-      return wrap('<p>整数にした式のあまり '+m.scaledR+'（両方を'+10**m.shift+'倍）</p>'+
-        '<p aria-live="polite">いまのあまり '+restored+'（右へ '+back+'位）</p>'+
-        (level>=2?'<p>元の単位 '+m.a+' m ＝ '+m.b+' m × '+m.q+' ＋ □ m</p>':""));
-    }
+    if(m.kind==="div-remainder") return remainderBoard(m,s,level);
+    if(m.kind==="div-trial" && (interactive||s.tried!==undefined||level>=2)) return trialBoard(m,s,level,interactive);
     if(level<2) return "";
     if(m.kind==="div-equivalent") return wrap('<div class="g5-df-pair"><span>わられる数</span><span>わる数</span>'+
       '<strong>'+m.a+'</strong><strong>'+m.b+'</strong><span>同じ倍率</span><span>同じ倍率</span></div>');
-    if(m.kind==="div-trial") return wrap('<p>'+m.divisor+' × □ が '+m.amount+' をこえないようにしよう。</p>');
+
     return wrap('<div class="g5-df-paper"><span class="g5-df-quotient">商 □</span>'+
       '<span class="g5-df-divisor">'+m.divisor+'</span><span class="g5-df-dividend">'+m.transformed+'</span></div>'+
       '<p>小数点は上にそろえる。商の中の0も位を書こう。</p>');
@@ -123,14 +162,15 @@ const GradeFiveDivisionFraction = (() => {
     }
     if(item.control==="div-remainder") {
       const back=s.back||0;
-      return '<div class="written-tools">'+tool("remainder-back","あまりの位を 右へ一つ戻す",back>=2)+
-        tool("reset","もとに戻す",!back)+check(back>0)+'</div>';
+      return '<div class="written-tools">'+tool("remainder-back","あまりを 1/10に",back>=2)+
+        tool("remainder-undo","一つ 戻す",!back)+check(back>0)+'</div>';
     }
+    if(item.control==="div-trial") return digitForm("かけて たしかめる");
     if(columnControl(item)) {
       const step=m.steps[s.step||0];
       const choosingPoint=item.control==="div-zero" && !s.point;
       const action=step && !choosingPoint ?
-        '<form id="g5-df-digit-form" class="written-tools"><button type="submit" class="primary">この けたを たしかめる</button></form>' :
+        digitForm("この けたを たしかめる") :
         !step ? check(true) : "";
       return action+'<div class="written-tools">'+tool("reset","はじめから",!s.step&&!s.point&&!s.feedback&&!s.draft)+'</div>';
     }
@@ -144,6 +184,7 @@ const GradeFiveDivisionFraction = (() => {
   function act(s,action,m) {
     if(action==="reset") return {};
     if(action==="remainder-back") return {back:Math.min(2,(s.back||0)+1)};
+    if(action==="remainder-undo") return {back:Math.max(0,(s.back||0)-1)};
     if(action.startsWith("split-")) return {...s,factor:Number(action.slice(6))};
     if(action.startsWith("point-") && m.kind==="div-zero" && !s.point) {
       if(Number(action.slice(6))!==m.transformed.split(".")[0].length)
@@ -154,7 +195,14 @@ const GradeFiveDivisionFraction = (() => {
       if(m.kind==="div-zero" && !s.point) return s;
       const raw=action.slice(6).normalize("NFKC").trim();
       if(!/^\d$/.test(raw)) return {...s,feedback:"この 位の 数字を 一つだけ 書こう。"};
-      const i=s.step||0, current=m.steps[i], digit=Number(raw);
+      const digit=Number(raw);
+      if(m.kind==="div-trial") {
+        const left=m.amount-digit*m.divisor;
+        const feedback=left<0?"かけた 数が 大きすぎるよ。仮の 商を 小さく してみよう。":
+          left>=m.divisor?"残りから もう 1回 引けるよ。仮の 商を 大きく してみよう。":"";
+        return {...s,tried:digit,feedback,mistake:Boolean(feedback)};
+      }
+      const i=s.step||0, current=m.steps[i];
       if(!current) return s;
       const left=current.amount-digit*m.divisor;
       if(left<0) return {...s,mistake:true,feedback:"引く数が大きすぎるよ。小さい数字を試そう。"};
@@ -168,6 +216,7 @@ const GradeFiveDivisionFraction = (() => {
     return s;
   }
   function check(item,s) {
+    if(item.control==="div-trial") return s.tried===item.answer && !s.feedback;
     if(item.control==="div-scale") return s.a===item.model.shift&&s.b===item.model.shift;
     if(columnControl(item)) return s.step===item.model.steps.length && (item.control!=="div-zero" || s.point===true);
     if(item.control==="div-remainder") return s.back===item.model.shift;
@@ -192,6 +241,6 @@ const GradeFiveDivisionFraction = (() => {
     const denominator=Number(text.match(/\d+$/)?.[0]);
     return denominator===item.answer[1];
   }
-  return {isTask,draw,controls,act,check,columnControl,warnings,fractionAnswer};
+  return {isTask,draw,controls,act,check,columnControl,digitControl,warnings,fractionAnswer};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveDivisionFraction;

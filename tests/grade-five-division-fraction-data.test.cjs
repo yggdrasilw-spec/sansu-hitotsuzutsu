@@ -165,6 +165,10 @@ test("stopped decimal quotients keep the original unit and a remainder below one
       if(item.model) {
         assert.equal(Number(item.model.q),q/10**places);
         assert.equal(Number(decimal.valueAt(String(item.model.scaledR),-item.model.shift)),item.answer);
+        if(!item.control){
+          assert.ok(item.model.independent);
+          continue;
+        }
         let state={};
         for(let i=0;i<item.model.shift;i++){
           assert.equal(ui.check(item,state),false);
@@ -172,6 +176,49 @@ test("stopped decimal quotients keep the original unit and a remainder below one
         }
         assert.equal(ui.check(item,state),true);
       } else assert.equal(amounts.length,2);
+    }
+  }
+});
+
+test("trial quotient flags both directions and only accepts a one-digit valid quotient",()=>{
+  const items=all.filter(item=>item.control==="div-trial");
+  assert.equal(items.length,12);
+  for(const item of items){
+    const m=item.model;
+    for(const [value,message] of [[item.answer-1,/大きく/],[item.answer+1,/小さく/]]){
+      const state=ui.act({},"digit-"+value,m);
+      assert.equal(state.tried,value);
+      assert.match(state.feedback,message);
+      assert.ok(!ui.check(item,state));
+    }
+    const malformed=ui.act({},"digit-11",m);
+    assert.ok(!ui.check(item,malformed));
+    assert.ok(ui.check(item,ui.act({},"digit-"+item.answer,m)));
+  }
+});
+
+test("remainder shows the unit of each move and can undo an overshoot",()=>{
+  const lesson=data.courses["decimal-division"].stages[6];
+  for(let i=0;i<lesson.rows.length;i++){
+    const retry=data.variant(lesson,i,"retry");
+    if(retry.kind==="div-stop-q") continue;
+    assert.equal(retry.control,undefined);
+    assert.equal(retry.model.independent,true);
+    assert.doesNotMatch(ui.draw(retry.model,{},0),/いまの あまり|→/);
+  }
+  const items=all.filter(item=>item.control==="div-remainder");
+  for(const item of items){
+    const m=item.model;
+    assert.match(ui.draw(m,{},0),m.shift===1?/ dm/:/ cm/);
+    let state={};
+    for(let i=0;i<m.shift;i++) state=ui.act(state,"remainder-back",m);
+    assert.match(ui.draw(m,state,0),new RegExp(">"+String(item.answer).replace(".","\\.")+" m</strong>"));
+    if(m.shift===1){
+      state=ui.act(state,"remainder-back",m);
+      assert.match(ui.draw(m,state,0),/通りすぎた/);
+      assert.ok(!ui.check(item,state));
+      state=ui.act(state,"remainder-undo",m);
+      assert.ok(ui.check(item,state));
     }
   }
 });

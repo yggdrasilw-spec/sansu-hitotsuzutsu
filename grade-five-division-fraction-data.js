@@ -51,7 +51,7 @@ const GradeFiveDivisionFractionData = (() => {
     return result;
   }
   function divQuestion(kind,seed,mode) {
-    const m=modes[mode], solo=mode==="transfer";
+    const m=modes[mode], solo=mode==="transfer", retry=mode==="retry";
     const k=2+(seed+m)%7, decimalPlaces=1+(seed%3===0?1:0);
     const b=at(k,decimalPlaces);
     if(kind==="div-scale"||kind==="div-equivalent") {
@@ -66,10 +66,10 @@ const GradeFiveDivisionFractionData = (() => {
         ...choice(yes,[yes,(k*q)+" ÷ "+b,a+" ÷ "+k],seed)};
     }
     if(kind==="div-trial") {
-      const divisor=12+seed%5+5*m, digit=3+seed%6, amount=divisor*digit+1+seed%4;
-      return {kind,model:{family:"division-fraction",kind,divisor,amount},
-        story:"小数の式を整数に直したよ。いま見る数は "+amount+"、わる数は "+divisor+"。",
-        prompt:"この位にたつ商の数字はいくつ？",...number(digit,"整数")};
+      const divisor=12+seed%5+5*m, digit=3+seed%6, amount=divisor*digit+1+seed%4, shift=1+seed%2;
+      return {kind,control:kind,model:{family:"division-fraction",kind,divisor,amount,shift},
+        story:"式は "+at(amount,shift)+" ÷ "+at(divisor,shift)+"。",
+        prompt:"仮の 商を 一けた 書いて たしかめよう。",...number(digit,"整数")};
     }
     if(kind==="div-stop-q"||kind==="div-stop-r") {
       const places=1+(seed%2), shift=1+(seed%4>=2?1:0), divisor=13+seed%6+6*m;
@@ -79,18 +79,18 @@ const GradeFiveDivisionFractionData = (() => {
       const place=places===1?"十分の一":"百分の一";
       const story=a+" m を "+b+" m で わるよ。商は "+place+"の 位で 止めるよ。";
       if(kind==="div-stop-q") return {kind,story,prompt:"商は いくつ？",...number(Number(q))};
-      const model=solo?null:{family:"division-fraction",kind:"div-remainder",a,b,q,shift,scaledR:at(residual,places)};
-      return {kind,model,control:solo?undefined:"div-remainder",
+      const model=solo?null:{family:"division-fraction",kind:"div-remainder",a,b,q,shift,scaledR:at(residual,places),independent:retry};
+      return {kind,model,control:solo||retry?undefined:"div-remainder",
         story:solo?story:story+" 商は "+q+" だよ。",
-        prompt:solo?"元の 長さで、あまりは 何 m？":"整数にした わる数で 計算した あまりを、元の 単位に 戻そう。",
+        prompt:solo||retry?"元の 長さで、あまりは 何 m？":"計算した あまりを、もとの mに もどそう。",
         ...number(Number(at(residual,scale)),"m")};
     }
     if(kind==="div-remainder") {
       const k=12+seed%8+m*10, q=2+seed%4, rem=1+seed%5;
       const scale=seed%2+1, a=at(k*q+rem,scale), b=at(k,scale);
-      return {kind,control:solo?undefined:kind,model:solo?null:{family:"division-fraction",kind,a,b,shift:scale,q,scaledR:rem},
+      return {kind,control:solo||retry?undefined:kind,model:solo?null:{family:"division-fraction",kind,a,b,shift:scale,q,scaledR:rem,independent:retry},
         story:a+" m のひもを "+b+" m ずつ切ると、"+q+" 本と、あまりが出たよ。",
-        prompt:solo?"元の長さで、あまりは何 m？":"整数の式のあまりを、元の位に戻そう。",...number(Number(at(rem,scale)),"m")};
+        prompt:solo||retry?"元の長さで、あまりは何 m？":"計算した あまりを、もとの mに もどそう。",...number(Number(at(rem,scale)),"m")};
     }
     if(kind==="div-compare") {
       const left=mode==="base"&&seed===24?"0":at(17+seed+13*m,1);

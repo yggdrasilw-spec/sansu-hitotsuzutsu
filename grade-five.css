@@ -260,3 +260,29 @@
 .g5-df-column-quotient button { text-align: end; padding-inline-end: .25rem; }
 .g5-df-cell-entry { border: 2px solid #42618a; background: #fff; color: #172538; }
 .g5-df-cell-entry:focus-visible { outline: 3px solid #7433a1; outline-offset: 1px; }
+
+.g5-df-remainder-track {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+  align-items: center;
+  gap: .4rem;
+  margin-block: .5rem;
+}
+.g5-df-remainder-track > div {
+  display: grid;
+  padding: .35rem .5rem;
+  border: 1px solid #8097b4;
+  border-radius: .35rem;
+  background: #f3f7fc;
+}
+.g5-df-remainder-track strong { font-size: 1.2rem; }
+
+.g5-df-trial-grid > div { display: contents; }
+.g5-df-trial-grid > .g5-df-column-divisor {
+  grid-area: 2 / 1;
+  align-self: center;
+  padding: 0 .24rem;
+}
+.g5-df-trial-grid .g5-df-column-quotient { grid-area: 1 / 2; }
+.g5-df-trial-grid .g5-df-column-dividend { grid-area: 2 / 2; }
+.g5-df-trial-grid .g5-df-product-row { grid-area: 3 / 2; }

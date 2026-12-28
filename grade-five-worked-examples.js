@@ -128,6 +128,24 @@ const GradeFiveWorkedExamples = (() => {
   }
 
   function decimalDivisionExample(kind) {
+    if (kind==="div-trial") {
+      const model={kind,divisor:16,amount:84,shift:1};
+      const attempt=(tried)=>()=>GradeFiveDivisionFraction.draw(model,{tried},2);
+      return [
+        [attempt(6),"別の例 8.4 ÷ 1.6。6を 試すと 96。84より 大きいので、商を 小さく する。"],
+        [attempt(4),"4を 試すと、引いた 残りは 20。16を もう1回 引けるので、商を 大きく する。"],
+        [attempt(5),"5なら、引いた 残りは 4。16より 小さいので、商は 5。"],
+      ];
+    }
+    if (kind==="div-remainder") {
+      const model={kind,a:"2.72",b:"0.65",q:4,shift:2,scaledR:12};
+      const restore=(back)=>()=>GradeFiveDivisionFraction.draw(model,{back},0);
+      return [
+        [restore(0),"別の例 2.72 mを 0.65 mずつ 切る。272 cm ÷ 65 cmで、4本と 12 cm。"],
+        [restore(1),"10 cmを 1 dmと 数えると、12 cmは 1.2 dm。同じ 長さだよ。"],
+        [restore(2),"10 dmを 1 mと 数えると、1.2 dmは 0.12 m。4本は そのまま。"],
+      ];
+    }
     const positioning=kind==="div-zero";
     const transformed=positioning?"30.15":"19.2";
     const divisor=positioning?3:4;
@@ -146,7 +164,7 @@ const GradeFiveWorkedExamples = (() => {
     ];
   }
   function frames(unit,item) {
-    if (unit==="decimal-division" && GradeFiveDivisionFraction.columnControl(item)) return decimalDivisionExample(item.kind);
+    if (unit==="decimal-division" && (GradeFiveDivisionFraction.digitControl(item)||item.control==="div-remainder")) return decimalDivisionExample(item.kind);
     if (unit==="percentage-ratio" || unit==="decimal-times") return roleExample(item.kind);
     if (unit==="unit-speed") return unitExample(item.kind);
     if (unit==="polygon-area") return areaExample(item.kind);

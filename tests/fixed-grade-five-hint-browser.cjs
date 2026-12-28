@@ -102,6 +102,12 @@ function stage(route){
       for(const n of read().geometry?.marks||[])geometry("orbit-"+n);
       if(!wrong)for(let n=1;n<task.model.n;n++)geometry("orbit-"+((task.model.start+n*12/task.model.n)%12));
       click("check");
+    }else if(task.control==="div-trial"){
+      const input=el("df-value");
+      ok(input,"missing trial quotient cell");
+      input.value=String(wrong?task.answer+1:task.answer);
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      input.form.requestSubmit();
     }else if(GradeFiveDivisionFraction.columnControl(task)){
       const point=task.model.transformed.split(".")[0].length;
       if(task.control==="div-zero"&&!read().geometry?.point){
