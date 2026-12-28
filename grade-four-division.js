@@ -199,14 +199,48 @@ const GradeFourDivision = (() => {
     const remainder=seed===2 ? 0 : seed%7;
     return workTask(divisor*quotient+remainder,divisor,"work");
   }
+  const oldPosition=seed=>workTask(206+seed*70,3+seed%7,"position");
+  function startPosition(seed) {
+    if(seed===2) return workTask(348,3,"position");
+    if(seed===5) return workTask(856,7,"position");
+    return oldPosition(seed);
+  }
+
+  const oldVerify=seed=>workTask(192+seed*13,4+seed%4,"verify");
+  function verifyAnswer(seed) {
+    const n=192+seed*13;
+    const d=4+seed%4;
+    const largeRemainder=[0,2,5,8].includes(seed);
+    const wrongTotal=[3,6,9].includes(seed);
+    const q=Math.floor(n/d)-(largeRemainder || wrongTotal ? 1 : 0);
+    const r=n%d+(largeRemainder?d:0);
+    const product=d*q;
+    const sum=product+r;
+    const result=largeRemainder ? "remainder" : wrongTotal ? "total" : "correct";
+    const reason={
+      remainder:"もとの 数に 戻っても、あまりが わる数 以上です。まだ 一組 分けられます。",
+      total:"かけた 積に あまりを 足すと、もとの 数と ちがいます。",
+      correct:"もとの 数に 戻り、あまりも わる数より 小さいので、正しいです。",
+    };
+    return {model:{kind:"division-verify",n,d,q,r,product,sum},steps:[
+      step("verify-product",product,"わる数 × 商の 積を 書こう。",d+"×"+q+"＝"+product+"。",
+        {prompt:"わる数と 商を かけると？"}),
+      step("verify-total",sum,"いまの 積に あまりを 足そう。",product+"＋"+r+"＝"+sum+"。",
+        {prompt:"積に あまりを 足すと？"}),
+      step("verify-result",result==="correct"?0:1,
+        "もとの 数に 戻るか。あまりは わる数より 小さいか。両方を たしかめよう。",reason[result],
+        {prompt:"この 商と あまりは 正しい？",options:["正しい","見直す"],result}),
+    ]};
+  }
+
   const stages=[
     stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
     {...stage("たてる・かける・ひくを 一けたずつ",[column],firstRound),firstRound:true},
     {...stage("あまりの 右へ 次の 数を おろす",[column],n=>workTask((3+n%5)*(24+n)+n%3,3+n%5,"work")),dropPractice:true},
-    stage("商の さいしょの 位を 見つける",[column],n=>workTask(206+n*70,3+n%7,"position")),
+    {...stage("商の さいしょの 位を 見つける",[column],startPosition),positionNotebook:true,legacyBuild:oldPosition},
     {...stage("商の 途中や 最後に 0を 書く",[column],quotientZero),dropPractice:true,
       quotientZero:true,legacyBuild:zeroPractice},
-    stage("商と あまりを 逆の 計算で たしかめる",[column],n=>workTask(192+n*13,4+n%4,"verify")),
+    {...stage("商と あまりを 逆の 計算で たしかめる",[column],verifyAnswer),verifyNotebook:true,legacyBuild:oldVerify},
     {...stage("二けたの 数で わる",[column],n=>workTask((21+n)*(2+n%5)+n%4,21+n,"work")),
       twoDigitDivisor:true},
     {...stage("ためしの 商を 大きく・小さく なおす",[column],reviseTrial),

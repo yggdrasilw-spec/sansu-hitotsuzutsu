@@ -314,3 +314,43 @@
 .g4next-trial-row {
   border-bottom: 2px dashed #42618a;
 }
+
+.g4next-position-notebook .g4next-paper-row {
+  grid-template-columns: repeat(var(--digits), 2.8rem);
+  align-items: stretch;
+}
+.g4next-position-notebook .g4next-paper-row span {
+  min-height: 2.8rem;
+  display: grid;
+  place-items: center;
+}
+.g4next-position-notebook .g4next-quotient { padding-inline-start: 2px; }
+.g4next-position-notebook .g4next-divisor { padding-top: calc(2.8rem + 2px); }
+.g4next-position-notebook .g4next-quotient button { width: 100%; padding: 0; }
+.g4next-position-notebook [data-notebook-guide] {
+  outline: 2px dashed #245596;
+  outline-offset: -2px;
+  background: #fff5da;
+}
+.g4next-check-notebook .g4next-round-entry { width: 6ch; }
+.g4next-check-comparison {
+  border-inline-start: 4px solid #42618a;
+  background: #f3f7fc;
+  padding: .12rem .45rem;
+}
+.g4next-check-comparison p { margin: .35rem 0; }
+
+.g4next-check-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .18rem;
+  margin-inline-start: .35rem;
+}
+.g4next-check-marks i {
+  border: 1px solid #42618a;
+  background: #c6dffd;
+  border-radius: 50%;
+  width: .54rem;
+  height: .54rem;
+}

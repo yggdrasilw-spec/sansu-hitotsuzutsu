@@ -150,6 +150,8 @@ const GradeFourNextModel = (() => {
       else if (current?.kind==="quotient" && current.round===i) acc[r.index]="□";
       return acc;
     },{});
+    const checkedPlace=completed.find(step=>step.kind==="position");
+    if(checkedPlace) quotients[length-1-checkedPlace.answer]="○";
     const showHistory=completed.length || current?.round!==undefined;
     return '<div class="g4next-paper"><p data-read-question>'+n+" ÷ "+d+"</p>"+
       (story ? '<p id="g4next-story">'+story+"</p>" : "")+
@@ -210,7 +212,23 @@ const GradeFourNextModel = (() => {
       '<p data-read-question>ためしに '+example+"回分 → "+d+"×"+example+"。点線を こえると 多すぎます。</p></figure>";
   }
 
+  function verification({n,d,q,r,product,sum},current,completed,entry,solved) {
+    const workingProduct=current?.kind==="verify-product" && !completed.includes(current);
+    const workingTotal=current?.kind==="verify-total" && !completed.includes(current);
+    const showComparison=solved || current?.kind==="verify-result";
+    const marks=count=>'<span class="g4next-check-marks" aria-hidden="true">'+
+      '<i></i>'.repeat(count)+'</span>';
+    return '<div class="g4next-check-notebook" aria-label="商と あまりの 検算"><p data-read-question>'+n+' ÷ '+d+'</p>'+
+      '<p>たしかめる 答え　商 <strong>'+q+'</strong>　あまり <strong>'+r+'</strong></p>'+
+      '<p>'+d+' × '+q+' ＝ '+(workingProduct?entry||"□":product)+'</p>'+
+      (!workingProduct?'<p>'+product+' ＋ '+r+' ＝ '+(workingTotal?entry||"□":sum)+'</p>':"")+
+      (showComparison?'<div class="g4next-check-comparison"><p>足して できた 数 <strong>'+sum+
+        '</strong>　もとの 数 <strong>'+n+'</strong></p><p>あまり <strong>'+r+'</strong>'+marks(r)+
+        '</p><p>わる数 <strong>'+d+'</strong>'+marks(d)+'</p></div>':"")+'</div>';
+  }
+
   function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint,notebook}={}) {
+    if(model.kind==="division-verify") return verification(model,current,completed,entry,solved);
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
     if(model.kind==="net-build") {

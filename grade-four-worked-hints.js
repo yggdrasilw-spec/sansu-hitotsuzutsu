@@ -84,6 +84,8 @@ const GradeFourWorkedHints = (() => {
   function alternative(stage, question, step, seed, move) {
     const zeroRole = (q, item) => item.round===q.model.math.rounds.length-1;
     const locate = sample => {
+      if(stage.verifyNotebook && step.kind==="verify-result")
+        return sample.steps.findIndex(item=>item.kind==="verify-result" && item.result===step.result);
       if(stage.trialNotebook && step.kind==="trial")
         return sample.steps.findIndex(item=>item.kind==="trial" && item.answer===step.answer);
       if (stage.quotientZero && step.kind==="quotient" && step.answer===0)
@@ -99,7 +101,9 @@ const GradeFourWorkedHints = (() => {
       const at = locate(sample);
       const newOperands = /^g4op-/.test(sample.model.kind) &&
         (sample.model.a!==question.model.a || sample.model.b!==question.model.b);
-      return at >= 0 && (newOperands || stepKey(sample.steps[at]) !== originalStep) ? [sample,at] : null;
+      const newDivision = sample.model.kind==="division-verify" &&
+        (sample.model.n!==question.model.n || sample.model.d!==question.model.d);
+      return at >= 0 && (newOperands || newDivision || stepKey(sample.steps[at]) !== originalStep) ? [sample,at] : null;
     };
     const example = matches(stage.example?.(seed,3));
     if (example) return example;
