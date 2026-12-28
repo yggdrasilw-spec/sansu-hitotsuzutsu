@@ -61,6 +61,9 @@ const GraphData = (() => {
   const sortReviews = {rows:[[3,2,1,3],[5,1,3,2],[1,3,2,1],[0,2,0,4],[2,4,2,1],[4,1,2,4],
     [3,1,4,2],[5,4,1,3],[1,2,1,4],[0,1,4,3],[2,3,1,2],[4,4,1,0]]};
   const sortReview = index => problem(sortReviews,index);
+  const tallyReviews = {rows:[[0,2,3,1],[1,1,2,4],[3,4,1,1],[5,2,3,2],[4,3,3,1],[2,1,4,2],
+    [0,3,0,2],[1,3,3,2]]};
+  const tallyReview = index => problem(tallyReviews,index);
 
   const blank = Array.from({length: height}, () => false);
 
@@ -116,6 +119,6 @@ const GraphData = (() => {
       (q.total ? "total" : "difference") : q.amount === 0 ? "equal" : "amount" };
   }
 
-  return { title, height, stages, problem, tally, graphColumn, verdict, sortReview, sortReviewCount:sortReviews.rows.length };
+  return { title, height, stages, problem, tally, graphColumn, verdict, sortReview, sortReviewCount:sortReviews.rows.length, tallyReview,tallyReviewCount:tallyReviews.rows.length };
 })();
 if (typeof module === "object") module.exports = GraphData;

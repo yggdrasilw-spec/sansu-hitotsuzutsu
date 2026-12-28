@@ -19,7 +19,12 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await touch("#graph-intro-next");
       const cells=()=>evalIn('document.querySelectorAll(".graph-intro-board .graph-grid .filled").length');
       if(s===0) assert.equal(await evalIn('document.querySelectorAll(".graph-intro-sort .graph-sorted .graph-icon").length'),1);
-      if(s===1) assert.equal(await text(".graph-intro-tally tbody tr:first-child td:last-child"),"2");
+      if(s===1) {
+        assert.equal(await text(".graph-intro-tally tbody tr:first-child td:nth-child(2)"),"│");
+        assert.equal(await text(".graph-intro-tally tbody tr:first-child td:last-child"),"");
+        await touch("#graph-intro-next");
+        assert.equal(await text(".graph-intro-tally tbody tr:first-child td:last-child"),"2");
+      }
       if(s===2) {
         assert.equal(await text(".graph-intro-board tbody tr:nth-of-type(2) td"),"0");
         assert.equal(await cells(),3);
@@ -40,7 +45,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.ok(await noOverflow());
       await focus("#graph-intro-next"); await enter();
       await wait('!!document.querySelector("#graph-form")');
-      assert.deepEqual((await read(s)).aids,s===0?[{phase:"sort",level:0}]:[]);
+      assert.deepEqual((await read(s)).aids,s<2?[{phase:s===0?"sort":"tally",level:0}]:[]);
       assert.deepEqual((await read(s)).outcomes,[]);
     }
     for (let i=0;i<stage.rows.length;i++) {
@@ -71,9 +76,15 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
             await click("#graph-plus-"+k);
           }
           if (i === 0) {
-            await touch("#graph-plus-0"); await check();
-            assert.match(await text("#graph-result"),/もう 一度/);
-            await touch("#graph-minus-0");
+            const kind=q.pictures[0];
+            await touch("#graph-plus-"+kind);
+            assert.match(await text("#graph-result"),/先に/);
+            assert.equal((await read(s)).tallies[kind],q.counts[kind]);
+            await touch("#graph-minus-"+kind);
+            const state=await read(s);
+            const last=q.pictures.findIndex((k,j)=>k===kind&&!state.marks[j]);
+            await touch("#graph-picture-"+last);
+            await touch("#graph-plus-"+kind);
             await shot("graph-tally-320");
           }
         } else if (phase === "table" || phase === "readTable") {

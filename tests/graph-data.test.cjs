@@ -96,3 +96,19 @@ test("sorting follow-ups use fresh sets of consistent picture cards",()=>{
   }
   assert.equal(seen.size,sortReviewCount);
 });
+
+test("unseen tally examples keep exact one-to-one totals and numeric rows",()=>{
+  const {tallyReview,tallyReviewCount,sortReview,sortReviewCount,tally}=require("../graph-data.js");
+  const signature=q=>[q.subject,...q.counts].join(":");
+  const used=new Set(stages.slice(0,3).flatMap(stage=>stage.rows.map((_,i)=>signature(problem(stage,i)))));
+  for(let i=0;i<sortReviewCount;i++) used.add(signature(sortReview(i)));
+  for(let i=0;i<tallyReviewCount;i++){
+    const q=tallyReview(i);
+    assert.ok(!used.has(signature(q)));
+    used.add(signature(q));
+    const marks=q.pictures.map(()=>true);
+    assert.deepEqual(tally(q,marks),q.counts);
+    assert.equal(verdict(q,"tally",{marks,tallies:q.counts}).code,"ok");
+    assert.equal(verdict(q,"table",{numbers:q.counts.map(String)}).code,"ok");
+  }
+});

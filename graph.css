@@ -23,6 +23,10 @@
   display: inline-grid;
   place-items: center;
 }
+.graph-lesson .graph-tally-picked {
+  outline:2px solid #375b80; outline-offset:-2px; background:#e9f3ff;
+}
+.graph-tally-instruction { min-height:2.4em; margin:0.35rem 0; }
 .graph-picture[data-work-drag] { touch-action: none; cursor: grab; }
 .graph-picture.column-work-moving { z-index: 3; pointer-events: none; }
 .graph-picture small {

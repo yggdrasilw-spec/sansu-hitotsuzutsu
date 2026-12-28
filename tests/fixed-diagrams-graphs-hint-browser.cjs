@@ -32,6 +32,13 @@ function stage(route){
         if(actual!==null)click("undo-"+i);
         click("picture-"+i);click("bin-"+target);
       }
+    }else if(phase==="tally"&&index===1){
+      for(const [i,k] of q.pictures.entries()){
+        if(wrong&&i===q.pictures.length-1)continue;
+        if(read().marks[i])continue;
+        if(read().pendingTally!==i)click("picture-"+i);
+        click("plus-"+k);
+      }
     }else if(phase==="tally"){
       for(const [i] of q.pictures.entries())if(!read().marks[i])click("picture-"+i);
       for(const [i,n] of q.counts.entries()){
@@ -75,7 +82,7 @@ function stage(route){
         }
         click("next");
         const record=read().outcomes[i];
-        must(record&&record.checks.every(check=>check.result===(recovery||graph&&index===0&&i===0?"support":"solo"))&&!help(),
+        must(record&&record.checks.every(check=>check.result===(recovery||graph&&i===0&&(index===0||index===1&&check.phase==="tally")?"support":"solo"))&&!help(),
           "outcome lost or support classification incorrect");
         row[mode]=true;
       }catch(error){row[mode]=false;row[mode+"Issue"]=error.message;break;}
