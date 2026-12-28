@@ -112,16 +112,32 @@ const GradeSixRelationsStatsVisuals = (() => {
   function histogram(q,key,ctx) {
     const counts=d.hist(q);
     const selected=key==="barHeight"?q.bin:-1;
-    const visible=counts.map((value,i)=>i===selected?ctx.value("barHeight"):value);
-    const max=Math.max(3,...visible,...counts), unit=69/max, width=235/counts.length;
-    const bars=visible.map((n,i)=>'<rect class="'+(selected===i?"rs-bar rs-current":"rs-bar")+'" x="'+(31+i*width)+'" y="'+(82-n*unit)+'" width="'+width+'" height="'+n*unit+'"/>').join("");
-    const ticks=q.bounds.map((bound,i)=>'<text x="'+(31+i*width)+'" y="98">'+bound+'</text>').join("");
-    const grid=Array.from({length:max+1},(_,i)=>'<path d="M28 '+(82-i*unit)+'H271"/><text x="17" y="'+(85-i*unit)+'">'+i+'</text>').join("");
-    return '<figure class="geo-figure"><svg viewBox="0 0 286 113" role="img" aria-label="階級の度数。低い階級から '+visible.join("、")+
-      ' 件。">'+ '<g class="rs-axis">'+grid+ticks+'<text x="12" y="9">件</text><text x="274" y="98">'+q.unit+
-      '</text></g>'+bars+'<path class="rs-main-axes" d="M28 9V82H271"/></svg>'+
-      '<figcaption>横は階級の境目、縦は件数。階級の右端の値は次の階級に入ります。'+
-      (selected>=0?" 今の棒は "+visible[selected]+" 件。":"")+'</figcaption></figure>';
+    const interactive=selected>=0 && ctx.statsInteractive;
+    const current=ctx.value("barHeight");
+    const visible=counts.map((value,i)=>i===selected?current:value);
+    const max=Math.max(5,...counts), width=230/counts.length;
+    const svgWidth=286, svgHeight=218, left=34, baseline=176;
+    const x=i=>left+i*width;
+    const y=n=>baseline-154*n/max;
+    const bars=visible.map((n,i)=>'<rect class="'+(selected===i?"rs-bar rs-current":"rs-bar")+'" x="'+x(i)+
+      '" y="'+y(n)+'" width="'+width+'" height="'+(baseline-y(n))+'"/>').join("");
+    const ticks=q.bounds.map((bound,i)=>'<text x="'+x(i)+'" y="192">'+bound+'</text>').join("");
+    const grid=Array.from({length:max+1},(_,n)=>'<path d="M'+left+' '+y(n)+'H264"/><text x="20" y="'+(y(n)+3)+'">'+n+'</text>').join("");
+    const active=selected<0?"":'<rect class="rs-edit-column" x="'+x(selected)+'" y="'+y(max)+'" width="'+width+
+      '" height="'+(baseline-y(max))+'"/><path class="rs-edit-level" d="M'+x(selected)+' '+y(current)+'h'+width+'"/>';
+    const description='階級の度数。低い階級から '+visible.join("、")+' 件。';
+    const steps=interactive?Array.from({length:max+1},(_,i)=>{
+      const n=max-i;
+      return ctx.button("histogram-height-"+n,String(n),'style="left:'+100*x(selected)/svgWidth+
+        '%;top:'+100*y(n)/svgHeight+'%;width:'+100*width/svgWidth+
+        '%" aria-label="棒を '+n+' 件の目盛りに合わせる" aria-pressed="'+(n===current)+'"',"rs-height-tick");
+    }).join(""):"";
+    return '<figure class="geo-figure rs-histogram"'+(interactive?' data-action-cue="tap"':"")+'>'+
+      '<figcaption>'+(interactive?"点線の列で、度数の目盛りを押そう。":"横は階級、縦は度数（件）。")+'</figcaption>'+
+      '<div class="rs-chart"><svg viewBox="0 0 '+svgWidth+' '+svgHeight+'" role="img" aria-label="'+description+'"><g class="rs-axis">'+
+      grid+ticks+'<text x="19" y="11">件</text><text x="253" y="210">（'+q.unit+'）</text></g>'+bars+
+      '<path class="rs-main-axes" d="M34 22V176H264"/>'+active+'</svg>'+steps+'</div>'+
+      (interactive?'<p role="status">'+d.interval(q,q.bin)+'（'+q.unit+'）の棒は '+current+' 件。</p>':"")+'</figure>';
   }
 
   function dotplot(q,values,min,max,name) {
@@ -146,9 +162,14 @@ const GradeSixRelationsStatsVisuals = (() => {
   }
 
   function assigned(q,ctx) {
-    return '<ol class="rs-bins" aria-label="値を入れた階級">'+q.bounds.slice(0,-1).map((_,i)=>{
+    const interactive=ctx.statsInteractive;
+    return '<ol class="rs-bins" aria-label="値を入れた階級"'+(interactive?' data-action-cue="tap"':"")+'>'+q.bounds.slice(0,-1).map((_,i)=>{
       const inside=ctx.done.filter(e=>e.key==="classBin"&&e.value===String(i)).map(e=>q.values[e.index]);
-      return '<li><strong>'+d.interval(q,i)+'</strong><span>'+(inside.length?dataText(inside):"まだなし")+'</span></li>';
+      const name=d.interval(q,i)+"（"+q.unit+"）";
+      const contents=inside.length?dataText(inside):"まだなし";
+      const label='<strong>'+name+'</strong><span>'+contents+'</span>';
+      return '<li>'+(interactive?ctx.button("pick-"+i,label,
+        'aria-pressed="'+(ctx.pick===String(i))+'" aria-label="'+name+'。入れた値 '+contents+'"'):label)+'</li>';
     }).join("")+'</ol>';
   }
 
@@ -174,11 +195,12 @@ const GradeSixRelationsStatsVisuals = (() => {
   function controls(q,key,ctx,button) {
     if (key==="relationPair"||key==="constantRow") return '<span class="visually-hidden">表の選ぶボタンが解答欄です。</span>';
     if (key==="plotRelation") return ctx.coordinateControls();
+    if (key==="classBin") return '<span class="visually-hidden">値が入る階級の箱を押します。</span>';
     if (key==="balance") return '<span class="visually-hidden">移す元、移す先の順に箱を選ぶと、一つ移ります。</span>';
     if (key==="barHeight") {
       const count=ctx.value(key);
       return '<div class="geo-options">'+button("minus","棒を1下げる",count<=0?"disabled":"")+
-        button("plus","棒を1上げる",count>=q.values.length?"disabled":"")+'</div>';
+        button("plus","棒を1上げる",count>=Math.max(5,...d.hist(q))?"disabled":"")+'</div>';
     }
     if (key==="compareView"||key==="sortValues") return button("plus",key==="compareView" ?
       (ctx.value(key)?"A を見る":"B を見る"):(ctx.value(key)?"元の順に戻す":"小さい順に並べる"));

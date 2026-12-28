@@ -51,6 +51,23 @@
   border-left: 3px solid #7c9bb6;
   background: #f0f5f8;
 }
+.rs-bins button { width:100%; min-height:44px; text-align:start; }
+.rs-bins button strong, .rs-bins button span { display:block; }
+.rs-bins button span { font-weight:400; }
+.rs-bins li:has(button) { display:block; padding:0; border:0; background:transparent; }
+.rs-bins button[aria-pressed="true"] { outline:2px solid #24486b; outline-offset:-2px; background:#e4f0fa; }
+.rs-histogram { width:min(100%, 29rem); }
+.rs-chart { position:relative; }
+.rs-chart svg { display:block; width:100%; }
+.rs-edit-column { fill:none; stroke:#315f80; stroke-dasharray:3 2; }
+.rs-edit-level { stroke:#173c58; stroke-width:2; }
+.rs-chart button.rs-height-tick {
+  position:absolute; transform:translateY(-50%); min-height:24px;
+  padding:0; border:0; border-radius:0; background:#f2f8fcaa; color:#15344a;
+  font-size:0.8rem;
+}
+.rs-chart button.rs-height-tick[aria-pressed="true"] { background:#335d7d; color:white; }
+.rs-chart button.rs-height-tick:focus-visible { outline:2px solid #132f46; z-index:1; }
 .rs-piles {
   display: flex;
   flex-wrap: wrap;

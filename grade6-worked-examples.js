@@ -102,9 +102,17 @@ const GradeSixWorkedExamples = (() => {
     const visuals=GradeSixRelationsStatsVisuals;
     const q={mode:"statistics",values:[11,15,20,23,25,30],unit:"cm",bounds:[10,20,30,40],bin:1};
     const done=q.values.map((v,index)=>({key:"classBin",value:String(Math.floor(v/10)-1),index}));
-    if (["classBin","barHeight","histFrequency","histTotal"].includes(key)) return [
-      [draw(visuals,q,"classBin",{}, {done}),"20は 10以上20未満の 右端。次の 階級、20以上30未満に 入れる。"],
-      [draw(visuals,q,"histTotal"),"階級ごとに 数えると 2、3、1件。その 件数を 棒の 高さに する。"],
+    if (key==="barHeight") return [
+      [draw(visuals,q,"barHeight",{barHeight:0}),"20以上30未満には20、23、25の3件。点線で囲ったこの列の縦の3を探す。"],
+      [draw(visuals,q,"barHeight",{barHeight:3}),"3件の目盛りを押すと、棒の上の線が3に合う。横の20・30は長さの境目。"],
+    ];
+    if (key==="classBin") return [
+      [draw(visuals,q,"classBin",{}, {done:done.slice(0,2)}),"20は10以上20未満の右端。次の箱、20以上30未満を押す。"],
+      [draw(visuals,q,"classBin",{}, {done:done.slice(0,3)}),"確かめると、20は右側の階級だけに入る。"],
+    ];
+    if (key==="histFrequency" || key==="histTotal") return [
+      [draw(visuals,q,"classBin",{}, {done}),"20は10以上20未満の右端。次の階級、20以上30未満に入れる。"],
+      [draw(visuals,q,"histTotal"),"階級ごとに数えると2、3、1件。その件数を棒の高さにする。"],
     ];
     if (key==="balance" || key==="mean") {
       const m={mode:"statistics",values:[3,6,9],unit:"こ"};
@@ -256,8 +264,8 @@ const GradeSixWorkedExamples = (() => {
     plotRelation:"方眼の横で x を探し、その位置から縦に y まで進んで点を置く。",
     readGraph:"指定された x から点まで縦に進み、その高さを縦の軸で読む。",
     inverseConstant:"一行の二つの数をかける。別の行もかけて同じ全体の値になるかを見る。",
-    classBin:"値を一つ読み、階級の左端以上、右端未満に入る範囲を選ぶ。",
-    barHeight:"階級に入った値を数え、縦の件数まで棒を一目盛りずつ上げる。",
+    classBin:"値を一つ読み、階級の左端以上、右端未満になる箱を押す。",
+    barHeight:"指定された階級に入る値を数える。点線の列で、その件数の目盛りを押す。",
     dotCount:"指定の値の目盛りから縦に見る。同じ位置に重なった点だけを数える。",
     balance:"多い箱、少ない箱の順に押して一つ移す。三つの箱を足した数は変わらない。",
     sortValues:"小さい順に並べるボタンを押し、左右の端から同じ個数ずつ除いて真ん中を見る。",

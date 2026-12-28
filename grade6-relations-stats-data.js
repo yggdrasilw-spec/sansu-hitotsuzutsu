@@ -145,6 +145,24 @@ const GradeSixRelationsStatsData = (() => {
   }
   const hist=q=>q.bounds.slice(0,-1).map((_,i)=>q.values.filter(v=>bucket(q,v)===i).length);
   const interval=(q,i)=>q.bounds[i]+" 以上 "+q.bounds[i+1]+" 未満";
+  function histogramReview(q,offset) {
+    const first=q.bounds.at(-1)+1+5*offset;
+    const width=4+offset%4;
+    const bounds=Array.from({length:4},(_,i)=>first+i*width);
+    if (q.phases[0]==="classBin") {
+      const values=[bounds[1],bounds[2]-1,bounds[2],bounds[0]+1];
+      return {...q,bounds,values,intro:false};
+    }
+    const bin=(q.bin+offset)%3;
+    const counts=[1,2,3];
+    const count=1+(q.values.length+offset)%4;
+    counts[bin]=count===hist(q)[q.bin]?count%4+1:count;
+    const values=counts.flatMap((n,i)=>Array.from({length:n},(_,j)=>bounds[i]+j));
+    return {...q,bounds,values,bin,intro:false};
+  }
+
+  const histogramIdentity=q=>[q.phases[0],q.unit,q.bin,...q.bounds,"values",...q.values].join(":");
+
   const prompts={
     relationPair:"表から、指定された x と y の組を選ぼう。",
     relationY:"そのときの y を求めよう。",
@@ -226,6 +244,6 @@ const GradeSixRelationsStatsData = (() => {
     if (key==="plotRelation" && value===[y(q,q.x),q.x].join(",") && value!==expected) return "swapAxes";
     return value===expected?"":value===""?"empty":key;
   }
-  return {units,prompts,options,targets,numeric,board,check,y,average,median,range,frequencies,modes,bucket,hist,interval,sorted};
+  return {units,prompts,options,targets,numeric,board,check,y,average,median,range,frequencies,modes,bucket,hist,interval,sorted,histogramReview,histogramIdentity};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixRelationsStatsData;

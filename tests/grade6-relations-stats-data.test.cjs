@@ -80,3 +80,24 @@ test("mean, median, and tied modes are derived separately from the source values
   assert.equal(d.check(balanced,"balance",[3,3,3]),"balance");
   assert.equal(d.check(balanced,"mean","12"),"totalNotMean");
 });
+
+test("histogram review variants keep disjoint equal bins and change the practice answer",()=>{
+  const checked=new Set();
+  for(const stage of d.units["data-investigation"].stages.slice(0,2)) {
+    for(const q of stage.rows) {
+      for(let offset=1;offset<=30;offset++) {
+        const r=d.histogramReview(q,offset);
+        assert.equal(r.unit,q.unit);
+        assert.deepEqual(r.phases,q.phases);
+        assert.notEqual(d.histogramIdentity(r),d.histogramIdentity(q));
+        const width=r.bounds[1]-r.bounds[0];
+        assert.ok(r.bounds.slice(1).every((v,i)=>v-r.bounds[i]===width));
+        assert.ok(r.values.every(v=>r.bounds.slice(0,-1).filter((low,i)=>low<=v&&v<r.bounds[i+1]).length===1));
+        assert.equal(d.hist(r).reduce((a,b)=>a+b),r.values.length);
+        if(q.phases[0]==="barHeight") assert.notEqual(d.hist(r)[r.bin],d.hist(q)[q.bin]);
+        checked.add(d.histogramIdentity(r));
+      }
+    }
+  }
+  assert.ok(checked.size>=60);
+});

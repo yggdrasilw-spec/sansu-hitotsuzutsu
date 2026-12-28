@@ -24,6 +24,7 @@ const GradeSixGeometryLesson = (() => {
   const board = new Set([...geometry.board,...measurement.board,...scaleCases.board,...relationsStats.board,...estimatesFractions.board,...letters.board]);
   const {circleVariant,circleAt,circleHistory,restoreCircleRecovery,mirror,targets} = geometry;
   const clues = {
+    barHeight:"指定された階級に入る値だけ数えよう。その件数と同じ高さを、点線の列で選びます。",
     lawOneSide:"かっこの中の二つの量のうち、まだ分数をかけていない方を確かめよう。",
     constantAtZero:"x が 0 の行では、y を x で割ることができません。x が 0 でない行を見よう。",
     emptyPile:"玉が残っている容器から選ぼう。",
@@ -166,9 +167,11 @@ const GradeSixGeometryLesson = (() => {
   const actualStages = () => unit().stages.map((entry,i)=>i===stageIndex?stage():entry);
   const mode = () => state?.recovery?.mode;
   const ratioVisualStage = () => unitId==="ratio" && [3,6].includes(stageIndex);
-  const solo = () => (stage().solo || ratioVisualStage() && mode()==="retry") && mode()!=="practice";
+  const histogramStage = () => unitId==="data-investigation" && stageIndex<2;
+  const solo = () => (stage().solo || (ratioVisualStage() || histogramStage()) && mode()==="retry") && mode()!=="practice";
   const ratioVisualFollowup = () => ratioVisualStage() && !mode() && state.uses.length>0;
   const originalQuestion = () => stage().rows[state.results.length];
+  const histogramAt = offset => relationsStats.histogramIdentity(relationsStats.histogramReview(originalQuestion(),offset));
   const circleSeen = () => circleHistory(actualStages(),read(key()),stageIndex,state);
   const ratioSeen = () => SansuPractice.lessonHistory(actualStages(),read(key()),stageIndex,state,measurement.ratioIdentity,
     (_stage,original,offset)=>measurement.ratioRecovery(original,offset),measurement.ratioOffsets);
@@ -179,6 +182,7 @@ const GradeSixGeometryLesson = (() => {
   const q = () => {
     const original=originalQuestion();
     if (!original || !state.recovery?.round) return original;
+    if (histogramStage()) return relationsStats.histogramReview(original,state.recovery.offset);
     if (unitId==="ratio") return measurement.ratioRecovery(original,state.recovery.offset,mode()==="practice");
     if (unitId==="fraction-distributive") return distributive.variant(original,state.recovery.round,mode()==="practice");
     return circleVariant(original,state.recovery.round,mode()==="practice",state.recovery.issue,state.recovery.offset);
@@ -314,7 +318,7 @@ const GradeSixGeometryLesson = (() => {
       button,pointButton,coordinateControls,phaseIndex:state.done.length,
       statsPiles:state.statsPiles||[],statsFrom:state.statsFrom??null,solo:solo(), liveRatioModel:ratioVisualStage(), ratioModel:state.ratioModel,
     practice:unitId==="ratio" && mode()==="practice",done:state.done,pick:state.pick,value,grid,pointIndex:pointIndex(),
-    caseDraft:state.caseDraft||[],caseRows:state.caseRows||[]});
+    caseDraft:state.caseDraft||[],caseRows:state.caseRows||[],statsInteractive:mode()!=="offer"});
   function information() {
     const a=q();
     const adapter=extension(a);
@@ -487,8 +491,9 @@ const GradeSixGeometryLesson = (() => {
       (done()?completed():phase()?body():'<h3 id="g6-prompt" tabindex="-1">できました</h3>'+solved()+
         ((unitId==="shape-symmetry" || q().mode==="scale-plot") && (q().mode==="shape" || state.done.some(entry=>entry.key==="point")) ? grid() : "")+
         (unitId==="circle-area" && q().phases.at(-1)==="move" ? sectorBoard() : "")+
+        (histogramStage() && !mode() ? button("histogram-review","別のデータで自分で確かめる","","primary") : "")+
         button("next",ratioReviewNext?"もう一度、自分で":mode()==="practice" ?
-          unitId==="circle-area" ? "確認の問題へ" : "新しい 問題へ" : ratioVisualFollowup() ? "別の問題を自分で" : "次へ","","primary"));
+          unitId==="circle-area" ? "確認の問題へ" : "新しい 問題へ" : ratioVisualFollowup() ? "別の問題を自分で" : "次へ","",histogramStage()&&!mode()?"":"primary"));
     if (!done() && phase() && !solo() && !mode() && !state.results.length && !state.done.length) {
       const step=phase(), attempt=state;
       const circleExample=step==="subtract" ? {mode:"ring",r:14,inner:6} : step==="factor" ? {mode:"scale",r:3,factor:3} :
@@ -579,15 +584,26 @@ const GradeSixGeometryLesson = (() => {
       render("g6-prompt");
       return;
     }
-    if (action==="next" && ratioVisualFollowup()) {
+    if (action==="histogram-review" && histogramStage() && !phase() && !mode()) {
+      const history=[...(state.seen||[]),...state.results.flatMap(result=>result.visits||[])];
+      const recovery=SansuPractice.advance({mode:"practice",round:1,practice:0},histogramAt,history,measurement.ratioOffsets);
+      state={...fresh(),results:state.results,previous:state.previous,seen:history,recovery,
+        originalStatsEvidence:{uses:state.uses,misses:state.misses}};
+    } else if (action==="next" && ratioVisualFollowup()) {
       const recovery=SansuPractice.advance({mode:"practice",round:1,practice:0,firstIssue:state.misses[0]?.issue},ratioAt,ratioSeen(),measurement.ratioOffsets);
       state={...fresh(),results:state.results,previous:state.previous,seen:state.seen,recovery,uses:state.uses,misses:state.misses};
     } else if (action==="next") {
       const {results,uses,misses,previous,seen,recovery} = state;
-      const type=recovery||uses.length?"supported":misses.length?"retry":"independent";
-      state={...fresh(),previous,seen,results:[...results,{type,uses,misses,solo:stage().solo,...SansuPractice.outcome(recovery)}]};
+      const original=state.originalStatsEvidence;
+      const type=(histogramStage() && original?original.uses:uses).length || recovery&&!histogramStage()?"supported":
+        (original?.misses||misses).length?"retry":"independent";
+      const outcome=SansuPractice.outcome(recovery);
+      if (histogramStage() && misses.length) outcome.retryIndependent=false;
+      const evidence=original?{uses:original.uses,misses:original.misses,confirmationMisses:misses}:{uses,misses};
+      state={...fresh(),previous,seen,results:[...results,{type,...evidence,solo:stage().solo,...outcome}]};
     } else if (action==="restart") {
-      state={...fresh(),previous:state.results,seen:unitId==="circle-area"?circleSeen():unitId==="ratio"?ratioSeen():undefined};
+      state={...fresh(),previous:state.results,seen:unitId==="circle-area"?circleSeen():unitId==="ratio"?ratioSeen():
+        histogramStage()?[...(state.seen||[]),...state.results.flatMap(result=>result.visits||[])]:undefined};
     } else if (action==="hint" || action==="more" || action==="close") {
       state.hint=action!=="close";
       if (state.hint) {
@@ -598,6 +614,9 @@ const GradeSixGeometryLesson = (() => {
           state.seen=[...new Set([...(state.seen || []),...examples])];
         }
       }
+    } else if (phase()==="barHeight" && /^histogram-height-\d+$/.test(action)) {
+      state.amount=Number(action.slice("histogram-height-".length));
+      state.error="";
     } else if (action.startsWith("ratio-model-")) {
       state.ratioModel=measurement.changeRatioModel(q(),phase(),state.ratioModel,action);
       if (!state.uses.some(item=>item.phase===phase() && item.kind==="diagram")) state.uses.push({phase:phase(),level:1,kind:"diagram"});
@@ -659,7 +678,7 @@ const GradeSixGeometryLesson = (() => {
       (state.caseDraft.length===scaleCases.slots(q()) ? (phase()==="caseList"?"g6-case-add":"g6-check") :
         "g6-case-card-"+scaleCases.cardsAt(q(),state.caseDraft.length)
           .findIndex(card=>q().type==="product"||!state.caseDraft.includes(card))) : "";
-    render(action==="next"||action==="restart"?"g6-prompt":action==="more"&&state.level===4?"g6-close":
+    render(action==="next"||action==="restart"||action==="histogram-review"?"g6-prompt":action==="more"&&state.level===4?"g6-close":
       action==="hint"?(state.level===4?"g6-close":"g6-more"):action==="close"?"g6-hint":
       action==="undo" && numeric.has(phase())?"g6-value":
       afterCard?afterCard:action==="case-add"&&!state.error?"g6-case-card-0":trigger.id);
