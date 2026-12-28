@@ -30,20 +30,32 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
   let checks = 0;
   for (const [i, stage] of stages.entries()) {
     await hash("#carry/"+(i+1), ".carry-lesson #carry-prompt");
-    if (i === 0) {
+    if (i < 3) {
+      const gap = [1,4,2][i], rest = [1,2,4][i];
       assert.ok(await has($("try")));
       assert.equal(await has($("check")), false);
-      await touch($("try"));
-      assert.equal(await has(".carry-frame[data-ring]"), true);
-      await send("Page.reload");
-      await wait('!!document.querySelector("#carry-begin")');
+      for (let n=0; n<gap; n++) {
+        await touch($("try"));
+        if (i === 1 && n === 0) {
+          await evalIn("window.__carryQaPrevious = true");
+          await send("Page.reload");
+          await wait('!window.__carryQaPrevious && !!document.querySelector("#carry-try")');
+          assert.equal((await record(i)).warmup,1);
+        }
+      }
+      assert.equal(await has(".carry-frame[data-ring]"),false);
+      assert.equal(await evalIn('document.querySelectorAll(".carry-frame .unit-glyph").length'),10);
+      assert.equal(await evalIn('document.querySelectorAll(".carry-preview .carry-tray:last-child .unit-glyph").length'),rest);
+      await press("model-ring");
+      assert.ok(await has(".carry-frame[data-ring]"));
+      assert.equal(await has($("begin")),false);
+      await touch($("model-move"));
+      assert.equal(await evalIn('document.querySelectorAll(".carry-preview .carry-beside .unit-glyph").length'),rest);
+      assert.equal(await evalIn('getComputedStyle(document.querySelector(".carry-preview .carry-beside .unit-glyph")).filter'),"none");
+      assert.match(await evalIn('[...document.querySelectorAll(".carry-model-equation")].at(-1)?.textContent'),new RegExp("10 ＋ "+rest+" ＝ "+(10+rest)));
+      await shot("carry-model-"+i+"-320");
       await focus($("begin")); await enter();
-      assert.equal(await has($("try")), false);
-    }
-    if (i === 2) {
-      await touch($("try"));
-      assert.match(await text(".carry-preview, .carry-board + p"),/6を 2と 4に/);
-      await focus($("begin")); await enter();
+      assert.equal(await has($("try")),false);
     }
     assert.equal(await text("#stage-title"), stage.title);
     for (const [j, [a,b]] of stage.rows.entries()) {
@@ -95,10 +107,22 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           } else {
             for (let n=b-1; n>=b-gap; n--) await press("piece-"+n);
           }
+          if (i === 1 && j === 1) {
+            assert.equal(await has("[data-preview]"),false);
+            await press("hint");
+            await press("more");
+            assert.equal(await evalIn('document.querySelectorAll("[data-preview]").length'),gap);
+            assert.equal(await evalIn('document.querySelectorAll(".carry-frame .unit-glyph").length'),a);
+            await shot("carry-pending-320");
+            await press("hint");
+            assert.equal(await has("[data-preview]"),false);
+            assert.equal((await record(i)).selected.length,gap);
+          }
           await press("check");
           assert.equal(await evalIn('document.querySelectorAll(".carry-board .carry-frame .unit-glyph").length'), 10);
           assert.equal(await evalIn('document.querySelectorAll(".carry-tray:last-child .unit-glyph").length'), left);
         } else if (phase === "ring") {
+          assert.equal(await has(".carry-ring-example"),false);
           await touch($("check"));
           assert.ok(await has(".carry-frame[data-ring]"));
           assert.equal(await evalIn('document.querySelectorAll(".carry-frame .unit-glyph").length'), 10);
@@ -156,7 +180,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     const done = (await record(i)).results;
     assert.equal(done.length, 3);
     assert.ok(done.every(levels => levels.length === stage.phases.length));
-    if (i === 0) assert.deepEqual(done[0], [4,1,1,1,1]);
+    if (i === 0) assert.deepEqual(done[0], [4,1,0,1,1]);
     if (i === 3) assert.deepEqual(done, [[1],[0],[0]]);
   }
   for (const [route, title] of steps) {
@@ -167,7 +191,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     const returned = await evalIn('document.querySelector(".lesson-db a")?.href || document.querySelector("a[href*=shogakusansu-trial]")?.href');
     assert.ok(returned, route+" has a DB return link");
   }
-  await dimensions(1366,768);
+  await dimensions(1024,768);
   await hash("#carry/1", ".carry-lesson #carry-prompt");
   assert.equal((await record(0)).results.length, 3);
   await click($("restart"));

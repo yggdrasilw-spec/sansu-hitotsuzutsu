@@ -3,6 +3,7 @@
 const CarryLesson = (() => {
   const { title, stages, parts, numberIssue } = CarryData;
   const storage = "sansu-hitotsuzutsu-carry-v1";
+  const examples = [[9,2],[6,6],[8,6]];
   const prompts = {
     gap: "10まで あと いくつ？",
     select: "あきの ぶんを えらぼう。",
@@ -62,6 +63,13 @@ const CarryLesson = (() => {
   }
 
   function warmupPrompt() {
+    if (!connectFrame) {
+      const q = parts(examples[index]);
+      if (state.warmup < q.gap) return "あきに ブロックを 1こ いれよう。";
+      if (state.warmup === q.gap) return "わくが いっぱい。10を ひとまとまりに しよう。";
+      if (state.warmup === q.gap+1) return "のこりだけを 10の となりへ はこぼう。";
+      return "10と のこり "+q.rest+"こで、"+q.total+"こ。";
+    }
     if (index === 2) return state.warmup ? "10に いれた 2こ と、のこりの 4こ。" : "8の あきに、6こから 2こ いれよう。";
     return state.warmup === 0 ? "てんせんの ブロックを おして、あきに いれよう。" :
       "10の わくが うまったね。となりに ブロックが のこったよ。";
@@ -75,18 +83,46 @@ const CarryLesson = (() => {
     return a+" たす "+b+"。"+(prompts[phase()] || "できたね。");
   }
 
-  function frame(a, filled, ring) {
+  function frame(a, filled, ring, pending = 0) {
     const cells = Array.from({ length: 10 }, (_, i) => {
       if (i < a) return '<span class="carry-cell">'+tile+'</span>';
       if (i < filled) return '<span class="carry-cell carry-second">'+tile+'</span>';
-      return '<span class="carry-cell" data-empty'+guide(showGuide() && i === a)+'></span>';
+      return '<span class="carry-cell" data-empty'+(i < filled+pending ? ' data-preview' : '')+
+        guide(showGuide() && i === a)+'></span>';
     }).join("");
-    return '<div role="img" aria-label="10の わく。'+filled+'こ。あき '+(10-filled)+'こ" class="carry-grid carry-frame"'+
+    return '<div role="img" aria-label="10の わく。'+filled+'こ。あき '+(10-filled)+'こ'+
+      (pending ? '。えらんだ ぶんを かさねて ひょうじ' : '')+'" class="carry-grid carry-frame"'+
       (ring ? ' data-ring' : '')+'>'+cells+'</div>';
   }
 
+  function nativeWarmup(focus) {
+    const {a,b,gap,rest,total} = parts(examples[index]);
+    const step = state.warmup;
+    const grouped = step > gap;
+    const complete = step > gap+1;
+    const taken = Math.min(step,gap);
+    const pile = n => ('<span class="carry-cell" aria-hidden="true">'+tile+'</span>').repeat(n);
+    const titleLine = complete ? '<p class="carry-model-equation">'+b+'を '+gap+'と '+rest+'に わけたよ。</p>'+
+      '<p class="carry-model-equation">'+a+' ＋ '+gap+' ＝ 10。10 ＋ '+rest+' ＝ '+total+'。</p>' : "";
+    let action;
+    if (complete) action = button("begin","れんしゅうへ","","primary");
+    else if (step === gap) action = button("model-ring","10を ひとまとまりに","","primary");
+    else if (grouped) action = button("model-move","のこりを 10の となりへ","","primary");
+    else action = "";
+    panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+
+      current().title+'</h2><small>べつの みほん</small><h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+warmupPrompt()+'</h3>'+
+      '<p class="carry-equation">'+a+' ＋ '+b+'</p><div class="carry-board carry-preview carry-native-model"><div class="carry-tray">'+
+      '<strong>'+(grouped ? "10の まとまり" : "10の わく")+'</strong>'+frame(a,a+taken,grouped)+
+      (complete ? '<strong>10の となり</strong><div class="carry-beside carry-second" aria-label="はこんだ ブロック">'+pile(rest)+'</div>' : "")+
+      '</div>'+(complete ? "" : '<div class="carry-tray"><strong>あとからの ブロック</strong><div class="carry-grid carry-second">'+
+      (step < gap ? button("try",tile,' aria-label="ブロックを ひとつ いれる" data-guide',"carry-piece") : "")+
+      pile(b-taken-Number(step < gap))+'</div></div>')+'</div>'+titleLine+action;
+    if (focus) panel.querySelector("#"+focus)?.focus();
+  }
+
   function renderWarmup(focus) {
-    const tried = state.warmup === 1;
+    if (!connectFrame) return nativeWarmup(focus);
+    const tried = state.warmup >= 1;
     if (index === 2) {
       const pile = n => '<div class="carry-grid carry-second">'+('<span class="carry-cell">'+tile+'</span>').repeat(n)+'</div>';
       panel.innerHTML = '<a class="back-link" href="#carry">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+
@@ -125,9 +161,12 @@ const CarryLesson = (() => {
         (kind === "select" ? pressed(state.selected.includes(i)) : "")+
         guide(showGuide() && kind === "move" && i === firstRemaining), "carry-piece");
     }).join("");
+    const preview = !connectFrame && kind === "select" && state.open && state.level >= 2 ?
+      Math.min(state.selected.length,q.gap) : 0;
     const beside = state.moved.map(() => '<span class="carry-cell" aria-hidden="true">'+tile+'</span>').join("");
     return '<div class="carry-board"><div class="carry-tray"><strong>'+(ring ? '10の まとまり' : '10の わく')+'</strong>'+
-      frame(a, hasTransfer ? 10 : a, ring)+
+      frame(a, hasTransfer ? 10 : a, ring, preview)+
+      (preview ? '<small>てんせんは、えらんだ ぶんが はいる ところ。</small>' : "")+
       (ring ? '<strong>10の となり</strong><div class="carry-beside carry-second" role="img" aria-label="はこんだ ブロック '+state.moved.length+'こ"'+guide(showGuide() && kind === "total")+'>'+beside+'</div>' : '')+
       '</div>'+(kind && kind !== "rest" && kind !== "total" ?
         '<div class="carry-tray"><strong>あとからの ブロック</strong><div class="carry-grid carry-second">'+pieces+'</div></div>' :
@@ -210,7 +249,7 @@ const CarryLesson = (() => {
         equation(q, kind)+'<h3 id="carry-prompt" class="carry-prompt" tabindex="-1">'+(prompts[kind] || "できたね。")+'</h3>'+
         (kind === "select" ? '<small>おすか、なぞって えらぶ。</small>' : '')+
         (kind === "move" ? '<small>ブロックを おすと うごくよ。</small>' : '')+
-        (kind === "ring" && !single && !state.results.length && !state.open ?
+        (connectFrame && kind === "ring" && !single && !state.results.length && !state.open ?
           '<figure class="carry-help carry-ring-example"><figcaption>みほん。9こに 1こ いれて、いっぱい。10こが ひとまとまり。</figcaption>'+frame(9,10,true)+'</figure>' : '')+
         (boardShown() ? board(q, kind) : '')+
         (kind === "select" ? '<p id="carry-selection" aria-live="polite">'+state.selected.length+'こ えらんだ</p>' : '')+
@@ -228,7 +267,7 @@ const CarryLesson = (() => {
   }
 
   function advance() {
-    state.levels.push(phase()==="ring" && !single && !state.results.length ? Math.max(1,state.level) : state.level);
+    state.levels.push(connectFrame && phase()==="ring" && !single && !state.results.length ? Math.max(1,state.level) : state.level);
     Object.assign(state, { value: "", level: 0, open: false, issue: "" });
     say(spoken());
     return phase() ? "carry-prompt" : "carry-next";
@@ -280,7 +319,13 @@ const CarryLesson = (() => {
       state.issue = "";
     } else {
       switch (action) {
-        case "try": state.warmup = 1; focus = "carry-begin"; say(spoken()); break;
+        case "try":
+          state.warmup = connectFrame ? 1 : state.warmup+1;
+          focus = connectFrame ? "carry-begin" : state.warmup === parts(examples[index]).gap ? "carry-model-ring" : "carry-try";
+          say(spoken());
+          break;
+        case "model-ring": state.warmup++; focus = "carry-model-move"; say(spoken()); break;
+        case "model-move": state.warmup++; focus = "carry-begin"; say(spoken()); break;
         case "begin": delete state.warmup; focus = "carry-prompt"; say(spoken()); break;
         case "keypad": state.keypad = !state.keypad; break;
         case "undo":
@@ -371,7 +416,7 @@ const CarryLesson = (() => {
     }
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh();
-    if (!single && !LessonRuns.ordinal && !prior[index] && (index === 0 || index === 2)) state.warmup = 0;
+    if (!single && !LessonRuns.ordinal && !prior[index] && (connectFrame ? index === 0 || index === 2 : index < 3)) state.warmup = 0;
     panel.addEventListener("click", click);
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) panel.addEventListener(type, pointer);
     panel.addEventListener("input", input);

@@ -40,3 +40,11 @@
 .carry-beside .carry-cell { border: 0; width: 22px; height: 24px; background: transparent; }
 
 .carry-preview .carry-cell:not(.carry-second) .unit-glyph { filter: grayscale(1); }
+
+.carry-cell[data-preview]::before {
+  content: ""; width: var(--tile-side); height: var(--tile-side);
+  border: 2px dashed #705111; border-radius: .15rem; background: #f7e5b6;
+}
+.carry-model-equation { margin: .4rem 0; font-weight: 750; line-height: 1.6; }
+
+.carry-preview.carry-native-model .carry-second .unit-glyph { filter: none; }
