@@ -12,3 +12,12 @@
 .rl-segment { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: .4rem; min-block-size: 2.75rem; padding: .25rem; border: 1px solid #7790a8; }
 .rl-relation > :first-child { margin-block-end: .25rem; }
 .rl-segment[data-unknown] { outline: 2px dashed #234e72; outline-offset: -3px; }
+.rl-tape { max-inline-size: 30rem; margin-block: .65rem; }
+.rl-tape-parts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.rl-tape .rl-segment { border-color: #496884; background: #eef5fc; color: #15364f; min-block-size: 48px; }
+.rl-tape > .rl-segment { width:100%; background:#fff; border-block-end: 0; }
+.rl-tape-parts > :last-child { background:#fff3d8; }
+.rl-tape button { border-style:dashed; }
+.rl-tape button:focus-visible { outline:3px solid #235ca3; outline-offset:-3px; }
+.rl-tape [data-removed] { border-style:dashed; background:#fff; }
+.rl-tape [data-removed] strong { text-decoration:line-through; }

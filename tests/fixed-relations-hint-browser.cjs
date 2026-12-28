@@ -13,6 +13,9 @@ function stage(route){
     if(step==="group"||step==="share"){
       if(!wrong)for(let i=read().move;i<p.q;i++)click("move");
       click("board-check");
+    }else if(get("tape-0")){
+      const answer=step==="role"?p.blank:1-p.blank;
+      click("tape-"+(wrong?1-answer:answer));
     }else if(options(p,step)){
       const value=target(p,step);
       const button=[...root.querySelectorAll("button[data-choice]")].find(b=>(b.dataset.choice!==value)===wrong);
@@ -61,14 +64,25 @@ function stage(route){
           if(retry.repeated)row.variantUnavailable="available-variations-exhausted";
           solve(next);
         }else{
-          if(recovery)row.variantUnavailable="guided-stage-corrects-current-item-before-next";
           solve(p,recovery);
+          if(recovery && get("transfer")){
+            click("transfer");
+            const retry=read().recovery;
+            must(retry.mode==="retry"&&!get("hint"),"transfer inherited help");
+            const next=recoveryQuestion(spec,p,SansuPractice.variation(retry));
+            must(next.story!==p.story&&!retry.repeated,"transfer reused the original");
+            solve({...next,steps:["write","answer"]});
+          }else if(recovery)row.variantUnavailable="guided-stage-corrects-current-item-before-next";
         }
         click("next");
         const result=read().results[i];
         must(result&&!get("help"),"next lost result or carried help");
         if(!recovery)must(result.checks.every(v=>v.firstTry&&v.support===0),"unassisted answer recorded as helped");
-        else if(!spec.solo)must(result.checks.every(v=>!v.firstTry&&v.support>0),"help or error not recorded");
+        else if(!spec.solo){
+          must(result.checks.every(v=>!v.firstTry&&v.support>0),"help or error not recorded");
+          if(id==="unknown-equation"&&index===1)must(result.retryIndependent&&
+            result.confirmationChecks.every(v=>v.firstTry&&v.support===0),"independent evidence not saved separately");
+        }
         else must(result.firstIssue,"original error lost after alternate practice");
         row[label]=true;
       }catch(error){row[label]=false;row[label+"Issue"]=error.message;}

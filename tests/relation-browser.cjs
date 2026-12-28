@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
-const {courses,steps,target,options,equation} = require("../relation-data.js");
+const {courses,steps,target,options,equation,recoveryQuestion} = require("../relation-data.js");
 const screenshots = process.env.QA_SHOTS || path.resolve(__dirname,"../..");
 
 async function run() {
@@ -36,6 +36,7 @@ async function run() {
     const fits = async () => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const go = hash => page.goto(base+"#"+hash,{waitUntil:"domcontentloaded"});
     const choose = value => act(page.locator('[data-choice="'+value+'"]'));
+    const savedPart=()=>page.evaluate(()=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-unknown-equation-v1"))[1]);
     await go("grade/3");
     for (const id of Object.keys(courses)) assert.equal(await page.locator('[data-unit="'+id+'"]').count(),1);
     await go("division-remainder/1");
@@ -82,6 +83,33 @@ async function run() {
               const started=p.share?0:count;
               for(let n=started;n<p.q;n++) await act(at("move"));
               await act(at("board-check"));
+            } else if(id==="unknown-equation" && index===1 && ["role","inverse"].includes(step)) {
+              const expected=step==="role"?p.blank:1-p.blank;
+              assert.match(await at("prompt").innerText(),/図で/);
+              if(step==="role") {
+                assert.equal(await page.locator(".rl-tape [data-unknown], .rl-tape strong, .rl-choices").count(),0);
+                if(row===0) {
+                  const example=page.locator(".g3-first-example");
+                  await act(example.locator("summary"));
+                  await example.locator(".rl-tape").waitFor();
+                  await act(example.locator("button"));
+                  assert.match(await example.innerText(),/5 ＋ □ ＝ 9/);
+                  await act(example.locator("button"));
+                  assert.match(await example.innerText(),/□ ＝ 9 − 5/);
+                  await act(example.locator("summary"));
+                }
+              }
+              if(row===0) {
+                await act(at("tape-"+(1-expected)));
+                assert.match(await at("status").innerText(),/えらび直そう|わかっている 部分/);
+                await page.reload({waitUntil:"domcontentloaded"});
+                assert.match(await at("status").innerText(),/えらび直そう|わかっている 部分/);
+              }
+              await act(at("tape-"+expected));
+              if(step==="inverse") {
+                assert.equal(await page.locator(".rl-tape [data-removed]").count(),1);
+                assert.equal(await page.locator(".written-equation").last().innerText(),"□ ＝ "+p.values[2]+" − "+p.values[1-p.blank]);
+              }
             } else if(options(p,step)) {
               await choose(target(p,step));
             } else {
@@ -109,7 +137,46 @@ async function run() {
             assert.equal(await at("status").textContent(),"");
             checks++;
           }
-          await act(at("next"));
+          if(id==="unknown-equation" && index===1) {
+            await act(at("transfer"));
+            const transfer=await savedPart();
+            assert.equal(transfer.results.length,row);
+            assert.equal(await page.locator(".rl-tape,#rl-hint,.g3-first-example").count(),0);
+            let item=recoveryQuestion(stage,p,transfer.recovery.offset);
+            assert.notDeepEqual(item.values,p.values);
+            if (row===2) {
+              const first=item;
+              const wrong="□＋1＝2";
+              await at("value").fill(wrong);
+              await act(at("check"));
+              await act(at("practice"));
+              const coached=await savedPart();
+              assert.equal(coached.recovery.mode,"practice");
+              assert.equal(coached.recovery.firstAttempt,wrong);
+              const practice=recoveryQuestion(stage,p,coached.recovery.offset,"write");
+              await at("value").fill(equation(practice));
+              await act(at("check"));
+              await act(at("next"));
+              const next=await savedPart();
+              assert.equal(next.recovery.mode,"retry");
+              assert.equal(await at("hint").count(),0);
+              item=recoveryQuestion(stage,p,next.recovery.offset);
+              assert.notDeepEqual(item.values,first.values);
+              assert.notDeepEqual(item.values,practice.values);
+            }
+            await at("value").fill(equation(item));
+            await act(at("check"));
+            await at("value").fill(String(item.values[item.blank]));
+            await page.reload({waitUntil:"domcontentloaded"});
+            assert.equal(await at("value").inputValue(),String(item.values[item.blank]));
+            await act(at("check"));
+            await act(at("next"));
+            const result=(await savedPart()).results[row];
+            assert.equal(result.retryIndependent,true);
+            assert.deepEqual(result.confirmationChecks.map(check=>check.step),["write","answer"]);
+            assert.ok(result.confirmationChecks.every(check=>check.support===0&&check.firstTry));
+            if(row===0)assert.deepEqual(result.checks[0],{step:"role",support:1,firstTry:false});
+          }else await act(at("next"));
           questions++;
         }
         const key = "sansu-hitotsuzutsu-"+id+"-v1";
