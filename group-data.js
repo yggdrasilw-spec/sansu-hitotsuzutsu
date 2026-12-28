@@ -25,6 +25,25 @@ const GroupData = (() => {
     order: "ひだりから ひとつずつ ふえるよ。□に はいる かずは？",
   };
 
+  function fruitLayout(count, seed) {
+    // Each target has its own cell. Small offsets break the rows without shrinking the touch area.
+    let state = seed >>> 0;
+    const next = limit => {
+      state = (Math.imul(state,1664525)+1013904223) >>> 0;
+      return Math.floor(state / 0x100000000 * limit);
+    };
+    const cells = Array.from({length:Math.max(9,Math.ceil(count/3)*3)},(_,i)=>i);
+    for (let i=cells.length-1;i>0;i--) {
+      const j = next(i+1);
+      [cells[i],cells[j]] = [cells[j],cells[i]];
+    }
+    const sizeStart = next(3);
+    return cells.slice(0,count).map((cell,i)=>({
+      column:cell%3+1, row:Math.floor(cell/3)+1,
+      x:next(11)-5, y:next(17)-8, size:[25,30,36][(i+sizeStart)%3],
+    }));
+  }
+
   function phases(kind) {
     return { mark: 1, sort: 3, count: 2, parts: 2, compare: 2, order: 1 }[kind];
   }
@@ -74,7 +93,7 @@ const GroupData = (() => {
     return pairs.length === needed ? "" : "missingPair";
   }
 
-  return { title, stages, shapes, phases, prompt, answer, check };
+  return { title, stages, shapes, phases, prompt, answer, check, fruitLayout };
 })();
 
 if (typeof module !== "undefined") module.exports = GroupData;

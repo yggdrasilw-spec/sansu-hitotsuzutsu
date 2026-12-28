@@ -69,7 +69,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           assert.equal(await evalIn('getComputedStyle(document.querySelector(".group-example")).animationName'),"none");
           await hit("hint");
         }
-        for (let k=0;k<row;k++) { await tap("left-"+k); await tap("right-"+(k+1)); }
+        if (j === 1) {
+          await tap("show-mark");
+          await keyboard("show-mark");
+          await tap("begin-mark");
+        }
+        for (let k=0;k<row;k++) {
+          await tap("left-"+k);
+          if (j === 0) await tap("right-"+(k+1));
+          else assert.equal(await evalIn('document.querySelectorAll(".group-fruit-field [aria-pressed=true]").length'),k+1);
+        }
         if (j === 0) await shot("group-mark-320");
       } else if (kind === "sort") {
         if (j === 0) {

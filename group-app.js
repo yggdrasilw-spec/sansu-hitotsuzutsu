@@ -1,7 +1,7 @@
 "use strict";
 
 const GroupLesson = (() => {
-  const { title, stages, shapes, phases, prompt, check } = GroupData;
+  const { title, stages, shapes, phases, prompt, check, fruitLayout } = GroupData;
   const storageKey = "sansu-hitotsuzutsu-group-v1";
   const fresh = (outcomes = []) => ({
     outcomes, phase: 0, levels: [], level: 0, open: false, issue: "", demo: 0,
@@ -11,8 +11,11 @@ const GroupLesson = (() => {
   const stage = () => LessonRuns.order(stages[index]);
   const done = () => state.outcomes.length === stage().rows.length;
   const row = () => stage().rows[state.outcomes.length];
+  const scatteredMark = () => stage().kind === "mark" && state.outcomes.length > 0;
+  const markDemo = () => state.markIntro !== undefined;
   const spoken = () => index === undefined ? "れんしゅうを えらぼう。" : done() ?
-    "この れんしゅうは おわったよ。" : prompt(stage().kind,row(),state.phase);
+    "この れんしゅうは おわったよ。" : markDemo() ? "くだものを おして、しるしが つくのを みよう。" :
+    scatteredMark() && state.phase === 0 ? "くだものを ひとつずつ おそう。" : prompt(stage().kind,row(),state.phase);
   const live = () => state.phase < phases(stage().kind);
 
   function load() {
@@ -74,7 +77,6 @@ const GroupLesson = (() => {
     orange: ["みかん", '<path fill="#da7426" d="M4 17C4 4 27 3 29 15c2 8-4 14-12 14S4 25 4 17Z"/><path fill="#387540" d="M16 9c1-7 6-7 12-5-2 5-7 6-12 5Z"/>'],
   };
   const mixedFruit = ["apple","banana","berry","banana","apple","berry","apple"];
-  const fruitVariation = [33,27,23,30];
   const fruitIcon = (id, size) => '<svg class="group-fruit" aria-hidden="true" width="'+size+'" height="'+size+
     '" viewBox="0 0 32 32">'+fruits[id][1]+'</svg>';
   const variant = i => i%3 === 1 ? "group-small" : i%3 === 2 ? "group-muted" : "";
@@ -95,6 +97,7 @@ const GroupLesson = (() => {
   const drawing = () => stage().kind === "parts" && state.phase === 0 && state.enclosureMode !== "tap";
 
   function feedbackText() {
+    if (scatteredMark() && state.issue === "missingPair") return "✓が ついていない くだものを おそう。";
     if (drawing()) {
       if (state.issue === "tooFew") return "まだ たりないよ。しるしの ない えを、もう ひとつ せんで かこもう。";
       if (state.issue === "tooMany" || state.issue === "undoLoop") return "かこんだ えが おおいよ。「ひとつ もどす」を おして、かこみなおそう。";
@@ -131,15 +134,57 @@ const GroupLesson = (() => {
       '</div></figure>';
   }
 
+  function scatteredMarkExample(step,intro = false) {
+    const oranges = repeat(2,i=>'<span class="group-tile group-demo-fruit'+(i<step ? ' group-selected':'')+
+      '" role="img" aria-label="みかん'+(i<step ? '、かぞえた':'')+'">'+fruitIcon("orange",i ? 26 : 35)+
+      (i<step ? '<span class="group-tick" aria-hidden="true">✓</span>' : '')+'</span>');
+    return (intro ? '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3>' : '')+
+      '<figure class="group-mark-example"><figcaption>べつの みほん。</figcaption>'+
+      slot("みかん",oranges,"group-demo-field")+
+      slot("かぞえた しるし",repeat(2,i=>'<span class="group-dot'+(i<step ? ' group-filled':'')+'">'+(i<step ? '✓':'')+'</span>'))+
+      '<p role="status">'+["みかんを おすよ。","みかんと したの ○に、しるしが ひとつずつ ついたよ。",
+        "おおきさが ちがっても、みかん 1こに しるしは ひとつ。"][step]+'</p></figure>'+
+      (intro ? (step<2 ? button("show-mark","みかんを おす みほん","primary") : button("begin-mark","れんしゅうへ","primary")) :
+        button("demo",step===2 ? "はじめから みる" : "つぎの てを みる","quiet-button"));
+  }
+
+  function scatteredMarkBoard(n) {
+    const places = fruitLayout(n,state.fruitSeed);
+    const missing = places.findIndex((_,i)=>!state.pairs.some(([fruit])=>fruit===i));
+    const pieces = places.map(({column,row,x,y,size},i)=>{
+      const id = state.outcomes.length === 1 ? "apple" : mixedFruit[i%mixedFruit.length];
+      const marked = state.pairs.some(([fruit])=>fruit===i);
+      const label = fruits[id][0]+(marked ? "、かぞえた" : "、まだ かぞえていない");
+      const style = 'style="grid-column:'+column+';grid-row:'+row+';--fruit-x:'+x+'px;--fruit-y:'+y+'px"';
+      const css = 'group-tile'+(marked ? ' group-selected' : '')+(guide() && i===missing ? ' group-guide' : '');
+      const content = fruitIcon(id,size)+(marked ? '<span class="group-tick" aria-hidden="true">✓</span>' : '');
+      return live() ? button("left-"+i,content,css,style+' aria-label="'+label+'" aria-pressed="'+marked+'"') :
+        '<span class="'+css+'" role="img" aria-label="'+label+'" '+style+'>'+content+'</span>';
+    }).join("");
+    const marks = repeat(n+2,i=>{
+      const marked = state.pairs.some(([,mark])=>mark===i);
+      return '<span class="group-tile group-still" role="img" aria-label="'+(marked ? "しるしあり":"あいている まる")+
+        '"><span aria-hidden="true" class="group-dot'+(marked ? ' group-filled' : '')+'">'+(marked ? '✓' : '')+'</span></span>';
+    });
+    const explanation = state.outcomes.length === 1 ? "おおきい りんごも、ちいさい りんごも、1こ。" :
+      "りんごも バナナも いちごも、くだもの。";
+    return '<p>'+explanation+'</p><p class="group-operation"'+(live() ? ' data-action-cue="tap"' : '')+
+      '>うえの くだものを おすと、したの ○にも ✓ が つくよ。</p>'+
+      slot("くだもの",pieces,"group-fruit-field")+
+      slot("かぞえた しるし",marks)+
+      (live() && state.pairs.length === n ? '<p class="group-status" data-action-cue="action" role="status">「たしかめる」を おそう。</p>' :
+        live() ? "" : '<p class="group-status" role="status">くだものは '+n+'こ。</p>');
+  }
+
   function markBoard(n) {
-    const variation = Math.min(state.outcomes.length,2);
+    if (scatteredMark()) return scatteredMarkBoard(n);
     const missing = Array.from({length:n},(_,i)=>i).find(i=>!state.pairs.some(([a])=>a===i));
     const pieces = repeat(n,i => {
       const pair = state.pairs.find(([a])=>a===i);
       const pending = state.pending === i;
-      const id = variation === 2 ? mixedFruit[i] : "apple";
+      const id = "apple";
       const label = (i+1)+"ばんめの "+fruits[id][0]+(pair ? "、くみ "+(state.pairs.indexOf(pair)+1) : "");
-      const content = fruitIcon(id,variation ? fruitVariation[i%fruitVariation.length] : 32)+
+      const content = fruitIcon(id,32)+
         (pair ? '<small aria-hidden="true">'+(state.pairs.indexOf(pair)+1)+'</small>' : "");
       if (!live()) return '<span class="group-tile group-still" role="img" aria-label="'+label+'">'+content+'</span>';
       return button("left-"+i,content,
@@ -159,10 +204,8 @@ const GroupLesson = (() => {
     const readyToCheck = live() && state.pairs.length === n && !readyForMark;
     const cue = (active, label) => '<p class="group-label group-operation"'+
       (active ? ' data-action-cue="tap"' : '')+'>'+label+'</p>';
-    const intro = variation === 1 ? '<p>おおきい りんごも、ちいさい りんごも、1こ。</p>' :
-      variation === 2 ? '<p>りんごも バナナも いちごも、くだもの。くだものを 1こずつ かぞえよう。</p>' : "";
-    return intro+cue(live() && !readyForMark && !readyToCheck,"くだものを ひとつ おす")+
-      slot("くだもの",pieces,"group-fruit-row"+(variation === 2 ? " group-fruit-varied" : ""))+
+    return cue(live() && !readyForMark && !readyToCheck,"くだものを ひとつ おす")+
+      slot("くだもの",pieces,"group-fruit-row")+
       cue(live() && readyForMark,"したの ○を ひとつ おす")+slot("ぬる まる",marks)+
       '<p class="group-status" role="status"'+(readyToCheck ? ' data-action-cue="action"' : '')+'>'+
       (state.phase > 0 ? "くだものは "+n+"こ。1こに ○が ひとつずつ ついたね。" : readyForMark ? "したの ○を おそう。" :
@@ -305,6 +348,13 @@ const GroupLesson = (() => {
   }
 
   function hint(kind) {
+    if (scatteredMark()) {
+      if (state.level === 4) return scatteredMarkExample(state.demo);
+      const steps = ["✓が ついていない くだものを さがそう。",
+        "くだものを ひとつ おすと、したの ○にも ✓ が ひとつ つくよ。",
+        "てんせんの くだものを ひとつ おそう。"];
+      return '<p>'+steps[state.level-1]+'</p>'+button("more",state.level===3?"べつの れい":"つぎの ヒント","quiet-button");
+    }
     const guideKind = state.phase === 0 ? kind : kind === "compare" ? "relation" : "amount";
     if (state.level === 4) return drawing() ? partExample() : example(kind);
     if (drawing()) {
@@ -338,7 +388,7 @@ const GroupLesson = (() => {
       button("hint",state.open?"ヒントを とじる":"ヒント","quiet-button",'aria-expanded="'+state.open+'" aria-controls="group-help"') :
       button("next","つぎへ","primary");
     panel.innerHTML = '<a class="back-link" href="#group">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+heading+'</h2>'+
-      (done() ? '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3><p>じぶんで '+self+'もん ／ てだすけあり '+
+      (markDemo() ? scatteredMarkExample(state.markIntro,true) : done() ? '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3><p>じぶんで '+self+'もん ／ てだすけあり '+
         (state.outcomes.length-self)+'もん</p>'+(stages[index+1]?'<a href="#group/'+(index+2)+'">つぎの れんしゅうへ</a>':"") :
         '<p class="group-label">'+(state.outcomes.length+1)+' / '+rows.length+'もん</p>'+
         '<h3 id="group-prompt" tabindex="-1">'+spoken()+'</h3>'+
@@ -380,6 +430,12 @@ const GroupLesson = (() => {
   }
 
   function selectMatch(kind,side,i) {
+    if (scatteredMark()) {
+      if (side !== "left" || state.pairs.some(([fruit])=>fruit===i)) return;
+      const nextMark = Array.from({length:row()+2},(_,j)=>j).find(j=>!state.pairs.some(([,mark])=>mark===j));
+      state.pairs.push([i,nextMark]);
+      return;
+    }
     const column = side === "left" ? 0 : 1;
     const used = state.pairs.findIndex(pair=>pair[column]===i);
     if (used >= 0) {
@@ -420,6 +476,19 @@ const GroupLesson = (() => {
     let announce = false;
     let landed = "";
     if (!["hint","more","demo","check"].includes(action)) state.issue = "";
+    switch (control.dataset.group) {
+      case "show-mark":
+        state.markIntro++;
+        save();
+        render(state.markIntro===2 ? "#group-begin-mark" : focus);
+        return;
+      case "begin-mark":
+        delete state.markIntro;
+        save();
+        render("#group-prompt");
+        speak(spoken());
+        return;
+    }
     switch (action) {
       case "pick":
         if (kind === "parts") {
@@ -490,12 +559,24 @@ const GroupLesson = (() => {
       case "hint": state.open = !state.open; state.level = Math.max(1,state.level); break;
       case "more": state.level = Math.min(4,state.level+1); focus = "#group-help"; break;
       case "demo": state.demo = (state.demo+1)%3; break;
-      case "next": state = fresh([...state.outcomes,state.levels]); focus = "#group-prompt"; announce = true; break;
+      case "next":
+        state = fresh([...state.outcomes,state.levels]);
+        if (scatteredMark() && !done()) {
+          seedFruitField();
+          if (state.outcomes.length === 1) state.markIntro = 0;
+        }
+        focus = "#group-prompt";
+        announce = true;
+        break;
     }
     save();
     render(focus);
     if (landed) panel.querySelector(landed)?.classList.add("group-landed");
     if (announce) speak(feedbackText() || spoken());
+  }
+
+  function seedFruitField() {
+    state.fruitSeed = Math.floor(Math.random()*0x100000000);
   }
 
   function route(app, stageIndex, say, shouldFocus) {
@@ -513,6 +594,11 @@ const GroupLesson = (() => {
     }
     index = Math.max(0,Math.min(stages.length-1,index));
     state = load()[index] || fresh();
+    if (scatteredMark() && !done() && !Number.isInteger(state.fruitSeed)) {
+      seedFruitField();
+      state.pending = null;
+      save();
+    }
     panel.addEventListener("click",handle);
     EnclosureInput.bindTouchConfirm(panel,"#group-check,#group-undo:not(:disabled),#group-enclosure-mode",drawing,handle);
     panel.addEventListener("input",event=>{

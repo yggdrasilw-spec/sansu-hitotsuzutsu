@@ -114,26 +114,83 @@ async function verifyChanges(page, activate) {
   assert.match(await page.locator(".group-mark-example figcaption").innerText(), /みかん 1こに.*もう 1こ/);
   await act("#group-right-2");
   assert.match(await page.locator("#group-feedback").innerText(), /えと くみに/);
+  let firstLayout;
+  const layout = () => page.locator(".group-fruit-field button").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("style")));
   for (const [question,size] of [4,7,5].entries()) {
-    const fruits = page.locator('.group-fruit-row button');
+    if (question === 1) {
+      await act("#group-show-mark");
+      assert.equal(await page.locator(".group-mark-example .group-dot.group-filled").count(),1);
+      await act("#group-show-mark");
+      assert.equal(await page.locator(".group-mark-example .group-dot.group-filled").count(),2);
+      await act("#group-begin-mark");
+    }
+    const fruits = page.locator(question ? ".group-fruit-field button" : ".group-fruit-row button");
     assert.equal(await fruits.count(),size);
-    assert.deepEqual(new Set(await fruits.evaluateAll(nodes=>nodes.map(node=>node.getAttribute("aria-label").split("ばんめの ")[1]))),
-      new Set(question===2 ? ["りんご","バナナ","いちご"] : ["りんご"]));
+    assert.deepEqual(new Set(await fruits.evaluateAll(nodes=>nodes.map(node=>node.getAttribute("aria-label")
+      .replace(/^.*ばんめの /,"").split("、")[0]))), new Set(question===2 ? ["りんご","バナナ","いちご"] : ["りんご"]));
     const sizes = new Set(await fruits.locator("svg").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("width"))));
     assert.equal(sizes.size===1,question===0);
-    assert.equal(await page.locator(".group-fruit-varied").count(),question===2 ? 1 : 0);
+    if (question) {
+      const field = page.locator(".group-fruit-field");
+      if (question === 1) firstLayout = await layout();
+      const box = await field.boundingBox();
+      const rectangles = await fruits.evaluateAll(nodes=>nodes.map(node=>{
+        const {left,right,top,bottom,width,height} = node.getBoundingClientRect();
+        return {left,right,top,bottom,width,height};
+      }));
+      for (const [i,a] of rectangles.entries()) {
+        assert.ok(a.width>=44 && a.height>=44 && a.left>=box.x && a.right<=box.x+box.width &&
+          a.top>=box.y && a.bottom<=box.y+box.height);
+        assert.ok(rectangles.slice(i+1).every(b=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top));
+      }
+    }
     for (let object = 0; object < size; object++) {
       await act("#group-left-"+object);
-      assert.match(await page.locator("[data-action-cue]").innerText(), /○を/);
-      if (question === 0 && object === 0) await page.reload();
-      await act("#group-right-"+(object+1));
+      if (question === 0) {
+        assert.match(await page.locator("[data-action-cue]").innerText(), /したの ○/);
+        if (object === 0) await page.reload();
+        await act("#group-right-"+(object+1));
+      } else {
+        const marks = page.locator(".group-slot .group-dot.group-filled");
+        assert.equal(await marks.count(),object+1);
+        assert.equal(await fruits.nth(object).getAttribute("aria-pressed"),"true");
+        if (object === 0) {
+          await act("#group-left-0");
+          assert.equal(await marks.count(),1);
+          const positions = await layout();
+          await page.reload();
+          await fruits.first().waitFor();
+          assert.deepEqual(await layout(),positions);
+          assert.equal(await marks.count(),1);
+          await act("#group-undo");
+          assert.equal(await marks.count(),0);
+          await act("#group-left-0");
+        }
+      }
     }
-    assert.match(await page.locator("[data-action-cue]").innerText(), /たしかめる/);
+    if (!question) assert.match(await page.locator("[data-action-cue]").innerText(), /たしかめる/);
     await act("#group-check");
     await act("#group-next");
-    assert.equal(await page.locator(".group-mark-example").count(), 0);
+    assert.equal(await page.locator(".group-mark-example").count(), question === 0 ? 1 : 0);
   }
   assert.match(await page.locator(".group-lesson").innerText(), /じぶんで 2もん.*てだすけあり 1もん/);
+  await act('[data-new-run="group/1"]');
+  await page.waitForURL(/run=group%2F1%7E1/i);
+  await page.locator("#group-left-0").waitFor();
+  for (let i=0;i<4;i++) {
+    await act("#group-left-"+i);
+    await act("#group-right-"+i);
+  }
+  await act("#group-check");
+  await act("#group-next");
+  await act("#group-show-mark");
+  await act("#group-show-mark");
+  await act("#group-begin-mark");
+  assert.notDeepEqual(await layout(),firstLayout);
+  await go(page,"group");
+  await page.locator('.group-menu a[href="#group/1"]').waitFor();
+  const initial = await page.evaluate(()=>JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-group-v1"))[0]);
+  assert.deepEqual(initial.outcomes,[[1],[0],[0]]);
 }
 
 async function drawAround(page, targetIndex, {touch,closed = true,cancel = false,pen = false,pad = "#group-enclosure-pad",last = targetIndex}) {
@@ -200,7 +257,7 @@ async function verifyClassification(page, activate, touch) {
       if (kind === "parts") {
         if (!question) {
           await drawAround(page,0,{touch,closed:false});
-          assert.match(await page.locator("#group-feedback").innerText(),/わを とじよう/);
+          assert.match(await page.locator("#group-feedback").innerText(),/わが とじて いない.*はじめの ところに もどろう/);
           if (touch) {
             await drawAround(page,0,{touch,cancel:true});
             assert.equal(await page.locator(".group-enclosure-pad .group-selected").count(),0);
