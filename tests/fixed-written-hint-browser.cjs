@@ -81,7 +81,8 @@ function stage(route){
               click(get("hint"));must(!read()[flag]&&!get("help"),"help did not close");
               click(get("hint"));
             }else row.hintUnavailable="independent-stage-suppresses-optional-hints";
-            if(!mult||!WrittenMultiplyData.independent(index,i)) row.variantUnavailable="controller-corrects-current-item-before-next";
+            const data=mult?WrittenMultiplyData:WrittenData;
+            if(!data.independent(index,i)) row.variantUnavailable="controller-corrects-current-item-before-next";
           }
           answer(phase,false,problem);
           must(!read()[flag]&&!get("help"),"help leaked on correct operation");
@@ -89,7 +90,7 @@ function stage(route){
         must(read().done&&read().answers.length===parts.length,"correct problem not complete");
         click(get("next"));
         if(read().retry){
-          const task=WrittenMultiplyData.independent(index,i);
+          const task=(mult?WrittenMultiplyData:WrittenData).independent(index,i);
           must(task&&task!==problem&&!get("hint")&&!get("help"),"separate independent item missing");
           for(const phase of phases(spec.kind,task)) answer(phase,false,task);
           must(read().done,"independent retry not completed");

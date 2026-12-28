@@ -20,6 +20,21 @@
 .written-labels { font-size: .85rem; }
 .written-labels .written-cell, .written-memo .written-cell { min-height: 1.35rem; }
 .written-memo small { font-size: 1rem; font-weight: 750; color: #805012; }
+.written-cell:has(#written-value) { gap:.1rem; padding:.1rem 0; background:#e8f2fe; }
+.written-cell #written-value {
+  width:min(100%,3.25rem);
+  min-height:44px;
+  padding:0;
+  border:2px solid #496383;
+  border-radius:.4rem;
+  background:white;
+  font:inherit;
+  font-size:1.25rem;
+  color:#192e49;
+  text-align:center;
+}
+.written-cell #written-value[aria-invalid=true] { border-color:#a23239; }
+.written-old-memo { font-size:.85rem; }
 .written-cell[data-current] { background: #e8f2fe; }
 .written-result { border-top: 2px solid #4e6783; min-height: 2rem; }
 .written-blocks {

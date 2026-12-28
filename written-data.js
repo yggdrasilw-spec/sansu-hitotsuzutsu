@@ -25,6 +25,17 @@
     })),
   }));
 
+  const independentRows = {
+    1: [[187,405],[346,205],[192,726]],
+    6: [[6005,247],[8002,3769],[9050,2876]],
+  };
+  function independent(index,row) {
+    const pair=independentRows[index]?.[row];
+    if (!pair) return null;
+    const [a,b]=pair;
+    return {a,b,op:index===1?"＋":"−"};
+  }
+
   const digit = (n,i) => Math.floor(n / 10**i) % 10;
   const sum = p => p.op === "＋" ? p.a+p.b : p.a-p.b;
   const width = p => Math.max(...[p.a,p.b,sum(p)].map(n => String(n).length));
@@ -111,5 +122,5 @@
     inverse:"5260 − 803 ＝ 4457。引いた803を 足しもどして、4457 ＋ 803 ＝ 5260 と なるか 確かめる。",
   };
 
-  return {title,names,stages,digit,sum,width,plan,phases,parse,issue,guidance,examples};
+  return {title,names,stages,independent,digit,sum,width,plan,phases,parse,issue,guidance,examples};
 });

@@ -1,18 +1,23 @@
 "use strict";
 
 const WrittenLesson = (() => {
-  const {title,names,stages,digit,sum,width,phases,parse,issue,guidance,examples} = WrittenData;
+  const {title,names,stages,digit,sum,width,phases,parse,issue,guidance,examples,independent,plan} = WrittenData;
   const storage = "sansu-hitotsuzutsu-written-v1";
   const place = i => names[i]+"の位";
-  const {button,form,insert,bindTrace}=WrittenInput.create("written-");
+  const {button,field,form,insert,bindTrace}=WrittenInput.create("written-");
   let panel,stage,index,state,say;
-  const problem = () => stage.rows[state.results.length];
+  const problem = () => state.retry ? independent(index,state.results.length) : stage.rows[state.results.length];
   const activity = () => problem() ? phases(stage.kind,problem()) : [];
   const step = () => activity()[state.part];
-  const modelAlways = () => stage.kind==="work";
+  const exactCells = () => index===1 || index===6;
+  const inCell = q => exactCells() && ["memo","digit"].includes(q.type);
+  const showSupport = () => stage.kind!=="solo" && !state.retry;
+  const modelAlways = q => stage.kind==="work" && !state.retry &&
+    (!exactCells() || (q.type==="exchange" && !state.results.length));
+  const cellLabel = q => place(q.place)+(q.type==="memo"?"の メモ":"の 答え");
   const fresh = (results=[],keys=false) => ({
     results,keys,part:0,answers:[],value:"",source:null,level:0,max:0,hint:false,wrong:"",
-    tries:[],traced:[],trace:false,done:false,
+    tries:[],traced:[],trace:false,done:false,retry:false,prior:null,
   });
   function load() {
     try { return JSON.parse(LessonRuns.storage.getItem(storage)) || {}; } catch { return {}; }
@@ -25,6 +30,9 @@ const WrittenLesson = (() => {
     if (!problem()) return "れんしゅう おしまい";
     if (state.done) return "できたね。";
     if (q.type==="align") return "下の数の「"+q.number+"」を 置く 位を えらぼう。";
+    if (q.type==="exchange" && exactCells()) return state.source===null ?
+      (problem().op==="＋"?"10こを まとめる 位を おそう。":"1つ ほどく 位を おそう。") :
+      place(state.source)+"から、うつす 先の 位を おそう。";
     if (q.type==="exchange") return state.source===null ? "どの 位の まとまりを かえますか。" :
       place(state.source)+"から、どの 位へ うつしますか。";
     if (q.type==="memo") return q.role==="carry" ? place(q.place)+"に くり上げた 数を 小さく 書こう。" :
@@ -69,12 +77,20 @@ const WrittenLesson = (() => {
     const number = (n,i) => n>=10**i ? digit(n,i) : "";
     const memoLabel = (value,i) => '<small aria-label="'+place(i)+'の メモ '+value+'">'+value+'</small>';
     const labels = stage.kind!=="solo" ? row("",i => names[i],"written-labels") : "";
-    const notes = memos.size || q.type==="memo" ? row("",i => memos.has(i)?memoLabel(memos.get(i),i):"","written-memo"):"";
+    const editing = !state.done && inCell(q);
+    const cell = () => field(state,{embedded:true,limit:2,label:cellLabel(q)});
+    const notes = memos.size || q.type==="memo" ? row("",i => {
+      if(editing && q.type==="memo" && q.place===i) {
+        const prior=memos.get(i);
+        return (prior===undefined?"":'<s class="written-old-memo" aria-label="前の メモ '+prior+'">'+prior+'</s>')+cell();
+      }
+      return memos.has(i)?memoLabel(memos.get(i),i):"";
+    },"written-memo"):"";
     const lower = row(p.op,i => q.type==="align" && !placed.has(i) ?
       button("place-"+i,"□",' data-place="'+i+'" aria-label="'+place(i)+'に 置く"'+
         (state.hint&&state.level>=3&&i===q.place?' data-guide':"")) :
       stage.kind!=="align" || placed.has(i) ? number(p.b,i) : "");
-    const answers = row("",i => results.has(i) ? results.get(i) :
+    const answers = row("",i => editing && q.type==="digit" && q.place===i ? cell() : results.has(i) ? results.get(i) :
       state.done && i<String(sum(p)).length ? digit(sum(p),i) : "","written-result");
     const horizontal = stage.kind==="solo" || ["inverse","check"].includes(q.type);
     const formula = expressions(p,q);
@@ -91,7 +107,7 @@ const WrittenLesson = (() => {
 
   function tiles(q) {
     const counts = q.before || q.counts;
-    if (!counts || (!modelAlways() && !(state.hint && state.level>=2))) {
+    if (!counts || (!modelAlways(q) && !(state.hint && state.level>=2))) {
       if (q.type!=="exchange") return "";
       return exchangeButtons(q,counts);
     }
@@ -131,9 +147,29 @@ const WrittenLesson = (() => {
       return '<div class="written-signs">'+["＋","−"].map((op,i) => button("op-"+i,op,i===0?
         ' data-op="＋" aria-label="たし算"':' data-op="−" aria-label="ひき算"')).join("")+'</div>';
     }
-    const traceable = q.type==="memo" && q.role==="carry";
+    const traceable = showSupport() && q.type==="memo" && q.role==="carry";
     const label = q.type==="memo"?place(q.place)+"の メモ":q.type==="digit"?place(q.place)+"の 答え":"答え";
-    return tiles(q)+form(state,{label,traceable});
+    return tiles(q)+form(state,{label,traceable,embedded:inCell(q)});
+  }
+
+  function demo() {
+    const sample=index===1 ? {a:478,b:315,op:"＋"} : {a:5002,b:374,op:"−"};
+    const label=sample.a+" "+sample.op+" "+sample.b;
+    return plan(sample).filter(q=>q.type==="exchange").flatMap(q=>[false,true].map(after=>{
+      const counts=after?q.after:q.before;
+      const diagram='<p>'+label+'</p><div class="written-blocks" style="--places:'+counts.length+'">'+
+        counts.map((_,j)=>{
+          const i=counts.length-1-j;
+          const blocks=('<i class="written-block block-'+i+'"></i>').repeat(counts[i]);
+          return '<div class="written-block-column"><strong>'+names[i]+' '+counts[i]+'こ</strong>'+
+            '<span class="written-pieces" aria-hidden="true">'+blocks+'</span></div>';
+        }).join("")+'</div>';
+      const noteRow = after ? '<p class="written-demo-note">'+
+        (sample.op==="−" ? place(q.from)+"の メモは "+q.after[q.from]+"。 " : "")+
+        place(q.to)+"の メモは "+(sample.op==="＋"?q.take:q.after[q.to])+"。</p>" : "";
+      return [diagram+noteRow, after ? place(q.to)+"に "+q.take+"こ ふえたよ。メモは 数字の 上に 書くよ。" :
+        place(q.from)+"の "+q.n+"こを、"+place(q.to)+"に うつすよ。"];
+    }));
   }
 
   function clue(p,q) {
@@ -156,29 +192,33 @@ const WrittenLesson = (() => {
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+
       (!p ? '<h3 id="written-prompt" tabindex="-1">れんしゅう おしまい</h3>'+
         (stages[index+1]?'<a class="primary" href="#written/'+(index+2)+'">つぎの ステップ</a>':"")+
-        button("restart","もう一度")+PositionLesson.link("written","/"+(index+1)) : '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問</p>'+
-        '<h3 id="written-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
+        button("restart","もう一度")+PositionLesson.link("written","/"+(index+1)) : '<p class="written-progress">'+(state.results.length+1)+' / '+stage.rows.length+' 問'+(state.retry?"　別の 問題で たしかめる":"")+'</p>'+
+        '<h3 id="written-prompt" tabindex="-1"'+(!state.done && inCell(q)?' data-action-cue="type"':'')+'>'+prompt(q)+'</h3>'+
         board(p,q)+(!state.done ? inputs(p,q) : "")+
         '<p id="written-status" role="status" class="result-slot">'+(state.wrong?
-          stage.kind==="solo"&&state.wrong!=="format"?"もう一度 たしかめよう。":guidance[state.wrong][0]:"")+'</p>'+
-        '<div class="written-tools">'+(state.done?button("next","つぎへ","","primary"):
-          stage.kind==="solo"?"":button("hint","ヒント",' aria-expanded="'+state.hint+'"'))+'</div>'+
+          feedback(state.wrong):"")+'</p>'+
+        '<div class="written-tools">'+(state.done?button("next",retryAvailable()?"別の 問題で たしかめる":"つぎへ","","primary"):
+          !showSupport()?"":button("hint","ヒント",' aria-expanded="'+state.hint+'"'))+'</div>'+
         (state.done?"":clue(p,q)));
-    if(p && stage.kind!=="solo" && !state.done && !state.results.length && !state.part){
-      SansuG3Examples.attach(panel.querySelector("#written-prompt"),SansuG3Examples.written(index),()=>{state.max=Math.max(1,state.max);save();});
+    if(p && showSupport() && !state.done && !state.results.length && !state.part){
+      SansuG3Examples.attach(panel.querySelector("#written-prompt"),exactCells()?demo():SansuG3Examples.written(index),()=>{state.max=Math.max(1,state.max);save();});
     }
     const input=panel.querySelector("#written-value");
     if (input) input.setSelectionRange(input.value.length,input.value.length);
     if (focus) (panel.querySelector("#"+focus) || panel.querySelector("#written-prompt"))?.focus({preventScroll:true});
   }
 
+  const retryAvailable = () => !state.retry && (state.max || state.tries.length) && independent(index,state.results.length);
+  const evidence = () => ({support:state.max,retries:state.tries,trace:state.traced});
+  const feedback = code => showSupport() || code==="format" ? guidance[code][0] : "もういちど たしかめよう。";
+
   function fail(code,focus) {
     state.wrong = code;
     if (!state.tries.includes(state.part)) state.tries.push(state.part);
-    if (stage.kind!=="solo") state.max = Math.max(1,state.max);
+    if (showSupport()) state.max = Math.max(1,state.max);
     save();
     render(focus);
-    say(stage.kind==="solo"&&code!=="format"?"もう一度 たしかめよう。":guidance[code][0]);
+    say(feedback(code));
   }
 
   function accepted(value) {
@@ -187,7 +227,7 @@ const WrittenLesson = (() => {
     else state.part++;
     Object.assign(state,{value:"",wrong:"",source:null,trace:false,hint:false,level:0});
     save();
-    render(state.done?"written-next":"written-prompt");
+    render(state.done?"written-next":inCell(step())?"written-value":"written-prompt");
     say(spoken());
   }
 
@@ -231,7 +271,12 @@ const WrittenLesson = (() => {
       state.trace=!state.trace;
       if (state.trace) state.max=Math.max(3,state.max);
     } else if (id==="next" || id==="restart") {
-      state = fresh(id==="next" ? [...state.results,{support:state.max,retries:state.tries,trace:state.traced}] : [],state.keys);
+      const {results,keys}=state;
+      if(id==="restart") state=fresh([],keys);
+      else if(state.retry) state=fresh([...results,{...state.prior,
+        retry:state.tries.length?"retried":"independent",retryEvidence:evidence()}],keys);
+      else if(retryAvailable()) state={...fresh(results,keys),retry:true,prior:evidence()};
+      else state=fresh([...results,evidence()],keys);
       focus="written-prompt";
     } else return;
     save();

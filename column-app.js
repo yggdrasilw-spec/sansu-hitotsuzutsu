@@ -79,8 +79,12 @@ const ColumnLesson = (() => {
         '<div class="column-writing-cell">'+(i!==donor?"":cancel?
           '<button type="button" id="column-cancel" data-column-action="cross" class="column-cancel" aria-label="'+name+'の もとの 数を けす">'+q.work.model.before[donor]+'</button>':
           '<s aria-label="'+name+'の もとの 数 '+q.work.model.before[donor]+'を けした">'+q.work.model.before[donor]+'</s>')+'</div>').join("")+'</div>' : "";
-    const writingRow = writing ? '<div class="column-writing-row"><span></span>'+names.map((name,i)=>
-      '<div class="column-writing-cell">'+(i===q.column?numberInput(name+'に 書く 数',true):'')+'</div>').join("")+'</div>' : "";
+    const carries = stage.id==="carry-chain" ? new Map(problem.phases.slice(0,live.phase)
+      .filter(previous=>previous.writing==="carry").map(previous=>[previous.column,previous.answer])) : new Map();
+    const writingRow = writing || carries.size ? '<div class="column-writing-row"><span></span>'+names.map((name,i)=>
+      '<div class="column-writing-cell">'+(writing&&i===q.column?numberInput(name+'に 書く 数',true):
+        carries.has(i)?'<small class="column-carry-mark" aria-label="'+name+'に くり上げた '+carries.get(i)+'">'+carries.get(i)+'</small>':'')+
+      '</div>').join("")+'</div>' : "";
     const wrong=problem.wrong!==undefined && q.showWrong!==false;
     const reveal=verified && live.phase===problem.phases.length-1 && q.type==="number" && Number(q.answer)===problem.result && q.showResult!==false;
     const text=problem.a+" "+problem.op+" "+problem.b+(wrong?"。まちがいれい "+problem.wrong:!align?"。位が ずれた れい。":"")+(reveal?"。こたえ "+problem.result:"");

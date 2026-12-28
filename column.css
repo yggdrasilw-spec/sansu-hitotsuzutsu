@@ -137,6 +137,7 @@
 .column-work-guide { outline:2px solid #345184; outline-offset:-3px; }
 .column-work-token:focus-visible,.column-work-tile:focus-visible,.column-work-target:focus-visible { outline:3px solid #173a70; outline-offset:1px; }
 .column-writing-row { display:grid; grid-template-columns:1.2rem repeat(3,2.55rem); gap:2px; margin-bottom:.25rem; }
+.column-carry-mark { display:grid; place-items:center; height:100%; font-weight:750; color:#805012; }
 .column-writing-cell #column-value { width:100%; padding:0; }
 @media(max-width:390px) {
   .column-work-bundles { gap:2px; }
