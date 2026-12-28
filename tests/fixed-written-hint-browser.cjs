@@ -34,6 +34,15 @@ function stage(route){
       for(const cell of cells) number(cell.digit);
       return true;
     }
+    if(mult&&phase.type==="total"&&WrittenMultiplyData.guidesCell(index,phase.type)){
+      const cells=WrittenMultiplyData.sumCells(problem);
+      if(wrong) return number((cells[0].digit+1)%10);
+      for(const cell of cells){
+        number(cell.digit);
+        if(cell.next) number(cell.next);
+      }
+      return true;
+    }
     switch(phase.type){
       case "align":
       case "factor":

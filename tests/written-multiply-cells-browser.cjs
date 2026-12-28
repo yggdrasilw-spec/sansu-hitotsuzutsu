@@ -127,19 +127,15 @@ async function test(){
     await finish(6,old,2);
     assert.equal((await storage(6)).results.length,2);
 
-    // An unrelated written route still submits the shared external input.
-    await open(7);
-    for(const q of phases(stages[7].kind,stages[7].rows[0])){
-      if(["factor","shift"].includes(q.type)) await tap("place-"+q.answer);
-      else {
-        assert.equal(await board.locator("input").count(),0);
-        await value(q.answer);
-      }
-    }
+    // Independent final check retains the shared external input.
+    await open(9);
+    const [solo]=phases(stages[9].kind,stages[9].rows[0]);
+    assert.equal(await board.locator("input").count(),0);
+    await value(solo.answer);
     await tap("next");
-    assert.equal((await storage(7)).results.length,1);
+    assert.equal((await storage(9)).results.length,1);
     assert.deepEqual(errors,[]);
-    console.log("Written multiplication /4, /6, /7: carry/memo, right-to-left rows, shifts, independent retry and old/new drafts, plus /8 regression. Chrome 320/390/1024.");
+    console.log("Written multiplication /4, /6, /7: carry/memo, right-to-left rows, shifts, independent retry and old/new drafts, plus /10 regression. Chrome 320/390/1024.");
   }finally{await browser.close();}
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

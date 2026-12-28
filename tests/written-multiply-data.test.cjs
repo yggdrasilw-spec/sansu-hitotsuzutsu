@@ -62,7 +62,7 @@ test("the improved steps have fresh, level-matched independent problems",()=>{
   for(const [i,stage] of stages.entries()){
     for(const [j,base] of stage.rows.entries()){
       const retry=independent(i,j);
-      if(![3,5,6].includes(i)){assert.equal(retry,undefined);continue;}
+      if(![3,5,6,7,8].includes(i)){assert.equal(retry,undefined);continue;}
       assert.ok(retry);
       assert.equal(String(retry.a).length,String(base.a).length);
       assert.equal(String(retry.b).length,String(base.b).length);
@@ -77,4 +77,26 @@ test("the improved steps have fresh, level-matched independent problems",()=>{
       }
     }
   }
+});
+
+test("addition keeps each place and its carry, including zero rows and internal zeros",()=>{
+  const {sumCells,partialCells,independent}=require("../written-multiply-data.js");
+  for(const i of [7,8]) for(const [j,base] of stages[i].rows.entries()){
+    for(const p of [base,independent(i,j)]){
+      const cells=sumCells(p);
+      assert.equal(cells.reduce((n,c)=>n+c.digit*10**c.place,0),p.a*p.b);
+      for(const [at,c] of cells.entries()){
+        assert.equal(c.place,at);
+        assert.equal(c.carry,cells[at-1]?.next??0);
+        assert.equal(c.upper+c.lower+c.carry,c.digit+10*c.next);
+      }
+      for(const row of [0,1]){
+        const partCells=partialCells(p,row);
+        assert.equal(partCells.reduce((n,c)=>n+c.digit*10**c.place,0),part(p,row));
+        if(part(p,row)===0) assert.equal(partCells.length,1);
+      }
+    }
+  }
+  assert.ok(sumCells(independent(7,0)).some(c=>c.next));
+  assert.deepEqual(partialCells(stages[8].rows[2],0).map(c=>c.digit),[0,2,8]);
 });

@@ -29,16 +29,20 @@
     3:[[57,6],[68,4],[79,3]],
     5:[[42,13],[53,24],[64,15]],
     6:[[29,42],[56,34],[67,25]],
+    7:[[57,36],[67,48],[96,57]],
+    8:[[61,30],[90,27],[307,26]],
   };
   function independent(index,row) {
     const pair=independentRows[index]?.[row];
     if(pair) return {a:pair[0],b:pair[1]};
   }
-  const guidesCell=(index,type)=>index===3&&["digit","memo","last"].includes(type)||[5,6].includes(index)&&type==="line";
+  const guidesCell=(index,type)=>index===3&&["digit","memo","last"].includes(type)||
+    [5,6,7,8].includes(index)&&type==="line"||[7,8].includes(index)&&type==="total";
 
   // A tens row uses the same right-to-left calculation, one place farther left.
   function partialCells(p,row) {
     const factor=digit(p.b,row);
+    if(factor===0) return [{place:row,digit:0,upper:digit(p.a,0),factor,carry:0,amount:0,zero:true}];
     const cells=[];
     let carry=0;
     for(let i=0;i<String(p.a).length;i++) {
@@ -47,6 +51,19 @@
       carry=Math.floor(amount/10);
     }
     if(carry) cells.push({place:cells.length+row,digit:carry,carry});
+    return cells;
+  }
+
+  function sumCells(p) {
+    const cells=[];
+    let carry=0;
+    for(let place=0;place<width(p);place++){
+      const upper=digit(part(p,0),place),lower=digit(part(p,1),place);
+      const amount=upper+lower+carry;
+      const next=Math.floor(amount/10);
+      cells.push({place,upper,lower,carry,next,digit:amount%10});
+      carry=next;
+    }
     return cells;
   }
 
@@ -109,8 +126,11 @@
     shift:["二行目は 十の位から 書こう。一の位は 0だよ。","十の位が2なら 2ではなく20を かける。できる まとまりも 10倍だよ。"],
     line:["えらんだ 位で、上の数 全体を かけよう。","十の段では 10のまとまりを 一として かけてから、十の位から 書くよ。"],
     total:["二つの 行を 同じ 位で そろえて 足そう。","一の行は 1ずつ、十の行は 10ずつの 分。二つを 合わせると 全部の 答えに なるよ。"],
+    "sum-cell":["上下の 同じ 位を 足そう。","右の 位から くり上げた 数も、ここで 足そう。"],
+    "sum-carry":["10こずつの まとまりを 左に くり上げよう。","たした 数のうち、10こで 一まとまりだよ。"],
+    "zero-cell":["この 段は 0を かけるよ。","1組も ないので、この 段の 答えは 0。"],
     "line-cell":["いまの 位に、数字を 一つ 書こう。","この 位の かけ算を 確かめよう。くり上げが あれば たそう。"],
     format:["数字を 入れよう。","一つの 欄に 書く 数を 確かめよう。"],
   };
-  return {title,stages,digit,names,product,part,width,phases,parse,error,hints,independent,guidesCell,partialCells};
+  return {title,stages,digit,names,product,part,width,phases,parse,error,hints,independent,guidesCell,partialCells,sumCells};
 });

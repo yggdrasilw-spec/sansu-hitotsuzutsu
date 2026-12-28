@@ -23,3 +23,12 @@
 .wm-carry-group { display: grid; grid-template-columns: repeat(5, .34rem); gap: .13rem; padding: .24rem; }
 .wm-carry-group[data-ten-bundle] { outline: 1px solid #285b83; border-radius: .22rem; }
 .wm-carry-group i { width: .34rem; height: .34rem; border-radius: 50%; background: #285b83; }
+
+.wm-sum-memo .written-cell { background: #edf5fc; }
+.wm-product-groups { display: flex; flex-wrap: wrap; gap: .22rem; margin-block: .4rem; }
+.wm-product-groups i { display: block; height: .85rem; border: 1px solid #285b83; border-radius: .12rem; }
+.wm-product-groups .units { width: .42rem; background: #eff7fb; }
+.wm-product-groups .tens {
+  width: 4.2rem;
+  background: repeating-linear-gradient(to right,#c2dff1 0,#c2dff1 calc(10% - 1px),#285b83 calc(10% - 1px),#285b83 10%);
+}
