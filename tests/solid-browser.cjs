@@ -13,7 +13,20 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
     assert.equal(await evalIn('document.querySelectorAll(".solid-target svg").length'),1);
     await tap("model");
     assert.equal(await evalIn('document.querySelectorAll(".solid-target svg").length'),2);
+    if (n === 1) {
+      await send("Page.reload");
+      await wait('!!document.querySelector("#solid-model-edge")');
+    }
+    await tap("model-edge");
+    assert.equal(await visible("[data-flat-edge]"),true);
+    if (n !== 2) {
+      await tap("model-choice-0");
+      assert.match(await text(".solid-lesson [role=status]"),/くらべよう/);
+      assert.equal(await visible(pick("check")),false);
+      await tap("model-choice-1");
+    }
     assert.equal(await noOverflow(),true);
+    await shot("00-model-"+n);
     await focus(pick("begin"));
     await enter();
     assert.equal(await visible("#solid-check"),true);
@@ -25,6 +38,9 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
     await hash("#"+route,"#stage-title");
     assert.equal(await noOverflow(),true,route);
   }
+  await hash("#solid",".solid-lesson .group-menu");
+  await click('.solid-lesson a[href="#solid/1"]');
+  await wait('location.hash==="#solid/1" && !!document.querySelector("#solid-model")');
   await stage(1);
   assert.match(await text("#stage-title"),/みほん/);
   assert.ok(await evalIn('[...document.querySelectorAll(".solid-choices button, #solid-turn")].every(b=>Math.min(b.offsetWidth,b.offsetHeight)>=44)'));
@@ -68,16 +84,33 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
   await tap(2);
   await tap("check");
   assert.match(await text("#solid-status"),/まがった/);
+  assert.equal(await visible("[data-flat-edge]"),false);
+  await tap("edge");
+  assert.equal(await visible("ellipse[data-flat-edge]"),true);
+  assert.equal(await evalIn('document.querySelector("#solid-2").getAttribute("aria-pressed")'),"true");
   await shot("02-inspect-320");
+  await tap("edge");
+  assert.equal(await visible("[data-flat-edge]"),false);
   await tap(1);
   await tap("check");
   await tap("next");
   for (const answer of [2,0]) {
     await press("turn");
+    assert.equal(await visible(pick("edge")),false);
+    if (answer === 2) {
+      await press("hint");
+      await press("more");
+      await press("edge");
+      assert.equal(await visible("[data-flat-edge]"),false);
+      assert.match(await text(".solid-edge-note"),/ふちは ない/);
+      await press("hint");
+      assert.equal(await visible(".solid-edge-note"),false);
+    }
     await press(answer);
     await press("check");
     await press("next");
   }
+  assert.deepEqual(await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-solid-v1"))[1].results'),[2,2,0]);
 
   await stage(3);
   await tap("turn-0");
@@ -106,10 +139,14 @@ module.exports = async function run({ click, hash, send, wait, evalIn, dimension
     await tap("next");
   }
   assert.match(await text(".solid-lesson"),/2 \/ 3もん/);
-  await tap("restart");
+  await wait('document.querySelector("#solid-restart")?.dataset.newRun==="solid/4"');
+  await focus(pick("restart"));
+  await enter();
+  await wait('new URL(location.href).searchParams.get("run")?.startsWith("solid/4~") && !!document.querySelector("#solid-check")');
+  assert.deepEqual(await evalIn('JSON.parse(localStorage.getItem("sansu-hitotsuzutsu-solid-v1"))[3].results'),[1,0,0]);
   await dimensions(768,1024,true);
   assert.ok(await noOverflow());
-  await dimensions(1366,768);
+  await dimensions(1024,768);
   assert.ok(await noOverflow());
   await shot("04-desktop");
   await send("Page.reload");

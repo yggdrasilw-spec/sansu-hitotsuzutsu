@@ -35,16 +35,18 @@ const SolidLesson = (() => {
   const row = () => stage()?.rows[state.results.length];
   const solo = () => index === stages.length - 1;
 
-  function picture(item, turn = 0) {
+  function picture(item, turn = 0, showEdge = false) {
     const view = (item.view + turn) % 3;
     const [body, light, shade] = colors[item.color];
     const ink = "#30445a";
-    let shapes, angle = 0;
+    const edgeStyle = ' data-flat-edge fill="none" stroke="#123953" stroke-width="4" stroke-dasharray="6 3"';
+    let shapes, edge, angle = 0;
     if (item.kind === "box") {
       const [w,h,depth] = [[68,43,37],[37,68,43],[43,37,68]][view];
       const d = depth * .57;
       const x = 65 - (w+d)/2, y = 50 - (h-d*.58)/2, r = x+w, b = y+h;
       const face = (points,fill) => '<polygon points="'+points+'" fill="'+fill+'"/>';
+      edge = '<polygon points="'+x+','+y+' '+r+','+y+' '+r+','+b+' '+x+','+b+'"'+edgeStyle+'/>';
       shapes = face(x+','+y+' '+(x+d)+','+(y-d*.58)+' '+(r+d)+','+(y-d*.58)+' '+r+','+y, light) +
         face(r+','+y+' '+(r+d)+','+(y-d*.58)+' '+(r+d)+','+(b-d*.58)+' '+r+','+b, shade) +
         face(x+','+y+' '+r+','+y+' '+r+','+b+' '+x+','+b, body) +
@@ -53,6 +55,7 @@ const SolidLesson = (() => {
       const [r, depth, length] = [[25,9,53],[25,19,37],[25,24,16]][view];
       const y = 50-length/2, b = y+length;
       angle = [0, -72, 28][view];
+      edge = '<ellipse cx="65" cy="'+y+'" rx="'+r+'" ry="'+depth+'"'+edgeStyle+'/>';
       shapes = '<path d="M '+(65-r)+' '+y+' v '+length+' a '+r+' '+depth+' 0 0 0 '+(2*r)+' 0 v -'+length+' Z" fill="'+body+'"/>'+
         print(item.pattern,65,Math.min(b-1,y+depth+(length-depth)/2))+
         '<ellipse cx="65" cy="'+y+'" rx="'+r+'" ry="'+depth+'" fill="'+light+'"/>';
@@ -64,7 +67,7 @@ const SolidLesson = (() => {
     }
     return '<svg class="solid-picture" viewBox="0 0 130 100" aria-hidden="true">'+
       '<g stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" transform="translate(65 50) scale('+item.size+
-      ') rotate('+angle+') translate(-65 -50)">'+shapes+'</g></svg>';
+      ') rotate('+angle+') translate(-65 -50)">'+shapes+(showEdge && edge ? edge : '')+'</g></svg>';
   }
 
   function print(pattern,x,y) {
@@ -88,17 +91,31 @@ const SolidLesson = (() => {
     all[index] = state;
     try { LessonRuns.storage.setItem(key, JSON.stringify(all)); } catch {}
   }
-  const fresh = (results = []) => ({ results, picks:[], turn:0, candidateTurns:[0,0,0], seen:false, hint:0, level:0, open:false, issue:"", done:false });
+  const fresh = (results = []) => ({ results, picks:[], turn:0, candidateTurns:[0,0,0], seen:false, hint:0, level:0, open:false, issue:"", done:false, edge:false });
   const spoken = () => index === undefined ? title : !row() ? "この れんしゅうは おわったよ。" :
-    state.done ? "できたね。" : talks[row().mode];
+    state.done ? "できたね。" : state.intro !== undefined ? "べつの みほんを まわして みよう。" : talks[row().mode];
   const button = (action, label, cls = "quiet-button", attrs = "") =>
     '<button type="button" class="'+cls+'" id="solid-'+action+'"'+attrs+'>'+label+'</button>';
 
+  function edgeClue(item) {
+    if (item.kind === "box") return "てまえの たいらな ところ。ふちに かどが あるね。";
+    if (item.kind === "tube") return "はしの たいらな ところ。ふちは まるいね。";
+    return "どの むきでも、たいらな ところの ふちは ないよ。";
+  }
+
+  function canShowEdge(q) {
+    return q.mode === "inspect" && state.seen && !state.done &&
+      (state.edge || !state.results.length || state.open && state.hint >= 2);
+  }
+
   function target(q) {
     const name = q.mode === "sort" ? "みほん" : q.target.name;
-    return '<div class="solid-target"><div><div class="solid-name">'+name+'</div>'+
-      '<div role="img" aria-label="'+description(q.target,state.turn)+'">'+picture(q.target,state.turn)+'</div></div>'+
-      (state.done || q.mode === "sort" ? "" : button("turn","まわす"))+'</div>';
+    return '<div class="solid-target'+(q.mode === "inspect" ? ' solid-inspect' : '')+'"><div><div class="solid-name">'+name+'</div>'+
+      '<div role="img" aria-label="'+description(q.target,state.turn)+'">'+picture(q.target,state.turn,state.edge)+'</div></div>'+
+      (state.done || q.mode === "sort" ? "" : '<div class="solid-view-actions">'+button("turn","まわす")+
+        (canShowEdge(q) ? button("edge",state.edge ? "しるしを けす" : "ふちを みる","quiet-button",
+          ' aria-pressed="'+Boolean(state.edge)+'"') : "")+'</div>')+
+      (state.edge ? '<p class="solid-edge-note" role="status">'+edgeClue(q.target)+'</p>' : "")+'</div>';
   }
 
   function choices(q) {
@@ -130,21 +147,36 @@ const SolidLesson = (() => {
   }
 
   function introduction(focus) {
-    const mode = row().mode;
-    const item = {kind: mode === "match" ? "box" : "tube", color: 2, view: 0, size: 1, pattern: 1};
-    const turned = state.intro === 1;
-    const name = mode === "match" ? "はこ" : "つつ";
-    const caption = mode === "inspect" ? "つつを まわすと、たいらな まるい はしが みえる。" :
-      mode === "sort" ? "むきを かえても、まるい はしが ある おなじ なかま。" :
-      "むきが かわっても、たいらな めんと かどが ある はこ。";
-    const view = turn => '<div><p>'+name+(turn ? "を まわした あと" : "の はじめの むき")+
-      '</p><div role="img" aria-label="'+description(item,turn)+'">'+picture(item,turn)+'</div></div>';
+    const inspect = row().mode === "inspect";
+    const item = inspect ? {kind:"box",color:2,view:0,size:.9,pattern:1} :
+      {kind:"tube",color:2,view:0,size:.94,pattern:1};
+    const step = state.intro;
+    const turned = step > 0;
+    const edge = step > 1;
+    const finished = inspect ? edge : step === 3;
+    const name = inspect ? "けしごむの はこ" : "シールの つつ";
+    const prompt = !turned ? name+"を まわそう。" : !edge ? "たいらな ところの ふちを みよう。" :
+      inspect ? edgeClue(item) : finished ? "いろが ちがっても、まるい たいらな はしが あるね。" :
+      "まるい たいらな はしが あるのは どっち？";
+    const view = (turn, label, mark) => '<div><p>'+label+'</p><div role="img" aria-label="'+
+      description(item,turn)+'">'+picture(item,turn,mark)+'</div></div>';
+    const choices = [
+      {kind:"ball",color:2,view:1,size:.66,pattern:1},
+      {kind:"tube",color:1,view:2,size:1.06,pattern:2},
+    ];
+    const comparison = !inspect && edge ? '<div class="solid-model-choices" role="group" aria-label="みほんの なかまを えらぶ">'+
+      choices.map((candidate,i) => button("model-choice-"+i,picture(candidate,0,finished && i===1)+
+        '<span>'+labels[i]+(finished && i===1 ? " ✓" : "")+'</span>',"option",
+        ' aria-label="'+labels[i]+'。'+description(candidate,0)+'"'+(finished ? " disabled" : ""))).join("")+'</div>' : "";
     panel.innerHTML = '<a class="back-link" href="#solid">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2><small>べつの みほん</small>'+
-      '<h3 id="solid-prompt" tabindex="-1">'+(turned ? caption : name+'を まわして みよう。')+'</h3>'+
-      '<div class="solid-target np-places">'+view(0)+(turned ? view(1) : '')+'</div>'+
-      (turned ? button("begin","れんしゅうへ","primary") : button("model","まわす","quiet-button"," data-guide"));
-    if (focus) panel.querySelector(focus)?.focus();
+      '<h3 class="carry-prompt" id="solid-prompt" tabindex="-1">'+prompt+'</h3>'+
+      '<div class="solid-target solid-model">'+view(0,"はじめの むき",false)+
+      (turned ? view(1,"まわした あと",edge) : '')+'</div>'+comparison+
+      (state.issue === "model" ? '<p class="carry-status" role="status">はしの ふちを、みほんと くらべよう。</p>' : "")+
+      (finished ? button("begin","れんしゅうへ","primary") :
+        !edge ? button(turned ? "model-edge" : "model",turned ? "ふちを みる" : "まわす","primary") : "");
+    if (focus) panel.querySelector(focus)?.focus({preventScroll:focus === "#stage-title"});
   }
 
   function render(focus) {
@@ -163,7 +195,7 @@ const SolidLesson = (() => {
             ' aria-expanded="'+state.open+'" aria-controls="solid-help"')) )+'</div>'+
         (state.open && !state.done ? help() : solo() ? "" : '<aside id="solid-help" hidden></aside>') :
         '<p>さいしょから じぶんで できた '+count+' / '+state.results.length+'もん</p>'+
-        button("restart","もういちど")+
+        button("restart","もう一度")+
         (!solo() ? ' <a class="back-link" href="#solid/'+(index+2)+'">つぎの れんしゅう</a>' : ""));
     if (focus) panel.querySelector(focus)?.focus({ preventScroll:focus === "#stage-title" || focus.startsWith("#solid-turn") || /^#solid-[0-2]$/.test(focus) });
   }
@@ -176,9 +208,19 @@ const SolidLesson = (() => {
     let focus = "#"+control.id;
     if (action === "model") {
       state.intro = 1;
-      focus = "#solid-begin";
+      focus = "#solid-model-edge";
+    } else if (action === "model-edge") {
+      state.intro = 2;
+      focus = q.mode === "inspect" ? "#solid-begin" : "#solid-model-choice-0";
+    } else if (action.startsWith("model-choice-")) {
+      state.issue = action.endsWith("-0") ? "model" : "";
+      if (!state.issue) {
+        state.intro = 3;
+        focus = "#solid-begin";
+      }
     } else if (action === "begin") {
       delete state.intro;
+      state.issue = "";
       focus = "#solid-prompt";
     } else if (/^[0-2]$/.test(action)) {
       const i = Number(action);
@@ -190,6 +232,9 @@ const SolidLesson = (() => {
       state.seen = true;
       if (!state.open) state.issue = "";
       say(description(q.target,state.turn));
+    } else if (action === "edge") {
+      state.edge = !state.edge;
+      if (state.edge) state.level = Math.max(state.level,2);
     } else if (action.startsWith("turn-")) {
       const i = Number(action.slice(5));
       state.candidateTurns[i] = (state.candidateTurns[i]+1) % 3;
@@ -200,13 +245,17 @@ const SolidLesson = (() => {
       if (problem !== state.issue && state.open) state.hint = 1;
       state.issue = problem;
       state.done = !problem;
-      if (state.done) state.open = false;
+      if (state.done) {
+        state.open = false;
+        state.edge = false;
+      }
       render(state.done ? "#solid-next" : "#solid-status");
       say(state.done ? "できたね。" : solo() ? "もういちど たしかめよう。" : feedback[problem]);
       save();
       return;
     } else if (action === "hint" || action === "more") {
       state.open = action === "more" || !state.open;
+      if (!state.open && state.results.length) state.edge = false;
       if (state.open) {
         state.hint = action === "more" ? Math.min(4,state.hint+1) : Math.max(1,state.hint);
         state.level = Math.max(state.level,state.hint);
@@ -236,7 +285,7 @@ const SolidLesson = (() => {
       return null;
     }
     index = Math.max(0,Math.min(stages.length-1,requested));
-    state = saved[index] || fresh();
+    state = { ...fresh(), ...saved[index] };
     if (!saved[index] && !solo()) state.intro = 0;
     panel.addEventListener("click",click);
     render(shouldFocus ? "#stage-title" : undefined);

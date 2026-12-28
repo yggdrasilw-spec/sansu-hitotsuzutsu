@@ -43,3 +43,16 @@
 
 .solid-card { display: grid; gap: .22rem; min-width: 0; }
 .solid-card .quiet-button { padding-inline: .2rem; }
+
+.solid-model { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+.solid-model p { margin: 0 0 .2rem; font-size: .9rem; }
+.solid-model .solid-picture { width: 100%; max-width: 9rem; }
+.solid-model-choices {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .55rem; width: min(100%, 23rem); margin-block: .65rem;
+}
+.solid-model-choices .option:disabled { opacity: 1; }
+.solid-inspect { flex-direction: column; align-items: center; text-align: center; }
+.solid-inspect .solid-picture { width: clamp(8rem,42vw,12rem); max-width: 100%; }
+.solid-view-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .35rem; }
+.solid-edge-note { margin: 0; }
