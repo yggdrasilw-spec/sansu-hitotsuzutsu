@@ -7,6 +7,7 @@ const StrategyLesson = (() => {
     choose:"先に たす 数を 二つ えらぼう。",
     exchange:"ばらが 10こ そろったよ。十の たば 1本に かえよう。",
     adjacent:"順は かえずに、となり合う 二つを えらぼう。",
+    reorder:"先に たしたい 二つが となり合うように、カードを 入れかえよう。",
     tens:"一のくらいが 0の 数を 見つけよう。",
     place:"後ろの 数を 見よう。十の まとまりだけを 先に 使うよ。",
     make:"二つの 一のくらいを たして 10に なるかな？",
@@ -42,9 +43,10 @@ const StrategyLesson = (() => {
   const canConfirm = () => !extra && !state.confirmation && Boolean(confirmationKey());
   const repeatedConfirmation = () => seenConfirmations().includes(confirmationKey());
   const bundled = () => index===0 && state.exchange!==undefined && !extra && !solo();
+  const reordering = () => index===1 && Array.isArray(state.order) && !extra && !solo();
   const models = [
     {kind:"pair",numbers:[27,13,8], first:"となりの 27と13を 先に まとめよう。"},
-    {kind:"pair",numbers:[18,7,12], first:"18と12は はなれて いても、先に まとめられるよ。"},
+    {kind:"pair",numbers:[18,7,12], first:"18と12を 先に たすために、7と12を 入れかえるよ。"},
     {kind:"pair",numbers:[10,9,60], tens:true, first:"一の くらいが 0の 二つを 先に まとめよう。"},
     {kind:"add",numbers:[42,25], first:"25を、何十と いくつに 分けて みよう。"},
     {kind:"add",numbers:[29,13], bridge:true, first:"29から 30まで あと1。13から 1だけ 取ろう。"},
@@ -105,7 +107,7 @@ const StrategyLesson = (() => {
   }
   function fresh(results = [],keys = false) {
     const q = stage.rows[results.length];
-    return {results,keys,...(index===0?{exchange:false}:{}),phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
+    return {results,keys,...(index===0?{exchange:false}:index===1?{order:[0,1,2]}:{}),phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
       undo:null,values:q ? labels(q,stage.solo).map(() => "") : [], field:0,hint:0,level:0,issue:"",wrong:false};
   }
   function splitStrip(q,used=state.choice) {
@@ -134,9 +136,12 @@ const StrategyLesson = (() => {
     const q=models[index], result=sampleResult(q), step=modelStep();
     const pair=q.kind==="pair";
     const selected=pair&&step ? preferredPair(q) : [];
-    const image=pair ? '<div class="strategy-tiles strategy-sample-tiles">'+q.numbers.map((n,i)=>
-      '<span'+(selected.includes(i)?' data-grouped'+(index===0?' data-bundled':''):'')+'>'+n+(index===0?quantity(n):"")+'</span>').join("")+'</div>'+
-      (step ? (index===0 ? '<p>'+grouped(q,selected)+'</p>'+quantity(result.middle):"")+
+    const sampleOrder=index===1 && step?[0,2,1]:q.numbers.map((_,i)=>i);
+    const image=pair ? '<div class="strategy-tiles strategy-sample-tiles">'+sampleOrder.map(i=>
+      '<span'+(selected.includes(i)?' data-grouped'+(index===0?' data-bundled':''):'')+'>'+
+      q.numbers[i]+(index<=1?quantity(q.numbers[i]):"")+'</span>').join("")+'</div>'+
+      (step ? (index===0 ? '<p>'+grouped(q,selected)+'</p>'+quantity(result.middle):
+        index===1?'<p>（18 ＋ 12）＋ 7</p>':"")+
         '<p>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
       step ? splitStrip(q,result.used) : '<p class="strategy-whole">'+q.numbers[1]+'を 分ける</p>';
     return '<small>べつの お手本</small><h3 id="strategy-prompt" tabindex="-1">'+sampleText(q,result)+'</h3>'+
@@ -159,10 +164,27 @@ const StrategyLesson = (() => {
         ones===10?button("exchange","ばら10こを 十のたば1本に かえる",true):"");
   }
 
+  function orderExpression(q) {
+    const selected=state.choice.map(i=>state.order.indexOf(i)).sort((a,b)=>a-b);
+    const arranged={numbers:state.order.map(i=>q.numbers[i])};
+    return movablePair(selected)?grouped(arranged,selected):expression({...q,numbers:arranged.numbers});
+  }
+
+  function reorderBoard(q) {
+    return '<p data-action-cue="tap">カードを 入れかえ、となり合った 二つを おそう。</p>'+
+      '<div id="strategy-tiles" class="strategy-tiles" tabindex="-1">'+state.order.map((id,slot)=>
+        button("tile-"+id,q.numbers[id]+quantity(q.numbers[id]),false,
+          'data-tile="'+id+'" aria-label="'+(slot+1)+'ばんめ '+q.numbers[id]+
+          '" aria-pressed="'+state.choice.includes(id)+'"')).join("")+'</div>'+
+      '<p class="strategy-path" id="strategy-move" role="status">'+orderExpression(q)+'</p>'+
+      '<div class="strategy-actions">'+button("swap-left","左と まんなかを 入れかえる")+
+        button("swap-right","まんなかと 右を 入れかえる")+'</div>';
+  }
+
   function model(q) {
     const pair = q.kind === "pair";
     const selected = state.choice;
-    const interactive = pair ?
+    const interactive = reordering()?reorderBoard(q):pair ?
       '<p>数を 二つ なぞるか、おそう。</p><div id="strategy-tiles" class="strategy-tiles">'+q.numbers.map((n,i) =>
         button("tile-"+i,n+(bundled()?quantity(n):""),false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"'+
           (bundled()&&movablePair(selected)&&selected.includes(i)?' data-bundled':""))).join("")+'</div>'+
@@ -170,7 +192,7 @@ const StrategyLesson = (() => {
       '<div id="strategy-move">'+splitStrip(q)+'</div><p data-action-cue="action">ボタンで 1こずつ 動かして 分けよう。</p>'+
       '<div class="strategy-actions">'+button("less","← 1 もどす")+button("more","1 うごかす →")+'</div>';
     return '<div class="strategy-model">'+interactive+
-      button("undo","ひとつ もどす",false,'aria-disabled="'+(state.undo === null)+'"')+'</div>';
+      button("undo","ひとつ もどす",false,'aria-disabled="'+(state.undo === null && !state.undoOrder)+'"')+'</div>';
   }
   function pairReadout(q) {
     const used = state.choice.map(i => q.numbers[i]);
@@ -179,10 +201,13 @@ const StrategyLesson = (() => {
       ' ／ あとで たす '+rest.join('、') : "えらんだ 数が ここに ならぶよ。";
   }
   function equations(q) {
-    const selected=bundled()?[...state.choice].sort((a,b)=>a-b):state.choice;
+    const selected=reordering()?state.order.filter(i=>state.choice.includes(i)):
+      bundled()?[...state.choice].sort((a,b)=>a-b):state.choice;
     const result = work(q,selected);
     const first = result.first?.join(" ＋ ") || q.numbers[0]+" "+sign(q)+" "+result.used;
-    return (bundled()?'<p class="strategy-path">'+grouped(q,selected)+'</p>'+quantity(result.middle):"")+
+    const model=reordering()?'<p class="strategy-path">'+expression(q)+' ＝ '+orderExpression(q)+'</p>':
+      bundled()?'<p class="strategy-path">'+grouped(q,selected)+'</p>'+quantity(result.middle):"";
+    return model+
       '<p class="strategy-path">'+first+' ＝ □ <span>→</span> □ '+sign(q)+' □ ＝ □</p>';
   }
   function form(q) {
@@ -269,11 +294,11 @@ const StrategyLesson = (() => {
         el.toggleAttribute("data-bundled",bundled() && chosen && movablePair(state.choice));
       });
       if (bundled()) move.innerHTML = bundleWork(q);
-      else move.textContent = pairReadout(q);
+      else move.textContent = reordering()?orderExpression(q):pairReadout(q);
     } else {
       move.innerHTML = splitStrip(q);
     }
-    panel.querySelector("#strategy-undo").setAttribute("aria-disabled",String(state.undo === null));
+    panel.querySelector("#strategy-undo").setAttribute("aria-disabled",String(state.undo === null && !state.undoOrder));
     panel.querySelector("#strategy-status").textContent = "";
     const hint = panel.querySelector("#strategy-help p");
     if (hint) hint.textContent = help(q);
@@ -296,7 +321,9 @@ const StrategyLesson = (() => {
     const q = row();
     const working = state.phase === "work";
     const separated=bundled() && state.choice.length===2 && !movablePair(state.choice);
-    const issue = working ? (separated?"adjacent":operationIssue(q,state.choice)) || (bundled()&&!state.exchange?"exchange":"") :
+    const ungrouped=reordering() && state.choice.length===2 && !movablePair(state.choice.map(i=>state.order.indexOf(i)));
+    const issue = working ? (separated?"adjacent":ungrouped?"reorder":operationIssue(q,state.choice)) ||
+      (bundled()&&!state.exchange?"exchange":"") :
       answerIssue(q,state.values,solo(),state.choice);
     if (issue) {
       state.wrong = true;
@@ -350,7 +377,22 @@ const StrategyLesson = (() => {
         if (n >= 0 && n <= row().numbers[1]) change(n);
         return;
       }
+      case "swap-left":
+      case "swap-right": {
+        if(!reordering() || state.phase!=="work")return;
+        const a=action==="swap-left"?0:1, b=a+1;
+        state.undoOrder=state.order;
+        const order=[...state.order];
+        [order[a],order[b]]=[order[b],order[a]];
+        Object.assign(state,{order,undo:null,issue:""});
+        break;
+      }
       case "undo": {
+        if (reordering() && state.undo===null && state.undoOrder) {
+          Object.assign(state,{order:state.undoOrder,undoOrder:null,issue:""});
+          focus="strategy-tiles";
+          break;
+        }
         if (bundled() && state.exchange) {
           state.exchange=false;state.issue="";refresh(row());return;
         }

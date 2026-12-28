@@ -51,6 +51,23 @@ test("first grouping and its new confirmation use distinct neighboring pairs tha
   }
 });
 
+test("moving a distant addend and independent practice preserve all three quantities",()=>{
+  const key=q=>q.numbers.slice().sort((a,b)=>a-b).join("+");
+  const used=new Set(stages.flatMap(stage=>stage.rows.filter(q=>q.kind==="pair").flatMap(q=>
+    q.confirmation&&stage===stages[0]?[key(q),key(confirmationRow(q))]:[key(q)])));
+  for(const q of stages[1].rows){
+    const fresh=confirmationRow(q), identity=key(fresh);
+    assert.ok(!used.has(identity));
+    used.add(identity);
+    for(const item of [q,fresh]){
+      assert.deepEqual(preferredPair(item),[0,2]);
+      const [a,b,c]=item.numbers;
+      assert.equal((a+c)%10,0);
+      assert.equal((a+c)+b,a+b+c);
+    }
+  }
+});
+
 test("different valid orders are accepted, skipped or repeated terms do not count", () => {
   const q = stages[6].rows[1];
   for (const [pair,middle,rest] of [["３０＋２０","５０","４０"],["40、30","70","20"],["20 40","60","30"]]) {

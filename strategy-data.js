@@ -15,7 +15,9 @@ const StrategyData = (() => {
       {...pair([23,17,6]),confirmation:[18,22,3]},
     ]},
     {title:"はなれた 数を 先に まとめる",topics:[assoc],rows:[
-      pair([34,9,16]),pair([47,5,13]),pair([19,8,21]),
+      {...pair([34,9,16]),confirmation:[27,4,13]},
+      {...pair([47,5,13]),confirmation:[36,7,14]},
+      {...pair([19,8,21]),confirmation:[25,8,35]},
     ]},
     {title:"何十どうしを 先に たす",topics:[assoc],rows:[
       pair([30,6,20],"赤い ビーズが 30こ、白い ビーズが 6こ、青い ビーズが 20こ。ぜんぶで 何こ？",true),

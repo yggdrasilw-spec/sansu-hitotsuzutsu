@@ -29,6 +29,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.equal(await evalIn("document.querySelectorAll('.group-menu a').length"),7);
   await hash("#strategy/2",sel("example"));
   await worked(1);
+  await press("swap-right");
   await wait('Boolean(document.querySelector("#strategy-tile-0")?.dataset.lessonTarget)');
   await evalIn("document.querySelector('#strategy-tiles').scrollIntoView({block:'center'})");
   const [a,b,c] = await points();
@@ -37,10 +38,12 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[b]});
   await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[c]});
   await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-  assert.match(await text(sel("move")),/34 ＋ 16 ＝ 50/);
+  assert.match(await text(sel("move")),/（34 ＋ 16） ＋ 9/);
   await shot("strategy-pair-touch-320");
-  await touch(sel("undo"));
-  assert.match(await text(sel("move")),/ここに/);
+  await press("undo");
+  await wait('document.querySelector("#strategy-move")?.textContent === "34 ＋ 16 ＋ 9"');
+  assert.match(await text(sel("move")),/34 ＋ 16 ＋ 9/);
+  await press("swap-right");
   await press("tile-0");
   await press("tile-1");
   await press("check");
@@ -77,7 +80,10 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         assert.equal(await exists("hint"),false);
         assert.equal(await exists("move"),false);
       } else {
-        if (q.kind === "pair") for (const tile of choice) await click("tile-"+tile);
+        if (q.kind === "pair") {
+          if(i===1)await press("swap-right");
+          for (const tile of choice) await click("tile-"+tile);
+        }
         else for(let n=0;n<choice;n++) await press("more");
         if(i===0)await press("exchange");
         await press("check");
@@ -111,6 +117,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await dimensions(390,844);
   await hash("#strategy/1",sel("restart"));
   await press("restart");
+  await wait('document.querySelector("#strategy-example, #strategy-move") !== null');
   assert.ok(await noOverflow());
   assert.equal(questions,24);
   assert.equal(phases,42);
