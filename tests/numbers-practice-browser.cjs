@@ -98,7 +98,9 @@ async function run(page,width,touch) {
     await press("next");
     if (touch && total===70) {
       const retry = split(retryTotal);
-      assert.equal(await get("content").locator(".field").count(),0);
+      assert.equal(await get("content").locator(".np-places .ten").count(),retry.tens);
+      assert.equal(await get("content").locator(".np-places .loose .dot").count(),retry.ones);
+      assert.equal(await get("count-text").textContent(),"");
       await fill(0,retry.tens);
       await fill(1,retry.ones);
       await press("check");

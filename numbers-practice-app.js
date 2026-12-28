@@ -109,6 +109,25 @@ const NumbersPracticeLesson = (() => {
       state.results.length+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい";
   }
 
+  function placeTiles(tens,ones) {
+    const list = (items,label) => '<div class="field" role="list" aria-label="'+label+'">'+items+'</div>';
+    const bundles = '<span class="ten" role="listitem" aria-label="たば">'+
+      '<i class="dot" aria-hidden="true"></i>'.repeat(10)+'</span>';
+    const loose = '<i class="dot" role="listitem" aria-label="ばら"></i>';
+    return '<div class="np-places"><div><span>10の たば</span>'+
+      (tens ? list(bundles.repeat(tens),"10の たば") : '<p>なし</p>')+'</div><div><span>ばら</span>'+
+      (ones ? list('<span class="loose" role="presentation">'+loose.repeat(ones)+'</span>',"ばら") : '<p>なし</p>')+
+      '</div></div>';
+  }
+
+  function placeCountHelp(q) {
+    if (stage.kind!=="place" || !state.retry) return "";
+    const {tens,ones} = data.split(q);
+    return button("counts",state.countsOpen ? "かずの 文を とじる" : "かずを 文で みる",
+      ' aria-controls="np-count-text" aria-expanded="'+Boolean(state.countsOpen)+'"')+
+      '<p id="np-count-text" role="status"'+(state.countsOpen ? ">10の たばが "+tens+"つ。ばらが "+ones+"こ。" : " hidden>")+'</p>';
+  }
+
   function exercise() {
     const q = current();
     let visual = "";
@@ -121,11 +140,7 @@ const NumbersPracticeLesson = (() => {
     } else if (grouping() && !state.correct) visual = pile();
     else {
       const {tens,ones} = data.split(q);
-      if (stage.kind==="place") {
-        visual = state.retry && visibleHint()<3 ? '<p data-read-question>10の たばが '+tens+'つ。ばらが '+ones+'こ。</p>' :
-          '<div class="np-places"><div><span>10の たば</span>'+passiveGroup(tens,0)+'</div><div><span>ばら</span>'+
-          (ones ? passiveGroup(0,ones) : '<p>なし</p>')+'</div></div>';
-      } else visual = passiveGroup(tens,ones);
+      visual = stage.kind==="place" ? placeTiles(tens,ones) : passiveGroup(tens,ones);
     }
     const success = equation() ? q[0]+" − "+q[1]+" ＝ "+(q[0]-q[1]) :
       (stage.kind==="place" ? data.split(q).tens+" と "+data.split(q).ones+" で " : "ぜんぶで ")+q+"。";
@@ -135,7 +150,7 @@ const NumbersPracticeLesson = (() => {
         response()+'<p id="np-help" class="result-slot" role="status">'+help()+'</p>'+
         button("hint",visibleHint()>=3 ? "べつの みほん" : visibleHint() ? "つぎの ヒント" : "ヒント",
           ' aria-controls="np-help" aria-expanded="'+Boolean(visibleHint())+'"')+
-        (visibleHint() ? button("close","ヒントを とじる") : "")+
+        (visibleHint() ? button("close","ヒントを とじる") : "")+placeCountHelp(q)+
         (state.open ? '<section class="np-example" aria-labelledby="np-example"><h4 id="np-example" tabindex="-1">べつの もんだいの みほん</h4>'+
           example()+button("return","もんだいに もどる")+'</section>' : ""));
   }
@@ -221,8 +236,10 @@ const NumbersPracticeLesson = (() => {
   }
 
   function advance() {
-    if (retryNeeded()) state = fresh(state.results,true);
-    else {
+    if (retryNeeded()) {
+      state = fresh(state.results,true);
+      if (stage.kind==="place") state.placeDiagram = true;
+    } else {
       const result = {
         firstIndependent:!state.retry && !state.wrong && !state.level,
         supported:state.retry,
@@ -263,6 +280,9 @@ const NumbersPracticeLesson = (() => {
         state.issue = "";
         focus = grouping() ? "dot-"+Array.from({length:current()},(_,i)=>i).find(i=>!state.bundled.includes(i)) : "digit-0";
       }
+    } else if (action==="counts" && stage.kind==="place" && state.retry && !state.correct) {
+      state.countsOpen = !state.countsOpen;
+      if (state.countsOpen) state.level = Math.max(1,state.level);
     } else if (action==="hint" || action==="close" || action==="return") {
       state.issue = "";
       if (action==="close" || action==="return") {
@@ -298,6 +318,12 @@ const NumbersPracticeLesson = (() => {
     record = load();
     state = record[index] || fresh();
     if (!record[index] && (index === 0 || index === 2)) state.intro = 0;
+    if (stage.kind==="place" && state.retry && !state.placeDiagram) {
+      // A resumed retry from the earlier screen may already have shown both digits.
+      state.placeDiagram = true;
+      state.level = Math.max(1,state.level);
+      save();
+    }
     host.innerHTML = '<div class="unit-bar"><a class="back-link" href="#home">もくじ</a><h1>'+unit.title+'</h1></div>'+
       '<section class="lesson-panel" aria-labelledby="stage-title"><div class="lesson-header"><h2 id="stage-title">'+unit.stages[index][0]+
       '</h2><div id="np-progress" class="progress"></div></div><div id="np-content"></div></section>'+
