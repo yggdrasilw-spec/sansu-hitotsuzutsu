@@ -69,6 +69,7 @@ const OrdinalLesson = (() => {
     const atStart = !passive && phase() === "start";
     const start = atStart ? state.response : initial;
     const guide = !passive && state.open && state.level === 3;
+    const recount = !passive && phase() === "point" && state.issue && state.issue !== "blank";
     function end(label,i) {
       const marked = start === i && (!passive || demoStep >= 1);
       const arrow = vertical ? i === 0 ? "↓" : "↑" : i === 0 ? "→" : "←";
@@ -84,8 +85,9 @@ const OrdinalLesson = (() => {
         const tick = active && mark === i;
         const inside = active && enclosed.includes(i);
         const rank = fromStart(q,i)+1;
+        const recount = !passive && phase() === "point" && state.issue && state.issue !== "blank";
         const showRank = active && (rank <= numberThrough ||
-          i === initial && (guide && !atStart && q.rank !== 1 || demoStep >= 1));
+          i === initial && ((recount || guide && !atStart) && q.rank !== 1 || demoStep >= 1));
         const glyph = picture(icon,Boolean(q.front))+
           (target ? '<span class="ordinal-target" aria-hidden="true">★</span>' : "")+
           (tick ? '<span class="ordinal-target" aria-hidden="true">✓</span>' : "")+
@@ -97,7 +99,8 @@ const OrdinalLesson = (() => {
         if (draw) return '<span class="'+css+'"'+position+' role="img" aria-label="'+name+'" data-enclose-object="'+i+
           '" data-base-label="'+icons[icon][1]+'の 人">'+glyph+'</span>';
         return active && !passive && ["point","range"].includes(phase()) ?
-          button("piece-"+i,glyph,css,position+' aria-label="'+name+'" aria-pressed="'+(tick || inside)+'"') :
+          button("piece-"+i,glyph,css,position+' aria-label="'+name+'" aria-pressed="'+(tick || inside)+
+            '" aria-describedby="ordinal-count-cue"') :
           '<span class="'+css+'"'+position+' role="img" aria-label="'+name+'">'+glyph+'</span>';
       }).join("");
       let outline = "";
@@ -225,20 +228,32 @@ const OrdinalLesson = (() => {
     return "";
   }
 
+  function countCue(kind) {
+    const fromFirst = "やじるしの はしを「1」と かぞえて、となりへ ひとつずつ たどろう。";
+    const message = {
+      start:"もんだいと おなじ ことばの はしを おそう。",
+      point:fromFirst,
+      read:fromFirst+" なんばんめか、わくに かこう。",
+      range:drawing() ? "せんを かいて、はじめに もどろう。" :
+        "やじるしの はしから かぞえて、さいごの 人を おそう。",
+    }[kind];
+    const action = kind==="range"&&drawing()?"trace":kind==="start"?"choose":kind==="read"?"type":"tap";
+    return message?'<p id="ordinal-count-cue" data-action-cue="'+action+'">'+message+'</p>':"";
+  }
+
   function problem(q) {
     const kind = phase();
     const correct = fromStart(q,q.rank-1);
     const mark = kind === "point" ? state.response : !kind && !quantity() && !q.other ? correct : null;
     const enclosed = kind === "range" ? (state.drawn ?? []) : [];
     const inputMode = kind === "range" ? '<p>いまは '+(drawing() ? 'せんで かこむ' : 'さいごの 人を おす（てだすけ）')+'。</p>'+
-      button("method",drawing() ? "さいごの 人を おす（てだすけ）" : "せんで かこむ","quiet-button")+
-      (drawing() ? '<p data-action-cue="trace">せんを かいて、はじめに もどろう。</p>' : '') : '';
+      button("method",drawing() ? "さいごの 人を おす（てだすけ）" : "せんで かこむ","quiet-button") : '';
     const diagram = !kind && quantity() ?
       '<div class="ordinal-compare"><div><p>'+word(q)+'から '+q.rank+'ばんめ</p>'+line(q,{mark:correct})+
       '</div><div><p>'+word(q)+'から '+q.rank+'人</p>'+line(q,{enclosed:range(q,correct)})+'</div></div>' :
       line(q,{mark,enclosed});
     return '<p>'+ (state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>'+
-      '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+inputMode+diagram+
+      '<h3 id="ordinal-prompt" tabindex="-1">'+spoken()+'</h3>'+inputMode+countCue(kind)+diagram+
       (kind === "range" ? '<p id="ordinal-count" role="status">えらんだ 人 '+enclosed.length+'人</p>' : '')+
       (!kind && q.other ? '<p>'+word(q)+'から '+q.rank+'ばんめ</p>' : "")+controls(kind)+
       '<p id="ordinal-feedback" role="status" tabindex="-1">'+feedbackText()+'</p>'+
