@@ -102,6 +102,34 @@ test("histogram review variants keep disjoint equal bins and change the practice
   assert.ok(checked.size>=60);
 });
 
+test("range comparison grades both marked endpoints and generates all three width relationships",()=>{
+  const original=d.units["data-investigation"].stages[2].rows[1];
+  const direct=d.directRange(original);
+  assert.deepEqual(original.phases,["compareView","rangeGroup"]);
+  const keys=new Set();
+  const choices=new Set();
+  for (let offset=1;offset<=15;offset++) {
+    const q=d.practiceVariant(direct,offset);
+    const [first,second]=[q.values,q.other].map(series=>Math.max(...series)-Math.min(...series));
+    const correct=first===second?"same":first>second?"first":"other";
+    choices.add(correct);
+    keys.add(d.practiceIdentity(q));
+    assert.equal(q.unit,original.unit);
+    assert.equal(d.check(q,"rangeGroup",correct),"");
+    assert.equal(d.check(q,"rangeGroup",correct==="same"?"first":"same"),"rangeGroup");
+    for (const [index,key] of d.rangeKeys.entries()) {
+      const series=[q.values,q.other][index];
+      const left=Math.min(...series),right=Math.max(...series);
+      assert.equal(d.check(q,key,[left,right].join(",")),"");
+      assert.equal(d.check(q,key,[right,left].join(",")),"rangeEnds");
+      assert.equal(d.check(q,key,[left,left].join(",")),"rangeEnds");
+      assert.equal(d.check(q,key,String(left)),"rangeEnds");
+    }
+  }
+  assert.equal(keys.size,15);
+  assert.deepEqual(choices,new Set(["first","other","same"]));
+});
+
 test("mean and median review changes the data and asks for the same measure unaided",()=>{
   for (let i of [3,4]) {
     for(const original of d.units["data-investigation"].stages[i].rows) {

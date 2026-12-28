@@ -33,6 +33,81 @@ async function newPage(browser,width,touch) {
   page.on("pageerror",error=>errors.push(page.url()+": "+error.message));
   return {context,page};
 }
+async function checkRange(page,touch) {
+  const route=origin+"/sansu-hitotsuzutsu/?topic=tb-d6-distribution#data-investigation/3";
+  const source=d.units["data-investigation"].stages[2].rows[1];
+  const baseQuestion=d.directRange(source);
+  const read=()=>page.evaluate(()=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-data-investigation-v1"))[2]);
+  const activate = id => page.locator("#g6-"+id)[touch?"tap":"press"](...(touch?[]:["Space"]));
+  await page.goto(route);
+  await activate("restart");
+  await select(page,"dotCount",d.units["data-investigation"].stages[2].rows[0],0,touch);
+  await activate("next");
+  assert.equal(await page.locator(".rs-dots").count(),2);
+  assert.equal(await page.locator("#g6-plus,#g6-value").count(),0);
+  const example=page.locator(".g6-worked-example");
+  await example.locator("summary").click();
+  await example.locator(".rs-range-end").waitFor({state:"attached"});
+  assert.equal(await example.locator(".rs-range-end").count(),1);
+  const move=example.locator("#g3-example-next");
+  await move.click();
+  assert.equal(await example.locator(".rs-range-span").count(),1);
+  await move.click();
+  assert.equal(await example.locator(".rs-range-span").count(),2);
+  await example.locator("summary").click();
+  await example.locator(".rs-range-span").first().waitFor({state:"detached"});
+  assert.equal(await page.locator("#g6-check").isDisabled(),true);
+  assert.equal(await page.locator("#g6-range-point-3").count(),0);
+  if (capture) await page.screenshot({path:join(capture,"range-"+(touch?"touch":"keyboard")+".png"),fullPage:true});
+  await activate("range-point-7");
+  assert.equal(await page.locator("#g6-range-point-7").getAttribute("aria-pressed"),"true");
+  await page.reload();
+  assert.equal(await page.locator("#g6-range-point-7").getAttribute("aria-pressed"),"true");
+  await activate("range-point-8");
+  await activate("check");
+  assert.match(await page.locator("#g6-help").innerText(),/取り消し/);
+  await activate("undo");
+  assert.equal(await page.locator(".rs-range-target[aria-pressed=true]").count(),0);
+  await activate("hint");
+  await activate("more");
+  await activate("close");
+  for (const [index,key] of baseQuestion.phases.slice(0,2).entries()) {
+    await select(page,key,baseQuestion,index,touch);
+    assert.equal(await page.locator(".rs-range-span").count(),index+1);
+  }
+  await activate("pick-first");
+  await activate("check");
+  assert.equal((await read()).misses.length,2);
+  await select(page,"rangeGroup",baseQuestion,2,touch);
+  assert.match(await page.locator('[role="status"]').filter({hasText:"Aの範囲"}).innerText(),/Aの範囲は 8 − 6 ＝ 2分/);
+  await activate("representative-review");
+  const retry=await read();
+  assert.equal(retry.recovery.repeated,false);
+  const variant=d.practiceVariant(baseQuestion,retry.recovery.offset);
+  assert.notEqual(d.practiceIdentity(variant),d.practiceIdentity(baseQuestion));
+  assert.equal(await page.locator("#g6-hint,.g6-worked-example").count(),0);
+  for (const [index,key] of variant.phases.entries()) await select(page,key,variant,index,touch);
+  await activate("next");
+  const saved=await read();
+  assert.equal(saved.results[1].type,"supported");
+  assert.equal(saved.results[1].retryIndependent,true);
+  assert.equal(saved.results[1].misses.length,2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.evaluate(()=>{
+    const name="sansu-hitotsuzutsu-data-investigation-v1";
+    const data=JSON.parse(LessonRuns.storage.getItem(name));
+    data[2]={...data[2],results:data[2].results.slice(0,1),done:[{key:"compareView",value:1,index:0}]};
+    delete data[2].rangeVersion;
+    LessonRuns.storage.setItem(name,JSON.stringify(data));
+  });
+  await page.reload();
+  assert.equal(await page.locator("#g6-range-point-6").count(),0);
+  await select(page,"rangeGroup",source,1,touch);
+  await activate("next");
+  assert.equal((await read()).results.length,2);
+  console.log("Range operations, independent variant and legacy resume verified.");
+}
+
 async function roundTrips(page) {
   let checked=0;
   for (const [route,title,...topics] of steps.filter(([route])=>/^(proportional-change|data-investigation)\//.test(route))) {
@@ -56,7 +131,13 @@ async function roundTrips(page) {
 async function select(page,key,q,index,touch) {
   const tap = id => page.locator("#g6-"+id)[touch?"tap":"click"]();
   const answer = d.targets[key]?.(q,index);
-  if (key === "plotRelation") {
+  if (d.rangeKeys.includes(key)) {
+    const series=d.rangeSeries(q,key);
+    for (const point of [Math.min(...series),Math.max(...series)]) {
+      if (touch) await tap("range-point-"+point);
+      else await page.locator("#g6-range-point-"+point).press("Space");
+    }
+  } else if (key === "plotRelation") {
     if (touch) await tap("cell-"+answer.replace(",","-"));
     else {
       const [x,y] = answer.split(",").map(Number);
@@ -122,7 +203,8 @@ async function select(page,key,q,index,touch) {
         assert.equal(await page.locator("#g6-hint-text").count(),0);
         assert.equal(await page.locator("#g6-hint").count(),stage.solo?0:1);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-        for (const [item,q] of stage.rows.entries()) {
+        for (const [item,source] of stage.rows.entries()) {
+          const q=d.directRange(source);
           for (const [index,key] of q.phases.entries()) {
             if (!stage.solo && item===0 && index===0 && stageIndex===0) {
               await page.locator("#g6-hint").click();
@@ -158,6 +240,7 @@ async function select(page,key,q,index,touch) {
     await page.locator("#g6-check").click();
     await page.locator("#g6-next").click();
     assert.equal(await page.evaluate(()=>JSON.parse(LessonRuns.storage.getItem("sansu-hitotsuzutsu-proportional-change-v1"))[1].results[0].type),"retry");
+    if (!preview) await checkRange(page,touch);
     if (!preview && trialRoot) console.log("Trial round trips:",await roundTrips(page));
     assert.deepEqual(errors,[]);
     console.log("Chrome "+width+" px "+count+" items, "+phases+" user-operated phases, 17 stages");

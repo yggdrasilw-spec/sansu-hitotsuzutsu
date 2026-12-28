@@ -18,19 +18,21 @@ function stage(route){
   function begin(i){
     localStorage.setItem(key,JSON.stringify({[index]:{
       results:Array.from({length:i},()=>({type:"independent",uses:[],misses:[],solo:!!definition.solo})),
+      ...(unit==="data-investigation" && index===2?{rangeVersion:1}:{}),
       done:[],draft:"",pick:"",amount:null,error:"",level:0,hint:false,uses:[],misses:[],
     }}));
     GradeSixGeometryLesson.route(host,unit,index,false);
   }
   function itemAt(i){
-    const q=definition.rows[i], r=read().recovery;
+    const q=GradeSixRelationsStatsData.directRange(definition.rows[i]), r=read().recovery;
+    if(r?.round && q.phases.at(-1)==="rangeGroup")return GradeSixRelationsStatsData.practiceVariant(q,r.offset);
     if(!r?.round)return q;
     if(unit==="ratio")return GradeSixVolumeRatioData.ratioRecovery(q,r.offset,r.mode==="practice");
     if(unit==="fraction-distributive")return GradeSixDistributive.variant(q,r.round,r.mode==="practice");
     return GradeSixGeometryData.circleVariant(q,r.round,r.mode==="practice",r.issue,r.offset);
   }
   function keys(q,k){
-    const d=dataFor(k), s=read();
+    const d=GradeSixRelationsStatsData.rangeKeys.includes(k)?GradeSixRelationsStatsData:dataFor(k), s=read();
     const n=d===GradeSixRelationsStatsData?s.done.length:s.done.filter(x=>x.key==="point").length;
     return {d,n,expected:d.targets?.[k]?.(q,n)};
   }
@@ -68,6 +70,12 @@ function stage(route){
           click("stats-pile-"+dst);
         }
       }
+    }else if(d===GradeSixRelationsStatsData && d.rangeKeys.includes(k)){
+      if(read().pick)click("undo");
+      const points=d.rangeSeries(q,k);
+      const left=Math.min(...points),right=Math.max(...points);
+      click("range-point-"+(wrong?right:left));
+      click("range-point-"+(wrong?left:right));
     }else if(el("value")){
       let normal=k==="letterExpression"?d.expression(q):String(expected);
       if(d.check(q,k,normal,n)&&typeof expected==="number") {
@@ -142,7 +150,7 @@ function stage(route){
       try{
         begin(i);
         if(assisted){
-          const k=original.phases[0], unable=submit(original,k,true);
+          const q=itemAt(i), k=q.phases[0], unable=submit(q,k,true);
           if(unable)result.wrongUnavailable=unable;
           else {
             ok(read().done.length===0&&read().error,"incorrect input not tracked");

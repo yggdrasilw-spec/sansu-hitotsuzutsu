@@ -119,6 +119,14 @@ const GradeSixWorkedExamples = (() => {
       return [[draw(visuals,m,"balance"),"9この 箱から 3この 箱に 1こずつ 移す。"],
         [draw(visuals,m,"balance",{}, {statsPiles:[4,6,8]}),"9この箱を押し、次に3この箱を押す。1こ移ると4、6、8こ。合計18こはそのまま。"]];
     }
+    if (key==="rangeEndsA") {
+      const sample={mode:"statistics",values:[4,5,5,7],other:[2,3,3,6],unit:"cm",phases:["rangeEndsA","rangeEndsB","rangeGroup"]};
+      const picture=(a,b)=>draw(visuals,sample,"rangeGroup",{},{done:[
+        {key:"rangeEndsA",value:a},{key:"rangeEndsB",value:b}]});
+      return [[picture("4",""),"別の例。Aで、左はしの4の点を押す。"],
+        [picture("4,7",""),"次に右はしの7の点を押す。4から7までの幅ができる。"],
+        [picture("4,7","2,6"),"Bも、左の2と右の6を押す。右はしはAの方が右にあるけれど、幅はBの方が広い。"]];
+    }
     if (key==="sortValues") {
       const sample={mode:"statistics",values:[8,2,5,11],unit:"冊"};
       return [[draw(visuals,sample,"sortValues"),"8冊の札を押し、次に2冊の札を押して入れ替える。"],

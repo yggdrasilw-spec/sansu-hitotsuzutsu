@@ -59,6 +59,15 @@
 .rs-histogram { width:min(100%, 29rem); }
 .rs-chart { position:relative; }
 .rs-chart svg { display:block; width:100%; }
+.rs-range-dots .rs-axis text { font-size:11px; fill:#243b53; }
+.rs-range-span { stroke:#126158; stroke-width:3; stroke-linecap:round; }
+.rs-range-end { stroke:#126158; stroke-width:1.5; stroke-dasharray:3 2; }
+.rs-chart .rs-range-target {
+  position:absolute; top:9%; height:65%; min-height:44px; min-width:0;
+  padding:0; border:1px dashed #688096; border-radius:5px; background:transparent;
+}
+.rs-chart .rs-range-target[aria-pressed="true"] { border:2px solid #126158; background:#1f80641a; }
+.rs-chart .rs-range-target:focus-visible { outline:3px solid #134681; outline-offset:-2px; z-index:1; }
 .rs-edit-column { fill:none; stroke:#315f80; stroke-dasharray:3 2; }
 .rs-edit-level { stroke:#173c58; stroke-width:2; }
 .rs-chart button.rs-height-tick {

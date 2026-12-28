@@ -171,8 +171,23 @@ const GradeSixRelationsStatsData = (() => {
     return {...q,values,phases:[key],intro:false};
   }
 
-  const practiceIdentity=q=>q.bounds?histogramIdentity(q):[q.phases.at(-1),q.unit,...q.values].join(":");
-  const practiceVariant=(q,offset)=>q.bounds?histogramReview(q,offset):representativeReview(q,offset);
+  const rangeKeys=["rangeEndsA","rangeEndsB"];
+  const rangeSeries=(q,key)=>key==="rangeEndsA"?q.values:q.other;
+  function directRange(q) {
+    return q?.phases[0]==="compareView"?{...q,phases:[...rangeKeys,"rangeGroup"]}:q;
+  }
+  function rangeReview(q,offset) {
+    const center=6+offset%5;
+    const wide=[center-4,center-2,center,center,center+2];
+    const narrow=[center+1,center+2,center+2,center+3,center+4];
+    const equal=[center-1,center,center,center+1,center+2];
+    const pairs=[[narrow,wide],[wide,narrow],[narrow,equal]];
+    const [values,other]=pairs[offset%pairs.length];
+    return {...q,values,other,intro:false};
+  }
+  const practiceIdentity=q=>q.bounds?histogramIdentity(q):
+    [q.phases.at(-1),q.unit,...q.values,...(q.phases.at(-1)==="rangeGroup"?["B",...q.other]:[])].join(":");
+  const practiceVariant=(q,offset)=>q.bounds?histogramReview(q,offset):rangeKeys.includes(q.phases[0])?rangeReview(q,offset):representativeReview(q,offset);
 
   const histogramIdentity=q=>[q.phases[0],q.unit,q.bin,...q.bounds,"values",...q.values].join(":");
 
@@ -192,6 +207,8 @@ const GradeSixRelationsStatsData = (() => {
     histTotal:"すべての階級を合わせると何件？",
     histFrequency:"指定された階級に入るデータは何件？",
     dotCount:"指定された値は、何回ある？",
+    rangeEndsA:"Aの点を、いちばん左、いちばん右の順に押そう。",
+    rangeEndsB:"Bの点を、いちばん左、いちばん右の順に押そう。",
     compareView:"表示を切り替えて、二つの分布を比べよう。",
     rangeGroup:"最大値と最小値の差が大きいのはどちら？",
     range:"最大値と最小値の差はいくつ？",
@@ -238,6 +255,10 @@ const GradeSixRelationsStatsData = (() => {
     if (key==="balance") {
       return value.length===q.values.length&&sum(value)===sum(q.values)&&value.every(v=>v===average(q))?"":"balance";
     }
+    if (rangeKeys.includes(key)) {
+      const points=rangeSeries(q,key);
+      return value===[Math.min(...points),Math.max(...points)].join(",")?"":"rangeEnds";
+    }
     const expected=targets[key](q,i);
     if (numeric.includes(key)) {
       let raw=String(value).normalize("NFKC").trim();
@@ -257,6 +278,6 @@ const GradeSixRelationsStatsData = (() => {
     if (key==="plotRelation" && value===[y(q,q.x),q.x].join(",") && value!==expected) return "swapAxes";
     return value===expected?"":value===""?"empty":key;
   }
-  return {units,prompts,options,targets,numeric,board,check,y,average,median,range,frequencies,modes,bucket,hist,interval,sorted,histogramReview,histogramIdentity,practiceIdentity,practiceVariant};
+  return {units,prompts,options,targets,numeric,board,check,y,average,median,range,frequencies,modes,bucket,hist,interval,sorted,histogramReview,histogramIdentity,practiceIdentity,practiceVariant,directRange,rangeKeys,rangeSeries};
 })();
 if (typeof module==="object" && module.exports) module.exports=GradeSixRelationsStatsData;

@@ -29,6 +29,7 @@ const GradeSixRelationsStatsVisuals = (() => {
     if (key==="classBin") return text+" 今入れる値は "+q.values[ctx.phaseIndex]+" "+q.unit+"。";
     if (key==="barHeight" || key==="histFrequency") return text+" 調べる階級は "+d.interval(q,q.bin)+"。";
     if (key==="dotCount") return text+" 点が表す "+q.mark+" "+q.unit+" の回数を調べます。";
+    if (d.rangeKeys.includes(key) || key==="rangeGroup" && d.rangeKeys.includes(q.phases?.[0])) return "AとBは同じ目盛りです。単位は "+q.unit+"。";
     if (key==="compareView" || key==="rangeGroup") return "A のデータ "+dataText(q.values)+"。B のデータ "+dataText(q.other)+"。単位は "+q.unit+"。";
     if (key==="evidence") return q.explanation+" "+text;
     if (key==="representative") return text+(q.purpose==="typical"?" 一つだけとても大きい値があります。グループ全体のおおよその様子を、この一つに引っぱられにくい数で伝えたい。":
@@ -140,7 +141,7 @@ const GradeSixRelationsStatsVisuals = (() => {
       (interactive?'<p role="status">'+d.interval(q,q.bin)+'（'+q.unit+'）の棒は '+current+' 件。</p>':"")+'</figure>';
   }
 
-  function dotplot(q,values,min,max,name) {
+  function dotplot(q,values,min,max,name,{ends=[],active=false,button}={}) {
     const map=d.frequencies(values);
     const point=(v)=>20+(v-min)/Math.max(1,max-min)*246;
     const ticks=Array.from({length:max-min+1},(_,i)=>{
@@ -149,16 +150,32 @@ const GradeSixRelationsStatsVisuals = (() => {
     }).join("");
     const dots=[...map.entries()].map(([v,count])=>Array.from({length:count},(_,i)=>
       '<circle class="'+(v===q.mark?"rs-point":"rs-example-dot")+'" cx="'+point(v)+'" cy="'+(51-i*9)+'" r="3"/>').join("")).join("");
-    return '<figure class="geo-figure rs-dots"><figcaption>'+name+'（'+q.unit+'）</figcaption>'+
+    const span=ends.length===2?'<path class="rs-range-span" d="M'+point(ends[0])+' 16H'+point(ends[1])+'"/>':"";
+    const marks=ends.map(v=>'<path class="rs-range-end" d="M'+point(v)+' 14V57"/>').join("");
+    const hitWidth=Math.min(42,246/Math.max(1,max-min));
+    const selections=active?[...map.keys()].sort((a,b)=>a-b).map(v=>button("range-point-"+v,
+      '<span class="visually-hidden">'+name+'の '+v+' '+q.unit+' の点</span>',
+      'aria-pressed="'+ends.includes(v)+'" style="left:'+100*(point(v)-hitWidth/2)/286+'%;width:'+100*hitWidth/286+'%"',
+      "rs-range-target")).join(""):"";
+    const status=active?'<p role="status">'+(!ends.length?"まず左はしの点を押そう。":
+      ends.length===1?"一つ目は "+ends[0]+q.unit+"。次は右はしの点。":
+        "選んだ点 "+ends.join("、")+q.unit+"。「たしかめる」を押そう。")+'</p>':"";
+    return '<figure class="geo-figure rs-dots'+(d.rangeKeys.includes(q.phases?.[0])?' rs-range-dots':'')+'"'+(active?' data-action-cue="tap"':"")+'>'+
+      '<figcaption>'+name+'（'+q.unit+'）</figcaption><div class="rs-chart">'+
       '<svg viewBox="0 0 286 82" role="img" aria-label="'+name+'。データは '+dataText(values)+'。"><g class="rs-axis">'+
-      '<path d="M20 58H269"/>'+ticks+'</g>'+dots+'</svg></figure>';
+      '<path d="M20 58H269"/>'+ticks+'</g>'+span+marks+dots+'</svg>'+selections+'</div>'+status+'</figure>';
   }
 
   function dotsPicture(q,key,ctx) {
     const everything=[...q.values,...(q.other||[])], min=Math.min(...everything), max=Math.max(...everything);
     if (!q.other) return dotplot(q,q.values,min,max,"データ");
     if (key==="compareView") return ctx.value("compareView") ? dotplot(q,q.other,min,max,"B") : dotplot(q,q.values,min,max,"A");
-    return dotplot(q,q.values,min,max,"A")+dotplot(q,q.other,min,max,"B");
+    return [q.values,q.other].map((series,i)=>{
+      const step=d.rangeKeys[i], active=key===step && ctx.statsInteractive;
+      const selected=active?ctx.pick:old(ctx,step);
+      return dotplot(q,series,min,max,i===0?"A":"B",
+        {ends:selected?selected.split(",").map(Number):[],active,button:ctx.button});
+    }).join("");
   }
 
   function assigned(q,ctx) {
@@ -208,7 +225,7 @@ const GradeSixRelationsStatsVisuals = (() => {
   function statsPicture(q,key,ctx) {
     if (key==="classBin") return assigned(q,ctx);
     if (key==="barHeight"||key==="histTotal") return histogram(q,key,ctx);
-    if (key==="dotCount"||key==="compareView"||key==="rangeGroup") return dotsPicture(q,key,ctx);
+    if (key==="dotCount"||key==="compareView"||key==="rangeGroup"||d.rangeKeys.includes(key)) return dotsPicture(q,key,ctx);
     if (key==="balance") return balancePicture(q,ctx);
     if (key==="mean" && old(ctx,"balance")) return balancePicture(q,ctx,true);
     if (key==="sortValues") return orderPicture(q,ctx);
@@ -217,6 +234,7 @@ const GradeSixRelationsStatsVisuals = (() => {
   }
 
   function controls(q,key,ctx,button) {
+    if (d.rangeKeys.includes(key)) return '<span class="visually-hidden">図の点が解答欄です。</span>';
     if (key==="relationPair"||key==="constantRow") return '<span class="visually-hidden">表の選ぶボタンが解答欄です。</span>';
     if (key==="plotRelation") return ctx.coordinateControls();
     if (key==="classBin") return '<span class="visually-hidden">値が入る階級の箱を押します。</span>';
@@ -292,6 +310,10 @@ const GradeSixRelationsStatsVisuals = (() => {
   }
 
   function solved(q,key) {
+    if (key==="rangeGroup") {
+      return [q.values,q.other].map((points,i)=>(i===0?"A":"B")+"の範囲は "+
+        Math.max(...points)+" − "+Math.min(...points)+" ＝ "+d.range(points)+q.unit).join("。")+"。";
+    }
     if (key==="relationFormula"||key==="relationY") return ordinate(q)+"。";
     if (key==="zeroRelation") return q.form==="prop"?"x が 0 のとき、比例の y は 0。":"0 で割ることができないので、x が 0 のときは y が決まりません。";
     if (key==="mean") return "合計 "+q.values.reduce((a,b)=>a+b,0)+" ÷ "+q.values.length+" = "+d.average(q)+"。";
