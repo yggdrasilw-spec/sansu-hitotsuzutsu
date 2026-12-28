@@ -14,20 +14,22 @@ const GradeFiveGraphPattern = (() => {
   };
   const selectedValues=(s)=>[...(s.marks||[]),100].map((n,i,list)=>n-(list[i-1]||0));
   const point=(fraction,r=64)=>[100+r*Math.sin(2*Math.PI*fraction),90-r*Math.cos(2*Math.PI*fraction)];
+  const bandLayout={left:10,width:280,view:313};
+  const bandX=p=>bandLayout.left+p*bandLayout.width/100;
   function band(values,highlight,build) {
     const parts=series(values).map(({start,length,index})=>{
       if(build&&index===values.length-1) return "";
-      const x=10+start*2.8, w=length*2.8;
+      const x=bandX(start), w=length*bandLayout.width/100;
       return '<rect x="'+x+'" y="8" width="'+w+'" height="35" fill="'+data.colors[index]+'"'+
         (highlight===index?' stroke="#111827" stroke-width="3"':"")+'/>'+
         '<text x="'+(x+w/2)+'" y="31" text-anchor="middle" fill="white">'+symbols[index]+'</text>';
     }).join("");
     const ticks=Array.from({length:21},(_,i)=>{
-      const x=10+i*14;
+      const x=bandX(i*5);
       return '<path d="M'+x+' 43v'+(i%2?4:8)+'"/>'+
         (i%4===0||i===10?'<text x="'+x+'" y="67" text-anchor="middle">'+(i*5)+(i===20?"%":"")+'</text>':"");
     }).join("");
-    return '<svg class="g5-gp-band" viewBox="0 0 313 72" aria-hidden="true"><rect x="10" y="8" width="280" height="35" fill="#f1f5f9"/>'+
+    return '<svg class="g5-gp-band" viewBox="0 0 '+bandLayout.view+' 72" aria-hidden="true"><rect x="10" y="8" width="280" height="35" fill="#f1f5f9"/>'+
       parts+'<rect x="10" y="8" width="280" height="35" fill="none" stroke="#475569"/>'+ticks+'</svg>';
   }
   function pie(values,highlight,build) {
@@ -53,6 +55,48 @@ const GradeFiveGraphPattern = (() => {
       '<li><span style="color:'+data.colors[i]+'">'+symbols[i]+'</span> '+name+
       (showValues?" "+m.values[i]+"%":"")+"</li>").join("")+'</ul>';
   }
+  const peopleCount=group=>group.total*group.values[0]/100;
+
+  function peopleTask(item,phase) {
+    if(phase===0) return {...item,control:"chart-people-parts",issue:"chart-people-parts",
+      prompt:"A組と B組の 帯を おして、"+item.model.names[0]+"の 部分を 一つずつ えらぼう。"};
+    if(phase===1 || phase===2) {
+      const group=item.model.groups[phase-1];
+      return {...item,choices:undefined,unit:"人",answer:peopleCount(group),issue:"chart-people-count",
+        prompt:group.name+"で "+item.model.names[0]+"を えらんだのは 何人？"};
+    }
+    return {...item,issue:"chart-compare"};
+  }
+
+  function peopleBands(m,s,phase,active) {
+    return '<div class="g5-gp-graph g5-band-people">'+m.groups.map((group,g)=>{
+      const picked=s.parts?.[g];
+      const buttons=active && phase===0 ? series(group.values).map(({start,length,index})=>
+        '<button type="button" class="g5-band-hit" id="g5-gp-part-'+g+'-'+index+'" data-geometry="part-'+g+'-'+index+
+        '" aria-label="'+group.name+'の '+m.names[index]+'" aria-pressed="'+(picked===index)+'" style="left:'+
+        (bandX(start)/bandLayout.view*100)+'%;width:'+(length*bandLayout.width/bandLayout.view)+'%"></button>').join("") : "";
+      const note=phase>0 ? m.names[0]+" "+group.values[0]+"%"+(phase>g+1?" → "+peopleCount(group)+"人":"") :
+        picked==null?"":m.names[picked]+"を えらんだ";
+      return '<div><strong>'+group.name+'　100%は '+group.total+'人</strong><div class="g5-band-interactive">'+
+        band(group.values,phase>0?0:picked,false)+buttons+'</div><p class="g5-band-note">'+note+'</p></div>';
+    }).join("")+legend(m,false)+'</div>';
+  }
+
+  const exampleLines=[
+    "同じ 30%を、全体が ちがう 2本の 帯で 見よう。",
+    "上の 100%は20人。20 × 30 ÷ 100 ＝ 6人。",
+    "下の 100%は50人。50 × 30 ÷ 100 ＝ 15人。同じ 30%でも、人数は ちがうね。",
+  ];
+  const exampleText=s=>exampleLines[s.exampleStep||0];
+  function peopleExample(s,button) {
+    const step=s.exampleStep||0;
+    return '<section class="g5-gp-graph g5-band-example"><p>別の 例</p><h3 id="g5-prompt" tabindex="-1">'+exampleText(s)+'</h3>'+
+      [20,50].map((total,i)=>'<div><strong>100%は '+total+'人</strong>'+band([30,40,30],0,false)+
+        (step>i?'<p>●の 30%は '+total*30/100+'人</p>':"")+'</div>').join("")+
+      button("gp-model-example",["上の 30%を 人数に 直す","下の 30%も 直す","練習へ"][step],' data-geometry="model-example"',"primary")+
+      '</section>';
+  }
+
   function graph(m,s,level) {
     const build=m.kind.endsWith("-build");
     const high=level>=2?m.index:undefined;
@@ -103,7 +147,8 @@ const GradeFiveGraphPattern = (() => {
       '<tr><th scope="row">形の数（こ）</th>'+counts.map(i=>'<td>'+i+'</td>').join("")+'</tr>'+
       '<tr><th scope="row">棒の数（本）</th>'+counts.map(i=>'<td>'+data.matches(m.sides,i)+'</td>').join("")+'</tr></tbody></table>')+'</div>';
   }
-  function draw(model,state,level) {
+  function draw(model,state,level,people) {
+    if(people) return peopleBands(model,state,people.phase,people.active);
     return model.kind.startsWith("stick")?sticks(model,state,level):graph(model,state,level);
   }
   function controls(item,s,button) {
@@ -111,6 +156,7 @@ const GradeFiveGraphPattern = (() => {
     const done=ready=>button("check","たしかめる",ready?"":" disabled","primary");
     const undo=disabled=>tool("back","一つ もどす",disabled);
     const m=item.model;
+    if(item.control==="chart-people-parts") return done(s.parts?.[0]!=null && s.parts?.[1]!=null);
     if(item.control==="stick-build") {
       const n=s.count||0;
       return '<div class="written-tools">'+tool("add",n?"次の形を つなぐ":"最初の形を 置く",n>=m.count)+
@@ -128,6 +174,13 @@ const GradeFiveGraphPattern = (() => {
     return "";
   }
   function act(s,action,m) {
+    if(action==="model-example") return {...s,exampleStep:Math.min(3,(s.exampleStep||0)+1)};
+    if(action.startsWith("part-")) {
+      const [,group,part]=action.split("-").map(Number);
+      const parts=[...(s.parts||[null,null])];
+      parts[group]=parts[group]===part?null:part;
+      return {...s,parts};
+    }
     if(action==="add") return {...s,count:Math.min(m.count,(s.count||0)+1)};
     if(action==="back") return m.kind.startsWith("stick")?{...s,count:Math.max(0,(s.count||0)-1)}:
       {...s,marks:(s.marks||[]).slice(0,-1)};
@@ -135,15 +188,18 @@ const GradeFiveGraphPattern = (() => {
     return s;
   }
   function check(item,s) {
+    if(item.control==="chart-people-parts") return s.parts?.[0]===0 && s.parts?.[1]===0;
     return item.control==="chart-build"?(s.marks||[]).join(",")===item.answer:
       s.count===item.model.count&&shapeEdges(item.model.sides,s.count).length===item.answer;
   }
 
   const warnings={
     "chart-build":"最初の区切りは1番目の割合。次の区切りは2つの割合の合計だよ。",
-    "chart-compare":"実際の人数を比べるときは、それぞれの組の全体の人数も見よう。",
+    "chart-compare":"人数と 割合の どちらを くらべるか、もう一度 問題を 読もう。",
+    "chart-people-parts":"凡例の 名前と しるしを 見て、両方の 帯で 同じ 項目を えらぼう。押し直すと えらび直せるよ。",
+    "chart-people-count":"その 組の 100%は 何人？ 全体の 人数 × 割合の 数 ÷ 100 で たしかめよう。",
     "stick-rule":"最初の形に使う本数と、あとから足す本数を 分けて考えよう。",
   };
-  return {isTask,draw,controls,act,check,warnings,shapeEdges};
+  return {isTask,draw,controls,act,check,warnings,shapeEdges,peopleTask,peopleExample,exampleText};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveGraphPattern;

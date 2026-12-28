@@ -23,6 +23,7 @@ const GradeFiveLesson = (() => {
   const fresh = (results = [], keys = false) => ({
     results,keys,value:"",phase:0,help:0,visible:false,error:"",marks:[],scale:0,anglePieces:0,
     usedHelp:false,firstMiss:false,passed:false,done:false,recovery:"",
+    chartPeople:course.stages[index]?.kind==="chart-compare",
   });
   const stage = () => LessonRuns.order(course.stages[index]);
   function current() {
@@ -43,7 +44,11 @@ const GradeFiveLesson = (() => {
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
   const routeFor = (at) => "#"+unit+"/"+(at+1);
 
+  const peopleSteps=()=>state.chartPeople;
+  const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
+
   function task(item) {
+    if(peopleSteps()) return GradeFiveGraphPattern.peopleTask(item,state.phase);
     if (item.equation && state.phase === 0) return {
       prompt:"どの 式で 求められる？", choices:item.equation.choices, answer:item.equation.answer, issue:"equation",
     };
@@ -57,6 +62,7 @@ const GradeFiveLesson = (() => {
     if (!stage() || !state) return course?.title;
     if (state.done) return "ステップ おしまい。";
     if (state.passed) return "できました。";
+    if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
     const item = current();
     return [item.story,task(item).prompt].filter(Boolean).join(" ");
   }
@@ -264,7 +270,8 @@ const GradeFiveLesson = (() => {
     if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},support,divisionInput);
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},support);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},support);
-    if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support);
+    if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support,
+      peopleSteps()?{phase:state.phase,active}:null);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},support);
     if (model.family === "solid") return GradeFiveSolid.draw(model,state.geometry || {},support);
     if (model.family === "ratio") return GradeFiveRatio.draw(model,state.geometry || {},support,active);
@@ -275,14 +282,15 @@ const GradeFiveLesson = (() => {
   }
 
   function content(item) {
+    if(showPeopleExample()) return GradeFiveGraphPattern.peopleExample(state.geometry||{},button);
     const t = task(item);
     const active = !state.passed && !state.offer;
     const showModel = item.model;
     const first=state.recovery==="practice" && (state.volumePractice?.firstAttempt || state.firstAttempt);
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
-      (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
-      '<h3 id="g5-prompt" tabindex="-1">'+t.prompt+'</h3>'+
+      (item.story?'<p id="g5-story">'+(peopleSteps()?"一人一つまで 選んだよ。":item.story)+'</p>':"")+
+      '<h3 id="g5-prompt" tabindex="-1"'+(peopleSteps()&&state.phase===0?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
       (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
       (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
@@ -339,6 +347,14 @@ const GradeFiveLesson = (() => {
 
   function succeed(answer) {
     const item = current();
+    if(peopleSteps() && state.phase<3) {
+      state.phase++;
+      Object.assign(state,{value:"",error:"",help:0,visible:false});
+      save();
+      render("g5-prompt");
+      say(spoken());
+      return;
+    }
     rememberInitial(item,"correct",answer);
     if (!state.phase && (item.equation || item.count)) {
       state.phase=1;
@@ -488,10 +504,11 @@ const GradeFiveLesson = (() => {
         case "g5-more-scale": state.scale++; state.error=""; break;
         case "g5-less": state.scale--; state.error=""; break;
         case "g5-clear": state.marks=[]; state.error=""; break;
-        case "g5-check":
+        case "g5-check": {
+          const t=task(item);
           const correct = item.control==="scale" ? state.scale===item.answer :
             item.control==="split" ? item.answer.length===state.marks.length && item.answer.every(mark=>state.marks.includes(mark)) :
-            manipulator(item).check(item,state.geometry || {});
+            manipulator(item).check(peopleSteps()?t:item,state.geometry || {});
           if (correct) succeed();
           else if (item.control==="div-scale") fail(item.kind,"",GradeFiveDivisionFraction.scaleFeedback(item,state.geometry||{}));
           else if (item.control==="div-remainder") {
@@ -500,8 +517,9 @@ const GradeFiveLesson = (() => {
               "まだ mに もどって いないよ。もう一つ 1/10に しよう。":
               "mを 通りすぎたよ。「一つ 戻す」を おそう。");
           }
-          else fail(item.control);
+          else fail(peopleSteps()?t.issue:item.control);
           return;
+        }
         default: return;
       }
     }
@@ -538,7 +556,8 @@ const GradeFiveLesson = (() => {
       "g5-clear":"g5-choice-0",
       "g5-restart":"g5-prompt",
     }[pressed.id] || pressed.id;
-    render(focus);
+    render(geometry==="model-example"?"g5-prompt":focus);
+    if(geometry==="model-example") say(spoken());
   }
 
   function route(host,id,requested,speak,shouldFocus) {

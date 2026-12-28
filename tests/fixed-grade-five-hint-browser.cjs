@@ -27,7 +27,8 @@ function stage(route){
     localStorage.setItem(key,JSON.stringify({[index]:{
       results:Array.from({length:i},()=>({outcome:"independent"})),keys:false,value:"",
       phase:0,help:0,visible:false,error:"",marks:[],scale:0,anglePieces:0,usedHelp:false,
-      firstMiss:false,passed:false,done:false,recovery:"",
+      firstMiss:false,passed:false,done:false,recovery:"",chartPeople:definition.kind==="chart-compare",
+      ...(definition.kind==="chart-compare"?{geometry:{exampleStep:3}}:{}),
     }}));
     GradeFiveLesson.route(host,unit,index,()=>{},false);
   }
@@ -74,6 +75,15 @@ function stage(route){
   function answer(item,wrong){
     const s=read();
     let task=item;
+    if(s.chartPeople) {
+      if(!s.phase) {
+        const targets=[wrong?1:0,0];
+        for(const [g,part] of targets.entries()) if(s.geometry?.parts?.[g]!==part) geometry("part-"+g+"-"+part);
+        click("check");
+        return;
+      }
+      task=GradeFiveGraphPattern.peopleTask(item,s.phase);
+    }
     if(item.equation&&!s.phase)task={...item.equation};
     else if(item.count&&!s.phase)task={answer:item.count};
     if(task.control==="scale"){
@@ -158,7 +168,7 @@ function stage(route){
 
   function solve(i) {
     const q=itemAt(i);
-    for(let attempts=0;attempts<3&&!read().passed;attempts++)answer(q,false);
+    for(let attempts=0;attempts<(read().chartPeople?4:3)&&!read().passed;attempts++)answer(q,false);
     const saved=read();
     ok(saved.passed,"correct answer did not pass "+q.kind+" ("+saved.error+")");
     ok(!el("help")&&!saved.visible,"support stayed visible after correct answer");

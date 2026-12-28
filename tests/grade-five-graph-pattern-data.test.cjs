@@ -51,6 +51,34 @@ test("separate totals distinguish a shared percentage from unequal counts",()=>{
   assert.ok(sameRate&&sameRateDifferentCount&&rankReversal);
 });
 
+test("the two-band activity pairs the same part with each group’s own total",()=>{
+  const stage=graph.stages[5];
+  for(const [index,original] of stage.rows.entries()) {
+    const practice=data.variant(stage,index,"practice");
+    const retry=data.variant(stage,index,"retry");
+    for(const item of [original,practice,retry]) {
+      const pick=board.peopleTask(item,0);
+      const left=board.act({},"part-0-0",item.model);
+      assert.equal(board.check(pick,board.act(left,"part-1-1",item.model)),false);
+      const right=board.act(left,"part-1-0",item.model);
+      assert.equal(board.check(pick,right),true);
+      assert.equal(board.check(pick,board.act(right,"part-1-0",item.model)),false);
+      for(let g=0;g<2;g++) {
+        const {values,total}=item.model.groups[g];
+        const task=board.peopleTask(item,g+1);
+        assert.equal(task.answer,total*values[0]/100);
+        assert.equal(task.unit,"人");
+        assert.equal(task.choices,undefined);
+      }
+      assert.equal(board.peopleTask(item,3).answer,item.answer);
+      assert.equal((board.draw(item.model,{},0,{phase:0,active:true}).match(/data-geometry="part-/g)||[]).length,6);
+      assert.doesNotMatch(board.draw(item.model,right,0,{phase:1,active:true}),/→ \d+人/);
+      assert.match(board.draw(item.model,right,0,{phase:2,active:true}),new RegExp("→ "+board.peopleTask(item,1).answer+"人"));
+    }
+    assert.notDeepEqual(retry.model.groups.map(g=>g.total),practice.model.groups.map(g=>g.total));
+  }
+});
+
 test("chart construction rejects incorrect boundaries and supports undo",()=>{
   for(const item of graph.stages.flatMap(stage=>stage.rows).filter(item=>item.control)) {
     const [first,second]=item.model.values;

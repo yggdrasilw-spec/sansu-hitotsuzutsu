@@ -161,6 +161,11 @@
 .g5-gp-legend li { margin: 0; }
 .g5-gp-band, .g5-gp-pie, .g5-gp-sticks { display: block; height: auto; margin: .35rem auto; width: 100%; }
 .g5-gp-band { max-width: 24rem; }
+.g5-band-interactive { position:relative; width:100%; max-width:24rem; margin:.35rem auto; }
+.g5-band-interactive .g5-band-hit { position:absolute; top:0; height:63%; min-height:44px; padding:0; border:0; border-radius:0; background:transparent; cursor:pointer; }
+.g5-band-interactive .g5-band-hit:focus-visible { outline:3px solid #111827; outline-offset:-5px; }
+.g5-band-note { min-height:1.5em; margin:.15rem 0 .65rem; }
+.g5-band-example > div { margin:.5rem 0; }
 .g5-gp-pie { max-width: 17rem; }
 .g5-gp-band path, .g5-gp-pie path:not([fill]) { stroke: #475569; fill: none; }
 .g5-gp-band path[fill], .g5-gp-pie path[fill] { stroke: #263750; }
