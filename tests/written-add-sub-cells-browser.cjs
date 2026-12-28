@@ -33,7 +33,7 @@ async function written(page,stage,touch,shotDir){
   await open(page,"written/"+stage);
   const example=page.locator(".g3-first-example");
   await example.locator("summary").click();
-  await example.getByText(({2:"478 ＋ 315",3:"685 ＋ 423",6:"2314 − 786",7:"5002 − 374"})[stage],{exact:true}).waitFor();
+  await example.getByText(({2:"478 ＋ 315",3:"685 ＋ 423",5:"4382 − 602",6:"2314 − 786",7:"5002 − 374"})[stage],{exact:true}).waitFor();
   await page.locator("#g3-example-next").click();
   await example.getByText(/ふえたよ/).waitFor();
   await example.locator("summary").click();
@@ -107,13 +107,14 @@ async function written(page,stage,touch,shotDir){
     if(pass===2) assert.deepEqual((await read()).results[1],{support:0,retries:[],trace:[]});
   }
 }
-async function column(page){
-  await open(page,"column/3");
-  const read=async()=>(await json(page,columnKey))["carry-chain"];
+async function column(page,stage=3){
+  const id=stage===3?"carry-chain":"carry-hundreds";
+  await open(page,"column/"+stage);
+  const read=async()=>(await json(page,columnKey))[id];
   const demoNext=page.locator("#column-example-next");
   await demoNext.waitFor();
-  for(let step=0;step<3;step++) await demoNext.click();
-  const set=await page.evaluate(()=>[0,1,2].map(i=>ColumnArithmetic.problem("carry-chain",i).phases));
+  for(let step=0;step<stage;step++) await demoNext.click();
+  const set=await page.evaluate(id=>[0,1,2].map(i=>ColumnArithmetic.problem(id,i).phases),id);
   for(const [item,phases] of set.entries()){
     for(const [phase,q] of phases.entries()){
       if(q.work){
@@ -125,11 +126,11 @@ async function column(page){
         const memo=page.locator(".column-carry-mark");
         assert.equal(await memo.count(),phase);
         assert.equal(await memo.filter({hasText:"1"}).count(),phase);
-        assert.equal(await page.locator(".column-carry-mark[aria-label^=十の位]").count(),1);
+        assert.equal(await page.locator(".column-carry-mark[aria-label^="+(stage===3?"十":"百")+"の位]").count(),1);
       }
       const field=page.locator("#column-value");
       await inspectBox(page,"#column-value");
-      if(item===0&&phase===1){
+      if(item===0&&phase===1&&stage===3){
         await field.fill("1");
         await page.reload();
         assert.equal(await field.inputValue(),"1");
@@ -200,6 +201,66 @@ async function borrow(page,shots){
   assert.equal((await read()).outcomes[2],"solo");
 }
 
+
+async function zeroMemo(page,shots){
+  await open(page,"column/10");
+  const demo=page.locator("#column-example-next");
+  await demo.waitFor();
+  for(let i=0;i<3;i++) await demo.click();
+  const cases=await page.evaluate(()=>[0,1,2].map(i=>ColumnArithmetic.problem("zero-calculate",i)));
+  const field=page.locator("#column-value"), cancel=page.locator("#column-cancel");
+  const read=async()=>(await json(page,columnKey))["zero-calculate"];
+  for(const [item,{phases}] of cases.entries()){
+    for(const [index,q] of phases.entries()){
+      if(q.work) {
+        await page.locator('[data-column-action="work-tile"][data-place="'+q.work.from+'"]').first().click();
+        await page.locator("#column-work-to-"+q.work.to).click();
+        assert.equal(await field.count(),0);
+        if(index===0) {
+          assert.equal(await page.locator(".column-grid #column-cancel").count(),1);
+        } else {
+          assert.equal(await page.locator(".column-writing-row #column-cancel").count(),1);
+          assert.equal(await cancel.innerText(),"10");
+          assert.match(await page.evaluate(()=>ColumnLesson.spoken()),/十の位の メモの 数/);
+          if(item===0) {
+            await page.reload();
+            assert.equal(await cancel.innerText(),"10");
+          }
+        }
+        await inspectBox(page,"#column-cancel");
+        await cancel.press("Enter");
+        if(index===1) {
+          const canceled=page.locator(".column-writing-row s");
+          assert.equal(await canceled.innerText(),"10");
+          assert.equal(await field.evaluate(input=>input.parentElement.querySelector("s").textContent),"10");
+          if(item===0){
+            await field.fill("10");
+            await field.press("Enter");
+            assert.equal((await read()).verified,false);
+            await page.locator("#column-hint").click();
+            assert.equal(await page.locator("#column-hint-text").count(),1);
+            await page.locator("#column-hint").click();
+            await field.fill("9");
+            await page.reload();
+            assert.equal(await canceled.innerText(),"10");
+            assert.equal(await field.inputValue(),"9");
+            if(shots) await page.screenshot({path:resolve(shots,"column-zero-memo-"+page.viewportSize().width+".png"),fullPage:true});
+          }
+        }
+      } else {
+        assert.equal(await page.locator(".column-writing-row .column-carry-mark").innerText(),"9");
+        assert.deepEqual(await page.locator(".column-grid s").allInnerTexts(),[String(Math.floor(cases[item].a/100)),"0"]);
+      }
+      await field.fill(String(q.answer));
+      await field.press("Enter");
+      await page.locator("#column-next").click();
+    }
+    assert.equal(await page.locator(".column-writing-row").count(),0);
+  }
+  assert.equal((await read()).outcomes[0],"support");
+  assert.equal((await read()).outcomes[2],"solo");
+}
+
 (async()=>{
   const browser=await chromium.launch({channel:"chrome"});
   try{
@@ -214,9 +275,12 @@ async function borrow(page,shots){
       await written(page,3,touch,process.env.QA_SHOTS);
       await written(page,6,touch,process.env.QA_SHOTS);
       await column(page);
+      await column(page,2);
+      await written(page,5,touch,process.env.QA_SHOTS);
+      await zeroMemo(page,process.env.QA_SHOTS);
       await borrow(page,process.env.QA_SHOTS);
       assert.deepEqual(errors,[]);
-      console.log(width+"px: written/2, written/3, written/6, written/7, column/3, column/7 passed");
+      console.log(width+"px: written/2, written/3, written/5, written/6, written/7, column/2, column/3, column/7, column/10 passed");
       await context.close();
     }
   }finally{await browser.close();}

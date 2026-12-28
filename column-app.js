@@ -70,33 +70,52 @@ const ColumnLesson = (() => {
       const str=String(number);
       return (right?str.padStart(3," "):str.padEnd(3," ")).split("");
     };
-    const inlineBorrow = stage.id==="borrow-hundreds";
-    const cells=(list,donorContent)=>list.map((x,i)=>{
-      const current=donorContent && i===borrowed.from;
+    const bridgeZero = stage.id==="zero-calculate";
+    const inlineBorrow = stage.id==="borrow-hundreds" || bridgeZero;
+    const completed = problem.phases.slice(0,live.phase);
+    const borrows = new Map();
+    const crossed = new Map();
+    if(inlineBorrow) {
+      for(const previous of completed.filter(entry=>entry.writing==="borrow")) {
+        if(!borrows.has(previous.work.from)) crossed.set(previous.work.from,previous.work);
+        borrows.set(previous.column,previous.answer);
+      }
+    }
+    const cells=(list, annotations=new Map())=>list.map((x,i)=>{
+      const current=annotations.get(i);
       return '<span class="column-place p'+i+(position&&q.column===i?" column-focus":"")+
-        '"'+(inlineBorrow&&!current?' aria-hidden="true"':'')+'>'+(current?donorContent:x===" "?"&nbsp;":esc(x))+'</span>';
+        '"'+(inlineBorrow&&!current?' aria-hidden="true"':'')+'>'+(current || (x===" "?"&nbsp;":esc(x)))+'</span>';
     }).join("");
     const cancel = q.writing==="borrow" && live.work.done && !live.work.crossed && !live.verified;
     const writing = q.writing && live.work.done && !cancel;
     const donor=q.work?.from;
-    const completedBorrow = inlineBorrow && problem.phases.slice(0,live.phase).find(previous=>previous.writing==="borrow");
-    const borrowed=live.work.done && q.writing==="borrow" ? q.work : completedBorrow?.work;
-    const cancelNumber = work => {
+    const activeBorrow=inlineBorrow && live.work.done && q.writing==="borrow";
+    const crossedMemo=activeBorrow && borrows.has(donor);
+    const cancelNumber = (work,pending=false,source="もとの 数") => {
       const name=names[work.from], value=work.model.before[work.from];
-      return cancel ?
-        '<button type="button" id="column-cancel" data-column-action="cross" class="column-cancel" aria-label="'+name+'の もとの 数を けす">'+value+'</button>' :
-        '<s aria-label="'+name+'の もとの 数 '+value+'を けした">'+value+'</s>';
+      return pending ?
+        '<button type="button" id="column-cancel" data-column-action="cross" class="column-cancel" aria-label="'+name+'の '+source+'を けす">'+value+'</button>' :
+        '<s aria-label="'+name+'の '+source+' '+value+'を けした">'+value+'</s>';
     };
+    const annotations=new Map([...crossed].map(([i,work])=>[i,cancelNumber(work)]));
+    if(bridgeZero && borrows.has(1)) annotations.set(1,'<s aria-label="十の位の もとの 0を けした">0</s>');
+    if(activeBorrow&&!crossedMemo) annotations.set(donor,cancelNumber(q.work,cancel));
     const changeRow=!inlineBorrow && q.writing==="borrow" && live.work.done ?
       '<div class="column-writing-row"><span></span>'+names.map((_,i)=>
-        '<div class="column-writing-cell">'+(i===donor?cancelNumber(q.work):"")+'</div>').join("")+'</div>' : "";
-    const carries = stage.id==="carry-chain" ? new Map(problem.phases.slice(0,live.phase)
+        '<div class="column-writing-cell">'+(i===donor?cancelNumber(q.work,cancel):"")+'</div>').join("")+'</div>' : "";
+    const carries = ["carry-hundreds","carry-chain"].includes(stage.id) ? new Map(completed
       .filter(previous=>previous.writing==="carry").map(previous=>[previous.column,previous.answer])) : new Map();
-    const writingRow = writing || carries.size || completedBorrow ? '<div class="column-writing-row"><span></span>'+names.map((name,i)=>
-      '<div class="column-writing-cell">'+(writing&&i===q.column?numberInput(name+'に 書く 数',true):
-        carries.has(i)?'<small class="column-carry-mark" aria-label="'+name+'に くり上げた '+carries.get(i)+'">'+carries.get(i)+'</small>':
-        completedBorrow?.column===i?'<small class="column-carry-mark" aria-label="'+name+'の メモ '+completedBorrow.answer+'">'+completedBorrow.answer+'</small>':'')+
-      '</div>').join("")+'</div>' : "";
+    function memo(i,name) {
+      const carry=carries.get(i), borrowed=borrows.get(i);
+      const crossedNote=crossedMemo && i===donor ? cancelNumber(q.work,cancel,"メモの 数") : "";
+      if(writing&&i===q.column) return crossedNote+numberInput(name+'に 書く 数',true);
+      if(crossedNote) return crossedNote;
+      if(carry!==undefined) return '<small class="column-carry-mark" aria-label="'+name+'に くり上げた '+carry+'">'+carry+'</small>';
+      if(borrowed!==undefined) return '<small class="column-carry-mark" aria-label="'+name+'の メモ '+borrowed+'">'+borrowed+'</small>';
+      return "";
+    }
+    const writingRow = writing || carries.size || borrows.size ? '<div class="column-writing-row"><span></span>'+names.map((name,i)=>
+      '<div class="column-writing-cell">'+memo(i,name)+'</div>').join("")+'</div>' : "";
     const wrong=problem.wrong!==undefined && q.showWrong!==false;
     const reveal=verified && live.phase===problem.phases.length-1 && q.type==="number" && Number(q.answer)===problem.result && q.showResult!==false;
     const text=problem.a+" "+problem.op+" "+problem.b+(wrong?"。まちがいれい "+problem.wrong:!align?"。位が ずれた れい。":"")+(reveal?"。こたえ "+problem.result:"");
@@ -104,7 +123,7 @@ const ColumnLesson = (() => {
       '<div class="column-board'+(frame?" column-framed":"")+'">'+
       '<span class="visually-hidden">'+esc(text)+'</span>'+changeRow+writingRow+'<div'+(inlineBorrow?'':' aria-hidden="true"')+' class="column-grid">'+
       '<span></span>'+names.map((n,i)=>'<span'+(inlineBorrow?' aria-hidden="true"':'')+' class="p'+i+' column-place column-axis">'+n+'</span>').join("")+
-      '<span></span>'+cells(digits(problem.a,true),inlineBorrow&&borrowed?cancelNumber(borrowed):"")+
+      '<span></span>'+cells(digits(problem.a,true),annotations)+
       '<span class="column-symbol"'+(inlineBorrow?' aria-hidden="true"':'')+'>'+esc(problem.op)+'</span>'+cells(digits(problem.b,align))+
       '<span></span>'+cells(wrong?digits(problem.wrong,true):reveal?digits(problem.result,true):[" "," "," "])+'</div></div></figure>';
   }
@@ -333,7 +352,8 @@ const ColumnLesson = (() => {
     if(q.work && !live.work.done && !live.verified) return ColumnWork.prompt(q.work,live.work);
     if(q.work?.kind==="place") return "くらいが そろったね。";
     if(q.writing==="borrow" && !live.work.crossed && !live.verified) {
-      return names[q.work.from]+"の もとの 数を おして、せんで けそう。";
+      const fromMemo=stage.id==="zero-calculate" && live.phase>0;
+      return names[q.work.from]+(fromMemo?"の メモの 数":"の もとの 数")+"を おして、せんで けそう。";
     }
     if(q.writing==="carry") return names[q.column]+"の 上に、くり上げた 数を 書こう。";
     if(q.writing==="borrow") return names[q.column]+"に、かえた あとの まとまりの 数を 書こう。";
@@ -476,7 +496,7 @@ const ColumnLesson = (() => {
     }
     if (action==="cross"&&phase().writing==="borrow"&&live.work.done&&!live.verified) {
       live.work.crossed=true; message=""; save(); render("column-value");
-      if(stage.id==="borrow-hundreds") audio(activityPrompt(phase()));
+      if(["borrow-hundreds","zero-calculate"].includes(stage.id)) audio(activityPrompt(phase()));
       return;
     }
     if (action.startsWith("work-")) { doWork(action,button); return; }
@@ -519,6 +539,6 @@ const ColumnLesson = (() => {
     }
   }
   return {route, onInput, onSubmit, onClick, deactivate:()=>{active=false;}, active:()=>active, resumeIndex,
-    spoken:()=>active&&!live.done?(showExchangeExample()?exchangeExampleText():(current().story?current().story+"。":"")+(stage.id==="borrow-hundreds"?activityPrompt(phase()):
+    spoken:()=>active&&!live.done?(showExchangeExample()?exchangeExampleText():(current().story?current().story+"。":"")+(["borrow-hundreds","zero-calculate"].includes(stage.id)?activityPrompt(phase()):
       phase().work&&!live.verified&&!live.work.done?ColumnWork.prompt(phase().work,live.work):phase().prompt)):""};
 })();

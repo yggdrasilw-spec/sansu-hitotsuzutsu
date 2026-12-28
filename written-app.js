@@ -156,6 +156,7 @@ const WrittenLesson = (() => {
     const examplesByStage = {
       1: {a:478,b:315,op:"＋"},
       2: {a:685,b:423,op:"＋"},
+      4: {a:4382,b:602,op:"−"},
       5: {a:2314,b:786,op:"−"},
       6: {a:5002,b:374,op:"−"},
     };
