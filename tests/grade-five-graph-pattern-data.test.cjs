@@ -123,9 +123,8 @@ test("chart construction rejects incorrect boundaries and supports undo",()=>{
   }
 });
 
-test("pie construction lets children undo and place ordered, nonempty cuts",()=>{
-  const stage=graph.stages[3];
-  for(const [index,item] of stage.rows.entries()) {
+test("percent construction lets children undo and place ordered, nonempty cuts in both shapes",()=>{
+  for(const stage of [graph.stages[1],graph.stages[3]]) for(const [index,item] of stage.rows.entries()) {
     for(const original of [item,data.variant(stage,index,"practice"),data.variant(stage,index,"retry")]) {
       const q=board.builderItem(original);
       const [first,second]=q.answer.split(",").map(Number);
@@ -146,9 +145,11 @@ test("pie construction lets children undo and place ordered, nonempty cuts",()=>
       assert.deepEqual(board.act(b,"pie-undo",q.model).marks,[first]);
       assert.deepEqual(place(move(b,20)).marks,[first,second]);
       const graphic=board.draw(q.model,move(a,second),0,null,null,{active:true});
-      assert.match(graphic,/g5-pie-preview/);
-      assert.match(graphic,/data-g5-pie-dial/);
-      assert.doesNotMatch(board.draw(q.model,b,0,null,null,{active:true}),/data-g5-pie-dial/);
+      const shape=q.model.style;
+      assert.match(graphic,new RegExp("g5-"+shape+"-preview"));
+      const dial=new RegExp("data-g5-"+shape+"-dial");
+      assert.match(graphic,dial);
+      assert.doesNotMatch(board.draw(q.model,b,0,null,null,{active:true}),dial);
     }
   }
 });

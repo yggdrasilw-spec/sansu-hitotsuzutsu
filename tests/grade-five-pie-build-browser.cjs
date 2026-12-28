@@ -5,8 +5,10 @@ const {resolve}=require("node:path");
 const {pathToFileURL}=require("node:url");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const data=require("../grade-five-graph-pattern-data.js");
-const stage=data.courses["part-graphs"].stages[3];
-const url=pathToFileURL(resolve(__dirname,"../index.html")).href+"#part-graphs/4";
+const isBand=process.argv.includes("--band");
+const index=isBand?1:3;
+const stage=data.courses["part-graphs"].stages[index];
+const url=pathToFileURL(resolve(__dirname,"../index.html")).href+"#part-graphs/"+(index+1);
 const key="sansu-hitotsuzutsu-part-graphs-v1";
 
 async function inspect(browser,width,touch) {
@@ -16,16 +18,17 @@ async function inspect(browser,width,touch) {
   page.on("pageerror",e=>errors.push(e.message));
   const at=id=>page.locator("#g5-"+id);
   const act=control=>touch?control.tap():control.press("Enter");
-  const state=()=>page.evaluate(key=>JSON.parse(LessonRuns.storage.getItem(key))[3],key);
-  const dial=page.locator("[data-g5-pie-dial]");
+  const state=()=>page.evaluate(({key,index})=>JSON.parse(LessonRuns.storage.getItem(key))[index],{key,index});
+  const dial=page.locator(isBand?"[data-g5-band-dial]":"[data-g5-pie-dial]");
   const aim=async(value,coordinate=value)=>{
     if(touch) {
       const a=coordinate*Math.PI/50;
       await dial.scrollIntoViewIfNeeded();
-      const spot=await dial.evaluate((circle,a)=>{
-        const p=new DOMPoint(100+76*Math.sin(a),90-76*Math.cos(a)).matrixTransform(circle.ownerSVGElement.getScreenCTM());
+      const spot=await dial.evaluate((target,{a,coordinate,isBand})=>{
+        const [x,y]=isBand?[11+coordinate*2.78,25]:[100+76*Math.sin(a),90-76*Math.cos(a)];
+        const p=new DOMPoint(x,y).matrixTransform(target.ownerSVGElement.getScreenCTM());
         return {x:p.x,y:p.y};
-      },a);
+      },{a,coordinate,isBand});
       await page.touchscreen.tap(spot.x,spot.y);
     } else {
       let geometry=(await state()).geometry;
@@ -61,12 +64,14 @@ async function inspect(browser,width,touch) {
     assert.equal(await at("gp-pie-place").isDisabled(),true);
     await aim(0);
     assert.equal(await at("gp-pie-place").isDisabled(),true);
+    if(!touch) assert.equal(await page.evaluate(()=>document.activeElement.id),"g5-gp-pie-plus");
     await put(a+5);
     assert.deepEqual((await state()).geometry.marks,[a+5]);
     await aim(a+5);
     assert.equal(await at("gp-pie-place").isDisabled(),true);
-    await aim(100,98);
+    await aim(100,isBand?99.5:98);
     assert.equal(await at("gp-pie-place").isDisabled(),true);
+    if(!touch) assert.equal(await page.evaluate(()=>document.activeElement.id),"g5-gp-pie-minus");
     await put(b);
     assert.equal(await dial.count(),0);
     await act(at("check"));
@@ -79,8 +84,8 @@ async function inspect(browser,width,touch) {
     await page.reload();
     assert.deepEqual((await state()).geometry.marks,[a]);
     assert.equal((await state()).geometry.cutDraft,b);
-    assert.equal(await page.locator(".g5-pie-preview").count(),1);
-    if(process.env.QA_SHOTS) await page.locator(".g5-lesson").screenshot({path:resolve(process.env.QA_SHOTS,"g5-pie-build-"+width+".png")});
+    assert.equal(await page.locator(isBand?".g5-band-preview":".g5-pie-preview").count(),1);
+    if(process.env.QA_SHOTS) await page.locator(".g5-lesson").screenshot({path:resolve(process.env.QA_SHOTS,"g5-"+(isBand?"band":"pie")+"-build-"+width+".png")});
     await act(at("gp-pie-place"));
     await act(at("check"));
     await act(at("next"));
@@ -94,18 +99,18 @@ async function inspect(browser,width,touch) {
     await act(at("next"));
     assert.equal((await state()).results[0].retry,"independent");
 
-    await page.evaluate(key=>{
+    await page.evaluate(({key,index,isBand})=>{
       const saved=JSON.parse(LessonRuns.storage.getItem(key));
-      delete saved[3].pieBuilder;
-      saved[3].geometry={marks:[20]};
+      delete saved[index][isBand?"bandBuilder":"pieBuilder"];
+      saved[index].geometry={marks:[20]};
       LessonRuns.storage.setItem(key,JSON.stringify(saved));
-    },key);
+    },{key,index,isBand});
     await page.reload();
     assert.equal(await dial.count(),0);
     assert.equal(await page.locator('[data-geometry^="at-"]').count(),3);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     assert.deepEqual(errors,[]);
-    console.log(width+"px: two percentage boundaries, invalid spacing, undo, resume, independent, legacy");
+    console.log((isBand?"band ":"pie ")+width+"px: two percentage boundaries, invalid spacing, undo, resume, independent, legacy");
   } finally {await context.close();}
 }
 (async()=>{

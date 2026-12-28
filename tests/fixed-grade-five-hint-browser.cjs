@@ -31,6 +31,7 @@ function stage(route){
       ...(definition.kind==="chart-compare"?{geometry:{exampleStep:3}}:{}),
       ...(route==="part-graphs/5"?{pieReader:true,geometry:{pieExampleStep:3}}:{}),
       ...(route==="part-graphs/4"?{pieBuilder:true,geometry:{pieBuildExampleStep:3}}:{}),
+      ...(route==="part-graphs/2"?{bandBuilder:true,geometry:{pieBuildExampleStep:3}}:{}),
     }}));
     GradeFiveLesson.route(host,unit,index,()=>{},false);
   }
@@ -77,7 +78,7 @@ function stage(route){
   }
   function answer(item,wrong){
     const s=read();
-    let task=s.pieBuilder ? GradeFiveGraphPattern.builderItem(item) : item;
+    let task=(s.pieBuilder||s.bandBuilder) ? GradeFiveGraphPattern.builderItem(item) : item;
     if(s.pieReader) {
       const reader=GradeFiveGraphPattern.readerItem(item);
       if(!s.phase) {
@@ -206,7 +207,7 @@ function stage(route){
   }
 
   return definition.rows.map((row,i)=>{
-    const q=route==="part-graphs/4"?GradeFiveGraphPattern.builderItem(row):row;
+    const q=["part-graphs/4","part-graphs/2"].includes(route)?GradeFiveGraphPattern.builderItem(row):row;
     const evidence={route,position:i+1,kind:q.kind};
     for(const assisted of [false,true]){
       const name=assisted?"recovery":"independent";

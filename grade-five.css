@@ -166,6 +166,8 @@
 .g5-gp-pie .g5-pie-symbol { pointer-events:none; }
 .g5-gp-pie .g5-pie-boundary { fill:#fff; stroke:#263750; stroke-width:2; }
 .g5-gp-pie .g5-pie-dial { fill:transparent; cursor:crosshair; }
+.g5-gp-band .g5-band-dial { fill:transparent; cursor:crosshair; }
+.g5-gp-band .g5-band-preview { stroke:#863e05; stroke-width:3; stroke-dasharray:4 3; }
 .g5-pie-tap { margin:.25rem 0; }
 .g5-gp-pie path.g5-pie-preview { stroke:#863e05; stroke-width:3; stroke-dasharray:4 3; }
 .g5-pie-total { font-weight:700; margin:.25rem 0; }
