@@ -22,7 +22,7 @@
   min-height: 44px;
 }
 .capacity-board[data-pouring] .capacity-vessel {
-  grid-template-rows: minmax(10.25rem, auto) minmax(8rem, auto);
+  grid-template-rows: minmax(10.25rem, auto) 1.45rem minmax(8rem, auto);
 }
 .capacity-sample,
 .capacity-target {
@@ -52,16 +52,52 @@
   border-top: 2px solid var(--cup-edge);
 }
 .capacity-water[data-empty] { border: 0; }
-.capacity-pour-example { margin: .5rem 0; display: flex; gap: .5rem; flex-wrap: wrap; }
-.capacity-pour-example figcaption { flex-basis: 100%; }
-.capacity-pour-example > div { display: flex; align-items: flex-end; gap: .2rem; padding: .3rem; border: 1px solid #a1afbc; }
-.capacity-pour-example .capacity-graphic {
-  width: calc(var(--width) * .52);
-  height: calc(var(--wall) * .52);
+.capacity-pour-example, .capacity-compare-example {
+  margin: .5rem 0 .8rem;
+  padding: .45rem .65rem;
+  background: #f0f6f8;
+  border-radius: .55rem;
 }
-.capacity-pour-example .capacity-water { height: calc(var(--fill) * .52); }
+.capacity-transfer-example, .capacity-mini-vessels {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: .65rem;
+  margin-top: .35rem;
+}
+.capacity-transfer-example > span, .capacity-mini-vessels > div {
+  display: grid;
+  justify-items: center;
+}
+.capacity-transfer-example .capacity-graphic, .capacity-mini-vessels .capacity-graphic {
+  width: calc(var(--width) * .66);
+  height: calc(var(--wall) * .66);
+}
+.capacity-transfer-example .capacity-water, .capacity-mini-vessels .capacity-water {
+  height: calc(var(--fill) * .66);
+}
+.capacity-transfer-example .capacity-example-arrow { align-self: center; font-size: 1.5rem; }
+.capacity-mini-vessels strong { min-height: 1.3em; }
+.capacity-pour-arrow {
+  color: var(--guide);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.capacity-board[data-water-guide] .capacity-graphic { overflow: visible; }
+.capacity-board[data-water-guide] .capacity-water:not([data-empty]) { position: relative; }
+.capacity-board[data-water-guide] .capacity-water:not([data-empty])::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -.4rem;
+  right: -.4rem;
+  border-top: 2px dashed var(--guide);
+}
+.capacity-rank-badge { min-height: 1.4em; font-size: .9rem; }
+.capacity-target[data-act="rank"] { gap: .15rem; }
 
-.capacity-amounts, .capacity-answers, .capacity-actions, .capacity-keypad, .capacity-rank {
+.capacity-amounts, .capacity-answers, .capacity-actions, .capacity-keypad {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -88,11 +124,14 @@
 }
 .capacity-cups > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  grid-template-columns: repeat(2, minmax(44px, 1fr));
   gap: .25rem;
   align-content: start;
 }
-.capacity-cups strong { grid-column: 1 / -1; }
+.capacity-cups strong { grid-column: 1 / -1; padding-inline-start: .4rem; }
+@media (min-width: 580px) {
+  .capacity-cups > div { grid-template-columns: repeat(3, minmax(44px, 1fr)); }
+}
 .capacity-cups button, .capacity-cup {
   display: grid;
   place-items: center;
@@ -105,12 +144,49 @@
 .capacity-cups button, button.capacity-sample { touch-action: none; }
 .capacity-keypad[hidden] { display: none; }
 .capacity-cup { color: #32596b; background: #ecf3f6; }
-.capacity-cups [data-ring] { border: 3px solid var(--cup-edge); border-radius: 50%; }
-.capacity-equation { font-size: 1.45rem; font-weight: 700; text-align: center; }
+.capacity-cups [data-ring] .capacity-unit::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--cup-edge);
+  border-radius: 50%;
+}
+.capacity-unit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--cup-edge);
+  border-top: none;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(transparent 23%, var(--water) 23%);
+}
+.capacity-pair-number {
+  font-size: .8rem;
+  line-height: 1;
+  font-weight: 700;
+  color: #173b4c;
+}
+.capacity-cups [data-paired] .capacity-unit {
+  background: linear-gradient(transparent 23%, #c9d9df 23%);
+}
+.capacity-equation {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .3em;
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-align: center;
+}
+.capacity-equation small { display: block; font-size: .75rem; font-weight: 500; }
 .capacity-lesson input { width: 4rem; font-size: 1.25rem; min-height: 44px; text-align: center; }
 #capacity-feedback { min-height: 1.6em; margin: .45rem 0; }
 #capacity-help { padding: .6rem; background: #f4f8fa; border-radius: .6rem; }
 .capacity-lesson :focus-visible { outline: 3px solid #185da4; outline-offset: 2px; }
 .capacity-mark-example { margin: .5rem 0; padding: .5rem; border: 1px solid #a1afbc; border-radius: .55rem; background: #f4faf8; }
-.capacity-mark-example > div { display: grid; gap: .2rem; margin-top: .25rem; }
-.capacity-mark-example strong { border: 2px solid #206459; border-radius: .3rem; padding: 0 .2rem; }
+.capacity-example-pairs { margin: .2rem auto 0; }
+.capacity-example-pairs .capacity-cup { min-height: 32px; }
+.capacity-mark-example p { text-align: center; margin: .25rem 0 0; }
