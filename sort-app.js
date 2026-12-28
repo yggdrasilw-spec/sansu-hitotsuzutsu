@@ -16,7 +16,7 @@ const SortLesson = (() => {
     align: "えと あきを おして、せんの となりから つめよう。",
     count: "ならべた えを かぞえよう。",
     match: "おなじ ばしょを くらべて、あいてが いない えに しるしを つけよう。",
-    compare: "どちらが おおいかな。",
+    compare: "しるしを みよう。どちらが おおい？",
   };
   const feedback = {
     left: "まだ うごかして いない えが あるよ。のこりを ならべよう。",
@@ -31,7 +31,7 @@ const SortLesson = (() => {
     choose: "どちらかの なまえか「おなじ」を えらぼう。",
     compare: "あいてが いない えの しるしを みよう。しるしが なければ おなじ かずだよ。",
   };
-  let panel, index, state, speak;
+  let panel, index, state, speak, drag, suppressClick;
   const stage = () => stages[index];
   const row = () => stage()?.rows[state.outcomes.length];
   const phase = () => stage()?.phases[state.levels.length];
@@ -39,6 +39,7 @@ const SortLesson = (() => {
   const firstModel = () => !state.outcomes.length && (index < 3 ? moving() : phase() === "match");
   const name = (q, kind) => pictures[q.kinds[kind]];
   const mark = '<small aria-hidden="true">✓</small>';
+  const selected = '<small aria-hidden="true">↔</small>';
   const choiceLabel = (q, value) => value === 0 ? "おなじ" : name(q, value === 1 ? 0 : 1);
   const icon = (q, kind) => '<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+
     artwork[q.kinds[kind]]+'</svg>';
@@ -71,6 +72,7 @@ const SortLesson = (() => {
   const pressed = value => ' aria-pressed="'+value+'"';
   const label = text => ' aria-label="'+text+'"';
   const guide = value => value ? ' data-guide' : "";
+  const freeSpot = kind => Array.from({length:size},(_,slot)=>position(kind,slot)).find(spot=>!state.spots.includes(spot));
 
   function partial(q) {
     if (!state.open || state.level !== 3) return {};
@@ -93,13 +95,15 @@ const SortLesson = (() => {
   }
 
   function pictureSource(q, example) {
-    if (phase() === "align" || stage().phases[0] === "align") return "";
+    if (phase() !== "sort") return "";
     return '<div class="sort-source" role="group" aria-label="もとの え">'+q.cards.map((kind, card) => {
       const graphic = icon(q, kind);
       const recorded = state.spots[card] !== null;
       const caption = (card+1)+'まいめ、'+name(q, kind);
-      if (moving() && !recorded) {
-        return button("card-"+card, graphic, "sort-tile", label(caption)+pressed(state.picked === card)+guide(example.card === card));
+      if (!recorded) {
+        const picked = state.picked === card;
+        return button("card-"+card, graphic+(picked ? selected : ""), "sort-tile",
+          label(caption)+pressed(picked)+guide(example.card === card)+' data-sort-card="'+card+'"');
       }
       return '<span class="sort-tile sort-recorded" role="img" aria-label="'+caption+'、ならべた">'+graphic+mark+'</span>';
     }).join("")+'</div>';
@@ -115,33 +119,47 @@ const SortLesson = (() => {
     const caption = name(q, kind)+"の れつ、せんから "+(slot+1)+"ばんめ、"+(occupied ? name(q, q.cards[card]) : "あき");
     const css = "sort-tile"+(occupied ? "" : " sort-slot-empty");
     const coached = example.slot === spot || occupied && example.card === card;
-    const content = graphic+(marked || picked ? mark : "")+(phase() === "count" && coached && occupied ? '<small aria-hidden="true">1</small>' : "");
+    const content = graphic+(marked ? mark : picked ? selected : "")+
+      (phase() === "count" && coached && occupied ? '<small aria-hidden="true">1</small>' : "");
+    const pairedColumn = ["match","compare"].includes(phase()) &&
+      state.marked.some(markedCard => state.spots[markedCard] % size === slot);
+    const attrs = guide(coached)+(pairedColumn ? ' data-sort-column' : '')+
+      (moving() && !stage().compact && !occupied && state.picked !== null ? ' data-sort-place' : '');
     if ((moving() && (occupied || !stage().compact)) || (phase() === "match" && occupied)) {
-      return button("spot-"+spot, content, css, label(caption)+pressed(picked || marked)+guide(coached));
+      return button("spot-"+spot, content, css, label(caption)+pressed(picked || marked)+attrs+
+        (moving() && occupied ? ' data-sort-card="'+card+'"' :
+          moving() && state.picked === null ? ' disabled' : ''));
     }
-    return '<span class="'+css+'" role="img"'+label(caption+(marked ? "、しるしあり" : ""))+guide(coached)+'>'+content+'</span>';
+    return '<span class="'+css+'" role="img"'+label(caption+(marked ? "、しるしあり" : ""))+attrs+'>'+content+'</span>';
   }
 
   function board(q) {
     const example = partial(q);
-    const action = stage().compact && moving() ? '<p class="sort-local-cue" data-action-cue="'+
-      (state.picked === null && !state.spots.includes(null) ? 'action">「たしかめる」を おそう。' : state.picked === null ?
-        'tap">もとの えを 1まい おそう。' : 'choose">おきたい れつの ボタンを おそう。')+'</p>' : "";
-    return action+pictureSource(q, example)+'<div class="sort-lanes">'+q.kinds.map((_, kind) =>
-      '<div class="sort-lane" role="group"'+label(name(q, kind)+"の れつ")+'><span class="sort-label">'+name(q, kind)+'</span>'+
-      (moving() && stage().compact ? button("lane-"+kind, name(q, kind)+"の れつに おく", "quiet-button sort-fill",
-        label(name(q, kind)+"の れつに おく")+guide(example.kind === kind)) : "")+
+    let action = "";
+    if (moving() && state.picked === null) {
+      action = !state.spots.includes(null) && phase() !== "align" ? "「たしかめる」を おそう。なおすときは、えを うごかそう。" :
+        "えを ひっぱるか、えと おきばを じゅんに おそう。";
+    } else if (moving()) {
+      action = name(q,q.cards[state.picked])+"を えらんだよ。"+
+        (stage().compact ? "おく ボタンを おすか、れつへ ひっぱろう。" : "おく ばしょの あきを おそう。");
+    }
+    const movingCue = action ? '<p class="sort-local-cue" data-action-cue aria-live="polite">'+action+'</p>' : "";
+    return movingCue+pictureSource(q, example)+'<div class="sort-lanes">'+q.kinds.map((_, kind) =>
+      '<div class="sort-lane" data-sort-lane="'+kind+'" role="group"'+label(name(q, kind)+"の れつ")+'><span class="sort-label">'+icon(q,kind)+name(q, kind)+'</span>'+
+      (moving() && stage().compact ? button("lane-"+kind, name(q, kind)+"の れつに おく", "option sort-fill",
+        label(name(q, kind)+"の れつに おく")+guide(example.kind === kind)+
+        (state.picked === null || freeSpot(kind) === undefined ? ' disabled' : '')) : "")+
       '<div class="sort-track">'+Array.from({ length: size }, (_, slot) => spotControl(q, kind, slot, example)).join("")+
-      '</div></div>').join("")+'</div>';
+      '</div>'+ (phase() === "count" ? '<label class="sort-counts"><span>この れつ</span><input id="sort-count-'+kind+
+        '" type="text" inputmode="numeric" autocomplete="off"'+label(name(q,kind)+"の かず")+' value="'+state.answers[kind]+'">こ</label>' : "")+
+      '</div>').join("")+'</div>';
   }
 
   function response(q) {
     const kind = phase();
-    if (kind === "count") return '<div class="sort-counts">'+q.kinds.map((_, i) =>
-      '<label>'+name(q, i)+'<input id="sort-count-'+i+'" type="text" inputmode="numeric" autocomplete="off" value="'+state.answers[i]+'"></label>').join("")+'</div>';
     if (kind === "compare") return '<div class="sort-choices">'+[1, -1, 0].map(value =>
       button("choice-"+(value+1), choiceLabel(q, value), "option", pressed(state.choice === value))).join("")+'</div>';
-    if (!kind || kind === "match") {
+    if (!kind) {
       return '<p>'+q.kinds.map((_, i) => name(q, i)+' '+state.answers[i]+'こ').join(" ／ ")+'</p>'+
         (!kind && state.choice !== null ? '<p>'+choiceLabel(q, state.choice)+(state.choice === 0 ? " かず" : "が おおい")+'</p>' : "");
     }
@@ -178,32 +196,31 @@ const SortLesson = (() => {
   }
 
   function demo() {
-    if (firstModel()) return starterExample();
-    const messages = [
-      "□と △を わけよう。□は □の れつへ うごかすよ。",
-      "せんの となりから、すきまを あけずに ならべよう。",
-      "せんから おなじ ばしょを くむと、□が ひとつ あまるね。",
-    ];
-    const pictures = ['□　△　□', '□ □<br>△', '□ □✓<br>△'];
-    return '<h4>べつの れい</h4><p class="sort-demo-tokens">'+pictures[state.demo]+'</p><p>'+messages[state.demo]+'</p>'+
-      button("demo", state.demo === 2 ? "はじめから みる" : "つぎの てを みる", "quiet-button");
+    return '<h4>べつの れい</h4>'+starterExample();
   }
 
   function starterExample() {
     const step = state.demo;
     const align = phase() === "align";
-    const compare = phase() === "match";
-    const rearrange = index === 2;
+    const counting = phase() === "count";
+    const compare = ["match","compare"].includes(phase());
+    const rearrange = index === 2 && !counting;
     const sample = {kinds:rearrange ? ["flag","key","leaf"] : ["flower","key"]};
     const picture = (kind,extra = false) => '<span class="sort-example-cell'+(extra ? ' sort-example-extra' : '')+'">'+
       icon(sample,kind)+(extra ? '<small>✓</small>' : '')+'</span>';
     const cells = (slots,kind) => '<span class="sort-example-row"><span>'+name(sample,kind)+'</span><span class="sort-example-lane">'+
-      slots.map(filled=>filled ? picture(kind,filled===2) : '<span class="sort-example-cell sort-slot-empty"></span>').join("")+'</span></span>';
-    const after = compare ? cells([1,step ? 2 : 1,0],0)+cells([1,0,0],1) :
+      slots.map((filled,i) => {
+        if (!filled) return '<span class="sort-example-cell sort-slot-empty">'+(counting && step === 2 && kind === 1 && i === 0 ? "0こ" : "")+'</span>';
+        return counting && step > 0 ? '<span class="sort-example-cell">'+icon(sample,kind)+'<small>'+(i+1)+'</small></span>' :
+          picture(kind,filled===2);
+      }).join("")+'</span></span>';
+    const after = counting ? cells([1,1,0],0)+cells([0,0,0],1) :
+      compare ? cells([1,step ? 2 : 1,0],0)+cells([1,0,0],1) :
       align ? cells([[0,1,1],[1,0,1],[1,1,0]][step],0) :
       rearrange ? cells([step===2,0,0],0)+cells([step>0,0,0],1)+cells([step===2,0,0],2) :
         cells(step ? [1,0,0] : [0,0,0],0)+cells(step===2 ? [1,0,0] : [0,0,0],1);
-    const message = compare ? ["はしを そろえる。せんから おなじ ばしょが 1くみ。",
+    const message = counting ? ["せんから はなの えを、1まいずつ たどるよ。",
+      "はなは 1、2。はなの れつの かずは 2こ。","かぎの れつは から。えが ないから 0こ。"][step] : compare ? ["はしを そろえる。せんから おなじ ばしょが 1くみ。",
       "あいてが いない はなに、しるしを つけるよ。","しるしが 1つ。はなは かぎより 1つ おおいね。"][step] :
       rearrange ? ["はた、はっぱ、かぎが まざっているよ。まず かぎを えらぶ。",
         "かぎの れつへ。ほかの えも それぞれの なまえの れつへ。","はじめの ばしょが ちがっても、なかまは おなじ。" ][step] :
@@ -211,23 +228,24 @@ const SortLesson = (() => {
       "1まい うつしたよ。つぎは、あいている となりへ。","はしから、あきが ないか たどろう。"][step] :
       ["はなを おして、はなの れつに おくよ。","はなが はなの れつに はいったよ。つぎは かぎ。",
         "かぎも かぎの れつに はいったね。"][step];
-    const source = align || compare ? "" : '<span class="sort-example-source">'+
+    const source = align || compare || counting ? "" : '<span class="sort-example-source">'+
       (rearrange ? (step<2 ? picture(0)+picture(2)+(step===0 ? picture(1) : "") : "") :
         (step ? "" : picture(0))+(step<2 ? picture(1) : ""))+'</span>';
     return '<div class="sort-example" aria-live="polite"><p>'+message+'</p><div aria-hidden="true">'+source+after+
       '</div>'+button("demo",step===2?"はじめから みる":"つぎの てを みる","quiet-button")+'</div>';
   }
 
-  function render(focus) {
+  function render(focus, keepScroll = false) {
     const q = row();
     const levels = state.outcomes.flat();
     const independent = state.outcomes.filter(history => history.every(value => value === 0)).length;
     const alone = levels.filter(value => value === 0).length;
     panel.innerHTML = '<a class="back-link" href="#sort">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (q ? '<p>'+(state.outcomes.length+1)+' / '+stage().rows.length+'もん</p>' : "")+
-      '<h3 id="sort-prompt" tabindex="-1">'+spoken()+'</h3>'+
+      '<h3 id="sort-prompt" tabindex="-1"'+(["count","match"].includes(phase()) ? ' data-action-cue' : '')+'>'+spoken()+'</h3>'+
       (q ? (firstModel() && !state.open ? '<aside class="sort-starter" aria-label="みほん"><p>べつの れい</p>'+starterExample()+'</aside>' : "")+
-        board(q)+response(q)+'<p id="sort-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
+        board(q)+(phase() === "match" ? '<p class="sort-match-note">しるしを つける えが なければ、そのまま たしかめよう。</p>' : "")+
+        response(q)+'<p id="sort-feedback" role="status" tabindex="-1">'+(feedback[state.issue] || "")+'</p>'+
         (phase() ? '<div class="sort-actions">'+button("check", "たしかめる", "primary")+
           button("hint", state.open ? "ヒントを とじる" : "ヒント", "quiet-button",
             'aria-expanded="'+state.open+'" aria-controls="sort-help"')+'</div><aside id="sort-help" tabindex="-1"'+
@@ -235,7 +253,7 @@ const SortLesson = (() => {
         '<p>じぶんで '+independent+'もん ／ てだすけあり '+(state.outcomes.length-independent)+'もん</p>'+
         '<p>じぶんで '+alone+'かい ／ てだすけあり '+(levels.length-alone)+'かい</p>'+
         (stages[index+1] ? '<a href="#sort/'+(index+2)+'">つぎの れんしゅうへ</a>' : ""));
-    if (focus) panel.querySelector("#"+focus)?.focus({ preventScroll: focus === "stage-title" });
+    if (focus) panel.querySelector("#"+focus)?.focus({ preventScroll: keepScroll || focus === "stage-title" });
   }
 
   function advanceFocus() {
@@ -253,8 +271,11 @@ const SortLesson = (() => {
   function select(card) {
     state.picked = state.picked === card ? null : card;
     if (state.picked === null) return "";
-    const kind = Math.max(0, lane(state.spots[card]));
-    return stage().compact ? "sort-lane-"+kind : "sort-spot-"+position(kind, 0);
+    const kind = state.spots[card] === null ? 0 : lane(state.spots[card]);
+    const empty = freeSpot(kind);
+    if (empty !== undefined) return stage().compact ? "sort-lane-"+kind : "sort-spot-"+empty;
+    const next = Array.from({length:row().kinds.length*size},(_,spot)=>spot).find(spot=>!state.spots.includes(spot));
+    return stage().compact ? "sort-lane-"+lane(next) : "sort-spot-"+next;
   }
 
   function answer() {
@@ -275,16 +296,19 @@ const SortLesson = (() => {
 
   function handle(event) {
     const control = event.target.closest("button[id^=sort-]");
-    if (!control) return;
+    if (!control || (event.detail && suppressClick)) return;
     const [, action, raw] = control.id.split("-");
     const i = Number(raw);
     let focus = control.id;
     if (["card", "lane", "spot", "choice"].includes(action)) state.issue = "";
     switch (action) {
-      case "card": focus = select(i) || focus; break;
+      case "card": {
+        const destination = select(i);
+        if (!event.detail && destination) focus = destination;
+        break;
+      }
       case "lane": {
-        const spot = Array.from({ length: size }, (_, slot) => position(i, slot)).find(slot => !state.spots.includes(slot));
-        focus = move(spot) || focus;
+        focus = move(freeSpot(i)) || focus;
         break;
       }
       case "spot": {
@@ -294,7 +318,8 @@ const SortLesson = (() => {
         } else if (card < 0) {
           focus = move(i) || focus;
         } else {
-          focus = select(card) || focus;
+          const destination = select(card);
+          if (!event.detail && destination) focus = destination;
         }
         break;
       }
@@ -312,10 +337,93 @@ const SortLesson = (() => {
       }
     }
     save();
-    render(focus);
+    render(focus, event.detail > 0 && moving());
+  }
+
+  function dropTarget(x,y) {
+    const over = document.elementFromPoint(x,y);
+    if (!panel.contains(over)) return null;
+    if (stage().compact) {
+      const target = over.closest("[data-sort-lane]");
+      if (!target) return null;
+      const spot = freeSpot(Number(target.dataset.sortLane));
+      return spot === undefined ? null : {target,spot};
+    }
+    const target = over.closest("button.sort-slot-empty");
+    return target ? {target,spot:Number(target.id.slice(10))} : null;
+  }
+
+  function dragFrame() {
+    const {ghost,x,y} = drag;
+    const edge = 56;
+    if (y < edge) window.scrollBy(0,-9);
+    if (y > innerHeight-edge) window.scrollBy(0,9);
+    const target = dropTarget(x,y)?.target;
+    if (target !== drag.target) {
+      drag.target?.removeAttribute("data-sort-drop");
+      target?.setAttribute("data-sort-drop","");
+      drag.target = target;
+    }
+    ghost.style.transform = "translate("+x+"px,"+y+"px) translate(-50%,-50%)";
+    drag.frame = requestAnimationFrame(dragFrame);
+  }
+
+  function stopDrag() {
+    if (!drag) return;
+    cancelAnimationFrame(drag.frame);
+    drag.ghost?.remove();
+    drag.target?.removeAttribute("data-sort-drop");
+    drag = null;
+  }
+
+  function pointer(event) {
+    if (event.type === "pointerdown") {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      const source = event.target.closest("[data-sort-card]");
+      if (!source || !moving()) return;
+      drag = {source,id:event.pointerId,card:Number(source.dataset.sortCard),startX:event.clientX,startY:event.clientY};
+      return;
+    }
+    if (!drag || drag.id !== event.pointerId) return;
+    // Touch implicitly captures the SVG first; transferring capture to the card
+    // can emit a bubbled lostpointercapture event from that child.
+    if (event.type === "lostpointercapture" && event.target !== drag.source) return;
+    if (event.type === "pointermove") {
+      if (!drag.ghost && Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY) < 8) return;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      if (!drag.ghost) {
+        drag.source.setPointerCapture(event.pointerId);
+        const ghost = document.createElement("span");
+        ghost.className = "sort-tile sort-drag-ghost";
+        ghost.setAttribute("aria-hidden","true");
+        ghost.innerHTML = icon(row(),row().cards[drag.card]);
+        panel.append(ghost);
+        drag.ghost = ghost;
+        dragFrame();
+      }
+      return;
+    }
+    const {ghost,card,source} = drag;
+    const drop = ghost && event.type === "pointerup" ? dropTarget(event.clientX,event.clientY) : null;
+    stopDrag();
+    if (!ghost) return;
+    suppressClick = true;
+    if (!drop) return;
+    state.picked = card;
+    state.issue = "";
+    move(drop.spot);
+    save();
+    // End the native gesture before replacing the captured card.
+    requestAnimationFrame(() => {
+      if (source.isConnected) render();
+    });
   }
 
   function route(app, stageIndex, say, shouldFocus) {
+    stopDrag();
+    suppressClick = false;
     index = stageIndex;
     speak = say;
     app.innerHTML = '<section class="lesson-panel sort-lesson" aria-label="'+title+'"></section>';
@@ -331,6 +439,9 @@ const SortLesson = (() => {
     index = Math.max(0, Math.min(stages.length-1, index));
     state = prior[index] || fresh(stage().rows[0]);
     panel.addEventListener("click", handle);
+    for (const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]) {
+      panel.addEventListener(type,pointer);
+    }
     panel.addEventListener("input", event => {
       const field = event.target;
       if (!field.id.startsWith("sort-count-") || event.isComposing) return;

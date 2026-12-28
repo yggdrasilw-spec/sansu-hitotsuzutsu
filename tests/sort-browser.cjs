@@ -18,6 +18,19 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     await send("Input.dispatchMouseEvent", { type: "mousePressed", ...p, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...p, button: "left", clickCount: 1 });
   };
+  const drag = async (source,target,{finger=false,cancel=false}={}) => {
+    await evalIn('document.querySelector("'+id(source)+'").scrollIntoView({block:"center",behavior:"instant"})');
+    const from = await point(id(source)), to = target ? await point(id(target)) : {x:10,y:10};
+    if (finger) {
+      await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[from]});
+      await send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[to]});
+      await send("Input.dispatchTouchEvent",{type:cancel?"touchCancel":"touchEnd",touchPoints:[]});
+    } else {
+      await send("Input.dispatchMouseEvent",{type:"mousePressed",...from,button:"left",buttons:1,clickCount:1});
+      await send("Input.dispatchMouseEvent",{type:"mouseMoved",...to,buttons:1});
+      await send("Input.dispatchMouseEvent",{type:"mouseReleased",...to,button:"left",buttons:0,clickCount:1});
+    }
+  };
   const input = async (i, n) => {
     await focus(id("count-"+i));
     await evalIn('document.querySelector("'+id("count-"+i)+'").select()');
@@ -64,11 +77,27 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         assert.equal((await saved(i)).picked, 0);
         await keyboard("lane-1");
       }
+      if (i === 0 && j === 1) {
+        const kind = q.cards[0];
+        await dimensions(320,850,false);
+        await drag("card-0",null);
+        assert.equal((await saved(i)).spots[0],null);
+        await drag("card-0","lane-"+kind);
+        await wait('!!document.querySelector(".sort-source .sort-recorded")');
+        assert.equal((await saved(i)).spots[0],kind*size);
+        assert.equal((await saved(i)).level,0);
+        await dimensions(320,850,true);
+      }
       if (q.starts) {
         if (i === 1 && j === 0) {
           await keyboard("check");
           assert.match(await text(id("feedback")), /あき/);
           await shot("sort-align-320");
+          await drag("spot-1","spot-0",{finger:true,cancel:true});
+          assert.equal((await saved(i)).spots[1],1);
+          await drag("spot-1","spot-0",{finger:true});
+          await wait('!!document.querySelector("#sort-spot-0[data-sort-card]")');
+          assert.equal((await saved(i)).spots[1],0);
         }
         for (const kind of q.kinds.keys()) {
           for (const card of q.cards.keys()) {
@@ -82,7 +111,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           }
         }
       } else {
-        for (let card = i === 0 && j === 0 ? 1 : 0; card < q.cards.length; card++) {
+        for (let card = i === 0 && j < 2 ? 1 : 0; card < q.cards.length; card++) {
           await press("card-"+card);
           await press(stage.compact ? "lane-"+q.cards[card] : "spot-"+slots[card]);
         }
@@ -91,6 +120,16 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       await keyboard("check");
       checks++;
       assert.match(await text(id("prompt")), /かぞえ/);
+      assert.equal(await evalIn('!!document.querySelector(".sort-source")'),false);
+      assert.equal(await evalIn('document.querySelectorAll(".sort-lane .sort-counts input").length'),q.kinds.length);
+      if (i === 2 && j === 0) {
+        await keyboard("hint");
+        for (let l=0;l<3;l++) await keyboard("more");
+        await keyboard("demo");
+        await keyboard("demo");
+        assert.match(await text(id("help")),/0こ/);
+        await keyboard("hint");
+      }
       for (const [kind, n] of totals.entries()) await input(kind, n);
       if (i === 2 && j === 2) {
         await input(2, 1);
@@ -113,6 +152,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
           assert.match(await text(id("feedback")), /さいご/);
         }
         for (const slot of excess) await touch(id("spot-"+slot));
+        assert.equal(await evalIn('document.querySelectorAll(".sort-track [data-sort-column]").length'),excess.length*2);
         await keyboard("check");
         checks++;
         const choice = Math.sign(totals[0]-totals[1])+1;
