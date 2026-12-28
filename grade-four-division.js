@@ -59,7 +59,7 @@ const GradeFourDivision = (() => {
     rounds.forEach(({partial,q,product,remainder},i)=>{
       const current={round:i};
       if (i) steps.push(step("drop",partial,"前の あまりの 右に、つぎの すうじを つなげよう。",
-        "あまりの 右へ つぎの すうじを おろすと "+partial+"。",current));
+        "あまりの 右へ つぎの すうじを おろすと "+partial+"。",{...current,left:rounds[i-1].remainder,digit:digits[rounds[i].index]}));
       steps.push(step("quotient",q,"いまの 数の 中に、わる数が 何回 入るかを 考えよう。",
         partial+"の 中に "+d+"が "+q+"回 入ります。",{...current,partial,divisor:d}));
       steps.push(step("multiply",product,"わる数と、いま 置いた 商の 数を 使おう。",
@@ -142,7 +142,7 @@ const GradeFourDivision = (() => {
   const stages=[
     stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
     {...stage("たてる・かける・ひくを 一けたずつ",[column],firstRound),firstRound:true},
-    stage("あまりの 右へ 次の 数を おろす",[column],n=>workTask((3+n%5)*(24+n)+n%3,3+n%5,"work")),
+    {...stage("あまりの 右へ 次の 数を おろす",[column],n=>workTask((3+n%5)*(24+n)+n%3,3+n%5,"work")),dropPractice:true},
     stage("商の さいしょの 位を 見つける",[column],n=>workTask(206+n*70,3+n%7,"position")),
     stage("商の 途中や 最後に 0を 書く",[column],n=>{
       const q=n%2 ? 120+n*10 : 203+n;
@@ -167,10 +167,10 @@ const GradeFourDivision = (() => {
   // Only the return path from the two-digit film. Reuse the existing
   // diagram, trace, support and scoring. Seeds 7–9 are separate examples.
   const dropPairs=[[56,2],[58,2],[72,3],[73,3],[76,2],[78,3],[77,3],[86,3],[82,3],[70,2]];
-  const twoDigitDrop=stage("2けたの 筆算　おろす",[column],seed=>{
+  const twoDigitDrop={...stage("2けたの 筆算　おろす",[column],seed=>{
     const [n,d]=dropPairs[seed];
     return workTask(n,d,"work");
-  });
+  }),dropPractice:true};
   return {title:"わり算の筆算",stages,calculate,twoDigitDrop};
 })();
 if (typeof module === "object") module.exports = GradeFourDivision;

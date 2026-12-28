@@ -157,3 +157,19 @@ test("first written division stays within one exact round for every seed in its 
     assert.equal(steps.at(-1).answer,0);
   }
 });
+
+test("the drop stage carries the previous remainder into the next digit's column",()=>{
+  const stages=[division.stages[2],division.twoDigitDrop];
+  for(const stage of stages) for(let seed=0;seed<=9;seed++){
+    const {model,steps}=stage.build(seed);
+    for(const step of steps.filter(s=>s.kind==="drop")){
+      const previous=model.math.rounds[step.round-1];
+      const current=model.math.rounds[step.round];
+      assert.equal(step.left,previous.remainder);
+      assert.equal(step.digit,model.math.digits[current.index]);
+      assert.equal(step.answer,step.left*10+step.digit);
+    }
+  }
+  const zero=division.twoDigitDrop.build(9).steps.find(step=>step.kind==="drop");
+  assert.deepEqual([zero.left,zero.digit,zero.answer],[1,0,10]);
+});

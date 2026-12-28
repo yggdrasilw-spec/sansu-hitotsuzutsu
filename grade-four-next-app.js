@@ -45,6 +45,9 @@ const GradeFourNextLesson = (() => {
     '<button type="button" id="g4next-'+action+'" class="'+kind+'" '+attrs+'>'+label+'</button>';
   const shown=h=>h?"true":"false";
   const current=()=>active()?.steps[state.move];
+  const dropStep=step=>stage?.dropPractice && step?.kind==="drop";
+  const moveDigit=step=>dropStep(step) && (state.mode==="guide" || state.hint>=2 ||
+    (state.mode==="work" && state.results.length===0));
   const spoken=()=>stage ? current()?.prompt || (active() ? "この 問題が できたね。" : "れんしゅう おしまい。") : course?.title;
 
   function fresh(mode,results=[],keys=false,before=null) {
@@ -84,6 +87,8 @@ const GradeFourNextLesson = (() => {
     const digits=normalized.replaceAll(",","");
     const actual=Number(digits);
     if (actual===step.answer) return "";
+    if (dropStep(step) && step.left>0 && actual===step.digit) return "drop-right";
+    if (dropStep(step) && actual===step.left) return "drop-left";
     if (step.kind==="quotient" && actual<=9) return actual*step.divisor>step.partial ? "high" : "low";
     return "wrong";
   }
@@ -98,6 +103,10 @@ const GradeFourNextLesson = (() => {
       return "上に 書いた 商と、左の わる数を かけよう。かける 数を 指で たしかめてね。";
     if(firstRound() && state.note==="wrong" && step.kind==="subtract")
       return "わられる 数から、その 下に 書いた 積を ひこう。のこりを 下に 書くよ。";
+    if(state.note==="drop-right") return "おろした すうじだけに なっているよ。前の あまりを、その 左に のこそう。";
+    if(state.note==="drop-left") return "前の あまりは そのまま。右となりの すうじを、同じ 列へ おろそう。";
+    if(state.note==="drop-source") return "まだ 使っていない 数字のうち、すぐ 右どなりの 数字を えらぼう。";
+    if(state.note==="drop-needs-source") return "先に、上の すうじを えらぼう。";
     return step.clue;
   }
 
@@ -117,7 +126,9 @@ const GradeFourNextLesson = (() => {
             "上から 書いた 数を 見よう。いまの □に 何を 書くか、もう一度 えらぼう。")+'</p>');
     }
     const worked = GradeFourWorkedHints.course.has(id);
-    if (state.hint===2 && !firstRound() && worked && GradeFourWorkedHints.cueFor(q.model,step))
+    if (state.hint===2 && dropStep(step))
+      body='<p>'+promptHint(step)+'</p><p>上と 下の 同じ 列に 印を つけました。</p>';
+    else if (state.hint===2 && !firstRound() && worked && GradeFourWorkedHints.cueFor(q.model,step))
       body = '<p>'+promptHint(step)+'</p><p>'+GradeFourWorkedHints.cueFor(q.model,step)+'</p>';
     if (state.hint===3 && worked) {
       body += GradeFourWorkedHints.show({stage,question:q,step,seed:seed(),move:state.move,model,initial}) ||
@@ -166,6 +177,7 @@ const GradeFourNextLesson = (() => {
   function form(step) {
     const guided=state.mode==="guide";
     if (guided && !step.range) {
+      if (dropStep(step)) return button("trace",state.dropPicked ? "同じ 列へ おろす" : "おろす すうじを えらぶ","","primary");
       const value=step.options ? step.options[step.answer] : step.range ? displayRange(step,step.answer) : step.answer;
       if(firstRound()) return button("trace",["分けて 商を 書く","かけて 積を 書く","ひいて のこりを 書く"][state.move],"","primary");
       return '<p class="g4next-guide">見本の 手を、指か キーで なぞろう。</p>'+
@@ -185,7 +197,7 @@ const GradeFourNextLesson = (() => {
     return '<form class="g4next-form">'+(slider || (step.options ?
       '<div class="g4next-choices" role="group" aria-label="答えの 選択肢">'+step.options.map((name,i)=>
         button("option-"+i,name,'aria-pressed="'+shown(state.answer===i)+'"')).join("")+"</div>" :
-      '<label class="g4next-input">答え <input id="g4next-value" type="text" inputmode="'+(step.fraction?"text":step.decimal?"decimal":"numeric")+'" autocomplete="off" maxlength="'+(step.exact?25:13)+'"></label>'+
+      '<label class="g4next-input">'+(dropStep(step) ? 'おろした あとの 数' : '答え')+' <input id="g4next-value" type="text" inputmode="'+(step.fraction?"text":step.decimal?"decimal":"numeric")+'" autocomplete="off" maxlength="'+(step.exact?25:13)+'"></label>'+
       keypad()+button("keys",state.keys?"数字ボタンを とじる":"数字ボタン",'aria-expanded="'+shown(state.keys)+'"')))+
       '<button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
   }
@@ -199,6 +211,18 @@ const GradeFourNextLesson = (() => {
       '<p>支援を 使って できた '+supported+'問。べつの 問題で 自分で できた '+retry+'問。</p>'+
       button("restart","はじめから")+
       (stage===GradeFourDivision.twoDigitDrop ? "" : course.stages[index+1] ? '<a class="back-link" href="#'+id+'/'+(index+2)+'">次の ステップへ</a>' : "");
+  }
+
+  function dropControls(q,step) {
+    const column=q.model.math.rounds[step.round].index;
+    const showHint=state.mode==="guide" || state.hint>=2;
+    return {
+      source:(index,digit)=>button("drop-source-"+index,digit,
+        'aria-label="左から '+(index+1)+'ばんめ、'+digit+'" aria-pressed="'+shown(index===column && state.dropPicked)+'"'+
+        (showHint && index===column ? ' data-drop-guide' : ""), "g4next-drop-cell"),
+      target:button("drop-target","□",'aria-label="同じ 列の わくに おろす"'+
+        (showHint || state.dropPicked ? ' data-drop-guide' : ""), "g4next-drop-cell"),
+    };
   }
 
   function roundDemo(q,completed) {
@@ -215,9 +239,13 @@ const GradeFourNextLesson = (() => {
     const completed=q.steps.slice(0,state.move);
     const cellNames={quotient:"上の 商",multiply:"わった分の 積",subtract:"下の あまり"};
     const entry=firstRound() && step && !demo ? '<input id="g4next-value" class="g4next-round-entry" form="g4next-first-round-form" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="□" aria-describedby="g4next-round-action" aria-label="'+cellNames[step.kind]+'">' : "";
-    return (firstRound() && demo ? roundDemo(q,completed) : entry ?
+    const interactive=moveDigit(step);
+    const message=state.dropPicked ? "えらんだ すうじを、同じ 列の □へ おろそう。" :
+      "上の すうじを えらび、同じ 列の □を おそう。";
+    return (interactive ? '<p data-action-cue="tap">'+message+'</p>' : "")+
+      (firstRound() && demo ? roundDemo(q,completed) : entry ?
       '<p id="g4next-round-action" data-action-cue="type">筆算の □に 書こう。</p>' : "")+
-      model(q.model,{entry,view:state.view,support:(!firstRound() && demo) ||
+      model(q.model,{entry,drop:interactive ? dropControls(q,step) : undefined,fadeDrop:dropStep(step),view:state.view,support:(!firstRound() && demo) ||
         (state.hint>=2 && (!firstRound() || step?.kind==="quotient")),folded:state.folded,
       guide:demo,current:step,completed,share:state.share,
       guess:state.answer??(state.mode==="guide" && step?.range ? step.range.initial??step.range.min??0 : null),solved:done});
@@ -248,7 +276,7 @@ const GradeFourNextLesson = (() => {
             state.results.length===2 ? "きろくを 見る" : "次の 問題","","primary") :
           (state.applied ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>' : "")+
           form(step)+
-          (state.note && (!state.hint || ["blank","format"].includes(state.note)) ? '<p role="status" class="carry-status">'+({blank:"答えを 入れてから、たしかめよう。",format:"答えを 数字で 入れよう。"}[state.note] || promptHint(step))+'</p>' : "")+
+          (state.note && (!state.hint || ["blank","format","drop-source","drop-needs-source"].includes(state.note)) ? '<p role="status" class="carry-status">'+({blank:"答えを 入れてから、たしかめよう。",format:"答えを 数字で 入れよう。"}[state.note] || promptHint(step))+'</p>' : "")+
           (!demo && (!stage.solo || state.wrong) ?
             button("hint",state.hint ? "ヒントを とじる" : "ん？ ヒント",'aria-expanded="'+shown(state.hint)+'"')+hintBox(q,step) : ""));
     }
@@ -273,6 +301,7 @@ const GradeFourNextLesson = (() => {
     state.note="";
     state.applied=true;
     delete state.phaseChoice;
+    delete state.dropPicked;
     if(!current() && active()?.model.kind==="net") state.folded=2;
     save();
     render(!current() ? "g4next-next" : state.mode==="guide" ? "g4next-trace" : "g4next-prompt");
@@ -319,6 +348,25 @@ const GradeFourNextLesson = (() => {
     if(!target || target.getAttribute("aria-disabled")==="true") return;
     const action=target.id.slice(7);
     let focus=target.id;
+    const step=current();
+    if (action.startsWith("drop-") && moveDigit(step)) {
+      const column=active().model.math.rounds[step.round].index;
+      if (action==="drop-target" && state.dropPicked) {advance();return;}
+      if (action==="drop-source-"+column) {
+        state.dropPicked=true;
+        state.note="";
+        focus="g4next-drop-target";
+      } else if (action==="drop-target") {
+        state.note="drop-needs-source";
+      } else {
+        delete state.dropPicked;
+        state.note="drop-source";
+        if (state.mode!=="guide") state.wrong=true;
+      }
+      save();
+      render(focus);
+      return;
+    }
     if(action.startsWith("key-") || action==="erase") {
       const field=host.querySelector("#g4next-value");
       const pos=field.selectionEnd;
@@ -334,7 +382,13 @@ const GradeFourNextLesson = (() => {
       state.note="";
     } else {
       switch(action) {
-        case "trace": advance();return;
+        case "trace":
+          if (dropStep(step) && !state.dropPicked) {
+            state.dropPicked=true;
+            state.note="";
+            break;
+          }
+          advance();return;
         case "next": next();focus="g4next-prompt";break;
         case "restart": fresh(stage.solo?"work":"guide",[],state.keys);focus="g4next-prompt";break;
         case "rotate": state.view=(state.view+1)%8;break;
