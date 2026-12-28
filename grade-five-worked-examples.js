@@ -127,7 +127,26 @@ const GradeFiveWorkedExamples = (() => {
     ];
   }
 
+  function decimalDivisionExample(kind) {
+    const positioning=kind==="div-zero";
+    const transformed=positioning?"30.15":"19.2";
+    const divisor=positioning?3:4;
+    const steps=GradeFiveDivisionFractionData.trace(transformed,divisor);
+    const model={kind,transformed,divisor,shift:1,steps};
+    const notebook=(step)=>()=>GradeFiveDivisionFraction.draw(model,{step,point:true},2);
+    if (positioning) return [
+      [notebook(0),"別の例 3.015 ÷ 0.3。両方を10倍したら、30.15の小数点の真上に点を置く。"],
+      [notebook(2),"最初の3から3を引くと0。次の0をおろしても3は入らないので、一の位に0を書く。"],
+      [notebook(steps.length),"十分の一の位も0。0を書いたまま次の位へ進むと、商は10.05。"],
+    ];
+    return [
+      [notebook(0),"別の例 1.92 ÷ 0.4。両方を10倍。19には4が4回入るので、最初の□に4を書く。"],
+      [notebook(1),"19から16を引くと3。次の2をおろして、今度は32に4が何回入るか考える。"],
+      [notebook(steps.length),"32には4が8回入る。小数点をそろえると、商は4.8。"],
+    ];
+  }
   function frames(unit,item) {
+    if (unit==="decimal-division" && GradeFiveDivisionFraction.columnControl(item)) return decimalDivisionExample(item.kind);
     if (unit==="percentage-ratio" || unit==="decimal-times") return roleExample(item.kind);
     if (unit==="unit-speed") return unitExample(item.kind);
     if (unit==="polygon-area") return areaExample(item.kind);

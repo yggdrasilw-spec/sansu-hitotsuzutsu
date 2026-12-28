@@ -26,7 +26,7 @@ async function width(page,pixels) {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),pixels);
 }
 async function links(page) {
-  const newRows=steps.filter(([id])=>["decimal-division/7","decimal-division/8"].includes(id));
+  const newRows=steps.filter(([id])=>["decimal-division/3","decimal-division/5","decimal-division/7","decimal-division/8"].includes(id));
   for (const [id,title,topic] of newRows) {
     const inward=dbUrl(id,topic), outward=appUrl(id,topic);
     await page.goto(inward,{waitUntil:"commit"});
@@ -43,7 +43,7 @@ async function links(page) {
     await Promise.all([page.waitForURL(inward,{waitUntil:"commit"}),back.press("Enter")]);
     await page.waitForFunction(id=>document.querySelector("#topic")?.value===id,topic);
   }
-  assert.equal(newRows.length,2);
+  assert.equal(newRows.length,4);
 }
 
 (async()=>{
@@ -73,6 +73,6 @@ async function links(page) {
     await scenarios(touch,keyboard,{press,open,width});
     await links(keyboard);
     assert.deepEqual(errors,[]);
-    console.log("2 trial and lesson round trips; Chrome touch 320px and keyboard 1024px.");
+    console.log("4 trial and lesson round trips; Chrome touch 320px and keyboard 1024px.");
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

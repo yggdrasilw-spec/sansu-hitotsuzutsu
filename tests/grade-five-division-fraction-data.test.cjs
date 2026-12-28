@@ -55,6 +55,24 @@ test("long division places zero and the point, and can bring down an extra zero"
   }
 });
 
+test("dot placement is checked separately from the zero and other quotient digits",()=>{
+  const items=all.filter(item=>item.control==="div-zero");
+  assert.equal(items.length,12);
+  for(const item of items){
+    const m=item.model;
+    const column=m.transformed.split(".")[0].length;
+    const empty={};
+    assert.equal(ui.act(empty,"digit-"+m.steps[0].digit,m),empty);
+    const wrong=ui.act(empty,"point-"+(column+1),m);
+    assert.ok(wrong.mistake && !wrong.point);
+    let state=ui.act(wrong,"point-"+column,m);
+    assert.ok(state.point && !ui.check(item,state));
+    for(const step of m.steps) state=ui.act(state,"digit-"+step.digit,m);
+    assert.ok(ui.check(item,state));
+    assert.equal(Number(m.steps.map(step=>step.quotientPart).join("")),item.answer);
+  }
+});
+
 test("every remainder restores the original dividend and stays below its divisor",()=>{
   for(const item of all.filter(r=>r.kind==="div-remainder")) {
     const [a,b,q]=[...item.story.matchAll(/\d+(?:\.\d+)?/g)].map(([n])=>Number(n));

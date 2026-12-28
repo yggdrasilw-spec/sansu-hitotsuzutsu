@@ -195,3 +195,68 @@
 .g5-practice-bar { display: grid; grid-template-columns: repeat(var(--parts), minmax(0, 1fr)); min-height: 1.25rem; border: 1px solid currentColor; }
 .g5-practice-bar span + span { border-left: 1px solid currentColor; }
 .g5-practice-filled { background: var(--primary, #246558); }
+
+.g5-df-column-grid {
+  display: grid;
+  grid-template-columns: auto max-content;
+  gap: .12rem;
+  width: max-content;
+  max-width: 100%;
+  margin-block: .4rem;
+  background: #f3f7fc;
+  font-variant-numeric: tabular-nums;
+  --df-cell: clamp(1.9rem, 12vw, 2.75rem);
+}
+.g5-df-column-divisor {
+  align-self: start;
+  padding: 2.9rem .24rem 0;
+}
+.g5-df-digit-row {
+  display: grid;
+  grid-template-columns: repeat(var(--df-digits), var(--df-cell));
+  padding-inline-start: 2px;
+}
+.g5-df-digit-row > span {
+  display: grid;
+  place-items: center;
+  min-height: 1.9rem;
+  position: relative;
+  border-inline-start: 1px solid #b7c8dc;
+}
+.g5-df-column-quotient > span { min-height: 2.8rem; }
+.g5-df-column-dividend {
+  padding-inline-start: 0;
+  border-inline-start: 2px solid #42618a;
+  border-top: 2px solid #42618a;
+}
+.g5-df-product-row { border-bottom: 2px solid #42618a; }
+.g5-df-digit-row [data-current-digit] { background: #e5edf9; }
+.g5-df-digit-row [data-point-guide] {
+  outline: 2px dashed #714d14;
+  outline-offset: -2px;
+  background: #fff5da;
+}
+.g5-df-point {
+  position: absolute;
+  right: -.17rem;
+  z-index: 1;
+  bottom: .22rem;
+  width: .3rem;
+  height: .3rem;
+  border-radius: 50%;
+  font-size: 0;
+  background: #172a46;
+  pointer-events: none;
+}
+.g5-df-column-quotient button,
+.g5-df-cell-entry {
+  width: 100%;
+  min-height: 44px;
+  border-radius: .4rem;
+  padding: 0;
+  font: inherit;
+  text-align: center;
+}
+.g5-df-column-quotient button { text-align: end; padding-inline-end: .25rem; }
+.g5-df-cell-entry { border: 2px solid #42618a; background: #fff; color: #172538; }
+.g5-df-cell-entry:focus-visible { outline: 3px solid #7433a1; outline-offset: 1px; }

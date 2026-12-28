@@ -45,7 +45,7 @@ const GradeFiveDivisionFractionData = (() => {
       const digit=Math.floor(amount/divisor);
       remainder=amount-digit*divisor;
       if(digit>0||result.length||i>=whole.length-1) {
-        result.push({amount,digit,remainder,point:i===whole.length,extra:i>=sourceLength,quotientPart:(i===whole.length?".":"")+digit});
+        result.push({column:i,amount,digit,remainder,point:i===whole.length,extra:i>=sourceLength,quotientPart:(i===whole.length?".":"")+digit});
       }
     }
     return result;
@@ -104,11 +104,13 @@ const GradeFiveDivisionFractionData = (() => {
     const intDivisor=kind==="div-column"&&seed===9&&m===0?4:2+(seed+m)%8, shift=kind==="div-zero"?1+seed%2:1;
     const a=at(qHund*intDivisor,shift+2), bString=at(intDivisor,shift);
     const transformed=decimal.valueAt(a,shift);
-    const model={family:"division-fraction",kind,a,b:bString,transformed,divisor:intDivisor,
+    const model={family:"division-fraction",kind,a,b:bString,transformed,divisor:intDivisor,shift,
       steps:trace(transformed,intDivisor)};
     const story="式は "+a+" ÷ "+bString+"。";
     if(kind==="div-column") return {kind,story,model,control:kind,
       prompt:"整数に直した式で、この位の商を順に立てよう。",...number(qHund/100)};
+    if(kind==="div-zero" && !solo) return {kind,story,model,control:kind,
+      prompt:"商の小数点を置き、そのあと商を一けたずつ書こう。",...number(qHund/100)};
     return {kind,story,model:solo?null:model,prompt:"商はいくつ？",...number(qHund/100)};
   }
 

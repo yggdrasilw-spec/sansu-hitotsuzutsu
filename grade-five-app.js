@@ -31,7 +31,10 @@ const GradeFiveLesson = (() => {
     if (state.recovery==="practice" && original?.kind==="volume-unit" && !state.volumePractice) {
       return GradeFiveSolidData.variant(stage(),LessonRuns.sourceIndex(row,stage().rows.length),state.recovery,true);
     }
-    return state.recovery ? variant(course,stage(),LessonRuns.sourceIndex(row,stage().rows.length),state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) : original;
+    const item=state.recovery ? variant(course,stage(),LessonRuns.sourceIndex(row,stage().rows.length),state.recovery,state.recovery==="retry" && !state.ratioRetryNotation) : original;
+    if(item?.control==="div-zero" && !state.geometry?.point && (state.value || state.passed || state.offer))
+      return {...item,control:undefined,prompt:"商はいくつ？"};
+    return item;
   }
   const solo = () => state.recovery === "retry" || stage().solo && state.recovery !== "practice";
   const routeFor = (at) => "#"+unit+"/"+(at+1);
@@ -205,7 +208,13 @@ const GradeFiveLesson = (() => {
 
   function help(item) {
     if (solo() || state.passed) return "";
-    const hints = hintSets[item.kind];
+    const placingPoint=item.control==="div-zero" && !state.geometry?.point;
+    const hints = placingPoint ? [
+      "下の 段で、整数に 直した 数の 小数点を さがそう。",
+      "下の 小数点の 真上まで 指で たどろう。",
+      "上の 段の 同じ 場所に ある 点の ボタンを おそう。",
+      "別の 例。3.015 ÷ 0.3は 30.15 ÷ 3。商の 点は、30.15の 点の 真上。",
+    ] : hintSets[item.kind];
     const wording=state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1];
     const helpLabel = onDemand(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
@@ -225,10 +234,10 @@ const GradeFiveLesson = (() => {
       button("restart","この ステップを もう一度")+'</div>';
   }
 
-  function drawModel(model) {
+  function drawModel(model,divisionInput=false) {
     const support = state.visible && !state.passed && !state.offer ? state.help : 0;
     if (model.family === "practice-four") return GradeFivePracticeFour.draw(model,state.geometry || {});
-    if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},support);
+    if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},support,divisionInput);
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},support);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},support);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support);
@@ -250,7 +259,7 @@ const GradeFiveLesson = (() => {
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+item.story+'</p>':"")+
       '<h3 id="g5-prompt" tabindex="-1">'+t.prompt+'</h3>'+
-      (showModel?drawModel(item.model):"")+
+      (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.columnControl(item)):"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
       (active?controls(t):"")+
       (state.offer && state.attempt ? '<p id="g5-attempt" data-read-question>'+escapeText(state.attempt)+'</p>' : "")+
@@ -276,6 +285,8 @@ const GradeFiveLesson = (() => {
         save();
       });
     }
+    const divisionEntry=panel.querySelector("#g5-df-value");
+    if(divisionEntry) divisionEntry.value=state.geometry?.draft ?? "";
     if (focus) {
       const target=panel.querySelector("#"+focus);
       const nextCup=focus.startsWith("g5-ng-cup-") && target?.disabled ?
@@ -287,7 +298,7 @@ const GradeFiveLesson = (() => {
       const nextDecimalControl=focus.startsWith("g5-dp-") && target?.disabled ?
         panel.querySelector('[data-geometry^="grow-"]:not(:disabled), [data-geometry="restore"]:not(:disabled), #g5-check:not(:disabled)') : null;
       const nextDivisionControl=focus.startsWith("g5-df-") && (!target || target.disabled) ?
-        panel.querySelector('[data-geometry^="digit-"]:not(:disabled), #g5-check:not(:disabled)') : null;
+        panel.querySelector('#g5-df-value, [data-geometry^="point-"], #g5-check:not(:disabled)') : null;
       const practiceFocus = focus.startsWith("g5-pc-") && (!target || target.disabled) ?
         panel.querySelector('[data-choice], [data-geometry]:not([data-geometry="reset"])') : null;
       (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || practiceFocus || target || panel.querySelector("#g5-prompt")).focus();
@@ -507,7 +518,13 @@ const GradeFiveLesson = (() => {
     }
     panel.addEventListener("click",click);
     const edit = event => {
-      if (event.target.id !== "g5-value" || event.isComposing) return;
+      if(event.isComposing) return;
+      if(event.target.id==="g5-df-value") {
+        state.geometry={...state.geometry,draft:event.target.value};
+        save();
+        return;
+      }
+      if (event.target.id !== "g5-value") return;
       state.value=event.target.value;
       event.target.removeAttribute("aria-invalid");
       save();
@@ -517,6 +534,14 @@ const GradeFiveLesson = (() => {
     panel.addEventListener("submit",event=>{
       event.preventDefault();
       const t=task(current());
+      if(event.target.id==="g5-df-digit-form" && GradeFiveDivisionFraction.columnControl(t)) {
+        const digit=panel.querySelector("#g5-df-value");
+        state.geometry=GradeFiveDivisionFraction.act(state.geometry || {},"digit-"+digit.value,t.model);
+        if(state.geometry.mistake) state.firstMiss=true;
+        save();
+        render(state.geometry.step===t.model.steps.length?"g5-check":"g5-df-value");
+        return;
+      }
       const raw=panel.querySelector("#g5-value").value;
       if (t.unit==="分数") {
         const exact=GradeFiveDivisionFraction.isTask(t) ? GradeFiveDivisionFraction.fractionAnswer(raw,t) :

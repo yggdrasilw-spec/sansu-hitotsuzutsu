@@ -102,6 +102,22 @@ function stage(route){
       for(const n of read().geometry?.marks||[])geometry("orbit-"+n);
       if(!wrong)for(let n=1;n<task.model.n;n++)geometry("orbit-"+((task.model.start+n*12/task.model.n)%12));
       click("check");
+    }else if(GradeFiveDivisionFraction.columnControl(task)){
+      const point=task.model.transformed.split(".")[0].length;
+      if(task.control==="div-zero"&&!read().geometry?.point){
+        geometry("point-"+(wrong?(point===1?2:1):point));
+        if(wrong)return;
+      }
+      const start=read().geometry?.step||0;
+      for(const step of task.model.steps.slice(start)){
+        const input=el("df-value");
+        ok(input,"missing quotient cell");
+        input.value=String(wrong?(step.digit+1)%10:step.digit);
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        input.form.requestSubmit();
+        if(wrong)return;
+      }
+      click("check");
     }else if(task.control){
       const gem=moduleFor(task);
       const desired=s=>gem.check(task,s)!==wrong;
