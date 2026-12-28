@@ -11,23 +11,28 @@ const GradeFiveDecimalStructure = (() => {
     const left=Math.max(1,...powers), right=Math.min(-2,...powers);
     const cols=Array.from({length:left-right+1},(_,i)=>left-i);
     const mark=p=>p===0?' class="g5-dp-origin"':"";
-    const cell=(p,digits)=>{
+    const cell=(p,digits,row)=>{
       const a=digits.find(token=>token.power===p);
-      const emph=p===highlight?' data-place-highlight="true"':"";
+      const emph=p===(Array.isArray(highlight)?highlight[row]:highlight)?' data-place-highlight="true"':"";
       return '<td'+mark(p)+emph+'>'+(a?.digit??"")+"</td>";
     };
     return '<div class="g5-dp-scroll"><table class="g5-dp-table"><thead><tr><th scope="col">位</th>'+
       cols.map(p=>'<th scope="col"'+mark(p)+' aria-label="'+data.names[p]+'の位">'+compact[p]+'</th>').join("")+
       '</tr></thead><tbody>'+rowDigits.map((row,i)=>'<tr><th scope="row">'+(i?"下":"上")+'</th>'+
-      cols.map(p=>cell(p,row)).join("")+'</tr>').join("")+'</tbody></table></div>';
+      cols.map(p=>cell(p,row,i)).join("")+'</tr>').join("")+'</tbody></table></div>';
   }
 
   function decimal(m,s,level) {
     if(m.kind==="decimal-move") {
       const moved=s.shift||0;
       const value=data.valueAt(m.source,moved);
-      return '<div class="g5-dp-work"><p>上：元の数　下：動かした数</p>'+table(m.source,value,moved?moved:undefined)+
-        '<p aria-live="polite">いまの数　'+value+'</p>'+
+      // Follow one significant digit through the child's own move, including a wrong one.
+      // The model's target shift is deliberately not consulted here.
+      const first=data.digits(m.source).find(t=>t.digit!=="0");
+      const tracked=moved&&first?[first.power,first.power+moved]:undefined;
+      const motion=moved?"数字を "+(moved>0?"左":"右")+"へ "+Math.abs(moved)+"つ。 ":"";
+      return '<div class="g5-dp-work"><p>上：元の数　下：動かした数</p>'+table(m.source,value,tracked)+
+        '<p aria-live="polite">'+motion+'いまの数　'+value+'</p>'+
         (level>=2?'<p>小数点は、一の位と 1/10の位の間から 動かないよ。</p>':"")+'</div>';
     }
     if(level<2) return "";

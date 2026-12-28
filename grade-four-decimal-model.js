@@ -40,7 +40,7 @@ const GradeFourDecimalModel = (() => {
     const label=mode==="compose" ? 'それぞれの 位の まとまりを 合わせます。' :
       mode==="shift" ? "もとの 数は "+mill(m.n)+"。" : mill(m.n);
     return note(label)+(visual?placeCells(shown,precision,ctx,mode):"")+
-      (shifted&&!ctx.solved?note("小数点の 位置を そのままにして、数字を 一つずつ うつしました。"):"");
+      (shifted&&!ctx.solved?note("点は 一の位と 十分の一の位の あいだのまま。"):"");
   }
 
   function exchange(m,ctx) {

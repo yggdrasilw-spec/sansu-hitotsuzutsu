@@ -100,3 +100,17 @@ test("the guided controls introduce both units and assisted rows use a fresh pro
   const button=(id,label,attrs)=>id+" "+attrs;
   assert.match(ui.controls(first,{a:first.model.da,b:first.model.db,back:1},button),/check +disabled/);
 });
+
+test("the moving table tracks the same significant digit only after the learner moves",()=>{
+  for(const source of ["14.7","0.95","0.04","12","120"]){
+    for(let shift=-3;shift<=3;shift++){
+      const render=goal=>ui.draw({kind:"decimal-move",source,shift:goal},{shift},0);
+      const html=render(1);
+      assert.equal(html,render(-1));
+      const selected=[...html.matchAll(/data-place-highlight="true">([0-9])</g)].map(m=>m[1]);
+      const first=source.match(/[1-9]/)[0];
+      assert.deepEqual(selected,shift?[first,first]:[]);
+      if(shift)assert(html.includes("数字を "+(shift>0?"左":"右")+"へ "+Math.abs(shift)+"つ"));
+    }
+  }
+});
