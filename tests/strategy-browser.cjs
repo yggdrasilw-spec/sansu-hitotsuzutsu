@@ -79,6 +79,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       } else {
         if (q.kind === "pair") for (const tile of choice) await click("tile-"+tile);
         else for(let n=0;n<choice;n++) await press("more");
+        if(i===0)await press("exchange");
         await press("check");
         phases++;
       }

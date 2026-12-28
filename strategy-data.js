@@ -10,7 +10,9 @@ const StrategyData = (() => {
   const subtraction = "s2-sub-column";
   const stages = [
     {title:"二つを まとめて 何十を 作る",topics:[assoc,parens],rows:[
-      pair([26,14,9]),pair([7,38,12]),pair([23,17,6]),
+      {...pair([26,14,9]),confirmation:[8,22,5]},
+      {...pair([7,38,12]),confirmation:[11,24,16]},
+      {...pair([23,17,6]),confirmation:[18,22,3]},
     ]},
     {title:"はなれた 数を 先に まとめる",topics:[assoc],rows:[
       pair([34,9,16]),pair([47,5,13]),pair([19,8,21]),
@@ -41,6 +43,7 @@ const StrategyData = (() => {
     return numbers.map(([a,b])=>split(a,b,q.kind,q.bridge));
   }
 
+  const confirmationRow = q => pair(q.confirmation);
   const sign = q => q.kind === "sub" ? "−" : "＋";
   const expression = q => q.numbers.join(" "+sign(q)+" ");
   const target = ({kind,numbers:[a,b],bridge}) => !bridge ? b-b%10 : kind === "sub" ? a%10 : 10-a%10;
@@ -101,7 +104,7 @@ const StrategyData = (() => {
     if (parsed[2] !== end) return q.kind === "sub" && parsed[2] === middle+rest ? "direction" : "end";
     return "";
   }
-  return {title,stages,sign,expression,target,preferredPair,instruction,spoken,work,operationIssue,labels,answerIssue,pairChoice,practiceRows};
+  return {title,stages,sign,expression,target,preferredPair,instruction,spoken,work,operationIssue,labels,answerIssue,pairChoice,practiceRows,confirmationRow};
 })();
 
 if (typeof module !== "undefined") module.exports = StrategyData;

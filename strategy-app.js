@@ -1,10 +1,12 @@
 "use strict";
 
 const StrategyLesson = (() => {
-  const {title,stages,sign,expression,target,preferredPair,instruction,work,operationIssue,labels,answerIssue,practiceRows} = StrategyData;
+  const {title,stages,sign,expression,target,preferredPair,instruction,work,operationIssue,labels,answerIssue,practiceRows,confirmationRow} = StrategyData;
   const key = "sansu-hitotsuzutsu-strategy-v1";
   const notes = {
     choose:"先に たす 数を 二つ えらぼう。",
+    exchange:"ばらが 10こ そろったよ。十の たば 1本に かえよう。",
+    adjacent:"順は かえずに、となり合う 二つを えらぼう。",
     tens:"一のくらいが 0の 数を 見つけよう。",
     place:"後ろの 数を 見よう。十の まとまりだけを 先に 使うよ。",
     make:"二つの 一のくらいを たして 10に なるかな？",
@@ -26,7 +28,20 @@ const StrategyLesson = (() => {
     sub:"たとえば 54−16。16を4と12に 分ける。54−4は50、50−12は38。",
   };
   let panel, stage, index, state, say;
-  const row = () => stage && stage.rows[state.results.length];
+  const original = () => stage && stage.rows[state.results.length];
+  const row = () => state?.confirmation ? confirmationRow(original()) : original();
+  const solo = () => stage.solo || Boolean(state.confirmation);
+  const confirmationKey = () => original()?.confirmation?.join("+");
+  const confirmationHistory = "sansu-hitotsuzutsu-strategy-confirmations-v1";
+  function seenConfirmations() {
+    try {
+      const seen=JSON.parse(localStorage.getItem(confirmationHistory));
+      return Array.isArray(seen)?seen:[];
+    } catch { return []; }
+  }
+  const canConfirm = () => !extra && !state.confirmation && Boolean(confirmationKey());
+  const repeatedConfirmation = () => seenConfirmations().includes(confirmationKey());
+  const bundled = () => index===0 && state.exchange!==undefined && !extra && !solo();
   const models = [
     {kind:"pair",numbers:[27,13,8], first:"となりの 27と13を 先に まとめよう。"},
     {kind:"pair",numbers:[18,7,12], first:"18と12は はなれて いても、先に まとめられるよ。"},
@@ -90,7 +105,7 @@ const StrategyLesson = (() => {
   }
   function fresh(results = [],keys = false) {
     const q = stage.rows[results.length];
-    return {results,keys,phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
+    return {results,keys,...(index===0?{exchange:false}:{}),phase:stage.solo ? "answer" : "work",choice:q?.kind === "pair" ? [] : 0,
       undo:null,values:q ? labels(q,stage.solo).map(() => "") : [], field:0,hint:0,level:0,issue:"",wrong:false};
   }
   function splitStrip(q,used=state.choice) {
@@ -101,26 +116,57 @@ const StrategyLesson = (() => {
       '<div class="strategy-parts"><strong>先に 使う '+used+'</strong><strong>あとで 使う '+other+'</strong></div>'+
       '<p class="strategy-path">'+q.numbers[0]+' '+sign(q)+' '+used+' ＝ '+current+'</p>';
   }
+  function counters(tens,ones) {
+    return '<span class="strategy-counters" role="img" aria-label="十のたば '+tens+'本、ばら '+ones+'こ">'+
+      '<span class="strategy-rods" aria-hidden="true">'+'<i></i>'.repeat(tens)+'</span>'+
+      '<span class="strategy-ones" aria-hidden="true">'+'<i></i>'.repeat(ones)+'</span></span>';
+  }
+  const quantity = n => counters(Math.floor(n/10),n%10);
+
+  function grouped(q,selected) {
+    return q.numbers.map((n,i)=>{
+      if(!selected.includes(i))return String(n);
+      return (i===selected[0]?"（":"")+n+(i===selected.at(-1)?"）":"");
+    }).join(" ＋ ");
+  }
+
   function example() {
     const q=models[index], result=sampleResult(q), step=modelStep();
     const pair=q.kind==="pair";
     const selected=pair&&step ? preferredPair(q) : [];
     const image=pair ? '<div class="strategy-tiles strategy-sample-tiles">'+q.numbers.map((n,i)=>
-      '<span'+(selected.includes(i)?' data-grouped':'')+'>'+n+'</span>').join("")+'</div>'+
-      (step ? '<p>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
+      '<span'+(selected.includes(i)?' data-grouped'+(index===0?' data-bundled':''):'')+'>'+n+(index===0?quantity(n):"")+'</span>').join("")+'</div>'+
+      (step ? (index===0 ? '<p>'+grouped(q,selected)+'</p>'+quantity(result.middle):"")+
+        '<p>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
       step ? splitStrip(q,result.used) : '<p class="strategy-whole">'+q.numbers[1]+'を 分ける</p>';
     return '<small>べつの お手本</small><h3 id="strategy-prompt" tabindex="-1">'+sampleText(q,result)+'</h3>'+
       '<div class="strategy-model strategy-example"><p>'+expression(q)+'</p>'+image+
       (step===2?'<p class="strategy-path">'+result.middle+' '+sign(q)+' '+result.rest+' ＝ '+result.end+'</p>':"")+
       button("example",step===2?"れんしゅうへ":step?"のこりも 計算する":pair?"二つを まとめる":"先に 使う 数を 分ける",true)+'</div>';
   }
+  const movablePair = selected => selected.length===2 && Math.abs(selected[0]-selected[1])===1;
+
+  function bundleWork(q) {
+    const chosen=[...state.choice].sort((a,b)=>a-b);
+    if(chosen.length!==2)return '<p>二つの 数を えらぶと、ここに まとまるよ。</p>';
+    if(!movablePair(chosen))return '<p>'+notes.adjacent+'</p>';
+    const nums=chosen.map(i=>q.numbers[i]);
+    const tens=nums.reduce((sum,n)=>sum+Math.floor(n/10),0);
+    const ones=nums.reduce((sum,n)=>sum+n%10,0);
+    return '<p class="strategy-path">'+grouped(q,chosen)+'</p>'+
+      '<p>先に まとめる 二つ</p>'+counters(tens+Number(state.exchange),state.exchange?0:ones)+
+      (state.exchange?'<p role="status">ばら10こを 十のたば1本に かえたよ。</p>':
+        ones===10?button("exchange","ばら10こを 十のたば1本に かえる",true):"");
+  }
+
   function model(q) {
     const pair = q.kind === "pair";
     const selected = state.choice;
     const interactive = pair ?
       '<p>数を 二つ なぞるか、おそう。</p><div id="strategy-tiles" class="strategy-tiles">'+q.numbers.map((n,i) =>
-        button("tile-"+i,n,false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"')).join("")+'</div>'+
-      '<p id="strategy-move">'+pairReadout(q)+'</p>' :
+        button("tile-"+i,n+(bundled()?quantity(n):""),false,'data-tile="'+i+'" aria-label="'+(i+1)+'ばんめ '+n+'" aria-pressed="'+selected.includes(i)+'"'+
+          (bundled()&&movablePair(selected)&&selected.includes(i)?' data-bundled':""))).join("")+'</div>'+
+      (bundled()?'<div id="strategy-move">'+bundleWork(q)+'</div>':'<p id="strategy-move">'+pairReadout(q)+'</p>') :
       '<div id="strategy-move">'+splitStrip(q)+'</div><p data-action-cue="action">ボタンで 1こずつ 動かして 分けよう。</p>'+
       '<div class="strategy-actions">'+button("less","← 1 もどす")+button("more","1 うごかす →")+'</div>';
     return '<div class="strategy-model">'+interactive+
@@ -133,18 +179,20 @@ const StrategyLesson = (() => {
       ' ／ あとで たす '+rest.join('、') : "えらんだ 数が ここに ならぶよ。";
   }
   function equations(q) {
-    const result = work(q,state.choice);
+    const selected=bundled()?[...state.choice].sort((a,b)=>a-b):state.choice;
+    const result = work(q,selected);
     const first = result.first?.join(" ＋ ") || q.numbers[0]+" "+sign(q)+" "+result.used;
-    return '<p class="strategy-path">'+first+' ＝ □ <span>→</span> □ '+sign(q)+' □ ＝ □</p>';
+    return (bundled()?'<p class="strategy-path">'+grouped(q,selected)+'</p>'+quantity(result.middle):"")+
+      '<p class="strategy-path">'+first+' ＝ □ <span>→</span> □ '+sign(q)+' □ ＝ □</p>';
   }
   function form(q) {
-    return '<form class="ruler-form">'+(stage.solo ? "" : equations(q))+
-      '<div class="strategy-fields">'+labels(q,stage.solo).map((label,i) =>
-        '<label><span>'+label+'</span><input id="'+fieldId(i)+'" type="text" '+(stage.solo && i === 0 && q.kind === "pair" ? "" : 'inputmode="numeric" ')+
+    return '<form class="ruler-form">'+(solo() ? "" : equations(q))+
+      '<div class="strategy-fields">'+labels(q,solo()).map((label,i) =>
+        '<label><span>'+label+'</span><input id="'+fieldId(i)+'" type="text" '+(solo() && i === 0 && q.kind === "pair" ? "" : 'inputmode="numeric" ')+
         'autocomplete="off" maxlength="36"></label>').join("")+'</div>'+
       (state.keys ? '<div class="ruler-keys" aria-label="すうじボタン">'+
         [1,2,3,4,5,6,7,8,9,0].map(n => button("digit-"+n,n)).join("")+
-        (stage.solo && q.kind === "pair" ? button("plus","＋") : "")+button("erase","けす")+'</div>' : "")+
+        (solo() && q.kind === "pair" ? button("plus","＋") : "")+button("erase","けす")+'</div>' : "")+
       '<button type="submit" class="primary" id="strategy-check">たしかめる</button>'+
       button("keys",state.keys ? "すうじボタンを とじる" : "すうじボタン",false,'aria-expanded="'+state.keys+'"')+'</form>';
   }
@@ -152,11 +200,13 @@ const StrategyLesson = (() => {
     const pair = q.kind === "pair";
     const answer = state.phase === "answer";
     if (state.hint === 1) return notes[state.issue] || (answer ? "先に 使った 数を 見よう。" : instruction(q));
-    if (state.hint === 2) return pair ? "数の 順を かえても、三つ とも 使うよ。先に たす 二つと、あとで たす 一つに 分けよう。" :
+    if (state.hint === 2) return pair ? index===0?"数の 順は そのまま。となりの 二つを 先に たし、のこりも たそう。":
+      "数の 順を かえても、三つ とも 使うよ。先に たす 二つと、あとで たす 一つに 分けよう。" :
       "二つに 分けても、合わせると 後ろの 数と 同じ。先に 使う 分と、あとで 使う 分を 見よう。";
     if (state.hint === 3) return answer ? "太い わくの □から 入れよう。さいしょの 計算、まだ 使って いない 数、答えの じゅんだよ。" :
       pair ? "太い わくの 二つを えらぼう。" : "太い わくの ボタンで「先に 使う 数」を "+target(q)+"に しよう。";
-    return examples[pair ? q.tens ? "tens" : "pair" : q.bridge ? q.kind : "split"];
+    return index===0?"たとえば （27＋13）＋8。ばら10こを たば1本に かえると、先に たす 二つで40。あとで8を たすよ。":
+      examples[pair ? q.tens ? "tens" : "pair" : q.bridge ? q.kind : "split"];
   }
   function guide(q) {
     panel.querySelectorAll("[data-guide]").forEach(el => el.removeAttribute("data-guide"));
@@ -178,20 +228,25 @@ const StrategyLesson = (() => {
     if (!q) {
       const independent = state.results.filter(result => !result.wrong && !result.level).length;
       body = '<h3 id="strategy-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
-        independent+' / '+state.results.length+' もん。</p>'+button("restart","はじめから");
+        independent+' / '+state.results.length+' もん。</p>'+
+        (state.results.some(result=>result.confirmation) ? '<p>別の 問題を 一度で できたのは '+
+          state.results.filter(result=>result.confirmation && !result.confirmation.wrong && !result.confirmation.repeated).length+' もん。</p>' : "")+
+        button("restart","はじめから");
     } else if(showExample(q)) body=example();
     else {
       const done = state.phase === "done";
-      body = '<small class="carry-progress">'+(state.results.length+1)+' / '+stage.rows.length+' もん</small>'+
+      const offer=done && canConfirm();
+      body = '<small class="carry-progress">'+(state.confirmation?(state.confirmationRepeated?"もう一度 自分で":"別の 問題を 自分で"):(state.results.length+1)+' / '+stage.rows.length+' もん')+'</small>'+
         '<h3 id="strategy-prompt" class="carry-prompt" tabindex="-1">'+expression(q)+'</h3>'+
         (q.scene ? '<p>'+q.scene+'</p>' : '')+
         (done ? '<p class="ruler-result" role="status">できたね。答えは '+(q.kind === "sub" ?
           q.numbers[0]-q.numbers[1] : q.numbers.reduce((a,b) => a+b))+'。</p>'+
-          button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",true) :
+          (offer?button("independent",repeatedConfirmation()?"もう一度 自分で":"別の 問題を 自分で",true):"")+
+          button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",!offer) :
           '<p class="strategy-instruction">'+instruction(q)+'</p>'+
-          (state.phase === "work" ? model(q)+button("check","たしかめる",true) : form(q)))+
+          (state.phase === "work" ? model(q)+button("check","たしかめる",!bundled()||state.exchange) : form(q)))+
         '<p class="carry-status" id="strategy-status" role="status">'+(!state.hint ? notes[state.issue] || "" : "")+'</p>'+
-        (!done && !stage.solo ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",false,'aria-expanded="'+!!state.hint+'"')+
+        (!done && !solo() ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",false,'aria-expanded="'+!!state.hint+'"')+
           (state.hint ? '<div class="carry-help" id="strategy-help" tabindex="-1"><p>'+help(q)+'</p>'+
             (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "")+
         (!done && stage.solo && state.wrong ? button("practice","べつの 2もんで れんしゅう") : "");
@@ -208,8 +263,13 @@ const StrategyLesson = (() => {
   function refresh(q) {
     const move = panel.querySelector("#strategy-move");
     if (q.kind === "pair") {
-      panel.querySelectorAll("[data-tile]").forEach(el => el.setAttribute("aria-pressed",String(state.choice.includes(Number(el.dataset.tile)))));
-      move.textContent = pairReadout(q);
+      panel.querySelectorAll("[data-tile]").forEach(el => {
+        const chosen=state.choice.includes(Number(el.dataset.tile));
+        el.setAttribute("aria-pressed",String(chosen));
+        el.toggleAttribute("data-bundled",bundled() && chosen && movablePair(state.choice));
+      });
+      if (bundled()) move.innerHTML = bundleWork(q);
+      else move.textContent = pairReadout(q);
     } else {
       move.innerHTML = splitStrip(q);
     }
@@ -223,6 +283,7 @@ const StrategyLesson = (() => {
   function change(choice,record = true) {
     if (record) state.undo = state.choice;
     state.choice = choice;
+    if (bundled()) state.exchange = false;
     state.issue = "";
     refresh(row());
   }
@@ -234,20 +295,22 @@ const StrategyLesson = (() => {
     if (state.phase === "done") return;
     const q = row();
     const working = state.phase === "work";
-    const issue = working ? operationIssue(q,state.choice) : answerIssue(q,state.values,!!stage.solo,state.choice);
+    const separated=bundled() && state.choice.length===2 && !movablePair(state.choice);
+    const issue = working ? (separated?"adjacent":operationIssue(q,state.choice)) || (bundled()&&!state.exchange?"exchange":"") :
+      answerIssue(q,state.values,solo(),state.choice);
     if (issue) {
       state.wrong = true;
-      state.issue = stage.solo ? "retry" : issue;
-      if (!stage.solo) state.hint = 1;
+      state.issue = solo() ? "retry" : issue;
+      if (!solo()) state.hint = 1;
       state.level = Math.max(state.level,state.hint);
       save();
-      render(stage.solo ? "strategy-check" : "strategy-help");
+      render(solo() ? "strategy-check" : "strategy-help");
       say(notes[state.issue]);
       return;
     }
     Object.assign(state,{phase:working ? "answer" : "done",hint:0,issue:""});
     save();
-    render(working ? fieldId(0) : "strategy-next");
+    render(working ? fieldId(0) : canConfirm() ? "strategy-independent" : "strategy-next");
     say(working ? "さいしょの 計算から 入れよう。" : "できたね。");
   }
   function edit(input) {
@@ -278,6 +341,9 @@ const StrategyLesson = (() => {
         state.modelExample=modelStep()+1;focus="strategy-prompt";
         break;
       case "check": judge(); return;
+      case "exchange":
+        if(!bundled() || state.phase!=="work" || state.exchange || operationIssue(row(),state.choice))return;
+        state.exchange=true;state.issue="";focus="strategy-check";break;
       case "more":
       case "less": {
         const n = state.choice+(action === "more" ? 1 : -1);
@@ -285,6 +351,9 @@ const StrategyLesson = (() => {
         return;
       }
       case "undo": {
+        if (bundled() && state.exchange) {
+          state.exchange=false;state.issue="";refresh(row());return;
+        }
         if (state.undo === null) return;
         const previous = state.undo;
         state.undo = null;
@@ -297,10 +366,24 @@ const StrategyLesson = (() => {
         break;
       case "hint-more": state.hint++; focus = "strategy-help"; break;
       case "keys": state.keys = !state.keys; break;
-      case "next":
-        state = fresh([...state.results,{level:state.level,wrong:state.wrong}],state.keys);
+      case "independent": {
+        if(state.phase!=="done" || !canConfirm())return;
+        const evidence={level:state.level,wrong:state.wrong};
+        const repeated=repeatedConfirmation();
+        if(!repeated)try { localStorage.setItem(confirmationHistory,JSON.stringify([...seenConfirmations(),confirmationKey()])); } catch {}
+        state={...fresh(state.results,state.keys),phase:"answer",confirmation:evidence,confirmationRepeated:repeated,
+          values:labels(confirmationRow(original()),true).map(()=>"")};
+        focus="strategy-prompt";
+        break;
+      }
+      case "next": {
+        if(state.phase!=="done")return;
+        const outcome={level:state.level,wrong:state.wrong};
+        const evidence=state.confirmation?{...state.confirmation,confirmation:{...outcome,repeated:state.confirmationRepeated}}:outcome;
+        state = fresh([...state.results,evidence],state.keys);
         focus = "strategy-prompt";
         break;
+      }
       case "practice": {
         const source = state.results.length;
         const previous = loadExtra();

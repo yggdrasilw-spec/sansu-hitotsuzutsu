@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {stages, target, preferredPair, pairChoice, operationIssue, answerIssue, work} = require("../strategy-data.js");
+const {stages, target, preferredPair, pairChoice, operationIssue, answerIssue, work, confirmationRow} = require("../strategy-data.js");
 
 test("each original exercise requires a valid method and preserves every amount", () => {
   const expressions = new Set();
@@ -32,6 +32,23 @@ test("each original exercise requires a valid method and preserves every amount"
     }
   }
   assert.equal(expressions.size,24);
+});
+
+test("first grouping and its new confirmation use distinct neighboring pairs that make a ten",()=>{
+  const seen=new Set(stages.flatMap(stage=>stage.rows.filter(q=>q.kind==="pair").map(q=>q.numbers.slice().sort((a,b)=>a-b).join("+"))));
+  for(const q of stages[0].rows){
+    const fresh=confirmationRow(q);
+    const key=fresh.numbers.slice().sort((a,b)=>a-b).join("+");
+    assert.ok(!seen.has(key));
+    seen.add(key);
+    for(const item of [q,fresh]){
+      const group=preferredPair(item);
+      assert.equal(group[1]-group[0],1);
+      const w=work(item,group);
+      assert.equal(w.first.reduce((sum,n)=>sum+n%10,0),10);
+      assert.equal(w.middle+w.rest,item.numbers.reduce((sum,n)=>sum+n,0));
+    }
+  }
 });
 
 test("different valid orders are accepted, skipped or repeated terms do not count", () => {

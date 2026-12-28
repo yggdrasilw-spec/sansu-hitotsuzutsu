@@ -1,3 +1,16 @@
+.strategy-counters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.3rem; margin:.3rem 0; }
+.strategy-counters > span { display:flex; align-items:center; gap:.12rem; }
+.strategy-counters .strategy-ones { display:grid; grid-template-columns:repeat(5,.3rem); }
+.strategy-counters i { display:block; background:currentColor; }
+.strategy-rods i { inline-size:.25rem; block-size:1rem; border-radius:2px; }
+.strategy-ones i { inline-size:.3rem; block-size:.3rem; border-radius:50%; }
+.strategy-tiles .strategy-counters { justify-content:center; }
+.strategy-tiles [data-bundled] .strategy-counters { visibility:hidden; }
+#strategy-move .strategy-counters { gap:.7rem; min-block-size:2rem; }
+#strategy-move .strategy-rods i { inline-size:.45rem; block-size:1.6rem; }
+#strategy-move .strategy-ones { grid-template-columns:repeat(5,.55rem); gap:.18rem; }
+#strategy-move .strategy-ones i { inline-size:.55rem; block-size:.55rem; }
+
 .strategy-lesson {
   max-width: 40rem;
 }
