@@ -111,7 +111,7 @@ const GradeFourNextModel = (() => {
     const setup=notebook?.setup;
     const trial=notebook && current?.kind==="trial" ? current.trial : undefined;
     const mark=(yes)=>yes?' data-notebook-guide':"";
-    const dropped=notebook && current?.kind==="drop" && current.round>0;
+    const dropped=notebook && fadeDrop && current?.kind==="drop" && current.round>0;
     const grid=(value,index,style="",padding=false,active=false,currentRow=false)=>{
       const chars=value==null ? ["□"] : [...String(value)];
       const start=index+1-chars.length;
@@ -195,10 +195,31 @@ const GradeFourNextModel = (() => {
         tiles(placed,"hundred")+tiles(small,"loose")+'</span>').join("")+'</div>';
   }
 
+  function storyGroups({math,d}) {
+    const {quotient,remainder}=math;
+    const boxes=Array.from({length:quotient},()=>'<i>'+d+'こ</i>').join("");
+    return '<div class="g4next-story-groups"><p>いっぱいの 箱 '+quotient+'こ</p>'+
+      '<div class="g4next-story-boxes" aria-hidden="true">'+boxes+'</div>'+
+      '<p>箱に 入っていない 玉 '+remainder+'こ</p>'+
+      '<div class="g4next-story-loose" aria-hidden="true">'+'<i></i>'.repeat(remainder)+'</div></div>';
+  }
+
+  function invariantDiagram({n,d,reduced,divisor,factor},step,support) {
+    const equation='<p data-read-question>'+n+' ÷ '+d+'</p>';
+    const smaller='<div class="g4next-pieces"><span>両方を '+factor+'で わる ↓</span>'+
+      '<span data-read-question>'+reduced+' ÷ '+divisor+'</span></div>';
+    if(step?.kind!=="remainder") return equation+(support?smaller:"");
+    const rest=reduced%divisor;
+    const units=Array.from({length:rest},()=>'<i>'+factor+'</i>').join("");
+    return equation+smaller+'<p>小さく した ときの あまり　'+rest+'</p>'+
+      '<div class="g4next-story-boxes" aria-hidden="true">'+units+'</div>'+
+      '<p>'+(rest ? "一つを "+factor+"に もどすと、もとの あまりは いくつ？" :
+        "あまりが ないときは、もとの 式では どうなる？")+'</p>';
+  }
+
   function visual(model,current,support,guess) {
     const d=model.d;
-    if(model.kind==="invariant") return '<p data-read-question>'+model.n+" ÷ "+d+"</p>"+
-      (support ? '<div class="g4next-pieces"><span>両方を '+model.factor+'で わる ↓</span><span data-read-question>'+model.reduced+" ÷ "+model.divisor+"</span></div>" : "");
+    if(model.kind==="invariant") return invariantDiagram(model,current,support);
     const round=model.math?.rounds[current?.round] || null;
     const partial=round?.partial || model.n;
     const expectedGuess=Number(String(guess??"").normalize("NFKC").trim());
@@ -256,7 +277,11 @@ const GradeFourNextModel = (() => {
     }
     if(model.kind==="position") return coordinates({...model,index:current?.axis??2},support);
     if(model.kind==="chunks") return chunks(model,completed,share);
-    if(model.kind==="work") return work(model,current,completed,entry,drop,fadeDrop,notebook)+(support && !drop ? visual(model,current,true,guess) : "");
+    if(model.kind==="work") {
+      const groups=model.story && (current?.kind.startsWith("story") || solved);
+      return work(model,current,completed,entry,drop,fadeDrop,notebook)+
+        (groups ? storyGroups(model) : support && !drop ? visual(model,current,true,guess) : "");
+    }
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
     const context={current,completed,support,guess,solved,guide,paint};
     if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))

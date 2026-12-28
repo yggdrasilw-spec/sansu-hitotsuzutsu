@@ -354,3 +354,29 @@
   width: .54rem;
   height: .54rem;
 }
+
+.g4next-story-groups {
+  margin-block: .55rem;
+  padding: .1rem .5rem .55rem;
+  border-inline-start: 4px solid #42618a;
+  background: #f3f7fc;
+}
+.g4next-story-boxes, .g4next-story-loose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+.g4next-story-boxes i {
+  padding: .1rem .3rem;
+  border: 1px solid #42618a;
+  border-radius: .2rem;
+  background: #eef4fb;
+  font-style: normal;
+}
+.g4next-story-loose i {
+  width: .75rem;
+  height: .75rem;
+  border: 1px solid #875107;
+  border-radius: 50%;
+  background: #fff0bf;
+}

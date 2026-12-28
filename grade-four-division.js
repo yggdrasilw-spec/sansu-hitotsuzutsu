@@ -233,6 +233,9 @@ const GradeFourDivision = (() => {
     ]};
   }
 
+  const oldThreeDigitDivisor=seed=>workTask((103+seed*6)*(2+seed%5)+seed%8,103+seed*6,"work");
+  const threeDigitDivisor=seed=>seed===2 ? workTask(568,115,"work") : oldThreeDigitDivisor(seed);
+
   const stages=[
     stage("百の まとまりと ばらに 分けて わる",[column,divide],mental),
     {...stage("たてる・かける・ひくを 一けたずつ",[column],firstRound),firstRound:true},
@@ -247,17 +250,19 @@ const GradeFourDivision = (() => {
       twoDigitDivisor:true,trialNotebook:true,legacyBuild:trialQuotient},
     {...stage("二けたで わって 二けたの 商を 書く",[column],twoDigitQuotient),dropPractice:true,
       twoDigitQuotient:true,legacyBuild:oldTwoDigitQuotient},
-    stage("三けたの 数で わる",[column],n=>workTask((103+n*6)*(2+n%5)+n%8,103+n*6,"work")),
+    {...stage("三けたの 数で わる",[column],threeDigitDivisor),
+      extendedNotebook:true,legacyBuild:oldThreeDigitDivisor},
     stage("同じ 数で わって、あまりを もどす",[same,properties],invariant),
-    stage("文章から、商や あまりの 使い方を 決める",[column],n=>{
+    {...stage("文章から、商や あまりの 使い方を 決める",[column],n=>{
       const d=11+n;
       const total=d*(3+n%3)+1+n%6;
       const type=n%3;
       const story=["いっぱいの 箱は 何こ？","箱に 入らずに 残る 玉は 何こ？","玉を ぜんぶ 入れる には 箱は 何こ いる？"][type];
       return workTask(total,d,"work",{type,text:"玉が "+total+"こ。箱一つに "+d+"こ 入ります。"+story});
-    }),
-    stage("別の わり算を 自分で たしかめる",[column,same],n=>n%3===1 ?
+    }),extendedNotebook:true},
+    {...stage("別の わり算を 自分で たしかめる",[column,same],n=>n%3===1 ?
       invariant(n+13) : workTask((19+n)*(31+n)+3+n%4,19+n,"work"),true),
+      extendedNotebook:true,dropPractice:true},
   ];
   // Only the return path from the two-digit film. Reuse the existing
   // diagram, trace, support and scoring. Seeds 7–9 are separate examples.
