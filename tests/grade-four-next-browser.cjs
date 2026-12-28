@@ -58,6 +58,12 @@ async function main(){
         for(const step of steps) {
           if(step.options) document.querySelector("#g4next-option-"+step.answer).click();
           else {
+            const digit=document.querySelector(".drop-entry #g4next-value");
+            if(step.kind==="drop" && digit) {
+              digit.value=step.digit;
+              digit.dispatchEvent(new Event("input",{bubbles:true}));
+              document.querySelector("#g4next-check").click();
+            }
             const input=document.querySelector("#g4next-value");
             input.value=step.answer;
             input.dispatchEvent(new Event("input",{bubbles:true}));

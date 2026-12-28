@@ -228,3 +228,42 @@
   min-height: 44px;
   font: inherit;
 }
+
+.g4next-first-round[data-notebook-phase="quotient"] { --notebook-ink: #245596; }
+.g4next-first-round[data-notebook-phase="multiply"] { --notebook-ink: #256849; }
+.g4next-first-round[data-notebook-phase="subtract"] { --notebook-ink: #a2333f; }
+.g4next-first-round[data-notebook-phase="drop"] { --notebook-ink: #875107; }
+.g4next-first-round .g4next-phases [aria-current="step"],
+.g4next-first-round .g4next-round-entry {
+  border-color: var(--notebook-ink, #42618a);
+}
+.g4next-first-round [data-notebook-guide] {
+  position: relative;
+  background: #fff5da;
+  outline: 2px dashed var(--notebook-ink, #42618a);
+  outline-offset: -2px;
+}
+.g4next-first-round .g4next-divisor[data-notebook-guide] {
+  align-self: start;
+  margin-top: calc(2.8rem + 2px);
+  padding-top: 0;
+}
+.g4next-drop-arrow {
+  position: absolute;
+  right: .1rem;
+  top: -.8rem;
+  color: var(--notebook-ink);
+  line-height: .85rem;
+  font-size: 1rem;
+  background: #fff5da;
+  pointer-events: none;
+}
+.g4next-first-round .g4next-written-span input {
+  text-align: end;
+  padding-inline-end: .78rem;
+}
+.g4next-first-round .g4next-paper-row.setup-no-side { border-left-color: transparent; }
+.g4next-first-round .g4next-paper-row.setup-no-top { border-top-color: transparent; }
+.g4next-first-round .g4next-paper-row:not(.dividend) {
+  padding-inline-start: 2px;
+}

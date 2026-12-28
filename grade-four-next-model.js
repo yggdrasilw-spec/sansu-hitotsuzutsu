@@ -103,10 +103,15 @@ const GradeFourNextModel = (() => {
       text([193,199],"横")+text([119,115],"奥")+text([45,49],"高さ")+text([32,198],"0"),"横・たて・高さの 目盛りと 目標の 点");
   }
 
-  function work(model,current,completed,entry="",drop,fadeDrop) {
+  function work(model,current,completed,entry="",drop,fadeDrop,notebook) {
     const {n,d,math,story}=model;
     const length=math.digits.length;
-    const grid=(value,index,style="",padding=false,active=false)=>{
+    const round=math.rounds[current?.round];
+    const hint=notebook?.hint;
+    const setup=notebook?.setup;
+    const mark=(yes)=>yes?' data-notebook-guide':"";
+    const dropped=notebook && current?.kind==="drop" && current.round>0;
+    const grid=(value,index,style="",padding=false,active=false,currentRow=false)=>{
       const chars=value==null ? ["□"] : [...String(value)];
       const start=index+1-chars.length;
       return '<div class="g4next-paper-row '+style+'" style="--digits:'+length+'">'+
@@ -117,8 +122,24 @@ const GradeFourNextModel = (() => {
           }
           if (drop && style==="drop-active")
             return '<span>'+(i===index ? drop.target : i===index-1 && current.left>0 ? current.left : "")+'</span>';
-          if (active && entry && i===index) return '<span>'+entry+'</span>';
-          return '<span>'+((padding && i===index ? "↓" : "")+(chars[i-start]??""))+'</span>';
+          if (dropped && style==="drop-entry") {
+            if(i===index) {
+              const arrow=hint && !notebook.written ? '<b class="g4next-drop-arrow" aria-hidden="true">↓</b>' : "";
+              return '<span'+mark(hint)+'>'+arrow+(notebook.written?current.digit:entry)+'</span>';
+            }
+            return '<span'+mark(hint && i===index-1 && current.left>0)+'>'+
+              (i===index-1 && current.left>0 ? current.left : "")+'</span>';
+          }
+          if (active && entry && i<=index){
+            if(i!==index) return "";
+            return '<span class="g4next-written-span" style="grid-column:1 / span '+(index+1)+'">'+entry+'</span>';
+          }
+          const currentOperand=hint && round && i<=round.index && i>=round.index+1-String(round.partial).length &&
+            (style==="dividend" && current.round===0 && ["quotient","subtract"].includes(current.kind) ||
+             style==="partial" && currentRow && ["quotient","subtract"].includes(current.kind));
+          return '<span'+mark(currentOperand || hint && style==="dividend" && dropped && i===round.index ||
+            hint && style==="product" && currentRow && current.kind==="subtract" && chars[i-start]!==undefined)+'>'+
+            ((padding && i===index ? "↓" : "")+(chars[i-start]??""))+'</span>';
         }).join("")+"</div>";
     };
     const has=(kind,round)=>completed.some(step=>step.kind===kind && step.round===round);
@@ -131,19 +152,24 @@ const GradeFourNextModel = (() => {
     const showHistory=completed.length || current?.round!==undefined;
     return '<div class="g4next-paper"><p data-read-question>'+n+" ÷ "+d+"</p>"+
       (story ? '<p id="g4next-story">'+story+"</p>" : "")+
-      '<div class="g4next-notebook" aria-label="筆算の 記録"><span class="g4next-divisor" aria-hidden="true">'+d+'</span>'+
+      '<div class="g4next-notebook" aria-label="筆算の 記録"><span class="g4next-divisor"'+
+      (notebook ? mark(hint && ["quotient","multiply"].includes(current?.kind)) : ' aria-hidden="true"')+'>'+(setup===undefined||setup>=3?d:"")+'</span>'+
       '<div><div class="g4next-paper-row g4next-quotient" style="--digits:'+length+'">'+
-      math.digits.map((_,i)=>"<span>"+(entry && quotients[i]==="□" ? entry : quotients[i]??"")+"</span>").join("")+"</div>"+
-      grid(n,length-1,"dividend")+
-      (showHistory ? rows.map((r,i)=>{
+      math.digits.map((_,i)=>'<span'+mark(hint && current?.kind==="multiply" && i===round?.index)+'>'+
+        (setup!==undefined ? "" : entry && quotients[i]==="□" ? entry : quotients[i]??"")+'</span>').join("")+"</div>"+
+      grid(setup===0?"":n,length-1,"dividend"+(setup===undefined?"":setup<2?" setup-no-side setup-no-top":setup<4?" setup-no-top":""))+
+      (showHistory && setup===undefined ? rows.map((r,i)=>{
         if(i>0 && i>(current?.round ?? rows.length-1)) return "";
         const lines=[];
         if(i>0 && (has("drop",i) || current?.kind==="drop" && current.round===i))
           lines.push(drop && current?.kind==="drop" && current.round===i ? grid(null,r.index,"drop-active") :
-            grid(has("drop",i)?r.partial:null,r.index,"partial",!fadeDrop && current?.kind==="drop"&&current.round===i));
+            dropped && current.round===i ? grid(null,r.index,"drop-entry") :
+            grid(has("drop",i)?r.partial:null,r.index,"partial",!fadeDrop && current?.kind==="drop"&&current.round===i,false,current?.round===i));
         if(has("multiply",i) || current?.kind==="multiply"&&current.round===i)
-          lines.push(grid(has("multiply",i)?r.product:null,r.index,"product",false,current?.kind==="multiply"&&current.round===i));
-        if(has("subtract",i) || current?.kind==="subtract"&&current.round===i)
+          lines.push(grid(has("multiply",i)?r.product:null,r.index,"product",false,current?.kind==="multiply"&&current.round===i,current?.round===i));
+        const movedIntoNextRow=notebook && (has("drop",i+1) ||
+          current?.kind==="drop" && current.round===i+1);
+        if(!movedIntoNextRow && (has("subtract",i) || current?.kind==="subtract"&&current.round===i))
           lines.push(grid(has("subtract",i)?r.remainder:null,r.index,"remainder",false,current?.kind==="subtract"&&current.round===i));
         return lines.join("");
       }).join("") : "")+"</div></div></div>";
@@ -180,7 +206,7 @@ const GradeFourNextModel = (() => {
       '<p data-read-question>ためしに '+example+"回分 → "+d+"×"+example+"。点線を こえると 多すぎます。</p></figure>";
   }
 
-  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint}={}) {
+  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint,notebook}={}) {
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
     if(model.kind==="net-build") {
@@ -208,7 +234,7 @@ const GradeFourNextModel = (() => {
     }
     if(model.kind==="position") return coordinates({...model,index:current?.axis??2},support);
     if(model.kind==="chunks") return chunks(model,completed,share);
-    if(model.kind==="work") return work(model,current,completed,entry,drop,fadeDrop)+(support && !drop ? visual(model,current,true,guess) : "");
+    if(model.kind==="work") return work(model,current,completed,entry,drop,fadeDrop,notebook)+(support && !drop ? visual(model,current,true,guess) : "");
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
     const context={current,completed,support,guess,solved,guide,paint};
     if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))
