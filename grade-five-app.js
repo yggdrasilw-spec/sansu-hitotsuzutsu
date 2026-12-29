@@ -56,7 +56,7 @@ const GradeFiveLesson = (() => {
   const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
   const reductionStage=()=>stage().kind==="frac-reduce";
   const commonStage=()=>stage().kind==="frac-common";
-  const arithmeticStage=()=>["frac-add","frac-sub"].includes(stage().kind);
+  const arithmeticStage=()=>["frac-add","frac-sub","frac-mixed"].includes(stage().kind);
   const showArithmeticExample=()=>arithmeticStage() && !state.results.length && !state.recovery &&
     !state.passed && !state.offer && !state.value && !state.help && !state.firstMiss && !state.geometry?.arithmeticStarted;
   const showCommonExample=()=>commonStage() && !state.results.length && !state.recovery &&
@@ -85,7 +85,8 @@ const GradeFiveLesson = (() => {
     if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
     if (showCommonExample()) return "お手本、1/2 と 1/3。2本の 帯の 区切りを そろえよう。";
     if (showArithmeticExample()) return GradeFiveDivisionFraction.arithmeticExampleTitle(stage().kind)+
-      "。2本の 帯を 同じ 大きさに 区切ってから "+(stage().kind==="frac-sub"?"取ろう。":"つなごう。");
+      (stage().kind==="frac-mixed" ? "。まず 1の 帯を 分けよう。" :
+        "。2本の 帯を 同じ 大きさに 区切ってから "+(stage().kind==="frac-sub"?"取ろう。":"つなごう。"));
     if (showReduceExample()) return state.geometry?.reduceExample===1 ?
       "4こずつ まとめると、色の ある 組は 2つ。全部の 組は 3つ。色の 長さは 同じ。" :
       "お手本、8/12。4こずつ まとめる ボタンを おそう。";
@@ -379,7 +380,7 @@ const GradeFiveLesson = (() => {
       const nextCommonControl=focus.startsWith("g5-common-") && (!target || target.disabled) ?
         panel.querySelector("#g5-common-a:not(:disabled), #g5-common-b:not(:disabled), #g5-common-reset") : null;
       const nextArithmeticControl=focus.startsWith("g5-arithmetic-") && (!target || target.disabled) ?
-        panel.querySelector("#g5-arithmetic-left, #g5-arithmetic-right, #g5-arithmetic-apply, #g5-value, #g5-arithmetic-start") : null;
+        panel.querySelector("#g5-arithmetic-convert, #g5-arithmetic-left, #g5-arithmetic-right, #g5-arithmetic-apply, #g5-value, #g5-arithmetic-start") : null;
       const practiceFocus = focus.startsWith("g5-pc-") && (!target || target.disabled) ?
         panel.querySelector('[data-choice], [data-geometry]:not([data-geometry="reset"])') : null;
       (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || nextCommonControl || nextArithmeticControl || practiceFocus || target || panel.querySelector("#g5-prompt")).focus();

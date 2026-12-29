@@ -78,16 +78,21 @@ const GradeFiveDivisionFraction = (() => {
   const arithmeticSamples={
     "frac-add":{kind:"frac-add",n:1,d:2,p:1,e:7,common:14},
     "frac-sub":{kind:"frac-sub",n:3,d:4,p:1,e:6,common:12},
+    "frac-mixed":{kind:"frac-mixed",whole:1,subtract:true,n:1,d:2,p:2,e:3,common:6},
   };
+
+  const isSubtraction=m=>m.kind==="frac-sub" || m.subtract;
+  const leftNumerator=m=>(m.whole||0)*m.d+m.n;
 
   function arithmeticResult(first,second,common,subtract) {
     const total=subtract ? first-second : first+second;
-    const rows=total>common ? 2 : 1;
+    // Keep a fully removed whole visible in a subtraction.
+    const rows=Math.max(1,Math.ceil((subtract ? first : total)/common));
     return '<div class="g5-df-arithmetic-result" aria-label="計算した 帯">'+
       Array.from({length:rows},(_,row)=>{
         const start=row*common;
-        const painted=Math.min(common,total-start);
-        const label=rows===2 ? "答えの 帯 "+(row+1)+"本目" : "答えの 帯";
+        const painted=Math.max(0,Math.min(common,total-start));
+        const label=rows>1 ? "答えの 帯 "+(row+1)+"本目" : "答えの 帯";
         return strips(painted,common,label,i=>{
           const cell=start+i;
           if(subtract) return total<=cell && cell<first ? " g5-df-removed" : "";
@@ -99,30 +104,44 @@ const GradeFiveDivisionFraction = (() => {
   }
 
   function arithmeticTapes(m,s,button,example=false) {
-    const subtract=m.kind==="frac-sub";
+    const subtract=isSubtraction(m);
     const c=m.common;
-    const first=m.n*(c/m.d), second=m.p*(c/m.e);
+    const n=leftNumerator(m);
+    if(m.whole && !s.arithmeticConverted) return '<div class="g5-df-reduction g5-df-arithmetic g5-df-mixed">'+
+      Array.from({length:m.whole},(_,i)=>strips(1,1,(i+1)+"本目の 1")).join("")+
+      strips(m.n,m.d,"上の 帯の はんぱ　"+data.fmt([m.n,m.d]))+
+      strips(m.p,m.e,"下の 帯　"+data.fmt([m.p,m.e]))+
+      button("arithmetic-convert","1の 帯も "+m.d+"等分する",' data-geometry="model-arithmetic-convert"',"primary")+'</div>';
+    const first=n*(c/m.d), second=m.p*(c/m.e);
     const left=s.arithmeticLeft || m.d===c, right=s.arithmeticRight || m.e===c;
     const ready=left && right;
     const applied=s.arithmeticApplied===true;
-    const tape=(side,n,d,aligned,label)=>'<div class="g5-df-arithmetic-operand">'+
-      strips(aligned?n*c/d:n,aligned?c:d,label+"　"+data.fmt([n,d])+
-        (aligned?"　→　"+data.fmt([n*c/d,c]):""))+
-      (aligned?"":button("arithmetic-"+side,label+"を "+c+"等分する",
-        ' data-geometry="model-arithmetic-'+side+'"'))+'</div>';
+    const tape=(side,numerator,d,aligned,label)=>{
+      const pieces=aligned?numerator*c/d:numerator, partitions=aligned?c:d;
+      const rows=Math.max(1,Math.ceil(pieces/partitions));
+      return '<div class="g5-df-arithmetic-operand">'+
+        '<p data-read-question>'+label+"　"+data.fmt([numerator,d])+
+        (aligned && d!==c?"　→　"+data.fmt([pieces,c]):"")+'</p>'+
+        Array.from({length:rows},(_,row)=>strips(Math.min(partitions,pieces-row*partitions),
+          partitions,rows>1?(row+1)+"本目":"")).join("")+
+        (aligned?"":button("arithmetic-"+side,label+"を "+c+"等分する",
+          ' data-geometry="model-arithmetic-'+side+'"'))+'</div>';
+    };
     const out=applied ? arithmeticResult(first,second,c,subtract) :
       ready ? button("arithmetic-apply",subtract ? "下の 帯の 色の 分を、上から 取る" : "下の 帯の 色の 分を、上に つなぐ",
         ' data-geometry="model-arithmetic-apply"',"primary") :
         '<p>2本とも 同じ '+c+'等分に してから '+(subtract?"取ろう。":"つなごう。")+'</p>';
     return '<div class="g5-df-reduction g5-df-arithmetic"><p>帯1本の 長さは どちらも 1。</p>'+
-      tape("left",m.n,m.d,left,"上の 帯")+tape("right",m.p,m.e,right,"下の 帯")+out+
-      (!example && (s.arithmeticLeft||s.arithmeticRight||applied) ?
+      (m.whole?'<p data-read-question>1の 帯も 分けると、上は 1/'+m.d+'が '+n+'こ。</p>':"")+
+      tape("left",n,m.d,left,"上の 帯")+tape("right",m.p,m.e,right,"下の 帯")+out+
+      (!example && (s.arithmeticConverted||s.arithmeticLeft||s.arithmeticRight||applied) ?
         button("arithmetic-reset","はじめの 帯に 戻す",' data-geometry="model-arithmetic-reset"') : "")+'</div>';
   }
 
   function arithmeticExampleTitle(kind) {
     const m=arithmeticSamples[kind];
-    return "お手本　"+data.fmt([m.n,m.d])+(kind==="frac-sub"?" − ":" ＋ ")+data.fmt([m.p,m.e]);
+    return "お手本　"+(m.whole?m.whole+" と ":"")+data.fmt([m.n,m.d])+
+      (isSubtraction(m)?" − ":" ＋ ")+data.fmt([m.p,m.e]);
   }
 
   function arithmeticExample(kind,s,button) {
@@ -394,12 +413,14 @@ const GradeFiveDivisionFraction = (() => {
       if(side==="b" && b*m.e<2*m.common) return {...s,commonB:b+1};
       return s;
     }
-    if((m.kind==="frac-add" || m.kind==="frac-sub") && action.startsWith("model-arithmetic-")) {
+    if(Object.hasOwn(arithmeticSamples,m.kind) && action.startsWith("model-arithmetic-")) {
       if(action==="model-arithmetic-reset") return {arithmeticStarted:true};
+      const q=s.arithmeticStarted ? m : arithmeticSamples[m.kind];
+      if(action==="model-arithmetic-convert" && q.whole) return {...s,arithmeticConverted:true};
+      if(q.whole && !s.arithmeticConverted) return s;
       if(action==="model-arithmetic-left") return {...s,arithmeticLeft:true};
       if(action==="model-arithmetic-right") return {...s,arithmeticRight:true};
       if(action==="model-arithmetic-apply") {
-        const q=s.arithmeticStarted ? m : arithmeticSamples[m.kind];
         if((s.arithmeticLeft || q.d===q.common) && (s.arithmeticRight || q.e===q.common))
           return {...s,arithmeticApplied:true};
       }
