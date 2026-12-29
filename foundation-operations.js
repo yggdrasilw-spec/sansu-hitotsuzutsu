@@ -51,6 +51,7 @@ const FoundationOperationsLesson = (() => {
       return d.trays.length===q.trays && d.trays.every(count=>count===each) && Number(d.answers.each)===each;
     }
     if(q.kind==="relative") return d.answers.place===String(q.put) && d.answers.read===String(q.other);
+    if (q.kind === "sub-part") return d.answers.part === "1";
     if (q.kind === "same-number") return d.answers.op === (q.change > 0 ? "0" : "1");
     if (q.kind === "scene") {
       if (!q.options) return d.sceneStep === 3;
@@ -193,6 +194,51 @@ const FoundationOperationsLesson = (() => {
         button("intro",action,'class="primary" data-action-cue="action"')+'</div>';
     }
 
+    const subtractionText = {
+      remain:["さいしょ","わたした あと","まだ ある ぶん","わたした 分は 下で からに なるよ。まだ ある 分を 見よう。"],
+      difference:["多い さら","少ない さら","多い ぶん","上と 下を 1こずつ くらべよう。下に 相手が いない 分を 見よう。"],
+      shortage:["めあて","いま","たりない ぶん","めあてと いまを 1こずつ くらべよう。下の からの ますを 見よう。"],
+    };
+
+    function subtractionBoard(q,selected,interactive) {
+      const [top,bottom]=subtractionText[q.mode];
+      const chips = (count, filled) => Array.from({length:count},()=>
+        '<i class="'+(filled?"fo-sub-fill":"")+'"></i>').join("");
+      const group = part => {
+        const resultPart=part===1;
+        const count=resultPart?q.whole-q.part:q.part;
+        const stillThere = q.mode==="remain"?resultPart:!resultPart;
+        const rows='<span class="fo-sub-cells" aria-hidden="true">'+chips(count,true)+
+          '</span><span class="fo-sub-cells" aria-hidden="true">'+chips(count,stillThere)+'</span>';
+        const aria=' aria-label="上は '+count+'。下は '+(stillThere?count:"から")+'。"';
+        return interactive
+          ? button("quantitypart-"+part,rows,aria+' aria-pressed="'+(selected===part)+'"')
+          : '<div class="fo-sub-group"'+aria+' data-picked="'+(selected===part)+'">'+rows+'</div>';
+      };
+      return '<div class="fo-sub-board" role="group" aria-label="どの ぶんか くらべる 図">'+
+        '<div class="fo-sub-labels"><span>'+top+'</span><span>'+bottom+'</span></div>'+
+        (q.flip?[1,0]:[0,1]).map(group).join("")+'</div>';
+    }
+
+    function subtractionExample(step) {
+      const modes=["remain","difference","shortage"];
+      if(step>=modes.length*2) return "";
+      const q={mode:modes[Math.floor(step/2)],whole:6,part:4,flip:step>=2};
+      const [, , answer, guide]=subtractionText[q.mode];
+      const shown=step%2===1;
+      return '<div class="question"><small>べつの 見本</small><p>'+guide+'</p>'+
+        subtractionBoard(q,shown?1:undefined,false)+
+        (shown?'<p>6 − 4 ＝ 2。'+answer+'は 2こ。</p>':"")+
+        button("intro",shown?(step===5?"れんしゅうへ":"つぎの 見本へ"):answer+'を 見る','class="primary" data-action-cue="action"')+'</div>';
+    }
+
+    function subtractionActivity(q,d) {
+      const part=d.answers.part===undefined?undefined:Number(d.answers.part);
+      return '<p data-read-text>'+q.story+'</p>'+
+        '<p data-action-cue="choose">あてはまる ぶんを、図で えらぼう。</p>'+
+        subtractionBoard(q,part,true)+(d.help?'<p>'+subtractionText[q.mode][3]+'</p>':"");
+    }
+
     const numberExpression = q => q.start+(q.change>0?" ＋ ":" − ")+Math.abs(q.change)+" ＝ "+q.goal;
 
     function makeNumberActivity(q,d,guided) {
@@ -295,6 +341,7 @@ const FoundationOperationsLesson = (() => {
       }
       if (q.kind === "scene") return scene(q,d);
       if (q.kind === "same-number") return makeNumberActivity(q,d,state.index===0);
+      if (q.kind === "sub-part") return subtractionActivity(q,d);
       if (isNumber(q)) return numbers.activity(q,d,{button,toggle,input});
       if (q.kind === "operation") {
         const labels=["たし算","ひき算","かけ算"], signs=["＋","−","×"];
@@ -368,6 +415,7 @@ const FoundationOperationsLesson = (() => {
     function introduction() {
       const model=introductions[id], step=state.intro;
       if(id==="make-same-number" && step<4) return makeNumberExample(step);
+      if(id==="which-subtraction-part") return subtractionExample(step);
       if(!model||state.index!==0||!(step<2)) return "";
       return '<div class="question"><small>べつの 見本</small><p>'+model.text[step]+'</p>'+
         (id==="choose-operation"?storyTrays({a:2,b:3},step?[0,1,2]:[0],false):
@@ -385,8 +433,8 @@ const FoundationOperationsLesson = (() => {
         (example || (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
           ' '+(state.index+1)+' / '+lesson.items.length+(state.storyPair?'　別の 問題':'')+'</p>' +
           (d.done ? (q.kind==="same-number"?'<p class="fo-expression">'+numberExpression(q)+'</p>':"")+button("next",d.storyAid&&newStoryPair(q,lesson.items,results)?"別の 問題を 自分で":"つぎへ","class=\"primary\"") :
-          activity(q,d)+((q.kind==="same-number"?state.index>0:state.index===0||storyLesson&&d.storyIssue)?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
-          (d.help&&q.kind==="same-number"?"":d.help&&d.storyAid?storyHelp(q,d):d.help?'<p>'+ (d.storyGroups?"どの わくにも 同じ 数が 入るよ。1わくの 数と、わくの 数を 見よう。":lesson.hint)+'</p>'+(q.kind==="strip" && d.tried ?
+          activity(q,d)+((q.kind==="sub-part"||q.kind==="same-number"?state.index>0:state.index===0||storyLesson&&d.storyIssue)?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
+          (d.help&&(q.kind==="same-number"||q.kind==="sub-part")?"":d.help&&d.storyAid?storyHelp(q,d):d.help?'<p>'+ (d.storyGroups?"どの わくにも 同じ 数が 入るよ。1わくの 数と、わくの 数を 見よう。":lesson.hint)+'</p>'+(q.kind==="strip" && d.tried ?
             '<figure class="fo-strip-board fo-strip-sample">'+stripDiagram({start:0,length:4,size:2},[0,2],4)+
             '<figcaption>みほん。こまの はしと はしを そろえる。</figcaption></figure>' : ""):"")+(d.done||d.storyGroups&&d.storyGroups.length!==q.b?"":button("check","たしかめる",'class="primary"'))) :
           '<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
@@ -490,6 +538,7 @@ const FoundationOperationsLesson = (() => {
         if(change.message)message=change.message;
         if(change.focus)focusTarget=change.focus;
       }
+      if (op==="quantitypart" && q.kind==="sub-part") d.answers.part = String(i);
       if (op==="numbermodel" && q.kind==="same-number") {
         d.numberMoved = !d.numberMoved;
         message = "台に "+(d.numberMoved?q.goal:q.start)+q.unit+"。";
@@ -497,7 +546,7 @@ const FoundationOperationsLesson = (() => {
       if (op==="hint") {
         d.help = !d.help;
         if (storyLesson&&state.index>0&&d.help) d.storyAid = true;
-        if (q.kind==="same-number" && d.help) d.numberSupport = true;
+        if ((q.kind==="same-number" || q.kind==="sub-part") && d.help) d.numberSupport = true;
       }
       if (op==="storymodel" && d.storyAid) {
         d.storyModel = true;
@@ -510,9 +559,10 @@ const FoundationOperationsLesson = (() => {
           state.results.push({item:state.index,observation,
             ...(storyLesson?{question:storyKey(q),...(state.storyPair?{followUp:true}:{})}:{})});
           focusTarget = '[data-action="next"]';
-          message = q.kind==="same-number"?numberExpression(q)+"。できたよ。":"できたよ。";
+          message = q.kind==="same-number"?numberExpression(q)+"。できたよ。":
+            q.kind==="sub-part"?subtractionText[q.mode][2]+"が えらべたよ。":"できたよ。";
         } else {
-          const asked = subject ? subject.fields(q) : q.kind==="same-number" ? ["op"] : q.kind==="operation" ? ["op","total"] : q.kind==="share" ? ["each"] : q.kind==="relative" ? ["place","read"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
+          const asked = subject ? subject.fields(q) : q.kind==="sub-part" ? ["part"] : q.kind==="same-number" ? ["op"] : q.kind==="operation" ? ["op","total"] : q.kind==="share" ? ["each"] : q.kind==="relative" ? ["place","read"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
           const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
           if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
             message = "どの カードも、入るか 入らないかを えらぼう。";
@@ -521,7 +571,8 @@ const FoundationOperationsLesson = (() => {
           } else {
             d.tried = true;
             if(storyLesson&&state.index>0) d.storyIssue=d.answers.op!==String(q.op)?"operation":"number";
-            message = q.kind==="same-number"?"台の かずは ふえるかな、へるかな。お話を 読み直そう。":
+            message = q.kind==="sub-part"?"上と 下を くらべて、どの ぶんか えらび直そう。":
+              q.kind==="same-number"?"台の かずは ふえるかな、へるかな。お話を 読み直そう。":
               d.storyIssue==="operation"?"計算の しゅるいを えらび直そう。お話の「"+storyFocus(q)+"」の あたりを 読もう。":
               d.storyIssue==="number"?"計算の しゅるいは 合っています。式の 二つの 数を 見ながら、こたえを たしかめよう。":
               q.kind==="strip" && state.index===0?"こまの あいだの すきま、かさなり、おびから はみでた ところを みよう。":

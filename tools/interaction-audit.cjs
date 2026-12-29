@@ -57,7 +57,7 @@ const enclosureText = /(?:囲|かこ)(?:む|も|み|め|ま|ん|い)/u;
       rows.push({route,grade:grade(route.split("/")[0]),...result});
     }
     assert.deepEqual(errors,[]);
-    assert.equal(rows.length,943);
+    assert.equal(rows.length,944);
     const missing = rows.filter(row=>!row.cue);
     if (process.argv[2]) {
       const head = "grade\troute\tfirst-control\tvisible-input-modes\ttitle\n";

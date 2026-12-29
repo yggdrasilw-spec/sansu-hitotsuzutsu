@@ -43,6 +43,16 @@ const FoundationOperationsData = {
       {kind:"same-number", goal:8, start:6, change:2, noun:"タイル", unit:"まい"},
     ],
   },
+  "which-subtraction-part": {
+    title: "のこり・ちがい・たりない ぶん",
+    items: [
+      {kind:"sub-part", mode:"remain", whole:8, part:5, flip:false, story:"丸い シールが 8まい。5まいを わたしました。まだ あるのは どの ぶん？"},
+      {kind:"sub-part", mode:"difference", whole:7, part:3, flip:true, story:"上の さらは 7こ。下の さらは 3こ。上の さらが 多いのは どの ぶん？"},
+      {kind:"sub-part", mode:"shortage", whole:7, part:3, flip:false, story:"赤い 玉を 7こに します。まだ 3こです。たりないのは どの ぶん？"},
+      {kind:"sub-part", mode:"remain", whole:7, part:3, flip:true, story:"カードが 7まい。3まいを わたしました。まだ あるのは どの ぶん？"},
+      {kind:"sub-part", mode:"shortage", whole:9, part:6, flip:true, story:"タイルを 9まいに します。まだ 6まいです。たりないのは どの ぶん？"},
+    ],
+  },
   "measure-tiles": {
     title: "こまを ならべて ながさを はかる",
     hint: "おびの はしから、こまの はしを ぴったり つなごう。同じ ばしょに 2まい おかないよ。",

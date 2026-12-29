@@ -15,6 +15,7 @@ const SansuDbLinks = (() => {
     "fair-study-plan": "公平な 調査の 計画",
     "share-equally": "おなじ かずずつ わける",
     "relative-place": "まえ・うしろと ひだり・みぎ、うえ・した",
+    "which-subtraction-part": "のこり・ちがい・たりない ぶん",
     "make-same-number": "おなじ かずを たし算と ひき算で",
     "equation-scene": "しきに あう おはなし",
     "measure-tiles": "こまを ならべて ながさを はかる",
@@ -173,6 +174,7 @@ const SansuDbLinks = (() => {
   const steps = [
     ["share-equally/1","おなじ かずずつ わける","tb-n1-equal-share","s1-group-visual"],
     ["relative-place/1","まえ・うしろと ひだり・みぎ、うえ・した","tb-g1-position"],
+    ["which-subtraction-part/1","のこり・ちがい・たりない ぶん","o1-sub-meaning"],
     ["make-same-number/1","おなじ かずを たし算と ひき算で","n1-number-as-sumdiff"],
     ["equation-scene/1","しきに あう おはなし","tb-x1-read-expression"],
     ["measure-tiles/1","こまを ならべて ながさを はかる","tb-me1-arbitrary-unit"],
