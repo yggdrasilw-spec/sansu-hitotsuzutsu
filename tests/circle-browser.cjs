@@ -12,8 +12,13 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   const filled = value => evalIn("(()=>{const field=document.querySelector('#circle-value');field.value="+JSON.stringify(value)+
     ";field.dispatchEvent(new Event('input',{bubbles:true}));})()");
   const selected = i => evalIn("document.querySelector('#circle-choose-"+i+"').getAttribute('aria-pressed')");
+  const paint = () => send("Runtime.evaluate",{
+    expression:"new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",
+    awaitPromise:true,
+  });
   async function motion(points, finish="touchEnd") {
     await evalIn("document.querySelector('.circle-board').scrollIntoView({block:'center'})");
+    await paint();
     const screen = await evalIn("(()=>{const r=document.querySelector('.circle-board svg').getBoundingClientRect();return [r.left,r.top,r.width,r.height];})()");
     const [left,top,w,h] = screen;
     for (const [i,[x,y]] of points.entries()) {
@@ -22,6 +27,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       });
     }
     await send("Input.dispatchTouchEvent",{type:finish,touchPoints:[]});
+    await paint();
   }
 
   await dimensions(320,844,true);
