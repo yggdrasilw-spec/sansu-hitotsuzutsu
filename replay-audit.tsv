@@ -3,6 +3,7 @@ grade	route	classification	title
 1	relative-place/1	fixed-activity	まえ・うしろと ひだり・みぎ、うえ・した
 1	which-subtraction-part/1	fixed-activity	のこり・ちがい・たりない ぶん
 1	make-same-number/1	fixed-activity	おなじ かずを たし算と ひき算で
+1	which-equation-part/1	fixed-activity	□は おはなしの どの かず？
 1	equation-scene/1	fixed-activity	しきに あう おはなし
 1	measure-tiles/1	fixed-activity	こまを ならべて ながさを はかる
 1	cover-colour/1	fixed-activity	いろの ついた ところの ひろさ

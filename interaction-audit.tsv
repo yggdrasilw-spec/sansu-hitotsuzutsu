@@ -1,6 +1,7 @@
 grade	route	first-control	visible-input-modes	title
 1	share-equally/1	type	type	おなじ かずずつ わける
 1	relative-place/1	action	action	まえ・うしろと ひだり・みぎ、うえ・した
+1	which-equation-part/1	action	action	□は おはなしの どの かず？
 1	equation-scene/1	action	action	しきに あう おはなし
 1	which-subtraction-part/1	action	action	のこり・ちがい・たりない ぶん
 1	make-same-number/1	action	action	おなじ かずを たし算と ひき算で

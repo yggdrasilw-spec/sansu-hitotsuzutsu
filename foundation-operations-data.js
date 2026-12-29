@@ -53,6 +53,18 @@ const FoundationOperationsData = {
       {kind:"sub-part", mode:"shortage", whole:9, part:6, flip:true, story:"タイルを 9まいに します。まだ 6まいです。たりないのは どの ぶん？"},
     ],
   },
+  "which-equation-part": {
+    title: "□は おはなしの どの かず？",
+    items: [
+      {kind:"equation-part", start:9, change:-4, unknown:1, name:"カード", unit:"まい"},
+      {kind:"equation-part", start:8, change:-2, unknown:0, name:"しおり", unit:"まい"},
+      {kind:"equation-part", start:8, change:-2, unknown:2, name:"しおり", unit:"まい"},
+      {kind:"equation-part", start:8, change:-2, unknown:1, name:"しおり", unit:"まい"},
+      {kind:"equation-part", start:3, change:4, unknown:2, name:"木の実", unit:"こ"},
+      {kind:"equation-part", start:3, change:4, unknown:0, name:"木の実", unit:"こ"},
+      {kind:"equation-part", start:3, change:4, unknown:1, name:"木の実", unit:"こ"},
+    ],
+  },
   "measure-tiles": {
     title: "こまを ならべて ながさを はかる",
     hint: "おびの はしから、こまの はしを ぴったり つなごう。同じ ばしょに 2まい おかないよ。",

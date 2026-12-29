@@ -130,3 +130,22 @@
   outline: 2px solid #163f73;
   outline-offset: -2px;
 }
+
+.fo-equation-timeline {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .35rem;
+}
+.fo-equation-timeline > button, .fo-equation-chapter {
+  display: grid;
+  align-content: start;
+  padding: .42rem;
+  min-width: 0;
+  min-height: 44px;
+  text-align: center;
+  font-size: .9rem;
+}
+.fo-equation-chapter { border: 1px solid #526780; border-radius: .55rem; }
+.fo-equation-chapter[data-picked="true"] { outline: 2px solid #163f73; }
+.fo-equation-objects { display: flex; flex-wrap: wrap; justify-content: center; gap: .12rem; margin-top: .32rem; }
+.fo-equation-objects i { width: .7rem; height: .7rem; border-radius: 50%; background: #175683; }
