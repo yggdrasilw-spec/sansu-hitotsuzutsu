@@ -281,6 +281,39 @@ const BorrowLesson = (() => {
       '<div class="carry-actions">'+button("restart", "はじめから")+'</div>';
   }
 
+  const hunterKey = "sansu-hunter-borrow-v1";
+  function hunterResult() {
+    try {
+      const result = JSON.parse(sessionStorage.getItem(hunterKey));
+      const numbers = [result?.answered,result?.withoutHint,result?.withHint];
+      if (result?.version===1 && result.state==="returned" &&
+          numbers.every(n=>Number.isInteger(n) && n>=0 && n<=6) &&
+          result.withoutHint+result.withHint<=result.answered &&
+          result.run===(new URLSearchParams(location.search).get("run") || "")) return result;
+    } catch { /* No result is available in this tab. */ }
+    return null;
+  }
+  function hunterPractice(result) {
+    const returned = new URLSearchParams(location.search).has("hunterReturn");
+    const feedback = result ?
+      '<p role="status">ゲームで '+result.answered+'もん。ヒントなしで せいかい '+result.withoutHint+
+      'もん、ヒントを 見て せいかい '+result.withHint+'もん。</p>'+
+      '<p>自分で とけるかは、ひとつずつの 別の しきで たしかめよう。</p>' :
+      returned ? '<p>ひとつずつの 別の しきを、ここから つづけよう。</p>' : "";
+    return '<section aria-label="ゲームれんしゅう">'+feedback+
+      '<details><summary>ゲームで もうすこし れんしゅう</summary>'+
+      '<p>くりさがりを 6もん。じかんせいげんは ないよ。あとで、ここに もどれるよ。</p>'+
+      '<a class="back-link" id="borrow-hunter-launch" href="../keisan2/hikizan_hunter.html?practice=borrow-v1">幻獣ハンターを はじめる</a>'+
+      '</details></section>';
+  }
+
+  function launchHunter() {
+    const run = new URLSearchParams(location.search).get("run") || "";
+    try {
+      sessionStorage.setItem(hunterKey,JSON.stringify({version:1,state:"started",run,openedAt:Date.now()}));
+    } catch { /* The game and return link also work without storage. */ }
+  }
+
   function render(focus) {
     if (warmup()) return renderWarmup(focus);
     let work = summary;
@@ -300,8 +333,12 @@ const BorrowLesson = (() => {
         '<p id="borrow-status" class="carry-status" role="status">'+(feedback[state.issue] || "")+'</p>'+
         (kind ? button("hint", state.open ? "ヒントを とじる" : "ヒント", ' aria-expanded="'+state.open+'"')+help(kind, q) : "");
     }
+    const linked = unit==="borrow" && index===3;
+    const result = linked ? hunterResult() : null;
     panel.innerHTML = '<a class="back-link" href="#'+unit+'">れんしゅうを えらぶ</a>'+
-      '<h2 id="stage-title" tabindex="-1">'+stages[index].title+'</h2>'+work();
+      '<h2 id="stage-title" tabindex="-1">'+stages[index].title+'</h2>'+
+      (result ? hunterPractice(result) : "")+work()+(linked && !result ? hunterPractice(null) : "");
+    panel.querySelector("#borrow-hunter-launch")?.addEventListener("click",launchHunter);
     if (focus) {
       const target = panel.querySelector("#"+focus) || panel.querySelector("#borrow-prompt");
       target.focus({ preventScroll: true });
