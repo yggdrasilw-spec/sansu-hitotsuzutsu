@@ -25,8 +25,10 @@ const SorobanLesson = (() => {
     const twoPlaces = id === "soroban-g3" && stage === 3;
     const decimalPlaces = id === "soroban-g3" && stage === 5;
     const twoRodExample = exchangeTen || twoPlaces || decimalPlaces;
-    const hasExample = firstMoves || exchangeFive || twoRodExample;
-    const transferRows = decimalPlaces ? [[3.2, "+", 0.2, 1], [5.8, "-", 0.3, 1], [2.7, "+", 0.5, 1], [4.2, "-", 0.5, 1]] :
+    const tenThousand = id === "soroban-g3" && stage === 4;
+    const hasExample = firstMoves || exchangeFive || twoRodExample || tenThousand;
+    const transferRows = tenThousand ? [[3, "+", 5, 0, 4], [9, "-", 5, 0, 4], [1, "+", 6, 0, 4], [6, "-", 2, 0, 4]] :
+      decimalPlaces ? [[3.2, "+", 0.2, 1], [5.8, "-", 0.3, 1], [2.7, "+", 0.5, 1], [4.2, "-", 0.5, 1]] :
       twoPlaces ? [[32, "+", 14], [87, "-", 23], [28, "+", 16], [83, "-", 27]] :
       exchangeTen ? [[7, "+", 5], [13, "-", 7], [9, "+", 6], [14, "-", 8]] :
       exchangeFive ? [[4, "+", 3], [6, "-", 4], [1, "+", 4], [7, "-", 3]] :
@@ -38,7 +40,12 @@ const SorobanLesson = (() => {
     const offerTransfer = () => hasExample && !LessonRuns.ordinal && !saved.transfer && (saved.usedHint || saved.mistakes.length > 0) &&
       !saved.seenTransfer?.includes(transfer().id);
     let demo = 0;
-    const exampleSteps = decimalPlaces ? [
+    const exampleSteps = tenThousand ? [
+      [1, "れいは 1万＋2万。万の位の下の珠1こは、10000。", "万の位を 2ふやす"],
+      [3, "万の位に 1万の珠が3こ。3万は 30000。", "ひき算の れいへ"],
+      [9, "つぎは 9万−3万。上の珠は5万、下の珠は1こで1万。", "万の位を 3へらす"],
+      [6, "5万の珠と 1万の珠が残ったよ。6万は 60000。", "もんだいへ"],
+    ] : decimalPlaces ? [
       [28, "れいは 2.8＋0.4。右の軸で 0.1を 4つ ふやしたいね。", "一の位に 1を 入れる"],
       [38, "左の軸に1を 入れたよ。1は 0.1が10こ分。0.4だけ ふやすには、右の軸から0.6を もどそう。", "十分の一の位から 0.6を もどす"],
       [32, "1 ふやして 0.6 もどすと、0.4 ふえる。2.8＋0.4は 3.2。", "ひき算の れいへ"],
@@ -71,7 +78,8 @@ const SorobanLesson = (() => {
     function example() {
       if (!demo) return saved.index === 0 && !saved.demoSeen ?
         '<button type="button" class="quiet-button sb-example-open" id="sb-example" data-sb="example">' +
-        (decimalPlaces ? '小数の 珠の 入れかえを みる' :
+        (tenThousand ? '万の珠の お手本を みる' :
+          decimalPlaces ? '小数の 珠の 入れかえを みる' :
           twoPlaces ? '十と一を 分けて 動かす れいを みる' :
           exchangeTen ? '十の位との 珠の入れかえを みる' :
           exchangeFive ? '5と 1の珠の 入れかえを みる' : '珠の動かし方を みる') + '</button>' : "";
@@ -82,10 +90,10 @@ const SorobanLesson = (() => {
         const decimalRod = decimalPlaces && i === 1;
         const lower = [1,2,3,4].map(n => {
           const active = n <= digit % 5;
-          return bead(decimalRod ? "0.1" : "1", 66 + (n - 1) * 22 + (active ? 0 : 30), active);
+          return bead(tenThousand ? "1万" : decimalRod ? "0.1" : "1", 66 + (n - 1) * 22 + (active ? 0 : 30), active);
         }).join("");
         return '<g transform="translate(' + (100 * i) + ' 0)"><path d="M50 5v178" stroke="#745139" stroke-width="3"/>' +
-          '<path d="M12 53h76" stroke="#493627" stroke-width="6"/>' + bead(decimalRod ? "0.5" : "5", digit >= 5 ? 38 : 19, digit >= 5) +
+          '<path d="M12 53h76" stroke="#493627" stroke-width="6"/>' + bead(tenThousand ? "5万" : decimalRod ? "0.5" : "5", digit >= 5 ? 38 : 19, digit >= 5) +
           lower + (twoRodExample ? '<text class="sb-example-place" x="50" y="201">' + (decimalPlaces ? (decimalRod ? '0.1' : '1') : i === 0 ? '十' : '一') + '</text>' : '') + '</g>';
       }).join("");
       return '<section class="sb-example" aria-label="珠の動かし方の お手本"><p>お手本</p>' +
@@ -132,21 +140,22 @@ const SorobanLesson = (() => {
             '<a class="primary" href="#grade/' + (id.endsWith("3") ? 3 : 4) + '/' + id + '">もくじに戻る</a>') + '</div></div>';
       } else {
         const step = independent() ? null : q.steps[saved.checkpoint];
-        const message = step && decimalPlaces ? "0.1を " + step.count + "こ " +
+        const message = step && tenThousand ? "1万を " + step.count + "こ " +
+          (q.direction > 0 ? "たそう。" : "ひこう。") : step && decimalPlaces ? "0.1を " + step.count + "こ " +
           (q.direction > 0 ? "たそう。" : "ひこう。") : step ? data.placeName(q, step.position) + 'の位で ' + step.count +
           (q.direction > 0 ? " をたそう。" : " をひこう。") : "珠を動かして答えを作ろう。";
         const openHint = hasExample && hintOpen(step);
-        const showBeadHint = openHint && !twoRodExample;
+        const showBeadHint = openHint && !twoRodExample && (!tenThousand || saved.rods[0] !== step.after);
         const rodHint = twoRodExample && openHint ? placeHintPosition(step) : -1;
-        const upperHint = showBeadHint && (exchangeFive ? exchangeNeedsUpper(step) : q.amount === 5);
+        const upperHint = showBeadHint && (exchangeFive || tenThousand ? exchangeNeedsUpper(step) : q.amount === 5);
         const rods = saved.rods.map((d, i) => {
           const name = data.placeName(q, i) + "の位";
           const smallRod = decimalPlaces && i === 0;
-          const beadValue = n => smallRod ? (n === 5 ? "0.5" : "0.1") : (n === 5 ? "5" : "1");
+          const beadValue = n => tenThousand ? (n === 5 ? "5万" : "1万") : smallRod ? (n === 5 ? "0.5" : "0.1") : (n === 5 ? "5" : "1");
           const make = (n, active) => '<button type="button" class="sb-bead' + (showBeadHint &&
             (upperHint === (n === 5)) ? ' sb-bead-hint' : '') + '" data-sb="bead" data-rod="' + i +
             '" data-bead="' + n + '" id="sb-bead-' + i + '-' + n + '" aria-pressed="' + active + '" aria-label="' + name +
-            'の' + (smallRod ? beadValue(n) + "の珠" + (n === 5 ? "" : " " + n + "番目") :
+            'の' + (smallRod || tenThousand ? beadValue(n) + "の珠" + (n === 5 ? "" : " " + n + "番目") :
               n === 5 ? "5玉" : "1玉 " + n + "番目") + '"' + (saved.done ? ' disabled' : '') + '>' +
             beadValue(n) + '</button>';
           return '<div class="sb-rod' + (step?.position === i && !saved.done ? ' sb-current' : '') +
@@ -161,7 +170,10 @@ const SorobanLesson = (() => {
           q.expression + ' ＝ ？</h3><p class="sb-instruction" data-read-question>' + message + '</p>' +
           (id.endsWith("3") && stage === 0 ? '<p class="sb-scale" data-read-question>はりに 寄った珠を 数える。上の珠は5、下の珠は1。</p>' : "") +
           (decimalPlaces ? '<p class="sb-scale" data-read-question>左の軸は 一の位。右の軸は 十分の一の位。</p>' : '') +
-          (q.unit ? '<p class="sb-scale">表示していない小さい位は 0</p>' : '') +
+          (tenThousand ? '<p class="sb-scale" data-read-question>千・百・十・一の位は 0。</p>' +
+            '<dl class="sb-zero-places" aria-label="下の四つの位">' +
+            ["千","百","十","一"].map(place => '<div><dt>' + place + '</dt><dd>0</dd></div>').join("") + '</dl>' :
+            q.unit ? '<p class="sb-scale">表示していない小さい位は 0</p>' : '') +
           (hasExample && !saved.transfer && !saved.done ? example() : '') +
           '<div class="sb-board" role="group" aria-label="そろばん">' + rods + '</div>' +
           '<p class="result-slot" id="sb-help" role="status"' + (saved.done ? ' data-kind="success"' : '') + '>' + saved.feedback + '</p>' +
@@ -189,6 +201,14 @@ const SorobanLesson = (() => {
       return saved.rods[step.position] === expected[step.position] ? -1 : step.position;
     }
     function hintText(step) {
+      if (tenThousand) {
+        const upper = exchangeNeedsUpper(step);
+        const amount = upper ? "5万の珠" : "1万の珠";
+        const current = upper ? saved.rods[0] >= 5 : saved.rods[0] % 5;
+        const goal = upper ? step.after >= 5 : step.after % 5;
+        if (current === goal) return "万の位を たしかめよう。";
+        return "万の位の " + amount + "を " + (current < goal ? "はりに よせよう。" : "はりから はなそう。");
+      }
       if (decimalPlaces) {
         const adding = current().direction > 0;
         const position = placeHintPosition(step);

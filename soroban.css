@@ -28,3 +28,8 @@
 .sb-example .sb-example-wide { width:200px; max-width:100%; height:auto; }
 .sb-example .sb-example-place { fill:#473222; }
 .sb-rod.sb-rod-hint { outline:3px dashed #215878; outline-offset:2px; }
+
+.sb-zero-places { display:grid; grid-template-columns:repeat(4, 1fr); gap:.25rem; max-width:16rem; margin:.4rem auto; text-align:center; }
+.sb-zero-places div { border:1px solid #ac977d; border-radius:.35rem; background:#fff7e8; color:#473222; }
+.sb-zero-places dt { font-size:.8rem; }
+.sb-zero-places dd { margin:0; font-weight:700; }
