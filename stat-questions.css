@@ -1,0 +1,17 @@
+.statq-lesson h3 { line-height:1.45; }
+.statq-record { background:#f5f9fc; border:1px solid #a5bdd0; border-radius:.65rem; margin:.55rem 0; padding:.5rem; }
+.statq-record dl { display:grid; gap:.2rem; margin:.25rem 0 .5rem; }
+.statq-record dl div { display:grid; grid-template-columns:5.5rem 1fr; gap:.3rem; }
+.statq-record dt { font-weight:700; }
+.statq-record dd { margin:0; }
+.statq-record table { width:100%; border-collapse:collapse; }
+.statq-record caption { text-align:left; }
+.statq-record td, .statq-record th { text-align:center; border:1px solid #a7baca; padding:.25rem; }
+.statq-new { border-inline-start:.24rem solid #4e79a2; padding-inline-start:.55rem; }
+.statq-options { display:grid; gap:.42rem; margin:.45rem 0; }
+.statq-options button { text-align:left; }
+.statq-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.45rem 0; }
+.statq-lesson button { min-height:44px; }
+.statq-options button[aria-pressed="true"] { border-color:#244f7c; background:#dbeafa; color:#163958; }
+.statq-record th:first-child { min-width:3.4rem; white-space:nowrap; }
+.statq-record, .statq-new, .statq-options button { line-height:1.4; }

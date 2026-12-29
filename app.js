@@ -560,6 +560,14 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const statQuestions = /^#stat-questions(?:\/(\d+))?$/.exec(location.hash);
+  if (statQuestions) {
+    state.unit = null;
+    const stage = StatQuestionsLesson.route(app, statQuestions[1] ? Number(statQuestions[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("stat-questions", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const statStudySteps = /^#stat-study-steps(?:\/(\d+))?$/.exec(location.hash);
   if (statStudySteps) {
     state.unit = null;
