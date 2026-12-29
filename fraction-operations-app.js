@@ -13,7 +13,7 @@ const FractionOperationsLesson = (() => {
     unit:"それぞれの分母で割り切れる区切りを探そう。その中で最も少ない数を使います。",
     groups:"元の帯の端に合わせよう。一組が入りきらないときは、1目盛りずつ置けます。",
     share:"分けたあとの一つ分と、分ける数を区別しよう。帯を割る数と同じ数に分けます。",
-    compare:"右の数を1と比べよう。1より上か下かで、量の変わり方を考えます。",
+    compare:"基準の 1と、右の 数の 帯の はしを くらべよう。次に、×か ÷かを 見よう。",
     sameSide:"分母どうしを割ると分数の大きさが変わります。分子と分母から一つずつ見よう。",
     noCommon:"二つを同じ整数で割れるか確かめよう。1より大きい整数を探します。",
     numerator:"二つの分数線より上にある数を使おう。",
@@ -166,7 +166,8 @@ const FractionOperationsLesson = (() => {
   function questionBody(q,key) {
     const phases = activePhases();
     const hasBoard = phases.some(step=>diagrams.has(step));
-    const model = hasBoard ? (q.divides ? divideBoard(q,key) : areaBoard(q,key)) : "";
+    const model = key==="compare" ? GradeSixWorkedExamples.fractionScale(q,tape) :
+      hasBoard ? (q.divides ? divideBoard(q,key) : areaBoard(q,key)) : "";
     const position = valueFrom(phases,"cancel");
     let note = "";
     if (position) {

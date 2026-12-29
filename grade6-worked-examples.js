@@ -4,7 +4,29 @@ const GradeSixWorkedExamples = (() => {
   const equation = text => '<p class="fo-equation">'+text+'</p>';
   const caption = (image,text) => '<figure class="geo-figure">'+image+'<figcaption>'+text+'</figcaption></figure>';
 
+  function fractionScale(q,tape) {
+    const width=Math.max(1,q.c/q.d);
+    const label=q.divides?"割る数":"かける数";
+    return '<div class="fo-compare-scale" role="group" aria-label="右の 数と 1の 帯">'+
+      caption(tape(q.d,1/width),"基準の 1")+
+      caption(tape(q.c,(q.c/q.d)/width,q.c),label+" "+q.textB)+'</div>';
+  }
+
   function fraction(q,key,area,tape) {
+    if (key==="compare") {
+      const divide=q.divides;
+      const sample={c:1,d:2,textB:"1/2",divides:divide};
+      const first=()=>equation("3/4 "+(divide?"÷":"×")+" 1/2")+fractionScale(sample,tape);
+      return divide ? [
+        [first,"右の 1/2は、基準の 1より 小さい。商を 求める前に、一組の 長さを 見よう。"],
+        [()=>caption(tape(3,3/4,3,2),"元の 3/4に 入る 1/2の 組")+equation("3/4 ÷ 1/2 ＝ 1と1/2"),
+          "2目盛りで 1組。3目盛りには 1組と 半組が 入る。商の 1と1/2は 元の 3/4より 大きい。"],
+      ] : [
+        [first,"右の 1/2は、基準の 1より 小さい。積を 求める前に、取る 割合を 見よう。"],
+        [()=>caption(tape(6,3/4,3),"元の 3/4の 半分だけを ぬる")+equation("3/4 × 1/2 ＝ 3/8"),
+          "元の 帯は 6目盛り。その 半分は 3目盛り。積の 3/8は 元の 3/4より 小さい。"],
+      ];
+    }
     if (!q.divides) {
       const sample={b:13,d:5};
       return [[()=>area(sample,3,0),"横を13等分し、3列を ぬる。まだ 縦の 行は えらばない。"],
@@ -293,5 +315,5 @@ const GradeSixWorkedExamples = (() => {
   function cue(key) { return Object.hasOwn(cues,key) ? cues[key] : ""; }
 
 
-  return {attach,fraction,circle,other,cue};
+  return {attach,fraction,fractionScale,circle,other,cue};
 })();
