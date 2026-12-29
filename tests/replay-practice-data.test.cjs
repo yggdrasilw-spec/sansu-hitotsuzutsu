@@ -15,7 +15,7 @@ const routeData = route => rows.find(item=>item.route===route);
 const alternatives = ({route,stage}) => [1,2].map(id=>replay.apply(route,stage,replay.makePlan(route,id)));
 
 test("the published route inventory has one conservative classification for every stage",()=>{
-  assert.equal(rows.length,925);
+  assert.equal(rows.length,927);
   assert.equal(new Set(rows.map(row=>row.route)).size,rows.length);
   assert.deepEqual(new Set(rows.filter(row=>row.mode).map(row=>row.grade)), new Set([1,2,3,4,5,6]));
   const tsv=fs.readFileSync(path.join(__dirname,"../replay-audit.tsv"),"utf8").trimEnd().split(/\r?\n/);

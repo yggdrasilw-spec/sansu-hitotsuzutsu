@@ -560,6 +560,14 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const whatMeasure = /^#what-measure(?:\/(\d+))?$/.exec(location.hash);
+  if (whatMeasure) {
+    state.unit = null;
+    const stage = WhatMeasureLesson.route(app, whatMeasure[1] ? Number(whatMeasure[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("what-measure", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const keepCount = /^#keep-count(?:\/(\d+))?$/.exec(location.hash);
   if (keepCount) {
     state.unit = null;

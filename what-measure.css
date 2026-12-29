@@ -1,0 +1,6 @@
+.measure-attr-art { display:block; width:min(100%,26rem); height:auto; margin:.5rem 0; background:#f5fafc; border:1px solid #b8c7d3; border-radius:.7rem; }
+.measure-attr-art text { text-anchor:middle; fill:#244963; font-size:15px; font-weight:700; }
+.measure-attr-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.55rem 0; }
+.measure-attr-lesson button { min-height:44px; }
+.measure-attr-actions button[aria-pressed="true"] { background:#dbeafa; border-color:#244f7c; color:#163958; }
+.measure-attr-word { display:inline-block; }

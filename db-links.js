@@ -6,6 +6,7 @@ const SansuDbLinks = (() => {
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
     "keep-count": "ならべかたと かず",
+    "what-measure": "なにを はかる？",
     "share-equally": "おなじ かずずつ わける",
     "relative-place": "まえ・うしろと ひだり・みぎ、うえ・した",
     "equation-scene": "しきに あう おはなし",
@@ -342,6 +343,8 @@ const SansuDbLinks = (() => {
     ["three/2","へらして、もういちど へらす","tb-x1-picture-to-expression","s1-three-add"],
     ["three/3","つぎは ふえる？ へる？","tb-x1-picture-to-expression","s1-three-add"],
     ["three/4","しきから じぶんで けいさん","s1-three-add","tb-x1-picture-to-expression"],
+    ["what-measure/1","どうやって くらべる？","tb-me1-quantity-attribute"],
+    ["what-measure/2","はかりかたを じぶんで えらぶ","tb-me1-quantity-attribute"],
     ["capacity/1","おなじ いれものに うつす","tb-me1-capacity-compare"],
     ["capacity/2","1ぱいずつ くんで しきにする","tb-me1-capacity-compare","s1-match-visual","as-sub-basic"],
     ["capacity/3","3つの かさを くらべる","tb-me1-capacity-compare"],

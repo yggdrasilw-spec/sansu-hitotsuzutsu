@@ -178,6 +178,8 @@ grade	route	classification	title
 1	three/2	teaching-sequence	へらして、もういちど へらす
 1	three/3	teaching-sequence	つぎは ふえる？ へる？
 1	three/4	teaching-sequence	しきから じぶんで けいさん
+1	what-measure/1	teaching-sequence	どうやって くらべる？
+1	what-measure/2	review-required	はかりかたを じぶんで えらぶ
 1	capacity/1	teaching-sequence	おなじ いれものに うつす
 1	capacity/2	teaching-sequence	1ぱいずつ くんで しきにする
 1	capacity/3	teaching-sequence	3つの かさを くらべる
