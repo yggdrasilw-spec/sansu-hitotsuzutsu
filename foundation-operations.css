@@ -78,3 +78,26 @@
 .fo-group-dots i { width:.35rem; height:.35rem; border-radius:50%; background:#254b6f; }
 .fo-metric-band { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; padding:.35rem; border-inline-start:3px solid #426b92; }
 .fo-combo-chart { display:block; width:100%; max-width:31rem; margin-block:.4rem; font-size:12px; }
+
+.fo-number-board { margin: .75rem 0; }
+.fo-number-tray, .fo-number-out {
+  padding: .5rem;
+  border: 2px solid #526780;
+  border-radius: .65rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.fo-number-out { margin-top: .4rem; border-style: dashed; }
+.fo-number-chips { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.fo-number-chips i {
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: #175683;
+  border: 2px solid #175683;
+  border-radius: 50%;
+}
+.fo-number-added i { background: #fff; }
+.fo-number-away i { background: #fff; border-style: dashed; }

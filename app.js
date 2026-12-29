@@ -132,7 +132,7 @@ function route(shouldFocus = true) {
 }
 
 function routeLesson(shouldFocus) {
-  const foundation = /^#(measure-tiles|cover-colour|make-units|equation-scene|share-equally|relative-place|g2-sort-groups|g2-inverse-parts|g3-substitute|g3-motif|g4-fraction-build|g5-compare-converted|g5-choose-unit|g5-ratio-two-bases|g6-fraction-laws|g6-study-conditions|g3-group-products|g3-metric-compare|g4-build-general-rule|g4-combined-chart|g2-number-range|g2-group-count|g2-hundreds-rest|choose-operation)(?:\/1)?$/.exec(location.hash);
+  const foundation = /^#(measure-tiles|cover-colour|make-units|equation-scene|make-same-number|share-equally|relative-place|g2-sort-groups|g2-inverse-parts|g3-substitute|g3-motif|g4-fraction-build|g5-compare-converted|g5-choose-unit|g5-ratio-two-bases|g6-fraction-laws|g6-study-conditions|g3-group-products|g3-metric-compare|g4-build-general-rule|g4-combined-chart|g2-number-range|g2-group-count|g2-hundreds-rest|choose-operation)(?:\/1)?$/.exec(location.hash);
   if (foundation) {
     state.unit = null;
     const id = foundation[1];

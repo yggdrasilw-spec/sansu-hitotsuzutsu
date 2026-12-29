@@ -31,6 +31,18 @@ const FoundationOperationsData = {
         options:[[3,2],[9,-4],[9,-5]]},
     ],
   },
+  "make-same-number": {
+    title: "おなじ かずを たし算と ひき算で",
+    items: [
+      {kind:"same-number", goal:5, start:3, change:2, noun:"木の実", unit:"こ"},
+      {kind:"same-number", goal:7, start:9, change:-2, noun:"シール", unit:"まい"},
+      {kind:"same-number", goal:7, start:4, change:3, noun:"シール", unit:"まい"},
+      {kind:"same-number", goal:7, start:2, change:5, noun:"シール", unit:"まい"},
+      {kind:"same-number", goal:8, start:3, change:5, noun:"タイル", unit:"まい"},
+      {kind:"same-number", goal:8, start:10, change:-2, noun:"タイル", unit:"まい"},
+      {kind:"same-number", goal:8, start:6, change:2, noun:"タイル", unit:"まい"},
+    ],
+  },
   "measure-tiles": {
     title: "こまを ならべて ながさを はかる",
     hint: "おびの はしから、こまの はしを ぴったり つなごう。同じ ばしょに 2まい おかないよ。",
