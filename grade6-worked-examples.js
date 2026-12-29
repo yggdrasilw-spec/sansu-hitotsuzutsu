@@ -192,10 +192,10 @@ const GradeSixWorkedExamples = (() => {
     if (unit==="counting-cases") {
       const example={mode:"cases",type:"set",cards:["黒","橙","紫","緑"]};
       const list=(records)=>draw(GradeSixScaleCasesVisuals,{...example,records},"caseAudit");
-      if(key==="caseAudit" && q.type==="set") return [
+      if(key==="caseAudit" && q.type==="set") return {frames:[
         [list([["黒","橙"],["黒","紫"],["橙","黒"],["橙","紫"]]),"色の 順を 数えない 場合、「黒・橙」と「橙・黒」は 同じ 組。"],
-        [list([["黒","橙"],["黒","紫"],["橙","紫"]]),"同じ 組を 一行に まとめる。先頭を 固定して 書き出すと、重なりを 見つけやすい。"],
-      ];
+        [list([["黒","橙"],["黒","紫"],["橙","紫"]]),"「橙・黒」を はずして、同じ 組を 1行に します。"],
+      ]};
       if(q.type==="order") {
         const order=(records)=>draw(GradeSixScaleCasesVisuals,{...example,type:"order",records},"caseAudit");
         return {frames:[[order([["黒","橙"],["黒","紫"]]),"最初を 黒に 固定し、次に 置く 札を 一枚ずつ 変える。"],
