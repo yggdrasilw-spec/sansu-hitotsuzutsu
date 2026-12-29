@@ -5,11 +5,12 @@ const assert = require("node:assert/strict");
 const {stages, expected, initial, move, modelIssue, nextAction, millilitres, numberIssue} = require("../water-data.js");
 
 test("water questions sequence measurement, units, exchange and independent checks", () => {
-  assert.deepEqual(stages.map(s => s.rows.length),[3,3,3,3,3,3]);
+  assert.deepEqual(stages.map(s => s.rows.length),[4,3,3,3,3,3]);
   assert.deepEqual(stages.map(s => s.solo === true),[false,false,false,false,false,true]);
   assert.deepEqual(stages.map(s => s.rows.map(q => q.kind === "unit" ? q.unit : expected(q))),[
-    [[3],[6],[8]],[2,0,1],[[17],[370],[1,8]],[[3,5],[2,3],[5,5]],[[4,3],[1,5],[4,0]],[[1650],[6,3],[1,5]],
+    [[3],[6],[8],[7]],[2,0,1],[[17],[370],[1,8]],[[3,5],[2,3],[5,5]],[[4,3],[1,5],[4,0]],[[1650],[6,3],[1,5]],
   ]);
+  assert.deepEqual(stages[0].rows.map(q=>Boolean(q.independent)),[false,false,false,true]);
 });
 
 test("water actions conserve volume and distinguish unfinished work, packing and borrowing", () => {

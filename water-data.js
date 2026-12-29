@@ -12,7 +12,10 @@ const WaterData = (() => {
 
   const calc = (sign, left, right, scene) => ({kind:"calc", sign, left, right, scene, fields:mixed});
   const stages = [
-    {title:"1dLずつ はかる", topics:[dl], rows:[3,6,8].map(amount => ({kind:"measure", amount, fields:[1]}))},
+    {title:"1dLずつ はかる", topics:[dl], rows:[
+      ...[3,6,8].map(amount => ({kind:"measure", amount, fields:[1]})),
+      {kind:"measure", amount:7, fields:[1], independent:true},
+    ]},
     {title:"ぴったりの たんいを えらぶ", topics:[dl,ml], rows:[
       {kind:"unit", scene:"小さな スプーンに 入る 水。5 くらい。", unit:2},
       {kind:"unit", scene:"台所の 大きな なべに 入る 水。4 くらい。", unit:0},

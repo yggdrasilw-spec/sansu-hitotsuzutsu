@@ -6,8 +6,8 @@ const WaterLesson = (() => {
   const trial = "https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=";
   const notes = {
     blank:"□に 数を 入れよう。", number:"数字で 入れよう。", unit:"□の となりの たんいを 見よう。",
-    measureLow:"水の はしまで、まだ すきまが あるよ。", measureHigh:"水の はしを こえているよ。",
-    read:"0から 水の はしまでの、1dLの 間を かぞえよう。",
+    measureLow:"水の 高さまで、まだ すきまが あるよ。", measureHigh:"水の 高さを こえているよ。",
+    read:"0から 水の 高さまでの、1dLの 間を かぞえよう。",
     choose:"たんいを 一つ えらぼう。", scale:"同じ 数でも、たんいで かさが かわるよ。入れものの 大きさを 見よう。",
     finishMove:"まだ うつす 水が のこっているよ。", finishExchange:"□に 書く たんいに そろえよう。",
     needTen:"1Lに まとめるには、1dLが 10こ いるよ。", needOpen:"dLが たりないね。1Lを dLに わけよう。",
@@ -18,7 +18,7 @@ const WaterLesson = (() => {
     retry:"もう一度 たしかめよう。",
   };
   const help = {
-    measure:["水の はしと、1dLの 目もりを 見くらべよう。","1目もりぶんで 1dL。0からの 間を かぞえよう。","「1dL いれる」で、1目もりずつ はしに 近づけよう。"],
+    measure:["水の 高さと、1dLの 目もりを 見くらべよう。","1目もりぶんで 1dL。0からの 間を かぞえよう。","ますの「＋ 1dL いれる」で、同じ 高さに 近づけよう。"],
     unit:["入れものは 手で もてる？ どのくらい 大きい？","mLは 少しの しずくから、dLは コップくらい、Lは 大きな 入れものに つかうよ。","スプーンより コップ、コップより なべの ほうが たくさん 入るよ。"],
     change:["□の となりに ある たんいを 見よう。","かさは そのまま。入れものの 大きさと 数が かわるよ。","点線の ボタンを おすと、同じ かさを べつの 入れものに うつせるよ。"],
     calc:["式の Lと dLを わけて 見よう。","同じ たんい どうしを あわせたり、ひいたり するよ。10dLと 1Lは 同じ かさ。","点線の ボタンから、水を 一つずつ うつそう。"],
@@ -42,7 +42,7 @@ const WaterLesson = (() => {
   };
   const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
     stage?.rows[state.results.length];
-  const solo = () => stage.solo && (!original || state.results.length > 0);
+  const solo = () => Boolean(row()?.independent || stage.solo && (!original || state.results.length > 0));
   const recoveryEligible = q => stage.solo && !original && practiceRows(q);
   const canPractice = q => recoveryEligible(q) && state.firstCheck?.issue;
   const correctable = issue => ["blank","number","unit","choose","compare"].includes(issue);
@@ -56,7 +56,7 @@ const WaterLesson = (() => {
     try { LessonRuns.storage.setItem(storage,JSON.stringify({...load(),[index]:snapshot})); } catch {}
   }
   const fresh = (q,results = [],keys = false,guided = false) => ({
-    results, keys, phase:stage.solo && !guided ? "answer" : "try", hint:guided ? 3 : 0, level:guided ? 3 : 0, issue:"",
+    results, keys, phase:(stage.solo || q?.independent) && !guided ? "answer" : "try", hint:guided ? 3 : 0, level:guided ? 3 : 0, issue:"",
     poured:0, choice:null, values:[], target:0, model:q?.left ? initial(q) : null, history:[],
   });
   const format = (amount, fields = units.map((_,i) => i).filter(i => amount[i])) =>
@@ -66,11 +66,11 @@ const WaterLesson = (() => {
     if (state.phase === "done") return "できたね。";
     if (q.kind === "unit") return q.scene+" たんいを えらぼう。";
     if (state.phase === "answer") {
-      if (q.kind === "measure") return ask(q);
+      if (q.kind === "measure") return "水の かさは "+ask(q);
       if (q.kind === "change") return format(q.left)+" は、"+ask(q);
       return (solo() ? q.scene+" " : "")+format(q.left,[0,1])+" "+q.sign+" "+format(q.right,[0,1])+"。"+ask(q);
     }
-    if (q.kind === "measure") return "1dLずつ いれて、水の はしを そろえよう。";
+    if (q.kind === "measure") return "じぶんの ますを おそう。1dLずつ 入れて、水の 高さを そろえよう。";
     if (q.kind === "change") return format(q.left)+" を "+q.fields.map(i => units[i]).join("と ")+"で あらわそう。";
     return q.scene+" "+(q.sign === "+" ? "水を うつそう。" : "使う ぶんを くみ出そう。");
   }
@@ -87,23 +87,30 @@ const WaterLesson = (() => {
   const showDemo = () => index<demoSteps.length && !state.results.length && state.phase==="try" &&
     !state.poured && state.choice===null && !state.hint && !state.level &&
     !state.history?.length && (state.demo ?? 0)<demoSteps[index];
-  const demoText = () => index===0 ? ["水の はしまで、1dLずつ 入れて みよう。","1つぶん 入ったね。もう1つ 入れよう。","水の はしが そろったね。2dLだよ。"][state.demo ?? 0] :
+  const demoText = () => index===0 ? ["ますを おして、1dL 入れて みよう。","1つぶん 入ったね。もう1つ 入れよう。","水の 高さが そろったね。2dLだよ。"][state.demo ?? 0] :
     index===1 ? "入れものの 大きさで、つかう たんいが かわるよ。" :
     modelDemos[index-2][state.demo ? "result" : "intro"];
   const spoken = () => !stage ? title : showDemo() ? demoText() : row() ? prompt(row()) : "れんしゅう おしまい。";
   const guide = (action,focus) => action === focus ? ' data-guide' : '';
 
-  function gauge(label, value, marked = false) {
-    return '<div class="water-gauge"><span>'+label+'</span><div role="img" aria-label="0から 1dLずつの めもり。'+
-      (label === "じぶんの ます" ? value+"dL" : Array.from({length:10},(_,i) => i < value ? "水" : "空き").join("、"))+'"><div class="water-scale">'+
+  function gauge(label, value, marked = false, control = null) {
+    const description = "0から 1dLずつの めもり。"+
+      (label === "じぶんの ます" ? value+"dL" : Array.from({length:10},(_,i) => i < value ? "水" : "空き").join("、"));
+    const face = '<span class="water-meter"><span class="water-scale">'+
       Array.from({length:10},(_,i) => '<i'+(i < value ? ' class="water-filled"' : '')+
         (marked && i === value-1 ? ' data-end' : '')+'></i>').join("")+
-      '</div><div class="water-ends"><span>0</span><span>10dL</span></div></div></div>';
+      '</span><span class="water-ends"><span>0</span><span>5</span><span>10dL</span></span></span>';
+    return '<div class="water-gauge"><span>'+label+'</span>'+
+      (control ? button(control.id,face+'<span class="water-pour-label">＋ 1dL いれる</span>',
+        ' aria-label="じぶんの ますは '+value+'dL。1dL いれる"'+control.attrs,"quiet-button water-meter-button") :
+        '<div role="img" aria-label="'+description+'">'+face+'</div>')+'</div>';
   }
   function measure(q, action) {
-    return '<div class="water-gauges">'+gauge("はかる 水",q.amount,true)+gauge("じぶんの ます",state.poured,true)+'</div>'+
+    if (q.independent) return '<div class="water-gauges water-gauge-single">'+gauge("はかる 水",q.amount,true)+'</div>';
+    const control = state.phase === "try" ? {id:"pour",
+      attrs:guide("pour",action)+(state.poured === 10 ? " disabled" : "")} : null;
+    return '<div class="water-gauges">'+gauge("はかる 水",q.amount,true)+gauge("じぶんの ます",state.poured,true,control)+'</div>'+
       (state.phase === "try" ? '<div class="water-actions">'+
-        button("pour","1dL いれる",guide("pour",action)+(state.poured === 10 ? " disabled" : ""))+
         button("unpour","1dL もどす",guide("unpour",action)+(state.poured === 0 ? " disabled" : ""))+"</div>" : "");
   }
   function tray(title, values, fields, showBundles = false) {
@@ -141,8 +148,9 @@ const WaterLesson = (() => {
     const progress=state.demo ?? 0;
     let display, action="れんしゅうへ";
     if (index===0) {
-      display='<div class="water-gauges">'+gauge("はかる 水",2,true)+gauge("じぶんの ます",progress,true)+'</div>';
-      if (progress<2) action="1dL いれる";
+      display='<div class="water-gauges">'+gauge("はかる 水",2,true)+
+        gauge("じぶんの ます",progress,true,progress<2 ? {id:"demo",attrs:""} : null)+'</div>';
+      if (progress<2) action="";
     } else if (index===1) display=unitExamples();
     else {
       const sample=modelDemos[index-2];
@@ -152,8 +160,9 @@ const WaterLesson = (() => {
         (progress ? tray("うつした あとの 水",after,sample.fields) : extra)+'</div>';
       if (!progress) action=sample.exchange ? exchangeLabels[sample.exchange] : "1dL うつす";
     }
-    return '<small>べつの お手本</small><h3 id="water-prompt" class="carry-prompt" tabindex="-1">'+demoText()+'</h3>'+
-      display+button("demo",action,"","primary");
+    return '<small>べつの お手本</small><h3 id="water-prompt" class="carry-prompt" tabindex="-1"'+
+      (index===0 && progress<2 ? " data-action-cue" : "")+'>'+demoText()+'</h3>'+
+      display+(action ? button("demo",action,"","primary") : "");
   }
   function example(q) {
     if (q.kind === "measure") return gauge("べつの れい。2dL",2);
@@ -211,7 +220,7 @@ const WaterLesson = (() => {
       const done = state.phase === "done";
       const choices = '<div class="water-actions" role="group" aria-label="たんいを えらぶ">'+units.map((u,i) =>
         button("unit-"+i,u,' data-answer-kind="choice"'+pressed(state.choice === i)+(done ? " disabled" : ""))).join("")+'</div>';
-      const board = solo() ? "" : q.kind === "measure" ? measure(q,action) :
+      const board = q.kind === "measure" ? measure(q,action) : solo() ? "" :
         q.kind === "unit" ? choices : modelView(q,action);
       const result = q.kind === "unit" ? q.scene.replace(" くらい。",units[q.unit]+" くらい。") :
         q.fields.map((i,j) => expected(q)[j]+units[i]).join(" ");
@@ -221,7 +230,8 @@ const WaterLesson = (() => {
         state.phase === "answer" ? form(q,action) : button("check","たしかめる",guide("check",action),"primary");
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
         (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
-        '<h3 id="water-prompt" class="carry-prompt" tabindex="-1">'+prompt(q)+'</h3>'+board+controls+
+        '<h3 id="water-prompt" class="carry-prompt" tabindex="-1"'+
+        (q.kind === "measure" && state.phase === "try" ? " data-action-cue" : "")+'>'+prompt(q)+'</h3>'+board+controls+
         '<p id="water-status" class="carry-status" role="status">'+(notes[state.issue] || "")+'</p>'+
         (!done && !solo() ? button("hint",state.hint ? "ヒントを とじる" : "ヒント",' aria-expanded="'+!!state.hint+'"')+hints(q) : "");
     }
@@ -380,6 +390,7 @@ const WaterLesson = (() => {
     index = Math.max(0,Math.min(stages.length-1,requested));
     stage = LessonRuns.order(stages[index]);
     state = saved[index] || fresh(stage.rows[0]);
+    if (row()?.independent && state.phase === "try") state.phase = "answer";
     if (stage.solo && state.practiceActive && state.practiceDraft && practiceRows(stage.rows[state.results.length])) {
       const {practiceDraft,...resume} = state;
       original = resume;

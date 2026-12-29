@@ -1,12 +1,16 @@
 .water-gauges,.water-tray{width:min(100%,30rem);margin:.6rem auto}
-.water-gauge{text-align:left;margin:.5rem 0}
-.water-scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));border:2px solid #315467;border-top:0;border-radius:0 0 .3rem .3rem;overflow:hidden}
-.water-scale i{display:block;height:1.9rem;background:#f7fafb;border-right:1px solid #315467}
-.water-scale i:last-child{border-right:0}
+.water-gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;align-items:start}
+.water-gauge-single{grid-template-columns:minmax(0,9rem);justify-content:center}
+.water-gauge{text-align:left;margin:.5rem 0;min-width:0}
+.water-meter{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.3rem;align-items:stretch}
+.water-scale{display:flex;flex-direction:column-reverse;border:2px solid #315467;border-top:0;border-radius:0 0 .3rem .3rem;overflow:hidden}
+.water-scale i{display:block;box-sizing:border-box;flex:0 0 .7rem;background:#f7fafb;border-top:1px solid #627c8c}
 .water-scale i.water-filled{background:#96d7ec}
-.water-scale i[data-end]{border-right:3px solid #12526e}
+.water-scale i[data-end]{border-top:3px solid #12526e}
 .water-ends,.water-actions,.water-fields{display:flex;gap:.5rem}
-.water-ends{justify-content:space-between;font-size:.9rem}
+.water-ends{flex-direction:column-reverse;justify-content:space-between;font-size:.82rem;line-height:1}
+.water-lesson .water-meter-button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;font:inherit}
+.water-pour-label{display:grid;place-items:center;min-height:44px;margin-top:.25rem;border:1px solid #315467;border-radius:.45rem;color:#173e52;background:#e6f3f7;text-align:center;font-weight:700}
 .water-actions,.water-fields{justify-content:center;flex-wrap:wrap;margin:.5rem 0}
 .water-lesson button{min-height:44px;min-width:44px}
 .water-lesson [data-guide]{outline:3px dashed #156a80;outline-offset:2px}

@@ -67,7 +67,7 @@ function stage(route){
       const label=recovery?"recovery":"independent";
       try{
         LessonRuns.storage.setItem(key,JSON.stringify({[index]:{
-          results:Array.from({length:i},()=>[]),keys:false,phase:spec.solo&&q.kind!=="estimate"?"answer":"try",
+          results:Array.from({length:i},()=>[]),keys:false,phase:(q.independent || spec.solo&&q.kind!=="estimate")?"answer":"try",
           position:0,showReference:false,hint:0,level:0,levels:[],issue:"",poured:0,choice:null,values:[],target:0,
           model:q.left?data.initial(q):null,history:[],demo:9,
         }}));
