@@ -31,6 +31,12 @@ function stage(route){
       for(const stop of wrong ? [q.offset] : data.splitStops(q).slice(read().splitStep)) click("stop-"+stop);
       return;
     }
+    if(spec.jumpTime && read().phase==="trace"){
+      if(!wrong) for(const step of [60,10,5,1]){
+        while(q.offset-read().position>=step) click("advance-"+step);
+      }
+      click("check");return;
+    }
     if(get("position")&&read().phase==="trace"){
       if(!wrong){
         const range=get("position");
@@ -68,6 +74,7 @@ function stage(route){
           results,keys:false,phase:spec.solo||q.kind==="classify"?"answer":"trace",position:0,previous:null,grouped:false,
           hint:0,level:0,issue:"",wrong:false,values:["",""],field:0,selection:"",period:"",classifyDemo:2,traceExample:4,
           ...(spec.splitAtHour ? {splitStep:0,splitDemoDone:true} : {}),
+          ...(spec.jumpTime ? {jumpTime:true,jumpDemoDone:true} : {}),
         }}));
         lesson.route(root,index,()=>{},false);
         if(recovery){

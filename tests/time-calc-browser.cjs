@@ -19,7 +19,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   assert.equal(await evalIn('document.querySelectorAll(".time-calc-lesson li").length'),9);
   let questions = 0, checks = 0;
   for (const [i,stage] of data.stages.entries()) {
-    await hash("#time-calc/"+(i+1),stage.splitAtHour ? "#time-split-demo" : "#time-check");
+    await hash("#time-calc/"+(i+1),stage.splitAtHour ? "#time-split-demo" : stage.jumpTime ? "#time-jump-demo" : "#time-check");
     if (stage.splitAtHour) {
       await touch("#time-split-demo");
       assert.match(await text(".time-split-current"),/8時/);
@@ -32,6 +32,14 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       assert.ok(await evalIn('!document.querySelector("#time-position,.time-split-parts")'));
       await wait('!!document.querySelector("#time-stop-14[data-lesson-target]")');
       assert.ok(await evalIn('!document.querySelector(".time-split-line .lesson-action-note")'));
+    }
+    if (stage.jumpTime) {
+      await touch("#time-jump-demo");
+      assert.match(await text("#time-prompt"),/8時/);
+      await key("#time-jump-demo");
+      assert.match(await text("#time-prompt"),/8時15分/);
+      await key("#time-jump-demo");
+      assert.ok(await evalIn('!document.querySelector("#time-position")'));
     }
     for (const [j,q] of stage.rows.entries()) {
       const answer = data.expected(q);
@@ -78,6 +86,34 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
             assert.ok(await noOverflow());
             await shot("time-calc-independent-1024");
           }
+        } else if (stage.jumpTime) {
+          if (j === 0) {
+            await touch("#time-advance-60");
+            await check();
+            assert.match(await text("#time-help"),/行きすぎ/);
+            await key("#time-undo");
+            assert.match(await text(".time-jump-progress"),/あと 23分/);
+            await key("#time-hint");
+            await touch("#time-advance-10");
+            await send("Page.reload");
+            await wait('!!document.querySelector("#time-advance-10")');
+            assert.match(await text(".time-jump-progress"),/あと 13分/);
+            await touch("#time-advance-10");
+            for (let n=0;n<3;n++) await key("#time-advance-1");
+          } else if (j === 1) {
+            await touch("#time-advance-hour");
+            assert.match(await text(".time-jump-progress"),/いま 10時0分 ・ あと 18分/);
+            for (const n of [10,5,1,1,1]) await touch("#time-advance-"+n);
+          } else {
+            assert.ok(await evalIn('!document.querySelector(".time-jump-progress,#time-advance-hour,#time-help")'));
+            for (const n of [60,10,10,10]) await key("#time-advance-"+n);
+            assert.match(await text(".time-readout"),/90分/);
+            await shot("time-calc-finish-two-hours-1024");
+          }
+          assert.ok(await noOverflow());
+          await check();
+          checks++;
+          await wait('!!document.querySelector("#time-value-0")');
         } else if (!stage.solo) {
           if (i === 4 && j === 0) {
             await touch("#time-more");
@@ -113,6 +149,12 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await touch("#time-digit-9");
           await touch("#time-erase");
           await touch("#time-digit-7");
+        } else if (stage.jumpTime && j === 0) {
+          await input(0,answer[0]);
+          await input(1,q.offset);
+          await check();
+          assert.match(await text("#time-help"),/長い はり/);
+          await input(1,answer[1]);
         } else if (data.periodAnswer(q)) {
           const period = data.reached(q) < 720 ? "午前" : "午後";
           if (i === 5 && j === 0) {
@@ -144,6 +186,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     }
     assert.match(await text("#time-prompt"),/おしまい/);
     if (stage.splitAtHour) assert.match(await text(".time-lesson"),/2 \/ 3 もん/);
+    if (stage.jumpTime) assert.match(await text(".time-lesson"),/2 \/ 3 もん/);
     if (stage.solo) assert.match(await text(".time-lesson"),/10 \/ 10 もん/);
   }
   assert.equal(questions,34);
@@ -164,5 +207,26 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await check();
   await key("#time-next");
   assert.ok(await evalIn('!!document.querySelector("#time-stop-8") && !document.querySelector("#time-split-demo")'));
+  await evalIn(`(() => {
+    const key = "sansu-hitotsuzutsu-time-calc-v1";
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved[3] = {
+      results:[], keys:false, phase:"trace", position:13, previous:{position:12,grouped:false},
+      grouped:false, hint:0, level:0, issue:"", wrong:false, values:["",""],
+      field:0, selection:"", period:""
+    };
+    localStorage.setItem(key,JSON.stringify(saved));
+  })()`);
+  await hash("#time-calc/4","#time-position");
+  assert.equal(await position(),13);
+  await key("#time-undo");
+  assert.equal(await position(),12);
+  await move(23);
+  await check();
+  await input(0,3);
+  await input(1,52);
+  await check();
+  await key("#time-next");
+  assert.ok(await evalIn('!!document.querySelector("#time-advance-hour") && !document.querySelector("#time-jump-demo")'));
   console.log("Grade 3 time: 34 questions, 52 successful checks plus 7 landmark moves, H0–H4, 320/390/1024px, touch, keys, persistence and 10 solo questions.");
 };
