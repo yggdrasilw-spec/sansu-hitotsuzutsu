@@ -5,6 +5,11 @@ const {test} = require("node:test");
 const data = require("../time-calc-data.js");
 const old = require("../time-data.js");
 
+test("elapsed landmarks include each interior hour and the finish exactly once", () => {
+  assert.deepEqual(data.stages[2].rows.map(data.splitStops),[[14,27],[18,35],[8,68,73]]);
+  assert.deepEqual(data.splitStops({start:586,offset:14}),[14]);
+  assert.deepEqual(data.splitStops({start:600,offset:65}),[60,65]);
+});
 const answers = [
   ["point","span","point"],
   [[15],[20],[17]],

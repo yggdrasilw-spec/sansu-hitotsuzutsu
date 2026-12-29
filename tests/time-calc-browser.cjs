@@ -14,17 +14,25 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     await evalIn('document.querySelector("#time-value-'+i+'").select()');
     await send("Input.insertText",{text:String(value)});
   };
-  const right = async () => {
-    for (const type of ["keyDown","keyUp"]) await send("Input.dispatchKeyEvent",
-      {type,key:"ArrowRight",code:"ArrowRight",windowsVirtualKeyCode:39});
-  };
-
   await dimensions(320,800,true);
   await hash("#time-calc",".time-calc-lesson .group-menu");
   assert.equal(await evalIn('document.querySelectorAll(".time-calc-lesson li").length'),9);
   let questions = 0, checks = 0;
   for (const [i,stage] of data.stages.entries()) {
-    await hash("#time-calc/"+(i+1),"#time-check");
+    await hash("#time-calc/"+(i+1),stage.splitAtHour ? "#time-split-demo" : "#time-check");
+    if (stage.splitAtHour) {
+      await touch("#time-split-demo");
+      assert.match(await text(".time-split-current"),/8時/);
+      await send("Page.reload");
+      await wait('document.readyState==="complete" && !!document.querySelector("#time-split-demo")');
+      assert.match(await text(".time-split-parts"),/9分/);
+      await key("#time-split-demo");
+      assert.match(await text("#time-prompt"),/21分間/);
+      await key("#time-split-demo");
+      assert.ok(await evalIn('!document.querySelector("#time-position,.time-split-parts")'));
+      await wait('!!document.querySelector("#time-stop-14[data-lesson-target]")');
+      assert.ok(await evalIn('!document.querySelector(".time-split-line .lesson-action-note")'));
+    }
     for (const [j,q] of stage.rows.entries()) {
       const answer = data.expected(q);
       await dimensions([320,390,1024][j%3],800,true);
@@ -40,36 +48,37 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         }
         await touch("#time-"+answer);
       } else {
-        if (!stage.solo) {
-          if (i === 2 && j === 0) {
-            await check();
-            assert.match(await text("#time-help"),/あと すこし/);
+        if (stage.splitAtHour) {
+          const stops = data.splitStops(q);
+          if (j === 0) {
+            await touch("#time-stop-"+q.offset);
+            assert.match(await text("#time-help"),/ちょうどの 時/);
             await key("#time-hint-more");
-            assert.ok(await evalIn('!!document.querySelector(".time-mark.boundary")'));
+            assert.ok(await evalIn('!!document.querySelector(".time-split-mark [data-guide]")'));
             await key("#time-hint-more");
-            assert.ok(await evalIn('document.querySelector("#time-more-jump").hasAttribute("data-guide")'));
             await key("#time-hint-more");
             assert.match(await text("#time-help"),/1時48分/);
             await shot("time-calc-across-h4-320");
-            await focus("#time-position");
-            await right();
-            assert.equal(await position(),1);
+            await key("#time-hint");
+            await touch("#time-stop-"+stops[0]);
+            assert.match(await text(".time-split-current"),/10時/);
             await send("Page.reload");
-            await wait('document.readyState==="complete" && !!document.querySelector(".time-calc-lesson #time-position")');
-            assert.equal(await position(),1);
+            await wait('document.readyState==="complete" && !!document.querySelector("#time-undo")');
+            assert.match(await text(".time-split-parts"),/14分/);
             await key("#time-undo");
-            assert.equal(await position(),0);
-            await evalIn('document.querySelector("#time-position").scrollIntoView({block:"center"})');
-            const {x,y,width,height} = JSON.parse(await evalIn('JSON.stringify(document.querySelector("#time-position").getBoundingClientRect())'));
-            await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:x+8,y:y+height/2}]});
-            for (const fraction of [.2,.45,.65]) await send("Input.dispatchTouchEvent",
-              {type:"touchMove",touchPoints:[{x:x+width*fraction,y:y+height/2}]});
-            await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-            assert.ok(await position() > 10,"finger drag moves the clock");
-            assert.ok(await evalIn('!!document.querySelector(".time-arc")'));
-            await key("#time-undo");
-            assert.equal(await position(),0);
+            assert.match(await text(".time-split-current"),/9時46分/);
           }
+          for (const stop of stops) {
+            const selector = "#time-stop-"+stop;
+            await (j === 0 ? touch(selector) : key(selector));
+          }
+          assert.match(await text(".ruler-fields"),/分/);
+          if (j === 2) {
+            assert.ok(await evalIn('!document.querySelector(".time-split-parts,#time-help")'));
+            assert.ok(await noOverflow());
+            await shot("time-calc-independent-1024");
+          }
+        } else if (!stage.solo) {
           if (i === 4 && j === 0) {
             await touch("#time-more");
             await check();
@@ -97,7 +106,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await input(0,"３３分");
           await check();
           assert.match(await text("#time-help"),/時を またぐ/);
-          assert.match(await text(".time-readout"),/14分 ＋ 13分/);
+          assert.match(await text(".time-split-parts"),/14分.*13分/s);
           await touch("#time-keys");
           await input(0,"");
           await touch("#time-digit-2");
@@ -134,9 +143,26 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       questions++;
     }
     assert.match(await text("#time-prompt"),/おしまい/);
+    if (stage.splitAtHour) assert.match(await text(".time-lesson"),/2 \/ 3 もん/);
     if (stage.solo) assert.match(await text(".time-lesson"),/10 \/ 10 もん/);
   }
   assert.equal(questions,34);
-  assert.equal(checks,55);
-  console.log("Grade 3 time: 34 questions, 55 successful checks, H0–H4, 320/390/1024px, touch, keys, persistence and 10 solo questions.");
+  assert.equal(checks,52);
+  await evalIn(`(() => {
+    const key = "sansu-hitotsuzutsu-time-calc-v1";
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved[2] = {
+      results:[{level:1,wrong:false}], keys:false, phase:"answer", position:35,
+      grouped:false, hint:0, level:0, issue:"", wrong:false, values:["3",""],
+      field:0, selection:"", period:""
+    };
+    localStorage.setItem(key,JSON.stringify(saved));
+  })()`);
+  await hash("#time-calc/3","#time-value-0");
+  assert.equal(await evalIn('document.querySelector("#time-value-0").value'),"3");
+  await input(0,35);
+  await check();
+  await key("#time-next");
+  assert.ok(await evalIn('!!document.querySelector("#time-stop-8") && !document.querySelector("#time-split-demo")'));
+  console.log("Grade 3 time: 34 questions, 52 successful checks plus 7 landmark moves, H0–H4, 320/390/1024px, touch, keys, persistence and 10 solo questions.");
 };

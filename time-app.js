@@ -16,6 +16,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     short:"あと すこし。動いた ぶんと もんだいを くらべよう。", long:"行きすぎたよ。はじめの 点の ほうに もどそう。",
     group:"60分を 1時間に まとめ、のこりの 分を 見よう。", needSixty:"まだ 60分に とどいて いないよ。",
     interval:"二つの 時こくの あいだを 数えよう。", hour:"長い はりが 12を 通ると、時も かわるよ。",
+    splitBoundary:"おわりの 前に、まだ 通っていない ちょうどの 時が あるよ。手前の 時を 押そう。",
+    splitOrder:"一つずつ すすもう。まだ 通っていない 点の うち、いちばん 近い 点を 押そう。",
     minute:"長い はりが 12から 何分の ところか 見よう。", period:"お昼の 12時から 午後に なるよ。",
     retry:"もういちど たしかめよう。",
     ...extraNotes,
@@ -37,6 +39,9 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     return variant(original,recovery.round,recovery.mode !== "practice");
   };
   const solo = () => stage.solo && state.recovery?.mode !== "practice";
+  const splitActive = () => stage.splitAtHour && state.splitStep !== undefined;
+  const splitSample = {start:471,offset:21};
+  const splitDemo = () => splitActive() && !state.results.length && !state.recovery && !state.splitDemoDone;
 
   function variant(q,round,retry) {
     const offset = retry ? 2*round : 2*round-1;
@@ -95,7 +100,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     if(index===4) return i===1 ? "時計を 1まわり すすんだね。あと 10分。" : "60分を 1時間に まとめよう。";
     return clockTime(q.start+here)+"で、分けて 見よう。";
   }
-  const spoken = () => row() ? (classifyDemo(row()) ? demoText() :
+  const spoken = () => row() ? (splitDemo() ? splitDemoText() : classifyDemo(row()) ? demoText() :
     traceExample(row()) ? traceExampleText() : prompt(row())) : stage ? "れんしゅう おしまい。" : title;
   const button = (id,label,{primary = false,pressed,choice = false} = {}) =>
     '<button type="button" id="time-'+id+'" class="'+(primary ? "primary" : "quiet-button")+'"'+
@@ -110,7 +115,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const q = stage.rows[results.length];
     const direct = stage.solo || q?.kind === "classify";
     return {results,keys,phase:direct ? "answer" : "trace",position:0,previous:null,grouped:false,
-      hint:0,level:0,issue:"",wrong:false,values:["",""],field:0,selection:"",period:""};
+      hint:0,level:0,issue:"",wrong:false,values:["",""],field:0,selection:"",period:"",
+      ...(stage.splitAtHour ? {splitStep:0} : {})};
   }
   // The outside arc follows the same five-minute moves as the line.
   function face(minutes,label,start = minutes,seconds = false) {
@@ -161,6 +167,48 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     return '<small>べつの お手本</small><h3 id="time-prompt" tabindex="-1">'+traceExampleText()+'</h3>'+
       '<div class="time-model time-trace-example">'+diagram(q,{position:positions[i],grouped:index===4&&last,hint:2},true)+'</div>'+
       button("trace-demo",act,{primary:true});
+  }
+  function splitDemoText() {
+    return [
+      "7時51分から 8時12分まで。まず、ちょうどの 8時で 区切ろう。",
+      "8時まで 9分。つぎは「おわり」まで すすもう。",
+      "おわりまで 12分。9分と 12分を 合わせて 21分間だね。",
+    ][state.splitDemoStep || 0];
+  }
+  function splitBoard(q, count, preview = false) {
+    const stops = data.splitStops(q);
+    const landmarks = [0,...stops];
+    const at = n => n/q.offset*100+"%";
+    const tracing = state.phase === "trace" && !preview;
+    const showLengths = preview || state.results.length < 2 || state.hint >= 2;
+    const time = n => clockTime(q.start+n);
+    const pieces = stops.slice(0,count).map((n,i) =>
+      '<span class="time-split-piece" style="--from:'+at(landmarks[i])+';--to:'+at(n)+'"></span>').join("");
+    const markers = landmarks.map((n,i) => {
+      const end = i === landmarks.length-1;
+      const label = end ? "おわり" : i ? hour(q.start+n)+"時" : "はじめ";
+      const guide = tracing && state.hint >= 2 && n === stops[count];
+      const marker = tracing && i > count ?
+        '<button type="button" id="time-stop-'+n+'" aria-label="'+label+(end ? " "+time(n) : "")+'" aria-describedby="time-split-cue"'+
+          (guide ? ' data-guide=""' : "")+'>'+label+'</button>' :
+        '<span>'+label+'</span>';
+      return '<div class="time-split-mark'+(i%2 ? " above" : "")+'" style="--at:'+at(n)+'">'+marker+'</div>';
+    }).join("");
+    const measured = count && showLengths ? '<p class="time-split-parts">'+
+      stops.slice(0,count).map((n,i) => '<span>'+time(landmarks[i])+' から '+time(n)+'まで <b>'+
+        (n-landmarks[i])+'分</b></span>').join("")+'</p>' : "";
+    const previous = landmarks[Math.max(0,count-1)];
+    return '<div class="time-model time-split">'+face(q.start+landmarks[count],"いまの 時計",q.start+previous)+
+      '<p class="time-split-current">いま <b>'+time(landmarks[count])+'</b></p>'+
+      (tracing ? '<p id="time-split-cue" data-action-cue="tap">ちょうどの 時を じゅんに 押そう。もう なければ「おわり」。</p>' : "")+
+      '<div class="time-split-line" role="group" aria-label="時こくの 線">'+pieces+markers+'</div>'+measured+
+      (tracing && count ? button("undo","ひとつ もどす") : "")+'</div>';
+  }
+  function splitDemoBoard() {
+    const count = state.splitDemoStep || 0;
+    return '<small>べつの お手本</small><h3 id="time-prompt" tabindex="-1">'+splitDemoText()+'</h3>'+
+      splitBoard(splitSample,count,true)+button("split-demo",
+        ["8時まで すすむ","おわりまで すすむ","れんしゅうへ"][count],{primary:true});
   }
   function diagram(q,view=state,example=false) {
     const [min,max] = limits(q);
@@ -234,6 +282,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
   function helpText(q) {
     if (!state.hint) return "";
     if (state.hint === 1 && state.issue) return notes[state.issue];
+    if (splitActive() && state.phase === "trace" && state.hint === 3)
+      return "線の 上で、点線の わくが ついた 時こくを 押そう。";
     if (state.hint === 3 && state.phase === "answer" && q.kind !== "classify") {
       return gradeThree && canGroup(q) ? "□の となりの たんいを 見て、60の まとまりと のこりを 使おう。" :
         periodAnswer(q) ? "お昼の 12時の まえか あとかを えらび、時と 分を 入れよう。" :
@@ -243,6 +293,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     return help[data.helpKind ? data.helpKind(q) : q.period ? "noon" : q.kind][state.hint-1];
   }
   function guide(q) {
+    if (splitActive()) return;
     panel.querySelectorAll("[data-guide]").forEach(el => el.removeAttribute("data-guide"));
     if (state.hint !== 3) return;
     if (state.phase === "trace") {
@@ -260,7 +311,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
       const independent = state.results.filter(result => !result.wrong && result.level === 0).length;
       body = '<h3 id="time-prompt" tabindex="-1">れんしゅう おしまい</h3><p>はじめに じぶんで できた もんだいは '+
         independent+' / '+state.results.length+' もん。</p>'+SansuPractice.summary(state.results)+button("restart","はじめから");
-    } else if (classifyDemo(q)) body=classifyExample();
+    } else if (splitDemo()) body=splitDemoBoard();
+    else if (classifyDemo(q)) body=classifyExample();
     else if(traceExample(q)) body=traceExampleBoard();
     else {
       const done = state.phase === "done";
@@ -269,12 +321,13 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         (mode === "practice" ? '<p>べつの もんだいで れんしゅう</p>' :
           mode === "retry" ? '<p>あたらしい もんだいを じぶんで</p>' : "")+
         '<h3 id="time-prompt" class="carry-prompt" tabindex="-1">'+prompt(q)+'</h3>'+
-        (q.kind === "classify" ? comparison(q) : solo() || done ? "" : model(q))+
+        (q.kind === "classify" ? comparison(q) : solo() || done ? "" :
+          splitActive() ? splitBoard(q,state.splitStep) : model(q))+
         (done ? '<p class="ruler-result" role="status">できたね。 '+solution(q)+'</p>'+
           (mode === "practice" ? button("retry","あたらしい もんだいへ",{primary:true}) :
             button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",{primary:true})) :
           mode === "offer" ? form(q)+button("practice","れんしゅうする",{primary:true}) :
-            state.phase === "trace" ? button("check","たしかめる",{primary:true}) : form(q))+
+            state.phase === "trace" ? splitActive() ? "" : button("check","たしかめる",{primary:true}) : form(q))+
         '<p id="time-status" class="carry-status" role="status">'+
         (mode === "offer" ? "べつの もんだいで れんしゅうしてから、じぶんで たしかめよう。" :
           state.issue && (!state.hint || solo()) ? notes[state.issue] : "")+'</p>'+
@@ -284,7 +337,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
             (state.hint < 4 ? button("hint-more",state.hint === 3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "") : "");
     }
     panel.innerHTML = '<a class="back-link" href="#'+routeId+'">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
-    if(gradeThree && q && !solo() && state.phase!=="done" && !state.results.length && !state.recovery){
+    if(gradeThree && q && !splitActive() && !solo() && state.phase!=="done" && !state.results.length && !state.recovery){
       SansuG3Examples.attach(panel.querySelector("#time-prompt"),SansuG3Examples.time(index,face),()=>{state.level=Math.max(1,state.level);save();});
     }
     panel.querySelectorAll(".ruler-fields input").forEach((input,i) => {
@@ -375,7 +428,38 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const action = target.id.slice(5);
     let focus = target.id;
     if (action.startsWith("digit-") || action === "erase") { digit(action); return; }
+    if (action.startsWith("stop-") && splitActive() && state.phase === "trace") {
+      const current = row();
+      const stops = data.splitStops(current);
+      const stop = Number(action.slice(5));
+      if (stop !== stops[state.splitStep]) {
+        report(stop === current.offset ? "splitBoundary" : "splitOrder");
+        return;
+      }
+      state.splitStep++;
+      state.position = stop;
+      state.issue = "";
+      if (stop === current.offset) {
+        state.phase = "answer";
+        state.hint = 0;
+        focus = "time-value-0";
+      } else {
+        // Focus the update rather than advancing focus to the correct choice.
+        focus = "time-prompt";
+      }
+      save();
+      render(focus);
+      say(stop === current.offset ? "何分間か、数を 入れよう。" : clockTime(current.start+stop)+"に ついたよ。");
+      return;
+    }
     switch (action) {
+      case "split-demo":
+        if (!splitDemo()) return;
+        if ((state.splitDemoStep || 0) === 2) state.splitDemoDone = true;
+        else state.splitDemoStep = (state.splitDemoStep || 0)+1;
+        state.level = Math.max(1,state.level);
+        focus = state.splitDemoDone ? "time-prompt" : "time-split-demo";
+        break;
       case "demo":
         if (!classifyDemo(row())) return;
         state.classifyDemo=(state.classifyDemo ?? 0)+1;
@@ -409,6 +493,13 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         refreshTrace();
         return;
       case "undo":
+        if (splitActive() && state.phase === "trace" && state.splitStep) {
+          state.splitStep--;
+          state.position = data.splitStops(row())[state.splitStep-1] || 0;
+          state.issue = "";
+          focus = "time-prompt";
+          break;
+        }
         if (!state.previous) return;
         Object.assign(state,state.previous,{previous:null,issue:""});
         refreshTrace();
@@ -451,7 +542,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     state.level = Math.max(state.level,state.hint);
     save();
     render(focus);
-    if (["demo","trace-demo","next","restart","practice","retry"].includes(action)) {
+    if (["demo","trace-demo","split-demo","next","restart","practice","retry"].includes(action)) {
       panel.querySelector("#time-prompt").scrollIntoView({block:"nearest"});
       say(spoken());
     }

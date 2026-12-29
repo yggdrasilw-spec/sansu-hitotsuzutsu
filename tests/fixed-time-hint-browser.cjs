@@ -27,6 +27,10 @@ function stage(route){
     return {...q,start,offset:crosses?q.offset+delta:1+(q.offset+delta-1)%(59-q.start%60)};
   }
   function check(q,wrong=false){
+    if(spec.splitAtHour && read().phase==="trace"){
+      for(const stop of wrong ? [q.offset] : data.splitStops(q).slice(read().splitStep)) click("stop-"+stop);
+      return;
+    }
     if(get("position")&&read().phase==="trace"){
       if(!wrong){
         const range=get("position");
@@ -63,6 +67,7 @@ function stage(route){
         LessonRuns.storage.setItem(key,JSON.stringify({[index]:{
           results,keys:false,phase:spec.solo||q.kind==="classify"?"answer":"trace",position:0,previous:null,grouped:false,
           hint:0,level:0,issue:"",wrong:false,values:["",""],field:0,selection:"",period:"",classifyDemo:2,traceExample:4,
+          ...(spec.splitAtHour ? {splitStep:0,splitDemoDone:true} : {}),
         }}));
         lesson.route(root,index,()=>{},false);
         if(recovery){

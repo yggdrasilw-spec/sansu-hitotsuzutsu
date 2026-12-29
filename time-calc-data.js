@@ -21,9 +21,9 @@ const TimeCalcData = (() => {
     stage("同じ 時の 中の 時間を はかる",[
       elapsed("標本を 見る",8,14,15), elapsed("カードを 仕分ける",1,26,20), elapsed("星の 記録を 書く",6,34,17),
     ]),
-    stage("時を またぐ 時間を 分けて はかる",[
+    {...stage("時を またぐ 時間を 分けて はかる",[
       elapsed("草花を 写す",9,46,27), elapsed("落ち葉を 集める",2,42,35), elapsed("紙の町を 作る",4,52,73),
-    ]),
+    ]),splitAtHour:true},
     stage("あとの 時こくを もとめる",[
       later("太鼓の 練習が 終わる",3,29,23), later("観察船が 着く",9,47,31), later("展示の じゅんびが 終わる",1,35,90),
     ]),
@@ -68,6 +68,11 @@ const TimeCalcData = (() => {
     return q.kind === "elapsed" ? [0,end] : q.kind === "later" ? [-15,end] : [-end,15];
   };
   const step = q => q.offset%5 === 0 ? 5 : 1;
+  function splitStops(q) {
+    const stops = [];
+    for (let n = 60-q.start%60; n < q.offset; n+=60) stops.push(n);
+    return [...stops,q.offset];
+  }
 
   function prompt(q) {
     if (q.kind === "elapsed") {
@@ -114,7 +119,7 @@ const TimeCalcData = (() => {
     return issue;
   }
 
-  return {...base,title,stages,prompt,expected,units,solution,operationIssue,numberIssue,periodAnswer,helpKind,small,groupUnit,canGroup,limits,step};
+  return {...base,title,stages,prompt,expected,units,solution,operationIssue,numberIssue,periodAnswer,helpKind,small,groupUnit,canGroup,limits,step,splitStops};
 })();
 
 if (typeof module !== "undefined") module.exports = TimeCalcData;
