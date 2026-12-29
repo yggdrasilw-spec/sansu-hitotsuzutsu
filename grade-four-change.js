@@ -63,8 +63,8 @@ const GradeFourChange = (() => {
         {...number("change-move",xNames[type].split("（")[0]+"を "+target+people+"に 動かそう。",target,
           "1つずつ 動かすと 図と 表の 目印が いっしょに 動くよ。",
           target+people+"に なりました。つぎは 対応する 数を 表に 入れよう。"),range:{min:1,max:type==="rect"?total-1:6,initial:start,label:"図を 1つずつ 動かす"}},
-        number("change-cell","色の ついた 列に 入る 数は いくつ？",y(target),clue,
-          target+people+"の ときは "+y(target)+(type==="rect"?"マス":" cm")+"。表の 同じ 列に 書きます。"),
+        number("change-cell","色の ついた 行の 右の □に 入る 数は いくつ？",y(target),clue,
+          target+people+"の ときは "+y(target)+(type==="rect"?"マス":" cm")+"。表の 同じ 行に 書きます。"),
         choose("change-direction","一つ ふやすと、もう一方の 量は？",["ふえる","へる","変わらない"],change<0?1:0,clue,
           "もとの 数を 一つ ふやすごとに、もう一方は "+one+"。"),
       ]};
