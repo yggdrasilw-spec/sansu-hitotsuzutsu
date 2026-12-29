@@ -69,7 +69,7 @@ function stage(route){
         LessonRuns.storage.setItem(key,JSON.stringify({[index]:{
           results:Array.from({length:i},()=>[]),keys:false,phase:(q.independent || spec.solo&&q.kind!=="estimate")?"answer":"try",
           position:0,showReference:false,hint:0,level:0,levels:[],issue:"",poured:0,choice:null,values:[],target:0,
-          model:q.left?data.initial(q):null,history:[],demo:9,
+          model:q.left?data.initial(q):null,history:[],demo:9,mlDemo:2,
         }}));
         (water?WaterLesson:LongLengthLesson).route(root,index,()=>{},false);
         if(recovery){

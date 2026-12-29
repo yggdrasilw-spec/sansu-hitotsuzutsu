@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const {stages, nextAction} = require("../water-data.js");
-const answers = [[3,6,8,7],[2,0,1],[17,370,[1,8]],[[3,5],[2,3],[5,5]],[[4,3],[1,5],[4,0]],[1650,[6,3],[1,5]]];
+const answers = [[3,6,8,7],[2,0,1],[17,370,[1,8],240],[[3,5],[2,3],[5,5]],[[4,3],[1,5],[4,0]],[1650,[6,3],[1,5]]];
 
 module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touch,text,send,shot}) => {
   const key = async selector => { await focus(selector); await enter(); };
@@ -75,6 +75,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await key("#water-return");
           assert.equal(await evalIn('document.querySelector("#water-value-0").value'),"165");
         }
+      } else if (q.mlReading) {
+        assert.ok(await evalIn('!document.querySelector("#water-hint, #water-exchange, #water-ml-demo")'));
+        assert.match(await text('label:has(#water-value-0)'),/mL/);
+        assert.ok(await evalIn('document.querySelector(".water-ml-cylinder").getAttribute("aria-label").includes("40mL")'));
+        await shot("water-ml-independent");
       } else if (q.independent) {
         assert.ok(await evalIn('!document.querySelector("#water-hint, #water-pour, #water-unpour, #water-demo")'));
         assert.equal(await evalIn('document.querySelectorAll(".water-gauge .water-filled").length'),7);
@@ -109,6 +114,23 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         }
         await touch("#water-unit-"+answer);
       } else {
+        if (q.exchange === "openDl") {
+          const level = () => evalIn('document.querySelector(".water-ml-cylinder").getAttribute("aria-label")');
+          assert.match(await level(),/20mL/);
+          await touch("#water-ml-demo");
+          assert.match(await level(),/120mL/);
+          await key("#water-ml-demo");
+          assert.match(await level(),/70mL/);
+          await check(); await issue(/水が のこって/);
+          await touch("#water-exchange");
+          assert.match(await level(),/170mL/);
+          await send("Page.reload");
+          await wait('document.readyState==="complete"&&!!document.querySelector("#water-exchange")');
+          assert.match(await level(),/170mL/);
+          await key("#water-undo");
+          assert.match(await level(),/70mL/);
+          await shot("water-ml-transfer");
+        }
         if (i === 4 && !j) {
           await touch("#water-exchange"); await issue(/10こ/);
         }
@@ -136,6 +158,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await (n%2 ? key : touch)("#water-"+action);
         }
         await check(); judged++;
+        if (q.exchange === "openDl") {
+          await value(0,"370dL"); await check(); await issue(/たんい/);
+          await value(0,"70mL"); await check(); await issue(/はじめから/);
+          await value(0,"300mL"); await check(); await issue(/ふくめよう/);
+        }
       }
       if (q.kind === "unit") {
         await check(); judged++;
@@ -162,6 +189,6 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   }
   assert.match(await text(".water-lesson"),/じぶんで できた ところ 2 \/ 3/);
   assert.match(await text(".water-lesson"),/べつの 問題で はじめの こたえで できたのは 1問/);
-  assert.equal(judged,31);
-  console.log("Water: 19 questions, 31 checks, H0–H4, 320/390/1024px, touch, keys and resume");
+  assert.equal(judged,32);
+  console.log("Water: 20 questions, 32 checks, H0–H4, 320/390/1024px, touch, keys and resume");
 };

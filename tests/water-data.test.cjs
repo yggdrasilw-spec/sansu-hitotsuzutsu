@@ -5,16 +5,29 @@ const assert = require("node:assert/strict");
 const {stages, expected, initial, move, modelIssue, nextAction, millilitres, numberIssue} = require("../water-data.js");
 
 test("water questions sequence measurement, units, exchange and independent checks", () => {
-  assert.deepEqual(stages.map(s => s.rows.length),[4,3,3,3,3,3]);
+  assert.deepEqual(stages.map(s => s.rows.length),[4,3,4,3,3,3]);
   assert.deepEqual(stages.map(s => s.solo === true),[false,false,false,false,false,true]);
   assert.deepEqual(stages.map(s => s.rows.map(q => q.kind === "unit" ? q.unit : expected(q))),[
-    [[3],[6],[8],[7]],[2,0,1],[[17],[370],[1,8]],[[3,5],[2,3],[5,5]],[[4,3],[1,5],[4,0]],[[1650],[6,3],[1,5]],
+    [[3],[6],[8],[7]],[2,0,1],[[17],[370],[1,8],[240]],[[3,5],[2,3],[5,5]],[[4,3],[1,5],[4,0]],[[1650],[6,3],[1,5]],
   ]);
   assert.deepEqual(stages[0].rows.map(q=>Boolean(q.independent)),[false,false,false,true]);
 });
 
+test("dL transfer conserves water and distinguishes unit, initial level and missing remainder", () => {
+  const q = stages[2].rows[1];
+  const before = initial(q);
+  const after = move(q,before,"exchange");
+  assert.deepEqual(after.tank,[0,2,170]);
+  assert.equal(millilitres(before.tank),millilitres(after.tank));
+  assert.equal(numberIssue(q,["370dL"]),"unit");
+  assert.equal(numberIssue(q,["70mL"]),"mlUnchanged");
+  assert.equal(numberIssue(q,["300mL"]),"mlRemainder");
+  assert.equal(numberIssue(q,["370mL"]),"");
+  assert.ok(stages[2].rows.at(-1).independent);
+});
+
 test("water actions conserve volume and distinguish unfinished work, packing and borrowing", () => {
-  for (const stage of stages.filter(s => !s.solo)) for (const q of stage.rows.filter(q => q.left)) {
+  for (const stage of stages.filter(s => !s.solo)) for (const q of stage.rows.filter(q => q.left && !q.independent)) {
     let state = initial(q);
     const net = s => millilitres(s.tank)+(q.sign === "-" ? -1 : 1)*millilitres(s.pending);
     const volume = net(state);

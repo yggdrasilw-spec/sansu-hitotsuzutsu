@@ -25,6 +25,7 @@ const WaterData = (() => {
       {kind:"change", left:[1,7,0], fields:[1], exchange:"openL"},
       {kind:"change", left:[0,3,70], fields:[2], exchange:"openDl"},
       {kind:"change", left:[0,18,0], fields:mixed, exchange:"pack"},
+      {kind:"change", left:[0,2,40], fields:[2], independent:true, mlReading:true},
     ]},
     {title:"同じ たんい どうしで 計算", topics:[add,sub], rows:[
       calc("+",[2,1,0],[1,4,0],"じょうろの 水を あわせる。"),
@@ -93,6 +94,10 @@ const WaterData = (() => {
     const given = parsed.map(p => p.value);
     if (given.every((n,i) => n === expected(q)[i])) return "";
     if (given.length === 2 && given[1] >= 10) return "normalize";
+    if (q.exchange === "openDl" || q.mlReading) {
+      if (given[0] === q.left[2]) return "mlUnchanged";
+      if (given[0] === 100*q.left[1]) return "mlRemainder";
+    }
     if (q.kind === "change") return "convert";
     if (q.kind === "measure") return "read";
     return "calculate";

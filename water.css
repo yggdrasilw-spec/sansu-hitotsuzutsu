@@ -47,3 +47,13 @@
 .water-model-demo { display:grid; gap:.4rem; max-width:30rem; margin:.65rem auto; }
 .water-model-demo .water-tray { margin:0; }
 .water-model-demo .water-tray:last-child:not(:first-child) { border-color:#315467; }
+
+.water-transfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;align-items:start;width:min(100%,24rem);margin:.6rem auto;text-align:left}
+.water-ml-cups{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;min-height:2rem}
+.water-ml-cups .cup{width:1.35rem;height:1.55rem;border-top-width:2px}
+.water-dl-transfer{display:grid;width:100%;gap:.25rem;margin-top:.25rem;padding:.35rem;text-align:left}
+.water-ml-cylinder{display:block;width:100%;max-height:12rem}
+.water-ml-outline{fill:#f7fafb;stroke:#315467;stroke-width:2}
+.water-ml-level{fill:#96d7ec}
+.water-ml-ticks path{stroke:#315467;stroke-width:1}
+.water-ml-cylinder text{fill:#173e52;font:11px sans-serif}
