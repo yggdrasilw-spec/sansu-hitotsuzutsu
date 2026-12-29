@@ -271,6 +271,8 @@ grade	route	classification	title
 3	circle/5	teaching-sequence	コンパスで 円を かく
 3	circle/6	teaching-sequence	球の 切り口を くらべる
 3	circle/7	order	じぶんで たしかめよう
+3	circle/8	teaching-sequence	上と 横から 見て、球を さがす
+3	circle/9	review-required	形の 見え方を じぶんで たしかめる
 3	weight/1	teaching-sequence	てんびんで 重さを くらべる
 3	weight/2	teaching-sequence	身近な ものの 重さを 見当づける
 3	weight/3	teaching-sequence	はかりの 一目盛りを 調べる

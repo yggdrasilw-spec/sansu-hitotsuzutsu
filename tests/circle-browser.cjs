@@ -26,9 +26,9 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
 
   await dimensions(320,844,true);
   await hash("#grade/3",'details[data-unit="circle"]');
-  assert.equal(await count('details[data-unit="circle"] .contents-steps a'),7);
+  assert.equal(await count('details[data-unit="circle"] .contents-steps a'),9);
   await hash("#circle",".group-menu");
-  assert.equal(await count(".group-menu a"),7);
+  assert.equal(await count(".group-menu a"),9);
   await route(4);
   await press("hint");
   await press("more");
@@ -99,7 +99,7 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
 
   await dimensions(320,844,true);
   let verified = 0;
-  for (const [i,stage] of stages.entries()) {
+  for (const [i,stage] of stages.slice(0,7).entries()) {
     await route(i+1);
     for (const [j,item] of stage.rows.entries()) {
       assert.ok(await noOverflow(),(i+1)+"/"+(j+1));
@@ -147,4 +147,29 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await press("cut");
   assert.equal(await count("ellipse.circle-slice"),1);
   console.log("Circle and sphere: 25 answers, 7 independent questions, H0–H4, touch trace, touch cancel, keyboard, resume, 320/390/1024px.");
+
+  for (const index of [7,8]) {
+    await route(index+1,"view-side");
+    const guided = index===7;
+    assert.equal(await count(".g3-first-example"),guided ? 1 : 0);
+    const row = stages[index].rows[0];
+    const actual = "#app > section > .circle-silhouettes";
+    assert.equal(await count(actual+" circle"),2);
+    await press("choose-"+row.correct);
+    await press("check");
+    assert.match(await text(target("status")),/横から/);
+    await press("view-side");
+    assert.equal(await count(actual+" rect"),1);
+    await press("view-oblique");
+    assert.equal(await count(actual+" ellipse"),1);
+    await hash("#circle",".group-menu");
+    await route(index+1,"view-oblique");
+    assert.equal(await count(actual+'[data-view="oblique"] ellipse'),1);
+    await press("check");
+    await press("next");
+    assert.equal(await count(actual+'[data-view="top"] circle'),2);
+    assert.equal(await count("#circle-help"),0);
+    assert.ok(await noOverflow());
+  }
+
 };

@@ -1,7 +1,7 @@
 "use strict";
 
 const CircleLesson = (() => {
-  const {title, stages, names, point, normTurn, sectionRadius, choices, readAnswer, error} = CircleData;
+  const {title, stages, names, point, normTurn, sectionRadius, choices, readAnswer, error, silhouettes} = CircleData;
   const key = "sansu-hitotsuzutsu-circle-v1";
   const middle = [160, 110];
   const dimensions = [320, 220];
@@ -9,6 +9,7 @@ const CircleLesson = (() => {
   const sectors = 360/sector;
   const compassScale = 14;
   const prompts = {
+    silhouettes:"球は アと イの どちらかな。",
     center:"円の 中心は どの 点かな。",
     radius:"青い 線と 同じ 長さで、円の ふちまで とどく 点は どれかな。",
     diameter:"円の ふちから ふちまで、中心を 通る 直径を えらぼう。",
@@ -17,6 +18,7 @@ const CircleLesson = (() => {
     largest:"球の 切り口が いちばん 大きく なるのは どちらかな。",
   };
   const instructions = {
+    silhouettes:"下の ボタンで、同じ 二つの 立体を 別の 向きから 見よう。",
     center:"点を おして、ふちまでの 長さを くらべよう。",
     radius:"青い はしを ふちに そって 動かそう。下の ボタンでも 回せるよ。",
     diameter:"線を はしから はしまで なぞるか、名前を おそう。",
@@ -27,6 +29,8 @@ const CircleLesson = (() => {
     largest:"切る 場所を 横に 動かして、切り口の 大きさを くらべよう。",
   };
   const errors = {
+    view:"「横から」を おして、見え方を くらべよう。",
+    silhouettes:"上からは どちらも 円に 見えるね。横から 見た ふちを たどろう。",
     blank:"答えを 入れてから、たしかめよう。",
     format:"図の 名前や 答えの ことば、または 数を 入れてみよう。",
     center:"その 点から ふちまで。右と 左、上と 下を くらべよう。",
@@ -47,6 +51,7 @@ const CircleLesson = (() => {
     unfinished:"点を 一周 動かしてから、たしかめよう。",
   };
   const hints = {
+    silhouettes:["「横から」を おして、二つの 輪郭（りんかく）を 見よう。","まっすぐな ところが あるか、ふちを たどろう。","さらに 「ななめから」で 見くらべよう。","たとえば、ボールは どの 向きからも 円の 輪郭に 見えるよ。"],
     center:["円の 中心から 円の ふちまでは、どの 向きも 同じ 長さ。","えらんだ 点から ふちまで、線を のばして くらべよう。","四つの 向きの 線を くらべて、長さが そろう 点を さがそう。","たとえば、右へ 3cm、左へ 5cmなら、その 点は 中心では ないね。"],
     radius:["円の 中心から ふちまでの 線を 半径と いうよ。","青い 線は 長さが 変わらないよ。中心を うごかさず 回そう。","青い 点が ぴったり かさなる 点が あるか、いろいろな 向きで 見よう。","たとえば、中心から ふちまでが 5cmなら、どの 向きの 半径も 5cmだよ。"],
     diameter:["直径の 両はしは 円の ふちに あるよ。","両はしが ふちに ある 線で、中心を 通るものを さがそう。","中心の 点に 注目して、線が そこを 通りぬけるか 見よう。","たとえば、中心まで 4cm、そこから 反対の ふちまで 4cm。合わせて 直径は 8cm。"],
@@ -58,7 +63,7 @@ const CircleLesson = (() => {
   };
   const fresh = (results = [], keyboard = false) => ({
     results, keyboard, choice:null, text:"", hint:0, level:0, issue:"", done:false,
-    turn:null, trail:[], split:false, section:null,
+    turn:null, trail:[], split:false, section:null, viewpoint:"top", sideSeen:false,
   });
   let panel, stage, index, state, say, gesture;
   const row = () => stage?.rows[state.results.length];
@@ -204,8 +209,47 @@ const CircleLesson = (() => {
       p.kind==="largest" && !stage.solo ? "section" : "");
   }
 
+  const views = [["top","上から"],["side","横から"],["oblique","ななめから"]];
+  function silhouetteBoard(p, view = "top") {
+    const figures = [0,1].map(i => {
+      const x = i ? 233 : 87;
+      const y = 63;
+      const sphere = i===p.correct;
+      const radius = sphere ? p.ballRadius : p.tubeRadius;
+      const height = p.tubeHeight;
+      let art, outline;
+      if (view==="top" || sphere) {
+        art = dot([x,y],radius,"circle-outline");
+        outline = "円の 輪郭";
+      } else if (view==="side") {
+        art = '<rect class="circle-outline" x="'+(x-radius)+'" y="'+(y-height/2)+
+          '" width="'+2*radius+'" height="'+height+'"/>';
+        outline = "四角形の 輪郭";
+      } else {
+        // Orthographic projection with the top tipped 30 degrees toward the viewer.
+        const depth = radius*.5;
+        const projectedHeight = height*Math.sqrt(3)/2;
+        const top = y-projectedHeight/2;
+        art = '<path class="circle-outline" d="M '+(x-radius)+' '+top+' v '+projectedHeight+
+          ' a '+radius+' '+depth+' 0 0 0 '+2*radius+' 0 v '+(-projectedHeight)+' Z"/>'+
+          '<ellipse class="circle-outline" cx="'+x+'" cy="'+top+'" rx="'+radius+'" ry="'+depth+'"/>';
+        outline = "上に 丸い 面が 見え、両わきは まっすぐ";
+      }
+      return {art:art+textAt([x,128],names[i]), outline:names[i]+"は "+outline};
+    });
+    const label = views.find(([key])=>key===view)[1];
+    return '<div class="circle-board circle-silhouettes" data-view="'+view+'">'+
+      '<svg viewBox="0 0 320 145" role="img" aria-label="'+label+"。"+figures.map(item=>item.outline).join("。")+'">'+
+      figures.map(item=>item.art).join("")+'</svg></div>';
+  }
+  function viewControls() {
+    return '<div class="circle-controls circle-views" role="group" aria-label="見る 向き">'+
+      views.map(([view,label])=>button("view-"+view,label,pressed((state.viewpoint??"top")===view))).join("")+'</div>';
+  }
+
   const isBall = p => ["solid","slice","largest"].includes(p.kind);
-  const picture = p => p.kind==="compass" ? compassArt(p) : isBall(p) ? sphereArt(p) : circleBoard(p);
+  const picture = p => p.kind==="silhouettes" ? silhouetteBoard(p,state.viewpoint) :
+    p.kind==="compass" ? compassArt(p) : isBall(p) ? sphereArt(p) : circleBoard(p);
 
   function toolsFor(p) {
     if (p.kind==="compass") {
@@ -236,6 +280,14 @@ const CircleLesson = (() => {
   }
 
   function firstExample() {
+    if (row().kind==="silhouettes") {
+      const example = silhouettes(0,30,30,76);
+      return [
+        [()=>silhouetteBoard(example),"「上から」で 見ると、アも イも 円だね。"],
+        [()=>silhouetteBoard(example,"side"),"「横から」へ。アは 円の まま。イは 四角形に 見える。"],
+        [()=>silhouetteBoard(example,"oblique"),"「ななめから」でも、アの 輪郭は 円の まま。球は アだね。"],
+      ];
+    }
     const r=59, end=point(middle,r,0), other=point(middle,r,180);
     const outline=dot(middle,r,"circle-outline");
     const twoRadii=()=>withBoard(outline+line(middle,end,"circle-active")+line(middle,other,"circle-guide")+dot(middle),"中心から 左右の 円周まで、同じ 長さが 二つ");
@@ -265,7 +317,9 @@ const CircleLesson = (() => {
     let body;
     if (!p) {
       body = '<h3 id="circle-prompt" tabindex="-1">れんしゅう おしまい</h3><p>一人で できた 問題 '+
-        state.results.filter(level => level===0).length+' / '+progress+'</p>'+button("restart","はじめから");
+        state.results.filter(level => level===0).length+' / '+progress+'</p>'+
+        (stage.next ? '<a class="primary" href="#'+stage.next+'">じぶんで たしかめる</a> ' : "")+
+        button("restart","はじめから");
     } else {
       const answers = choices(p).map((label,i) => button("choose-"+i,
         (state.choice===i ? '<span aria-hidden="true">✓ </span>' : '')+label,pressed(state.choice===i))).join("");
@@ -275,10 +329,11 @@ const CircleLesson = (() => {
         'maxlength="22" autocomplete="off">'+(p.kind==="length" ? " cm" : "")+'</label>' : "";
       const numberPad = p.kind==="length" ? '<div class="circle-numberpad" role="group" aria-label="数字ボタン">'+
         Array.from({length:10},(_,i) => button("digit-"+((i+1)%10),String((i+1)%10))).join("")+'</div>' : "";
-      const keepInstruction = !stage.solo || p.kind==="compass";
+      const keepInstruction = !stage.solo || ["compass","silhouettes"].includes(p.kind);
       body = '<small class="carry-progress">'+(progress+1)+' / '+stage.rows.length+' もん</small>'+
         '<h3 class="carry-prompt" id="circle-prompt" tabindex="-1">'+(done ? "できたね。" : prompt(p))+'</h3>'+
         (!done && keepInstruction ? '<p class="circle-instruction">'+instructions[p.kind]+'</p>' : "")+picture(p)+
+        (!done && p.kind==="silhouettes" ? viewControls() : "")+
         (done ? button("next",progress+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary") :
           (answers ? '<div class="circle-options" role="group" aria-label="答えを えらぶ">'+answers+'</div>' : "")+
           '<div class="circle-controls">'+toolsFor(p)+'</div>'+
@@ -321,9 +376,10 @@ const CircleLesson = (() => {
     const traced = state.trail.length===sectors;
     const validWidth = selected!==null && selected>=0;
     const code = typed && selected===null ? "format" :
-      stage.solo && p.kind==="compass" && validWidth && !traced ? "turn" : error(p,selected,traced);
+      stage.solo && p.kind==="compass" && validWidth && !traced ? "turn" :
+      p.kind==="silhouettes" && !state.sideSeen ? "view" : error(p,selected,traced);
     if (code) {
-      const attempted = !["blank","format","turn"].includes(code);
+      const attempted = !["blank","format","turn","view"].includes(code);
       if (attempted || code==="turn" && !stage.solo) state.level = Math.max(state.level,1);
       state.issue = stage.solo && code==="turn" ? "unfinished" : stage.solo && attempted ? "retry" : code;
       save();
@@ -377,7 +433,12 @@ const CircleLesson = (() => {
     const action = control.id.slice(7);
     let focus = control.id;
     if (action.startsWith("choose-")) choose(Number(action.slice(7)));
-    else if (action.startsWith("digit-")) {
+    else if (action.startsWith("view-")) {
+      state.viewpoint = action.slice(5);
+      if (state.viewpoint==="side") state.sideSeen = true;
+      state.issue = "";
+      say(views.find(([view])=>view===state.viewpoint)[1]+"の 図。");
+    } else if (action.startsWith("digit-")) {
       state.text = (state.text+action.slice(6)).slice(0,22);
       state.issue = "";
     } else switch (action) {

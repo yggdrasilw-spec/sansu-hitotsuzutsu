@@ -4,11 +4,11 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const {stages, choices, error, point, sectionRadius, readAnswer} = require("../circle-data");
 
-test("25 original items sequence six practices and seven independent confirmations", () => {
-  assert.deepEqual(stages.map(s => s.rows.length),[3,3,3,3,3,3,7]);
-  assert.deepEqual(stages.filter(s => s.solo),[stages.at(-1)]);
+test("the seven original stages retain 25 items, with six silhouette items appended", () => {
+  assert.deepEqual(stages.map(s => s.rows.length),[3,3,3,3,3,3,7,3,3]);
+  assert.deepEqual(stages.filter(s => s.solo),[stages[6],stages[8]]);
   const items = stages.flatMap(s => s.rows);
-  assert.equal(new Set(items.map(p => JSON.stringify(p))).size,25);
+  assert.equal(new Set(items.map(p => JSON.stringify(p))).size,31);
   for (const p of items) {
     assert.equal(error(p,p.correct,true),"");
     if (p.kind==="compass") {

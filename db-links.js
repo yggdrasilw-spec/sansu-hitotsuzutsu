@@ -434,6 +434,8 @@ const SansuDbLinks = (() => {
     ["circle/5","コンパスで 円を かく","tb-g3-circle-elements"],
     ["circle/6","球の 切り口を くらべる","tb-g3-sphere"],
     ["circle/7","じぶんで たしかめよう","tb-g3-circle-elements","tb-g3-sphere"],
+    ["circle/8","上と 横から 見て、球を さがす","tb-g3-sphere"],
+    ["circle/9","形の 見え方を じぶんで たしかめる","tb-g3-sphere"],
     ["weight/1","てんびんで 重さを くらべる","tb-me3-weight-measure"],
     ["weight/2","身近な ものの 重さを 見当づける","s3-weight"],
     ["weight/3","はかりの 一目盛りを 調べる","tb-me3-weight-measure"],

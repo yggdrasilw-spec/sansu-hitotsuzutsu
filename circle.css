@@ -49,7 +49,8 @@
 .circle-controls:empty { display:none; }
 .circle-lesson button { min-height:44px; }
 .circle-options button { min-width:3.25rem; }
-.circle-options button[aria-pressed="true"] { border-color:#135eab; background:#e3efff; color:#163a62; }
+.circle-options button[aria-pressed="true"],
+.circle-views button[aria-pressed="true"] { border-color:#135eab; background:#e3efff; color:#163a62; }
 .circle-lesson h2, .circle-lesson .carry-prompt, .circle-lesson p { line-height:1.35; }
 .circle-instruction { margin:0.35rem 0; }
 .circle-drawing-progress { font-weight:700; }

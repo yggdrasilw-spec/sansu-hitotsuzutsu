@@ -14,6 +14,8 @@ const CircleData = (() => {
   const length = (diameter, turn) => ({kind:"length", diameter, turn, correct:diameter/2});
   const compass = (radius, start, widths) => ({kind:"compass", radius, start, widths, correct:widths.indexOf(radius)});
   const ball = (kind, correct, flip = false) => ({kind, correct, flip});
+  const silhouettes = (correct, ballRadius, tubeRadius, tubeHeight) =>
+    ({kind:"silhouettes", correct, ballRadius, tubeRadius, tubeHeight});
   const stages = [
     {title:"円の 中心を さがす", topics:[circleTopic], rows:[
       geometry("center",72,18,1), geometry("center",82,-58,0), geometry("center",64,112,2),
@@ -37,9 +39,16 @@ const CircleData = (() => {
       geometry("center",77,-121,0), geometry("radius",73,62,1), geometry("diameter",80,-60,2),
       length(34,53), compass(6,180,[5,4,6]), ball("solid",0,true), ball("largest",0,true),
     ]},
+    {title:"上と 横から 見て、球を さがす", topics:[sphereTopic], next:"circle/9", rows:[
+      silhouettes(1,36,36,93), silhouettes(0,43,35,60), silhouettes(1,32,40,49),
+    ]},
+    {title:"形の 見え方を じぶんで たしかめる", topics:[sphereTopic], solo:true, rows:[
+      silhouettes(0,38,38,82), silhouettes(1,44,31,48), silhouettes(0,34,43,55),
+    ]},
   ];
   const choices = p => {
     switch (p.kind) {
+      case "silhouettes": return names.slice(0,2);
       case "length": return [];
       case "compass": return p.widths.map(n => n+" cm");
       case "solid": return p.flip ? ["立体の 球","平らな 円"] : ["平らな 円","立体の 球"];
@@ -90,6 +99,6 @@ const CircleData = (() => {
     }
   }
 
-  return {title, stages, names, point, normTurn, sectionRadius, choices, readAnswer, error};
+  return {title, stages, names, point, normTurn, sectionRadius, choices, readAnswer, error, silhouettes};
 })();
 if (typeof module !== "undefined") module.exports = CircleData;
