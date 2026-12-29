@@ -47,19 +47,44 @@ const GradeFiveMeasure = (() => {
 
   function minuteTape(m,s) {
     const minutes=s.minutes||0, width=100/m.duration;
-    return '<figure class="g5-unit-tape"><figcaption>全部の 道のり '+m.distance+' m</figcaption>'+
+    const distanceTask=m.kind==="distance-tape";
+    const caption=distanceTask?"1分ぶんの 帯を "+m.duration+"分ぶん ならべよう":"全部の 道のり "+m.distance+" m";
+    return '<figure class="g5-unit-tape"><figcaption>'+caption+'</figcaption>'+
       '<div class="g5-model-track" aria-hidden="true">'+
       '<span class="g5-minute-fill" style="width:'+width*minutes+'%;--tile-width:'+(minutes?100/minutes:100)+'%;--group-width:'+
       (minutes?500/minutes:500)+'%"></span></div>'+
       '<p class="g5-model-result" data-read-question>帯 1本は 1分ぶんの '+m.speed+' m。'+
       (minutes>=5?"太い 線で 5本ずつ。":"")+
-      (minutes?'<span class="visually-hidden">'+minutes+'本 置いたよ。</span>':"")+
-      (minutes?(minutes===m.duration?"全部の 道のりに ぴったり。":"まだ 道のりが 残っているよ。"):"左から 帯を ならべよう。")+
+      (distanceTask ? "いま "+minutes+" / "+m.duration+"分ぶん。" :
+        (minutes?'<span class="visually-hidden">'+minutes+'本 置いたよ。</span>':"")+
+        (minutes?(minutes===m.duration?"全部の 道のりに ぴったり。":"まだ 道のりが 残っているよ。"):"左から 帯を ならべよう。"))+
       '</p></figure>';
   }
 
+  function speedConversion(m,s) {
+    const hourly=m.km!=null;
+    const row=(time,distance)=>'<tr><td>'+time+'</td><td>'+distance+'</td></tr>';
+    const from=hourly ? row(s.timeScale?"60分（1時間）":"1時間",s.metres?(m.km*1000)+" m":m.km+" km") :
+      row("1秒",m.rate+" m");
+    const to=row(hourly?"1分":s.timeScale?"1分（60秒）":"1分","□ m");
+    const scale=!s.timeScale?"":hourly?"60分ぶんを、1分ずつ 同じ 道のりに 分ける。":"1秒ぶんを 60こ 合わせる。";
+    return '<div class="g5-speed-conversion"><table class="g5-rate-table" aria-label="速さの 単位を そろえる 表">'+
+      '<thead><tr><th scope="col">時間</th><th scope="col">道のり</th></tr></thead><tbody>'+from+to+'</tbody></table>'+
+      (scale?'<p class="g5-model-result">'+scale+'</p>':"")+
+      (m.compareRate!=null?'<p class="g5-model-result">Bは 1分で '+m.compareRate+' m。Aも 1分に そろえて くらべよう。</p>':"")+'</div>';
+  }
+
   function previewControls(item,s,button) {
-    if(item.model?.kind==="minute-tape") {
+    if(item.model?.kind==="speed-conversion") {
+      const hourly=item.model.km!=null;
+      const tool=(id,label,selected,disabled=false)=>button("measure-model-"+id,label,
+        ' data-geometry="model-'+id+'" aria-pressed="'+Boolean(selected)+'"'+(disabled?" disabled":""));
+      const metres=hourly?tool("metres",s.metres?"kmの 表示に もどす":"道のりを mで 表す",s.metres):"";
+      const scale=tool("time-scale",s.timeScale?"時間の 表示を もどす":hourly?"1時間を 60分で 表す":"1分を 60秒で 表す",
+        s.timeScale,hourly&&!s.metres);
+      return '<div class="written-tools">'+metres+scale+'</div>';
+    }
+    if(["minute-tape","distance-tape"].includes(item.model?.kind)) {
       const tool=(id,label,disable)=>button("measure-model-"+id,label,' data-geometry="model-'+id+'"'+(disable?" disabled":""));
       const placed=s.minutes||0, left=item.model.duration-placed;
       return '<div class="written-tools">'+tool("add-minute","1分ぶんの 帯を 置く",!left)+
@@ -189,7 +214,8 @@ const GradeFiveMeasure = (() => {
     if (model.kind==="density") return density(model,support);
     if (model.kind==="rate-table") return table(model);
     if (model.kind==="unit-tape") return unitTape(model,state);
-    if (model.kind==="minute-tape") return minuteTape(model,state);
+    if (model.kind==="speed-conversion") return speedConversion(model,state);
+    if (model.kind==="minute-tape" || model.kind==="distance-tape") return minuteTape(model,state);
     if (model.kind==="motion") return motion(model,state);
     if (model.kind==="height") return height(model,state,support);
     if (model.kind==="cut" || model.kind==="double") return transform(model,state);
@@ -237,7 +263,13 @@ const GradeFiveMeasure = (() => {
 
   function act(state,action,model) {
     const s={...state};
-    if (model.kind==="minute-tape" && (action==="model-add-minute" || action==="model-add-five" || action==="model-back-minute")) {
+    if (model.kind==="speed-conversion" && action==="model-metres" && model.km!=null) {
+      s.metres=!s.metres;
+      if(!s.metres) s.timeScale=false;
+    } else if (model.kind==="speed-conversion" && action==="model-time-scale" && (model.km==null || s.metres)) {
+      s.timeScale=!s.timeScale;
+    } else if (["minute-tape","distance-tape"].includes(model.kind) &&
+      (action==="model-add-minute" || action==="model-add-five" || action==="model-back-minute")) {
       const step=action==="model-add-five"?5:action==="model-add-minute"?1:-1;
       s.minutes=Math.max(0,Math.min(model.duration,(s.minutes||0)+step));
     } else if (action==="model-split" && model.kind==="unit-tape") {

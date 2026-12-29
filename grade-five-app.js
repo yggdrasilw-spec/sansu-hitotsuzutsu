@@ -69,7 +69,8 @@ const GradeFiveLesson = (() => {
     if(state.pieReader) return GradeFiveGraphPattern.readerTask(item,state.phase);
     if(peopleSteps()) return GradeFiveGraphPattern.peopleTask(item,state.phase);
     if (item.equation && state.phase === 0) return {
-      prompt:"どの 式で 求められる？", choices:item.equation.choices, answer:item.equation.answer, issue:"equation",
+      prompt:["convert","distance"].includes(item.kind)?item.prompt+" 式を えらぼう。":"どの 式で 求められる？",
+      choices:item.equation.choices, answer:item.equation.answer, issue:"equation",
     };
     if (item.count && !state.phase) return {
       prompt:"1つの 頂点から 分けると、三角形は いくつ？", answer:item.count, unit:"つ", issue:"count",
@@ -603,7 +604,7 @@ const GradeFiveLesson = (() => {
       }
     }
     save();
-    const nextMinute=pressed.id.startsWith("g5-measure-model-")&&item?.model?.kind==="minute-tape" ?
+    const nextMinute=pressed.id.startsWith("g5-measure-model-")&&["minute-tape","distance-tape"].includes(item?.model?.kind) ?
       (state.geometry?.minutes===item.model.duration?"g5-measure-model-back-minute":
         !state.geometry?.minutes || pressed.id==="g5-measure-model-add-five"&&item.model.duration-state.geometry.minutes<5?
           "g5-measure-model-add-minute":""):"";

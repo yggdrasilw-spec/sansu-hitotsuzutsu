@@ -108,3 +108,27 @@ test("initial and transfer prompts are unique apart from the intentionally fixed
     }
   }
 });
+
+test("time-unit models preserve the target and distance tape grows one minute at a time",()=>{
+  const course=data.courses["unit-speed"];
+  const [second,hour,compareRate]=course.stages[5].rows;
+  assert.ok([second,hour,compareRate].every(item=>item.model?.kind==="speed-conversion"));
+  const secondState=steps(second,"model-time-scale");
+  assert.match(render.draw(second.model,secondState),/60秒/);
+  assert.match(render.draw(second.model,secondState),/□ m/);
+  assert.equal(steps(hour,"model-time-scale").timeScale,undefined);
+  const time=steps(hour,"model-metres","model-time-scale");
+  assert.match(render.draw(hour.model,time),/60分/);
+  assert.match(render.draw(hour.model,time),new RegExp(String(hour.model.km*1000)+" m"));
+  assert.equal(steps(hour,"model-metres","model-time-scale","model-metres").timeScale,false);
+  const distance=course.stages[6].rows[0];
+  const model=distance.model;
+  assert.equal(model.kind,"distance-tape");
+  const moved=steps(distance,"model-add-minute","model-add-five","model-back-minute");
+  assert.equal(moved.minutes,5);
+  assert.match(render.draw(model,moved),/5 \/ 8分ぶん/);
+  assert.equal(steps(distance,...Array(20).fill("model-add-minute")).minutes,model.duration);
+  assert.equal(steps(distance,"model-back-minute").minutes,0);
+  const solo=course.stages.at(-1).rows;
+  assert.ok(solo.filter(x=>["convert","distance"].includes(x.kind)).every(x=>x.model===null));
+});

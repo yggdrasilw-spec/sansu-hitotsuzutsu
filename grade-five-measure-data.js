@@ -94,18 +94,21 @@ const GradeFiveMeasureData = (() => {
         answer:speed, unit:perSecond?"m/秒":"m/分", equation:equation(distance+" ÷ "+time,time+" ÷ "+distance,seed)};
     }
     if (kind==="convert") {
-      if (seed%3===0) {
-        return {kind,story:"Aは "+rate+" m/秒。Bは "+rate*60+" m/分。",
+      const km=seed%3===2?rate*6:null;
+      const compareRate=seed%3===0?rate*60:null;
+      const model=solo?null:{family:"measure",kind:"speed-conversion",rate,km,compareRate};
+      if (compareRate!==null) {
+        return {kind,model,story:"Aは "+rate+" m/秒。Bは "+compareRate+" m/分。",
           prompt:"どちらが はやい？", choices:order(names,seed),answer:"同じ"};
       }
-      if (seed%3===1) return {kind,story:"速さは "+rate+" m/秒です。",prompt:"m/分に 直すと？",
+      if (km===null) return {kind,model,story:"速さは "+rate+" m/秒です。",prompt:"m/分に 直すと？",
         unit:"m/分",answer:rate*60,equation:equation(rate+" × 60",rate+" ÷ 60",seed)};
-      const km=rate*6;
-      return {kind,story:"速さは "+km+" km/時です。",prompt:"m/分に 直すと？",unit:"m/分",
+      return {kind,model,story:"速さは "+km+" km/時です。",prompt:"m/分に 直すと？",unit:"m/分",
         answer:km*1000/60,equation:equation(km*1000+" ÷ 60",km*1000+" × 60",seed)};
     }
     return kind==="distance" ?
       {kind,story:"分速 "+speed+" mの 台車が "+time+"分 進みます。",prompt:"進む 道のりは？",unit:"m",
+        model:solo?null:{family:"measure",kind:"distance-tape",speed,duration:time},
         answer:distance,equation:equation(speed+" × "+time,speed+" ÷ "+time,seed)} :
       {kind,story:distance+" mを 分速 "+speed+" mで 進みます。",prompt:"かかる 時間は？",
         model:solo?null:{family:"measure",kind:"minute-tape",distance,speed,duration:time},

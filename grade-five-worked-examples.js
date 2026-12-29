@@ -78,10 +78,17 @@ const GradeFiveWorkedExamples = (() => {
       return [[measure("minute-tape",sample,{minutes:1}),"240 mに 1分ぶんの 80 mを 左から 置く。"],
         [measure("minute-tape",sample,{minutes:3}),"80 mの 帯が 3本で ぴったり。240 ÷ 80 ＝ 3分。"]];
     }
-    if (kind==="distance") return [
-      [measure("rate-table",{distance:30,time:5,perSecond:true}),"1秒に 6 m。5秒分 同じ 道のりを 集める。"],
-      [equation("6 × 5 ＝ 30 m"),"表の 1秒の 列と、5秒の 列を 結びつける。"],
+    if (kind==="convert") return [
+      [measure("speed-conversion",{rate:2}),"1秒に 2 m進む ものを、1分あたりに そろえよう。"],
+      [measure("speed-conversion",{rate:2},{timeScale:true}),"1分は 60秒。2 mを 60秒ぶん 集める。2 × 60 ＝ 120 m/分。"],
     ];
+    if (kind==="distance") {
+      const sample={speed:65,duration:6};
+      return [
+        [measure("distance-tape",sample,{minutes:1}),"分速65 m。1分に 進む 65 mを 帯1本に する。"],
+        [measure("distance-tape",sample,{minutes:6}),"6分なら 同じ 帯を 6本 ならべる。65 × 6 ＝ 390 m。"],
+      ];
+    }
   }
 
   function areaExample(kind) {
