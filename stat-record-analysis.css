@@ -1,0 +1,11 @@
+.analysis-table{border-collapse:collapse;width:min(100%,26rem);margin:.65rem 0}
+.analysis-table caption{text-align:left;font-weight:700;padding:.25rem}
+.analysis-table td,.analysis-table th{border:1px solid #6d8193;padding:.25rem .4rem;text-align:center}
+.analysis-table .quiet-button{width:100%;min-height:44px}
+.analysis-table [aria-pressed=true],.analysis-picked,.analysis-choices [aria-pressed=true]{background:#d0e9fe;color:#102f4b;outline:2px solid #1d5480}
+.analysis-picked{display:block;padding:.45rem}
+.analysis-result{font-weight:700}
+.analysis-choices,.analysis-actions,.analysis-answer{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin:.6rem 0}
+.analysis-lesson fieldset{min-width:0;margin:0;padding:.35rem .5rem;border:1px solid #6d8193}
+.analysis-answer input{width:5rem;min-height:44px;font:inherit;text-align:right}
+.analysis-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}

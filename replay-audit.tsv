@@ -720,6 +720,8 @@ grade	route	classification	title
 5	part-graphs/7	teaching-sequence	目的に合うグラフ
 5	stat-study-steps/1	teaching-sequence	順を たどって 調べる
 5	stat-study-steps/2	review-required	次に することを 自分で 決める
+5	stat-record-analysis/1	teaching-sequence	表から 使う 数を 選ぶ
+5	stat-record-analysis/2	review-required	新しい 表を 自分で 調べる
 5	stat-questions/1	teaching-sequence	この 表で 分かる 問いを さがす
 5	stat-questions/2	review-required	問いに 必要な 記録を 自分で 選ぶ
 5	fair-study-plan/1	teaching-sequence	だれに どう 調べるか

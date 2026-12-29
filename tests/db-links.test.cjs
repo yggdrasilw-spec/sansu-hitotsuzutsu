@@ -37,6 +37,7 @@ const parenthesesBox = require("../parentheses-box.js");
 const subtractionCheck = require("../subtraction-check.js");
 const studySteps = require("../stat-study-steps.js");
 const statQuestions = require("../stat-questions.js");
+const statAnalysis = require("../stat-record-analysis.js");
 const fairPlan = require("../fair-study-plan.js");
 const ordinal = require("../ordinal-data.js");
 const combine = require("../combine-data.js");
@@ -107,6 +108,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...fairPlan.stages.map(({ title }, i) => ["fair-study-plan/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("fair-study-plan/")).map(row => row.slice(2)),
     fairPlan.stages.map(({ topics }) => topics));
+  assert.equal(linkUnits["stat-record-analysis"], statAnalysis.title);
+  expected.push(...statAnalysis.stages.map(({ title }, i) => ["stat-record-analysis/" + (i + 1), title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("stat-record-analysis/")).map(row => row.slice(2)),
+    statAnalysis.stages.map(({ topics }) => topics));
   assert.equal(linkUnits["stat-questions"], statQuestions.title);
   expected.push(...statQuestions.stages.map(({ title }, i) => ["stat-questions/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("stat-questions/")).map(row => row.slice(2)),
