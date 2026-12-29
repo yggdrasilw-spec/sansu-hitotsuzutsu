@@ -55,8 +55,10 @@ const MeasureLengthLesson = (() => {
     if (p?.kind !== "offset" || p.scene) return null;
     return [{...p,step:10,start:2,end:6,correct:40},{...p,step:25,start:3,end:10,correct:175}];
   };
+  const mainRow = () => stage?.rows[state.results.length];
   const row = () => original ? practiceRows(stage.rows[original.results.length])[state.results.length] :
-    stage?.rows[state.results.length];
+    state.exchangeFirst ? mainRow().exchangeCheck : mainRow();
+  const needsExchangeCheck = () => !original && !state.exchangeFirst && Boolean(mainRow()?.exchangeCheck && state.level);
   const solo = () => Boolean(row()?.independent || stage.solo && (!original || state.results.length > 0));
   const eligible = p => stage.solo && !original && Boolean(practiceRows(p));
   const span = p => [p.start,p.end];
@@ -186,8 +188,11 @@ const MeasureLengthLesson = (() => {
     let body;
     if (!q) {
       const first = state.results.filter(result=>!result.retried && result.level===0).length;
+      const checks = state.results.filter(result=>result.exchangeChecked);
+      const independent = checks.filter(result=>result.independentFirst?.issue==="").length;
       body = '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">れんしゅう おしまい。</h3>'+
         '<p>はじめから じぶんで できた：'+first+' / '+state.results.length+'もん</p>'+
+        (checks.length ? '<p>べつの 問題を 一度目で じぶんで できた：'+independent+' / '+checks.length+'もん</p>' : "")+
         button("restart","この れんしゅうを もういちど");
     } else if (plan(q)<2) body=planTask(q);
     else {
@@ -208,12 +213,14 @@ const MeasureLengthLesson = (() => {
       const reason = original && !solo() && original.firstCheck?.issue ?
         '<p>'+errors[original.firstCheck.issue]+'</p>' : "";
       body = '<small class="carry-progress">'+(state.results.length+1)+' / '+(original ? 2 : stage.rows.length)+' もん</small>'+
-        (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
+        (state.exchangeFirst ? '<p>べつの 問題で じぶんで たしかめよう。</p>' :
+          original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
         '<h3 class="carry-prompt" id="ml-prompt" tabindex="-1">'+prompt(q)+'</h3>'+instruction+reason+
         (q.kind==="offset" && q.scene ? '<p>'+q.scene+'　'+MeasureLengthData.tools[q.tool]+'</p>' : "")+
         (scale(q) ? scaleBoard(q) : ["route","convert"].includes(q.kind) ? exchangeBoard(q) : "")+
         (state.done ? (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","",true)) :
-          button("next",state.results.length+1===stage.rows.length?"きろくを みる":"つぎの もんだい","",true)) :
+          button("next",needsExchangeCheck() ? "べつの 問題で じぶんで たしかめる" :
+            state.results.length+1===stage.rows.length?"きろくを みる":"つぎの もんだい","",true)) :
           options+field+pad+'<div class="ml-controls">'+button("check","たしかめる","",true)+
           (q.kind==="align" ? button("reset","0を もとの 位置へ") : button("undo","答えを けす"))+
           (!solo() ? button("hint",state.hint?"ヒントを とじる":"ヒント",' aria-expanded="'+Boolean(state.hint)+'"') : "")+
@@ -223,7 +230,7 @@ const MeasureLengthLesson = (() => {
       eligible(q) && !state.done && state.firstCheck?.issue ? button("practice",state.practiceDraft ?
         "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
     panel.innerHTML = '<a class="back-link" href="#'+id+'">長さの もくじへ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
-    if(q && !stage.solo && !original && !state.done && !state.results.length){
+    if(q && !solo() && !original && !state.done && !state.results.length){
       const frames=SansuG3Examples.length(index,(item,cursor,trace)=>ruler(item,cursor,trace,null,true));
       SansuG3Examples.attach(panel.querySelector("#ml-prompt"),frames,()=>{state.level=Math.max(1,state.level);save();});
     }
@@ -244,7 +251,7 @@ const MeasureLengthLesson = (() => {
     const access = ["blank","unit","traceFirst","traceEnds","intervalFirst","intervalTrace"].includes(result);
     if (!access) {
       if (eligible(q)) state.firstCheck ??= {text:state.text,issue:result};
-      else if (original && solo()) state.independentFirst ??= {text:state.text,issue:result};
+      else if (state.exchangeFirst || original && solo()) state.independentFirst ??= {text:state.text,issue:result};
     }
     if (result) {
       if (!access) {
@@ -323,7 +330,10 @@ const MeasureLengthLesson = (() => {
       case "anchor": state.anchor = state.cursor; state.trace = [state.cursor,state.cursor]; focus = "ml-cursor"; break;
       case "clear": Object.assign(state,{anchor:null,trace:null}); focus = "ml-anchor"; break;
       case "reset": state.cursor = 0; state.issue = ""; focus = "ml-cursor"; break;
-      case "trade": state.traded++; break;
+      case "trade":
+        state.traded++;
+        state.level = Math.max(state.level,1);
+        break;
       case "untrade": state.traded--; break;
       case "keyboard":
         state.keyboard = !state.keyboard;
@@ -340,7 +350,13 @@ const MeasureLengthLesson = (() => {
         const record = {level:state.level,retried:state.retried};
         if (state.firstCheck) record.firstCheck = state.firstCheck;
         if (state.practiceDraft?.independentFirst) record.independentFirst = state.practiceDraft.independentFirst;
-        state = fresh([...state.results,record],state.keyboard);
+        if (needsExchangeCheck()) {
+          state = {...fresh(state.results,state.keyboard),exchangeFirst:record};
+        } else {
+          const completed = state.exchangeFirst ?
+            {...state.exchangeFirst,exchangeChecked:true,independentFirst:state.independentFirst} : record;
+          state = fresh([...state.results,completed],state.keyboard);
+        }
         focus = "ml-prompt";
         say(spoken());
         break;
@@ -426,6 +442,11 @@ const MeasureLengthLesson = (() => {
       const {practiceDraft,...resume} = state;
       original = resume;
       state = practiceDraft;
+    }
+    // Old drafts can still show exchanged labels after updating.
+    if (row()?.exchangeCheck && state.traded && !state.level) {
+      state.level = 1;
+      save();
     }
     panel.addEventListener("click",click);
     panel.addEventListener("input",input);

@@ -16,6 +16,7 @@ const MeasureLengthData = (() => {
   };
   const convert = (km, m, target = "m") => ({kind:"convert", km, m, unit:target, correct:km*1000+m});
   const route = (scene, km, m, extra) => ({kind:"route", scene, km, m, extra, unit:"m", correct:km*1000+m+extra});
+  const withCheck = (question,check) => ({...question, exchangeCheck:{...check,independent:true}});
   const stage = (title, rows, solo = false, topics = [topic]) => ({title,topics,rows,solo});
   const stages = [
     stage("場面に 合う 長さの たんい", [
@@ -41,12 +42,18 @@ const MeasureLengthData = (() => {
       {...scale("offset",15,2,7), independent:true},
     ]),
     stage("kmと mを 入れかえる", [
-      convert(1,0),convert(3,240),convert(2,560,"km-m"),convert(4,35,"km-m"),
+      withCheck(convert(1,0),convert(9,0)),
+      withCheck(convert(3,240),convert(5,370)),
+      withCheck(convert(2,560,"km-m"),convert(7,125,"km-m")),
+      withCheck(convert(4,35,"km-m"),convert(8,760,"km-m")),
     ],false,[topic,"s3-km"]),
     stage("道のりを 同じ たんいで 合わせる", [
-      route("花屋から ポストを 通って 広場まで",1,150,240),
-      route("港から 時計台を 通って 公園まで",2,80,640),
-      route("図書館から 橋を 通って 駅まで",1,760,430),
+      withCheck(route("花屋から ポストを 通って 広場まで",1,150,240),
+        route("学校から 交番を 通って 公園まで",2,120,350)),
+      withCheck(route("港から 時計台を 通って 公園まで",2,80,640),
+        route("駅から 郵便局を 通って 体育館まで",3,70,490)),
+      withCheck(route("図書館から 橋を 通って 駅まで",1,760,430),
+        route("広場から 美術館を 通って 店まで",2,840,370)),
     ]),
     stage("じぶんで たしかめよう", [
       unit("教室の ゆかから 天じょうまで",3,"m"),

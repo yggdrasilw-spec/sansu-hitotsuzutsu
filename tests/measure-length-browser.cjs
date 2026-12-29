@@ -137,6 +137,16 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       assert.ok(await noOverflow(),route+" question "+j);
       if (i===7 && j===4) await shot("measure-independent");
       await click("next");
+      if (q.exchangeCheck && await has("#ml-value") && await evalIn(
+        'document.querySelector(".ml-lesson").textContent.includes("べつの 問題で じぶんで たしかめよう。")'
+      )) {
+        const check = q.exchangeCheck;
+        assert.equal(await has("#ml-trade, #ml-hint"),false);
+        await field(check.unit==="km-m" ? check.km+"km"+check.m+"m" : String(check.correct));
+        await click("check");
+        await wait('Boolean(document.querySelector("#ml-next"))');
+        await click("next");
+      }
     }
     assert.match(await text("#ml-prompt"),/おしまい/);
   }
