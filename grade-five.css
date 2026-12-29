@@ -239,6 +239,12 @@
 .g5-df-tape i { flex: 1 0 0; min-width: 0; border-inline-end: 1px solid #6b7d91; background: #f0f4fa; }
 .g5-df-tape i:last-child { border-inline-end: none; }
 .g5-df-tape i.filled { background: #317c8c; }
+.g5-df-reduction .g5-df-tape {
+  display: grid;
+  grid-template-columns: repeat(var(--piece-count), minmax(0, 1fr));
+  height: 2rem;
+}
+.g5-df-reduction > p { margin-block: .45rem; }
 
 .g5-practice-model p { margin-block: 0.25rem; }
 .g5-practice-bar { display: grid; grid-template-columns: repeat(var(--parts), minmax(0, 1fr)); min-height: 1.25rem; border: 1px solid currentColor; }

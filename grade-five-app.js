@@ -54,6 +54,9 @@ const GradeFiveLesson = (() => {
   const showBuildExample=()=>buildSteps() && state.results.length===0 && !state.recovery && (state.geometry?.pieBuildExampleStep||0)<3;
   const showPieExample=()=>state.pieReader && state.results.length===0 && !state.recovery && (state.geometry?.pieExampleStep||0)<3;
   const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
+  const reductionStage=()=>stage().kind==="frac-reduce";
+  const showReduceExample=()=>reductionStage() && !state.results.length && !state.recovery &&
+    !state.passed && !state.offer && !state.value && !state.help && !state.firstMiss && state.geometry?.reduceExample!==2;
 
   function task(item) {
     if(state.pieReader) return GradeFiveGraphPattern.readerTask(item,state.phase);
@@ -74,6 +77,9 @@ const GradeFiveLesson = (() => {
     if (showBuildExample()) return GradeFiveGraphPattern.buildExampleText(state.geometry||{},state.bandBuilder?"band":"pie");
     if (showPieExample()) return GradeFiveGraphPattern.pieExampleText(state.geometry||{});
     if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
+    if (showReduceExample()) return state.geometry?.reduceExample===1 ?
+      "4こずつ まとめると、色の ある 組は 2つ。全部の 組は 3つ。色の 長さは 同じ。" :
+      "お手本、8/12。4こずつ まとめる ボタンを おそう。";
     const item = current();
     return [item.story,task(item).prompt].filter(Boolean).join(" ");
   }
@@ -302,15 +308,19 @@ const GradeFiveLesson = (() => {
     if(showBuildExample()) return GradeFiveGraphPattern.builderExample(state.geometry||{},button,item.model.style);
     if(showPieExample()) return GradeFiveGraphPattern.readerExample(state.geometry||{},button);
     if(showPeopleExample()) return GradeFiveGraphPattern.peopleExample(state.geometry||{},button);
+    if(showReduceExample()) return GradeFiveDivisionFraction.reductionExample(state.geometry?.reduceExample,button);
     const t = task(item);
     const active = !state.passed && !state.offer;
     const showModel = item.model;
+    const reduceBoard=reductionStage() && active && !solo() &&
+      (!state.results.length || state.recovery==="practice" || state.visible);
     const first=state.recovery==="practice" && (state.volumePractice?.firstAttempt || state.firstAttempt);
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+(peopleSteps()?"一人一つまで 選んだよ。":item.story)+'</p>':"")+
       '<h3 id="g5-prompt" tabindex="-1"'+((chartSteps()&&state.phase===0)||buildSteps()?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
-      (showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
+      (reduceBoard ? GradeFiveDivisionFraction.reductionPractice(item.model,state.geometry||{},button) :
+        showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
       (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
       (active?controls(t):"")+
@@ -328,7 +338,7 @@ const GradeFiveLesson = (() => {
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a>　<a class="back-link" href="#'+unit+'">単元の ステップ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.done?summary():content(current()));
-    if (!state.done && !state.results.length && !state.phase && !state.passed && !state.offer && !solo()) {
+    if (!state.done && !state.results.length && !state.phase && !state.passed && !state.offer && !solo() && !reductionStage()) {
       const item=current();
       const attempt=state;
       GradeFiveWorkedExamples.attach(panel.querySelector("#g5-prompt"),unit,item,()=>{
@@ -523,6 +533,7 @@ const GradeFiveLesson = (() => {
     } else {
       switch (pressed.id) {
         case "g5-restart": state=fresh([],state.keys); break;
+        case "g5-reduce-start": state.geometry={...state.geometry,reduceExample:2}; break;
         case "g5-next": record(); return;
         case "g5-practice": resetFor("practice"); return;
         case "g5-keys": state.keys=!state.keys; break;
@@ -588,11 +599,14 @@ const GradeFiveLesson = (() => {
       "g5-more-scale":state.scale===12?"g5-less":pressed.id,
       "g5-less":state.scale===0?"g5-more-scale":pressed.id,
       "g5-clear":"g5-choice-0",
+      "g5-reduce-example":"g5-reduce-start",
+      "g5-reduce-reset":"g5-reduce-2",
+      "g5-reduce-start":"g5-prompt",
       "g5-restart":"g5-prompt",
     }[pressed.id] || pressed.id;
     const chartExample=geometry==="model-example"||geometry==="model-pie"||geometry==="model-build";
     render(chartExample?"g5-prompt":focus);
-    if(chartExample) say(spoken());
+    if(chartExample || geometry==="model-reduce-example" || pressed.id==="g5-reduce-start") say(spoken());
   }
 
   function route(host,id,requested,speak,shouldFocus) {

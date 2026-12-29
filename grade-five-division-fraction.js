@@ -8,9 +8,42 @@ const GradeFiveDivisionFraction = (() => {
   const wrap=body=>'<div class="g5-df-board">'+body+'</div>';
 
   function strips(n,d,label) {
-    return '<div class="g5-df-stripe"><span>'+label+'</span><div class="g5-df-tape" aria-hidden="true">'+
+    return '<div class="g5-df-stripe"><span>'+label+'</span><div class="g5-df-tape" style="--piece-count:'+d+'" aria-hidden="true">'+
       Array.from({length:d},(_,i)=>'<i class="'+(i<n?"filled":"")+'"></i>').join("")+'</div></div>';
   }
+  // Match the portfolio's equal-width tapes: regroup the pieces while keeping the painted length.
+  function reductionTape(n,d,group=0) {
+    const totalLeft=group ? d%group : 0;
+    const paintedLeft=group ? n%group : 0;
+    const canGroup=group && !totalLeft && !paintedLeft;
+    const message=!group ? "左から 同じ数ずつ まとめよう。" :
+      totalLeft ? "全部の 帯の 右はしに "+totalLeft+"こ 余るよ。別の 数を ためそう。" :
+      paintedLeft ? "色の はしで "+paintedLeft+"こ 余るよ。別の 数を ためそう。" :
+      "色の ある 組は "+n/group+"つ。全部の 組は "+d/group+"つ。色の はしは 同じ ばしょ。";
+    return '<div class="g5-df-reduction"><p data-read-question>全部 '+d+'こ。色の ある 小片は '+n+'こ。</p>'+
+      strips(n,d,"もとの 帯")+(canGroup ? strips(n/group,d/group,group+"こずつ まとめた 帯") : "")+
+      '<p role="status" data-read-question>'+message+'</p></div>';
+  }
+
+  function reductionExample(step,button) {
+    const shown=step===1;
+    return '<h3 id="g5-prompt" tabindex="-1">お手本　8/12 を 約分する</h3>'+
+      reductionTape(8,12,shown ? 4 : 0)+
+      '<div class="written-tools">'+
+      (shown ? button("reduce-start","れんしゅうへ","","primary") :
+        button("reduce-example","4こずつ まとめる",' data-geometry="model-reduce-example"',"primary")+
+        button("reduce-start","お手本を とばす"))+'</div>';
+  }
+
+  function reductionPractice(model,state,button) {
+    const group=state.reduceGroup || 0;
+    return reductionTape(model.n,model.d,group)+
+      '<div class="written-tools" role="group" aria-label="小片を まとめる">'+
+      [2,3,4].map(n=>button("reduce-"+n,n+"こずつ まとめる",
+        ' data-geometry="model-reduce-'+n+'" aria-pressed="'+(group===n)+'"')).join("")+
+      (group ? button("reduce-reset","ばらばらに 戻す",' data-geometry="model-reduce-reset"') : "")+'</div>';
+  }
+
   function equivalent(m,s,level) {
     if(m.kind==="frac-result") return wrap(Array.from({length:Math.ceil(m.n/m.d)},(_,i)=>
       strips(Math.min(m.d,m.n-i*m.d),m.d,i===0 ? "同じ 幅の 小片" : "次の 1の 帯")).join(""));
@@ -230,6 +263,11 @@ const GradeFiveDivisionFraction = (() => {
   }
   function act(s,action,m) {
     if(action==="reset") return {};
+    if(m.kind==="frac-reduce") {
+      if(action==="model-reduce-example") return {...s,reduceExample:1};
+      if(action==="model-reduce-reset") return {...s,reduceGroup:0};
+      if(/^model-reduce-[234]$/.test(action)) return {...s,reduceGroup:Number(action.at(-1))};
+    }
     if(action==="remainder-back") return {back:Math.min(2,(s.back||0)+1)};
     if(action==="remainder-undo") return {back:Math.max(0,(s.back||0)-1)};
     if(action.startsWith("split-")) return {...s,factor:Number(action.slice(6))};
@@ -288,6 +326,7 @@ const GradeFiveDivisionFraction = (() => {
     const denominator=Number(text.match(/\d+$/)?.[0]);
     return denominator===item.answer[1];
   }
-  return {isTask,draw,controls,act,check,columnControl,digitControl,scaleFeedback,choiceFeedback,warnings,fractionAnswer};
+  return {isTask,draw,controls,act,check,columnControl,digitControl,scaleFeedback,choiceFeedback,warnings,fractionAnswer,
+    reductionExample,reductionPractice};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveDivisionFraction;

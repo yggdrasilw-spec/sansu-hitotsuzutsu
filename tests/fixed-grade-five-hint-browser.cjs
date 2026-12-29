@@ -34,6 +34,7 @@ function stage(route){
       ...(route==="part-graphs/2"?{bandBuilder:true,geometry:{pieBuildExampleStep:3}}:{}),
     }}));
     GradeFiveLesson.route(host,unit,index,()=>{},false);
+    if (route==="fraction-add-subtract/2" && el("reduce-start")) click("reduce-start");
   }
   function itemAt(i){
     const s=read(),original=definition.rows[i];
