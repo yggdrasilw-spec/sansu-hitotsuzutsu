@@ -55,6 +55,9 @@ const GradeFiveLesson = (() => {
   const showPieExample=()=>state.pieReader && state.results.length===0 && !state.recovery && (state.geometry?.pieExampleStep||0)<3;
   const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
   const reductionStage=()=>stage().kind==="frac-reduce";
+  const commonStage=()=>stage().kind==="frac-common";
+  const showCommonExample=()=>commonStage() && !state.results.length && !state.recovery &&
+    !state.passed && !state.offer && !state.value && !state.help && !state.firstMiss && !state.geometry?.commonStarted;
   const showReduceExample=()=>reductionStage() && !state.results.length && !state.recovery &&
     !state.passed && !state.offer && !state.value && !state.help && !state.firstMiss && state.geometry?.reduceExample!==2;
 
@@ -77,6 +80,7 @@ const GradeFiveLesson = (() => {
     if (showBuildExample()) return GradeFiveGraphPattern.buildExampleText(state.geometry||{},state.bandBuilder?"band":"pie");
     if (showPieExample()) return GradeFiveGraphPattern.pieExampleText(state.geometry||{});
     if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
+    if (showCommonExample()) return "お手本、1/2 と 1/3。2本の 帯の 区切りを そろえよう。";
     if (showReduceExample()) return state.geometry?.reduceExample===1 ?
       "4こずつ まとめると、色の ある 組は 2つ。全部の 組は 3つ。色の 長さは 同じ。" :
       "お手本、8/12。4こずつ まとめる ボタンを おそう。";
@@ -309,17 +313,20 @@ const GradeFiveLesson = (() => {
     if(showPieExample()) return GradeFiveGraphPattern.readerExample(state.geometry||{},button);
     if(showPeopleExample()) return GradeFiveGraphPattern.peopleExample(state.geometry||{},button);
     if(showReduceExample()) return GradeFiveDivisionFraction.reductionExample(state.geometry?.reduceExample,button);
+    if(showCommonExample()) return GradeFiveDivisionFraction.commonExample(state.geometry||{},button);
     const t = task(item);
     const active = !state.passed && !state.offer;
     const showModel = item.model;
-    const reduceBoard=reductionStage() && active && !solo() &&
-      (!state.results.length || state.recovery==="practice" || state.visible);
+    const tapeAid=active && !solo() && (!state.results.length || state.recovery==="practice" || state.visible);
+    const reduceBoard=reductionStage() && tapeAid;
+    const commonBoard=commonStage() && tapeAid;
     const first=state.recovery==="practice" && (state.volumePractice?.firstAttempt || state.firstAttempt);
     return '<p class="written-progress">'+(state.results.length+1)+' / '+stage().rows.length+' 問'+
       (state.recovery==="practice"?"　支援つきの 練習":state.recovery==="retry"?"　別の 問題で 自力確認":stage().solo?"　自力確認":"")+"</p>"+
       (item.story?'<p id="g5-story">'+(peopleSteps()?"一人一つまで 選んだよ。":item.story)+'</p>':"")+
       '<h3 id="g5-prompt" tabindex="-1"'+((chartSteps()&&state.phase===0)||buildSteps()?' data-action-cue="tap"':"")+'>'+t.prompt+'</h3>'+
       (reduceBoard ? GradeFiveDivisionFraction.reductionPractice(item.model,state.geometry||{},button) :
+        commonBoard ? GradeFiveDivisionFraction.commonPractice(item.model,state.geometry||{},button) :
         showModel?drawModel(item.model,active && GradeFiveDivisionFraction.digitControl(item),active):"")+
       (showModel&&active&&!solo()?manipulator(item).previewControls?.(item,state.geometry || {},button) || "":"")+
       (state.phase && item.equation?'<p class="written-equation">'+item.equation.answer+' ＝ □</p>':"")+
@@ -338,7 +345,7 @@ const GradeFiveLesson = (() => {
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a>　<a class="back-link" href="#'+unit+'">単元の ステップ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.done?summary():content(current()));
-    if (!state.done && !state.results.length && !state.phase && !state.passed && !state.offer && !solo() && !reductionStage()) {
+    if (!state.done && !state.results.length && !state.phase && !state.passed && !state.offer && !solo() && !reductionStage() && !commonStage()) {
       const item=current();
       const attempt=state;
       GradeFiveWorkedExamples.attach(panel.querySelector("#g5-prompt"),unit,item,()=>{
@@ -361,9 +368,11 @@ const GradeFiveLesson = (() => {
         panel.querySelector('[data-geometry^="grow-"]:not(:disabled), [data-geometry="restore"]:not(:disabled), #g5-check:not(:disabled)') : null;
       const nextDivisionControl=focus.startsWith("g5-df-") && (!target || target.disabled) ?
         panel.querySelector('#g5-df-value, [data-geometry^="point-"], [data-geometry^="remainder-"]:not(:disabled), #g5-check:not(:disabled)') : null;
+      const nextCommonControl=focus.startsWith("g5-common-") && (!target || target.disabled) ?
+        panel.querySelector("#g5-common-a:not(:disabled), #g5-common-b:not(:disabled), #g5-common-reset") : null;
       const practiceFocus = focus.startsWith("g5-pc-") && (!target || target.disabled) ?
         panel.querySelector('[data-choice], [data-geometry]:not([data-geometry="reset"])') : null;
-      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || practiceFocus || target || panel.querySelector("#g5-prompt")).focus();
+      (nextCup || nextGraphControl || nextPackControl || nextDecimalControl || nextDivisionControl || nextCommonControl || practiceFocus || target || panel.querySelector("#g5-prompt")).focus();
     }
   }
 
@@ -534,6 +543,7 @@ const GradeFiveLesson = (() => {
       switch (pressed.id) {
         case "g5-restart": state=fresh([],state.keys); break;
         case "g5-reduce-start": state.geometry={...state.geometry,reduceExample:2}; break;
+        case "g5-common-start": state.geometry={commonStarted:true}; break;
         case "g5-next": record(); return;
         case "g5-practice": resetFor("practice"); return;
         case "g5-keys": state.keys=!state.keys; break;
@@ -602,11 +612,14 @@ const GradeFiveLesson = (() => {
       "g5-reduce-example":"g5-reduce-start",
       "g5-reduce-reset":"g5-reduce-2",
       "g5-reduce-start":"g5-prompt",
+      "g5-common-example":state.geometry?.commonA===3 && state.geometry?.commonB===2?"g5-common-start":pressed.id,
+      "g5-common-reset":"g5-common-a",
+      "g5-common-start":"g5-prompt",
       "g5-restart":"g5-prompt",
     }[pressed.id] || pressed.id;
     const chartExample=geometry==="model-example"||geometry==="model-pie"||geometry==="model-build";
     render(chartExample?"g5-prompt":focus);
-    if(chartExample || geometry==="model-reduce-example" || pressed.id==="g5-reduce-start") say(spoken());
+    if(chartExample || geometry==="model-reduce-example" || ["g5-reduce-start","g5-common-start"].includes(pressed.id)) say(spoken());
   }
 
   function route(host,id,requested,speak,shouldFocus) {

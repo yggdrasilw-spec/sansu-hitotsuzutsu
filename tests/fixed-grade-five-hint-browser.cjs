@@ -35,6 +35,7 @@ function stage(route){
     }}));
     GradeFiveLesson.route(host,unit,index,()=>{},false);
     if (route==="fraction-add-subtract/2" && el("reduce-start")) click("reduce-start");
+    if (route==="fraction-add-subtract/3" && el("common-start")) click("common-start");
   }
   function itemAt(i){
     const s=read(),original=definition.rows[i];

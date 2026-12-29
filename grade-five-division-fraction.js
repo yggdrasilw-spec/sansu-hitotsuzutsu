@@ -44,6 +44,37 @@ const GradeFiveDivisionFraction = (() => {
       (group ? button("reduce-reset","ばらばらに 戻す",' data-geometry="model-reduce-reset"') : "")+'</div>';
   }
 
+  function commonTapes(m,s) {
+    const a=s.commonA||1, b=s.commonB||1;
+    const top=m.d*a, bottom=m.e*b;
+    const message=top!==bottom ? "上は "+top+"区切り。下は "+bottom+"区切り。少ない方を、もう一度 分けよう。" :
+      top===m.common ? "両方が "+top+"区切りに そろったね。少ない数から 進めると、最初に そろうのは ここ。" :
+      "両方とも "+top+"区切りで そろうね。もっと 少ない 区切りでも そろうよ。";
+    return '<div class="g5-df-reduction g5-df-common"><p>どちらも 左はしから 右はしまでが 1。</p>'+
+      strips(m.n*a,top,"上の 帯　"+data.fmt([m.n,m.d])+"　→　"+top+"区切り")+
+      strips(m.p*b,bottom,"下の 帯　"+data.fmt([m.p,m.e])+"　→　"+bottom+"区切り")+
+      '<p role="status" data-read-question>'+message+'</p></div>';
+  }
+
+  const commonSample={d:2,e:3,n:1,p:1,common:6};
+  function commonExample(s,button) {
+    const finished=s.commonA===3 && s.commonB===2;
+    return '<h3 id="g5-prompt" tabindex="-1">お手本　1/2 と 1/3 の 区切りを そろえる</h3>'+
+      commonTapes(commonSample,s)+'<div class="written-tools">'+
+      (finished ? button("common-start","れんしゅうへ","","primary") :
+        button("common-example","少ない方を もう一度 分ける",' data-geometry="model-common-example"',"primary")+
+        button("common-start","お手本を とばす"))+'</div>';
+  }
+
+  function commonPractice(m,s,button) {
+    const a=s.commonA||1, b=s.commonB||1;
+    const tool=(side,caption,n,count)=>button("common-"+side,caption+"を ＋"+n+"区切り",
+      ' data-geometry="model-common-'+side+'"'+(count>=2*m.common?" disabled":""));
+    return commonTapes(m,s)+'<div class="written-tools" role="group" aria-label="帯を 分ける">'+
+      tool("a","上",m.d,a*m.d)+tool("b","下",m.e,b*m.e)+
+      (a+b>2 ? button("common-reset","はじめの 区切りに 戻す",' data-geometry="model-common-reset"') : "")+'</div>';
+  }
+
   function equivalent(m,s,level) {
     if(m.kind==="frac-result") return wrap(Array.from({length:Math.ceil(m.n/m.d)},(_,i)=>
       strips(Math.min(m.d,m.n-i*m.d),m.d,i===0 ? "同じ 幅の 小片" : "次の 1の 帯")).join(""));
@@ -294,6 +325,19 @@ const GradeFiveDivisionFraction = (() => {
       if(left>=m.divisor) return {...s,mistake:true,feedback:"まだ一つ分以上残るよ。大きい数字を試そう。"};
       return {...s,step:i+1,draft:"",mistake:false,feedback:""};
     }
+    if(m.kind==="frac-common" && action.startsWith("model-common-")) {
+      const a=s.commonA||1, b=s.commonB||1;
+      const side=action.slice("model-common-".length);
+      if(side==="reset") return {...s,commonA:1,commonB:1};
+      if(side==="example") {
+        if(a*commonSample.d<b*commonSample.e) return {...s,commonA:a+1};
+        if(a*commonSample.d>b*commonSample.e) return {...s,commonB:b+1};
+        return s;
+      }
+      if(side==="a" && a*m.d<2*m.common) return {...s,commonA:a+1};
+      if(side==="b" && b*m.e<2*m.common) return {...s,commonB:b+1};
+      return s;
+    }
     if(action.startsWith("scale-")) {
       const a=s.a||0,b=s.b||0;
       return {a:a+(action!=="scale-right"?1:0),b:b+(action!=="scale-left"?1:0)};
@@ -327,6 +371,6 @@ const GradeFiveDivisionFraction = (() => {
     return denominator===item.answer[1];
   }
   return {isTask,draw,controls,act,check,columnControl,digitControl,scaleFeedback,choiceFeedback,warnings,fractionAnswer,
-    reductionExample,reductionPractice};
+    reductionExample,reductionPractice,commonExample,commonPractice};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveDivisionFraction;
