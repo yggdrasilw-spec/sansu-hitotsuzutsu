@@ -34,6 +34,7 @@ const group = require("../group-data.js");
 const keepCount = require("../keep-count.js");
 const whatMeasure = require("../what-measure.js");
 const parenthesesBox = require("../parentheses-box.js");
+const subtractionCheck = require("../subtraction-check.js");
 const ordinal = require("../ordinal-data.js");
 const combine = require("../combine-data.js");
 const sort = require("../sort-data.js");
@@ -99,6 +100,10 @@ test("every lesson step has exactly one stable link entry, including its current
   expected.push(...group.stages.map(({ title }, i) => ["group/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("group/")).map(row => row.slice(2)),
     group.stages.map(({ topics }) => topics));
+  assert.equal(linkUnits["subtraction-check"], subtractionCheck.title);
+  expected.push(...subtractionCheck.stages.map(({ title }, i) => ["subtraction-check/" + (i + 1), title]));
+  assert.deepEqual(steps.filter(([id]) => id.startsWith("subtraction-check/")).map(row => row.slice(2)),
+    subtractionCheck.stages.map(({ topics }) => topics));
   assert.equal(linkUnits["parentheses-box"], parenthesesBox.title);
   expected.push(...parenthesesBox.stages.map(({ title }, i) => ["parentheses-box/" + (i + 1), title]));
   assert.deepEqual(steps.filter(([id]) => id.startsWith("parentheses-box/")).map(row => row.slice(2)),

@@ -114,7 +114,7 @@ function inventory({route,stage,grade,reason,title}) {
       rows=rows.map((row,i)=>({...row,browser:observations[i]}));
     } finally { await browser.close(); }
   }
-  assert.equal(rows.length,929);
+  assert.equal(rows.length,931);
   assert.equal(new Set(rows.map(row=>row.route)).size,rows.length);
   assert.ok(rows.every(row=>row.items>0));
   if (process.env.QA_STATIC !== "1") assert.ok(rows.every(row=>row.browser?.title));

@@ -560,6 +560,14 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const subtractionCheck = /^#subtraction-check(?:\/(\d+))?$/.exec(location.hash);
+  if (subtractionCheck) {
+    state.unit = null;
+    const stage = SubtractionCheckLesson.route(app, subtractionCheck[1] ? Number(subtractionCheck[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("subtraction-check", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const parenthesesBox = /^#parentheses-box(?:\/(\d+))?$/.exec(location.hash);
   if (parenthesesBox) {
     state.unit = null;

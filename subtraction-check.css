@@ -1,0 +1,13 @@
+.subcheck-lesson h3 { line-height:1.4; }
+.subcheck-equation { font-size:1.3rem; font-weight:700; letter-spacing:.02em; }
+.subcheck-diagram { max-width:28rem; margin:.45rem 0; padding:.45rem; border:1px solid #a5bdd0; border-radius:.65rem; }
+.subcheck-diagram svg { width:100%; height:auto; display:block; }
+.subcheck-diagram text { font-size:14px; fill:#2c4c64; }
+.subcheck-whole { fill:#f5faff; stroke:#567b97; stroke-width:1.5; }
+.subcheck-given { fill:#91bdde; stroke:#355b80; }
+.subcheck-taken { fill:#f5cc8c; stroke:#825216; }
+.subcheck-guide { stroke:#34516a; stroke-width:1.6; stroke-dasharray:4 3; }
+.subcheck-actions { display:flex; flex-wrap:wrap; gap:.45rem; margin:.45rem 0; }
+.subcheck-lesson button, .subcheck-field input { min-height:44px; }
+.subcheck-actions button[aria-pressed="true"] { border-color:#244f7c; background:#dbeafa; color:#163958; }
+.subcheck-field input { width:4.5rem; text-align:center; font:inherit; }

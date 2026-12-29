@@ -909,6 +909,8 @@ grade	route	classification	title
 4	fraction-add-sub/9	seed-order	テープの 場面で、式と 答えを 自分で 決める
 4	concept-bridges/1	teaching-sequence	長方形を 変えても 使える 面積の 式
 4	concept-bridges/2	teaching-sequence	○と △を 使って 数の 関係を 式にする
+4	subtraction-check/1	teaching-sequence	ひいた 分を たして もどす
+4	subtraction-check/2	review-required	自分で 検算する
 4	concept-bridges/3	teaching-sequence	見積もりと かけ算で わり算の 答えを たしかめる
 4	concept-bridges/4	teaching-sequence	□と △を 並べ、式に 数を 入れる
 4	concept-bridges/5	seed-order	別の 場面で 式を 作り、数を 入れて 答える
