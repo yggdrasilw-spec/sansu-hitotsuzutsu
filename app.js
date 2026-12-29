@@ -560,6 +560,14 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const parenthesesBox = /^#parentheses-box(?:\/(\d+))?$/.exec(location.hash);
+  if (parenthesesBox) {
+    state.unit = null;
+    const stage = BoxInParenthesesLesson.route(app, parenthesesBox[1] ? Number(parenthesesBox[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("parentheses-box", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const whatMeasure = /^#what-measure(?:\/(\d+))?$/.exec(location.hash);
   if (whatMeasure) {
     state.unit = null;

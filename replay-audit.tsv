@@ -358,6 +358,8 @@ grade	route	classification	title
 3	measure-length/8	order	じぶんで たしかめよう
 3	measure-length/9	teaching-sequence	長さの 見当を つけ、道具を えらんで はかる
 3	measure-length/10	order	別の 物の 長さを 見当から 自分で はかる
+2	parentheses-box/1	teaching-sequence	とった まとまりを 分ける
+2	parentheses-box/2	review-required	□を じぶんで もとめる
 2	strategy/1	teaching-sequence	二つを まとめて 何十を 作る
 2	strategy/2	teaching-sequence	はなれた 数を 先に まとめる
 2	strategy/3	teaching-sequence	何十どうしを 先に たす

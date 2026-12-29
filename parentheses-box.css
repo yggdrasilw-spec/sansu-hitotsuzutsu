@@ -1,0 +1,16 @@
+.pbox-word { display:inline-block; }
+.pbox-equation { font-size:1.25rem; font-weight:700; letter-spacing:.02em; }
+.pbox-trays { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+.pbox-tray, .pbox-outside { border:1px solid #a3beda; border-radius:.55rem; padding:.4rem; background:#f7fbff; }
+.pbox-taken { margin:.4rem 0; border:2px solid #496f8b; border-radius:.6rem; padding:.4rem; }
+.pbox-tray p, .pbox-outside p, .pbox-taken p { margin:.1rem 0 .4rem; }
+.pbox-cards { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem; }
+.pbox-card { width:17px; height:26px; border:1px solid #58718c; border-radius:.15rem; background:white; }
+.pbox-card.red { border-color:#963737; background:#f4baba; }
+.pbox-card.blue { border-color:#264b91; background:#adc9fb; }
+button.pbox-card { width:44px; height:44px; border:2px solid #225987; }
+.pbox-lesson button, .pbox-input input { min-height:44px; }
+.pbox-input { display:flex; gap:.45rem; align-items:center; margin:.65rem 0; }
+.pbox-input input { font:inherit; width:4.4rem; text-align:center; }
+.pbox-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0; }
+.pbox-lesson h3 { line-height:1.4; }

@@ -7,6 +7,7 @@ const SansuDbLinks = (() => {
   const units = {
     "keep-count": "ならべかたと かず",
     "what-measure": "なにを はかる？",
+    "parentheses-box": "かっこの 中の □",
     "share-equally": "おなじ かずずつ わける",
     "relative-place": "まえ・うしろと ひだり・みぎ、うえ・した",
     "equation-scene": "しきに あう おはなし",
@@ -523,6 +524,8 @@ const SansuDbLinks = (() => {
     ["measure-length/8","じぶんで たしかめよう","tb-me3-length-measure"],
     ["measure-length/9","長さの 見当を つけ、道具を えらんで はかる","tb-me3-length-measure"],
     ["measure-length/10","別の 物の 長さを 見当から 自分で はかる","tb-me3-length-measure"],
+    ["parentheses-box/1","とった まとまりを 分ける","tb-x2-parens-box"],
+    ["parentheses-box/2","□を じぶんで もとめる","tb-x2-parens-box"],
     ["strategy/1","二つを まとめて 何十を 作る","tb-o2-add-assoc","tb-x2-parens-box"],
     ["strategy/2","はなれた 数を 先に まとめる","tb-o2-add-assoc"],
     ["strategy/3","何十どうしを 先に たす","tb-o2-add-assoc"],
