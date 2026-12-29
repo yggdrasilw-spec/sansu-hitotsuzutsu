@@ -20,30 +20,47 @@ const SorobanLesson = (() => {
     const saved = book.stages[stage] ??= {index:0, results:{}};
     const persist = () => storage(key, book);
     const firstMoves = id === "soroban-g3" && stage === 0;
-    const transferRows = [[2, "+", 1], [9, "-", 2], [1, "+", 5], [6, "-", 5]];
+    const exchangeFive = id === "soroban-g3" && stage === 1;
+    const hasExample = firstMoves || exchangeFive;
+    const transferRows = exchangeFive ? [[4, "+", 3], [6, "-", 4], [1, "+", 4], [7, "-", 3]] :
+      [[2, "+", 1], [9, "-", 2], [1, "+", 5], [6, "-", 5]];
     const original = () => lesson.questions[saved.index];
     const transfer = () => data.problem(original().id + "/try", ...transferRows[saved.index]);
-    const independent = () => lesson.independent || (firstMoves && saved.transfer);
-    const current = () => firstMoves && saved.transfer ? transfer() : original();
-    const offerTransfer = () => firstMoves && !LessonRuns.ordinal && !saved.transfer && (saved.usedHint || saved.mistakes.length > 0) &&
+    const independent = () => lesson.independent || (hasExample && saved.transfer);
+    const current = () => hasExample && saved.transfer ? transfer() : original();
+    const offerTransfer = () => hasExample && !LessonRuns.ordinal && !saved.transfer && (saved.usedHint || saved.mistakes.length > 0) &&
       !saved.seenTransfer?.includes(transfer().id);
     let demo = 0;
+    const exampleSteps = exchangeFive ? [
+      [4, "れいは 4＋1。下の珠は 4こ とも はりに よっているよ。", "上の 5の珠を よせる"],
+      [9, "5を よせたよ。1だけ ふやすために、下の4を もどそう。", "下の 4こを もどす"],
+      [5, "5 ふやして 4 もどすと、1だけ ふえる。4＋1は 5。", "もんだいへ"],
+    ] : [
+      [0, "珠を はりに よせるよ。", "下の珠を はりへ"],
+      [1, "下の珠が はりに よった。1を あらわすよ。", "上の珠を はりへ"],
+      [6, "上の珠も はりに よった。5と1で、6を あらわすよ。", "もんだいへ"],
+    ];
     function example() {
       if (!demo) return saved.index === 0 && !saved.demoSeen ?
-        '<button type="button" class="quiet-button sb-example-open" id="sb-example" data-sb="example">珠の動かし方を みる</button>' : "";
-      const description = ["珠を はりに よせるよ。", "下の珠が はりに よった。1を あらわすよ。",
-        "上の珠も はりに よった。5と1で、6を あらわすよ。"][demo - 1];
+        '<button type="button" class="quiet-button sb-example-open" id="sb-example" data-sb="example">' +
+        (exchangeFive ? '5と 1の珠の 入れかえを みる' : '珠の動かし方を みる') + '</button>' : "";
+      const [value, description, action] = exampleSteps[demo - 1];
+      const bead = (amount, y, active) => '<g' + (active ? ' class="near"' : '') +
+        '><ellipse cx="50" cy="' + y + '" rx="22" ry="9"/><text x="50" y="' + (y + 5) + '">' + amount + '</text></g>';
+      const lower = [1,2,3,4].map(n => {
+        const active = n <= value % 5;
+        return bead(1, 66 + (n - 1) * 22 + (active ? 0 : 30), active);
+      }).join("");
       return '<section class="sb-example" aria-label="珠の動かし方の お手本"><p>お手本</p>' +
         '<svg viewBox="0 0 100 188" aria-hidden="true"><path d="M50 5v178" stroke="#745139" stroke-width="3"/>' +
         '<path d="M12 53h76" stroke="#493627" stroke-width="6"/>' +
-        '<g class="sb-example-five' + (demo === 3 ? ' near' : '') + '"><ellipse cx="50" cy="19" rx="22" ry="10"/>' +
-        '<text x="50" y="24">5</text></g><g class="sb-example-one' + (demo >= 2 ? ' near' : '') +
-        '"><ellipse cx="50" cy="92" rx="22" ry="10"/><text x="50" y="97">1</text></g>' +
-        [118, 144, 170].map(y => '<ellipse cx="50" cy="' + y + '" rx="22" ry="10"/>' +
-          '<text x="50" y="' + (y + 5) + '">1</text>').join("") + '</svg>' +
+        bead(5, value >= 5 ? 38 : 19, value >= 5) + lower + '</svg>' +
         '<p role="status">' + description + '</p><button type="button" class="quiet-button" id="sb-example" data-sb="example">' +
-        ["下の珠を はりへ", "上の珠を はりへ", "もんだいへ"][demo - 1] + '</button>' +
-        (demo < 3 ? '<button type="button" class="quiet-button" data-sb="close-example">とじる</button>' : "") + '</section>';
+        action + '</button>' +
+        (demo < exampleSteps.length ? '<button type="button" class="quiet-button" data-sb="close-example">とじる</button>' : "") + '</section>';
+    }
+    function exchangeNeedsUpper(step) {
+      return (saved.rods[step.position] >= 5) !== (data.board(step.after, current().width)[step.position] >= 5);
     }
     function begin() {
       saved.rods = data.board(current().start, current().width);
@@ -81,11 +98,12 @@ const SorobanLesson = (() => {
         const step = independent() ? null : q.steps[saved.checkpoint];
         const message = step ? data.placeName(q, step.position) + 'の位で ' + step.count +
           (q.direction > 0 ? " をたそう。" : " をひこう。") : "珠を動かして答えを作ろう。";
-        const showBeadHint = firstMoves && hintOpen(step);
+        const showBeadHint = hasExample && hintOpen(step);
+        const upperHint = showBeadHint && (exchangeFive ? exchangeNeedsUpper(step) : q.amount === 5);
         const rods = saved.rods.map((d, i) => {
           const name = data.placeName(q, i) + "の位";
           const make = (n, active) => '<button type="button" class="sb-bead' + (showBeadHint &&
-            ((q.amount === 5) === (n === 5)) ? ' sb-bead-hint' : '') + '" data-sb="bead" data-rod="' + i +
+            (upperHint === (n === 5)) ? ' sb-bead-hint' : '') + '" data-sb="bead" data-rod="' + i +
             '" data-bead="' + n + '" id="sb-bead-' + i + '-' + n + '" aria-pressed="' + active + '" aria-label="' + name +
             'の' + (n === 5 ? "5玉" : "1玉 " + n + "番目") + '"' + (saved.done ? ' disabled' : '') + '>' +
             (n === 5 ? '5' : '1') + '</button>';
@@ -95,12 +113,12 @@ const SorobanLesson = (() => {
             [1,2,3,4].map(n => make(n,d % 5 >= n)).join("") + '</div><span class="sb-place">' + data.placeName(q, i) + '</span></div>';
         }).reverse().join("");
         shell.innerHTML = '<div class="question sb">' +
-          (firstMoves && saved.transfer ? '<p class="sb-scale">べつの もんだいを じぶんで</p>' : '') +
+          (hasExample && saved.transfer ? '<p class="sb-scale">べつの もんだいを じぶんで</p>' : '') +
           '<h3 id="sb-prompt" tabindex="-1" data-read-question>' +
           q.expression + ' ＝ ？</h3><p class="sb-instruction" data-read-question>' + message + '</p>' +
           (id.endsWith("3") && stage === 0 ? '<p class="sb-scale" data-read-question>はりに 寄った珠を 数える。上の珠は5、下の珠は1。</p>' : "") +
           (q.unit ? '<p class="sb-scale">表示していない小さい位は 0</p>' : '') +
-          (firstMoves && !saved.transfer && !saved.done ? example() : '') +
+          (hasExample && !saved.transfer && !saved.done ? example() : '') +
           '<div class="sb-board" role="group" aria-label="そろばん">' + rods + '</div>' +
           '<p class="result-slot" id="sb-help" role="status"' + (saved.done ? ' data-kind="success"' : '') + '>' + saved.feedback + '</p>' +
           '<div class="action-row">' + (saved.done ?
@@ -115,6 +133,12 @@ const SorobanLesson = (() => {
     }
 
     function hintText(step) {
+      if (exchangeFive) {
+        const upper = exchangeNeedsUpper(step);
+        const row = upper ? "上の 5の珠" : "下の 1の珠";
+        const toward = upper === (current().direction > 0);
+        return row + "を " + (toward ? "はりに よせよう" : "はりから はなそう") + "。";
+      }
       if (firstMoves) {
         const row = current().amount === 5 ? "上の 5の珠" : "下の 1の珠";
         const move = current().direction > 0 ? "はりに よせよう" : "はりから はなそう";
@@ -150,6 +174,8 @@ const SorobanLesson = (() => {
         saved.feedback = !saved.trail.length ? "まず、珠を動かそう。" :
           independent() ? "はりに寄った珠を、一の位から見直そう。" :
           unmatched ? "動かす位を見直そう。" : upperNeeded ? "左となりの位も見直そう。" :
+          issue === "five-exchange" && exchangeFive ?
+            (exchangeNeedsUpper(step) ? "上の 5の珠を みよう。" : "下の 1の珠を みよう。") :
           issue === "five-exchange" ? "5玉と1玉の組を見直そう。" : "はりに寄る珠をもう一度見よう。";
         return "sb-check";
       }
@@ -172,8 +198,8 @@ const SorobanLesson = (() => {
       const control = event.target.closest("[data-sb]");
       if (!control) return;
       let focus = control.id;
-      if (control.dataset.sb === "example" && !saved.done && firstMoves && !saved.transfer) {
-        demo = (demo + 1) % 4;
+      if (control.dataset.sb === "example" && !saved.done && hasExample && !saved.transfer) {
+        demo = (demo + 1) % (exampleSteps.length + 1);
         saved.usedHint = true;
         if (!demo) {
           saved.demoSeen = true;
@@ -225,7 +251,7 @@ const SorobanLesson = (() => {
           else {
             saved.usedHint = true;
             saved.feedback = hintText(step);
-            if (firstMoves) speak(saved.feedback);
+            if (hasExample) speak(saved.feedback);
           }
         } else if (control.dataset.sb === "check") {
           focus = check();
