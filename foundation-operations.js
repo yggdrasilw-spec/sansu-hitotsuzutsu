@@ -239,7 +239,9 @@ const FoundationOperationsLesson = (() => {
         const first='<p>'+q.anchor+'の '+words[q.put]+'に、'+q.name+'を おこう。</p>';
         const read='<p>かごは、'+q.anchor+'から 見て どちら？</p>';
         const choices=(key,order)=>'<div class="fo-entry">'+order.map(i=>toggle(key+"-"+i,words[i],d.answers[key]===String(i))).join("")+'</div>';
-        return '<p>'+frame+' <strong>◇が '+q.anchor+'。ここから みる。</strong></p><div class="fo-relative'+(q.axis===0?" fo-relative-horizontal":"")+'">'+board+'</div>'+
+        return '<p>'+frame+' <strong>◇が '+q.anchor+'。ここから みる。</strong></p>'+
+          '<p data-action-cue="choose">おく ときは、もんだいの むきを みよう。かごの むきは、◇から かごを みて えらぼう。</p>'+
+          '<div class="fo-relative'+(q.axis===0?" fo-relative-horizontal":"")+'">'+board+'</div>'+
           (q.axis===1?'<p>↑ すすむ　足あと</p>':"")+first+choices("place",[0,2])+read+choices("read",[2,0]);
       }
       if (q.kind === "scene") return scene(q,d);
@@ -401,7 +403,10 @@ const FoundationOperationsLesson = (() => {
           else if(first==="back"&&d.trays[tray]===0) focusTarget='[data-action="share-add-'+tray+'"]';
         }
       }
-      if (q.kind==="relative" && (op==="place" || op==="read") && (i===0 || i===2)) d.answers[op]=String(i);
+      if (q.kind==="relative" && (op==="place" || op==="read") && (i===0 || i===2)) {
+        if (d.tried && d.answers[op]!==String(i)) d.help=false;
+        d.answers[op]=String(i);
+      }
       if (op==="piece") {
         const removing = d.pieces.includes(i);
         d.pieces = toggleIndex(d.pieces,i);

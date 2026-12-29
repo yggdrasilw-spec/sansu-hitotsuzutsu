@@ -92,23 +92,28 @@ const SansuActionGuide = (() => {
 
     function update() {
       queued = false;
-      const panel = host.querySelector(".lesson-panel");
-      const custom = panel?.querySelector("[data-action-cue]:not(.lesson-action-note)");
-      const {controls,candidates} = panel && !LessonRuns.hasFinished(panel) ? classify(panel) : {controls:[],candidates:[]};
-      const next = controls.find(button=>button.matches("button.primary") && /^(?:つぎ|次)(?:へ|の 問題)[。！]?$/u.test(button.textContent.trim()));
-      const fallback = controls.find(el=>el.matches("button.primary, button[type=submit]")) ||
-        controls.find(el=>el.matches("button") && traits(el).some(value=>/-(?:time-next|remainder-back)$/.test(value)));
-      const main = !next && (candidates.find(item=>item.kind !== "action") || candidates[0] ||
-        (fallback && {node:fallback,kind:"action"}));
-
       for (const node of marked) {
         delete node.dataset.lessonTarget;
         if (node.getAttribute("aria-describedby") === note.id) node.removeAttribute("aria-describedby");
       }
       marked = [];
+
+      const panel = host.querySelector(".lesson-panel");
+      const custom = panel?.querySelector("[data-action-cue]:not(.lesson-action-note)");
+      const {controls,candidates} = panel && !LessonRuns.hasFinished(panel) ? classify(panel) : {controls:[],candidates:[]};
+      const next = controls.find(button=>button.matches("button.primary") && /^(?:つぎ|次)(?:へ|の 問題)[。！]?$/u.test(button.textContent.trim()));
+      const fallbacks = controls.filter(el=>el.matches("button.primary, button[type=submit]") ||
+        el.matches("button") && traits(el).some(value=>/-(?:time-next|remainder-back)$/.test(value)));
+      const primary = candidates.find(item=>item.kind !== "action");
+      // DOM order is not an answer. Only a single action can be named.
+      const alternatives = !primary && candidates.length > 1;
+      const targets = alternatives ? candidates.map(({node})=>({node,kind:"choose"})) : candidates;
+      const main = !next && (primary || targets[0] ||
+        (fallbacks.length===1 && {node:fallbacks[0],kind:"action"}));
+
       if (!main) { note.remove(); return; }
 
-      for (const {node,kind} of candidates.length ? candidates : [main]) {
+      for (const {node,kind} of targets.length ? targets : [main]) {
         if (kind === "action" && node !== main.node) continue;
         node.dataset.lessonTarget = kind;
         marked.push(node);
@@ -121,7 +126,9 @@ const SansuActionGuide = (() => {
         note.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icons[main.kind]+'</svg><span>'+message+'</span>';
       }
       if (note.nextElementSibling !== anchor || note.parentElement !== anchor.parentElement) anchor.before(note);
-      if (!main.node.hasAttribute("aria-describedby") && main.node.matches("button,input,textarea,select")) main.node.setAttribute("aria-describedby",note.id);
+      for (const node of alternatives ? marked : [main.node]) {
+        if (!node.hasAttribute("aria-describedby") && node.matches("button,input,textarea,select")) node.setAttribute("aria-describedby",note.id);
+      }
     }
 
     new MutationObserver(records=>{
@@ -129,7 +136,7 @@ const SansuActionGuide = (() => {
         (record.type === "childList" && [...record.addedNodes,...record.removedNodes].every(node=>node === note)))) return;
       queued = true;
       requestAnimationFrame(update);
-    }).observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","hidden","aria-disabled","open"]});
+    }).observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","hidden","aria-disabled","open","inert","data-action-cue"]});
   }
 
   return {attach};

@@ -39,6 +39,11 @@ const QueueLesson = (() => {
     extraEnd: "おおい ぶん", rest: "のこる ぶん",
   };
 
+  const personMarks = [..."あきさつねはもゆりわすのほふ"];
+  const directionCue = {
+    start:"「まえは」の あとの むきを みて、れつの はしを えらぼう。",
+    who:"はじめの しるしを 1人めに して、となりへ ひとりずつ たどろう。",
+  };
   const rangeMark = {
     fore: "｜", rear: "●", center: "★", pair: "＝", all: "｜", gap: "●",
     same: "｜", extra: "●", extraEnd: "●", rest: "｜",
@@ -75,13 +80,15 @@ const QueueLesson = (() => {
         const tags = q.phases.slice(0,record.levels.length)
           .filter((p,j) => (record.marks[j] || []).includes(id)).map(p => p.kind);
         const tagged = tags.length > 0;
-        const ref = edge === "left" ? i+1 : edge === "right" ? count-i : i+1;
+        const personMark = edge ? personMarks[i] : "";
         const tagLabel = tags.map(tag => names[tag]).join("、");
-        const tileLabel = (edge ? "まえから " : label+" の ")+ref+"ばんめ"+(tagLabel ? "、"+tagLabel : "");
+        const tileName = personMark ? "しるし "+personMark+" の 人" : label+" の "+(i+1)+"ばんめ";
+        const tileLabel = tileName+(tagLabel ? "、"+tagLabel : "");
         const kind = edge ? "person" : label === "ロボット" ? "robot" : label === "いす" ? "chair" : label === "まる" ? "circle" : "square";
         const active = record.chosen.includes(id);
         const lastRange = tags.findLast(tag => rangeMark[tag]);
-        const shape = '<span class="queue-shape" aria-hidden="true"></span>'+ (lastRange ?
+        const shape = '<span class="queue-shape" aria-hidden="true"></span>'+
+          (personMark ? '<span class="queue-person-id" aria-hidden="true">'+personMark+'</span>' : '')+(lastRange ?
           '<span class="queue-range" aria-hidden="true">'+rangeMark[lastRange]+'</span>' : '');
         const style = 'style="grid-column:'+(i+offset+1)+'"';
         const guided = id === cue && !pickingEdge;
@@ -125,6 +132,7 @@ const QueueLesson = (() => {
     for (const pad of panel.querySelectorAll(".queue-enclosure")) {
       EnclosureInput.attach(pad,pad.parentElement.querySelectorAll("[data-enclose-object]"),ids=>{
         const feedback = panel.querySelector("#queue-feedback");
+        if (ids?.length) clearFeedback();
         record.error = ids===null ? "はじめへ もどって、わを とじよう。" :
           ids.length===0 ? "えが なかに はいる ように かこもう。" : "";
         const next = ids?.filter(id=>!record.chosen.includes(id)) || [];
@@ -231,6 +239,7 @@ const QueueLesson = (() => {
       (record.warmup !== undefined ? renderWarmup() : !q ? '<h3 id="queue-prompt" tabindex="-1">この れんしゅうは おわったよ</h3>'+result() :
         '<p class="queue-progress">'+(record.outcomes.length+1)+' / '+active().rows.length+'もん</p>'+
         '<p class="queue-facts">'+q.facts+'</p><h3 id="queue-prompt" tabindex="-1">'+(writing(s) ? "しきの こたえを かこう。" : s?.prompt || "できたよ。")+'</h3>'+
+        (directionCue[s?.kind] ? '<p data-action-cue="'+(s.kind==="start"?"choose":"tap")+'">'+directionCue[s.kind]+'</p>' : '')+
         rangeTools(q,s)+board(q,s)+'<p class="queue-count">'+(markSummary || '')+'</p>'+
         (isRange(s) ? '<p id="queue-draw-count" role="status">'+drawCount(q)+'</p>' : '')+
         (record.levels.length > q.phases.length-2 ? '<p class="queue-equation">'+q.formula+'＝'+(s ? "□" : q.answer+q.unit)+'</p>' : '')+
@@ -285,6 +294,17 @@ const QueueLesson = (() => {
     return s.options ? "図の かこみと かずを くらべよう。" : "どこから どこまでか、図を みて たしかめよう。";
   }
 
+  function clearFeedback() {
+    if (record.error && record.open) {
+      record.open = false;
+      panel.querySelector("#queue-help").hidden = true;
+      const hint = panel.querySelector("#queue-hint");
+      hint.setAttribute("aria-expanded","false");
+      hint.textContent = "ヒント";
+    }
+    record.error = "";
+  }
+
   function handle(event) {
     const control = event.target.closest("[data-queue]");
     if (!control) return;
@@ -313,16 +333,16 @@ const QueueLesson = (() => {
       const id = Number(action.slice(5));
       if (s.targets.length === 1) record.chosen = record.chosen.includes(id) ? [] : [id];
       else record.chosen = record.chosen.includes(id) ? record.chosen.filter(n => n !== id) : [...record.chosen,id];
-      record.error = "";
+      clearFeedback();
     } else if (action === "enclose-mode") {
       record.enclosureMode = drawing(s) ? "tap" : "draw";
-      record.error = "";
+      clearFeedback();
     } else if (action === "undo") {
       record.chosen = record.enclosureUndo?.pop() || record.chosen;
-      record.error = "";
+      clearFeedback();
     } else if (action.startsWith("option-")) {
       record.chosen = [s.options[Number(action.slice(7))]];
-      record.error = "";
+      clearFeedback();
     } else if (action === "check") {
       record.error = mistake(s,question());
       if (!record.error) {
@@ -377,7 +397,7 @@ const QueueLesson = (() => {
       const digits = event.target.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,2);
       event.target.value = digits;
       record.chosen = digits ? [Number(digits)+question().unit] : [];
-      record.error = "";
+      clearFeedback();
       panel.querySelector("#queue-feedback").textContent = "";
       save();
     };

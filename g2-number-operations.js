@@ -182,6 +182,7 @@ const GradeTwoNumberOperations = (() => {
         (d.help?'<div class="g2-range-guide" aria-label="二つの 境目">'+
           '<strong>'+q.low+(q.lowIn?' ●':' ○')+'</strong><span aria-hidden="true">────</span><strong>○ '+q.high+'</strong></div>'+
           '<p>●は 入れてよい 端。○は 入れない 端。左と 右を たしかめよう。</p>':'')+
+        '<p data-action-cue="choose">カードの 数を 二つの 条件と くらべよう。「以上」は その 数も 入る。「より」は その 数を 入れないよ。</p>'+
         '<div class="g2-range-cards">'+cards+'</div>';
     }
     if(q.kind==="number-groups"){
@@ -248,6 +249,7 @@ const GradeTwoNumberOperations = (() => {
         s.inverse.removed=move;
       }
     }else if(q.kind==="number-range"&&op==="range"&&q.cards[i]!==undefined&&["in","out"].includes(value)){
+      if (d.tried && s.cards[i]!==value) d.help=false;
       s.cards[i]=value;
     }else if(q.kind==="number-groups"&&s.trays[i]){
       const board=s.trays[i];
