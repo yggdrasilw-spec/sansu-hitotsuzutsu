@@ -25,3 +25,12 @@ test("independent scenarios start at three different points and use new vote rec
  const rows=[example,...stages.flatMap(s=>s.rows)];
  assert.equal(new Set(rows.map(q=>JSON.stringify(q.groups))).size,7);
 });
+
+test("the visible action positions and comparison outcomes balance in each stage",()=>{
+ for(const [i,stage] of stages.entries()){
+  const counts=[0,0,0];
+  for(const q of stage.rows)for(let phase=q.start;phase<5;phase++)counts[actions(q,phase).right]++;
+  assert.deepEqual(counts,i===0?[4,4,4]:[3,3,3]);
+  assert.deepEqual(stage.rows.map(winner).sort((a,b)=>a-b),[-1,0,1]);
+ }
+});

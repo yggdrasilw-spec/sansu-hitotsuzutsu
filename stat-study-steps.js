@@ -4,18 +4,18 @@ const StatStudyStepsData=(()=>{
   const title="調査の 次の 一手";
   const topic="tb-d5-stat-cycle";
   const phases=["問い","計画","集める","比べる","まとめる"];
-  const scene=(scope,purpose,items,groups,start,offset)=>({scope,purpose,items,groups,start,offset});
-  const example=scene("5年1組","休み時間の 遊び",["なわとび","ドッジボール"],[[2,1],[1,2],[3,1]],0,0);
+  const scene=(scope,purpose,items,groups,start,positions)=>({scope,purpose,items,groups,start,positions});
+  const example=scene("5年1組","休み時間の 遊び",["なわとび","ドッジボール"],[[2,1],[1,2],[3,1]],0,[0,2,1,0,2]);
   const stages=[
     {title:"順を たどって 調べる",topics:[topic],rows:[
-      scene("5年2組","読みたい 本の 種類",["物語","図鑑"],[[1,3],[2,2],[3,1]],0,1),
-      scene("図書係","次の おすすめコーナー",["科学","歴史"],[[1,2],[2,2],[1,3]],1,2),
-      scene("5年3組","教室で 育てたい 花",["ひまわり","あさがお"],[[3,2],[2,2],[3,1]],2,0),
+      scene("5年2組","読みたい 本の 種類",["物語","図鑑"],[[1,3],[2,2],[3,1]],0,[1,0,2,0,1]),
+      scene("図書係","次の おすすめコーナー",["科学","歴史"],[[1,2],[2,2],[1,3]],1,[0,2,1,0,2]),
+      scene("5年3組","教室で 育てたい 花",["ひまわり","あさがお"],[[3,2],[2,2],[3,1]],2,[1,0,0,2,1]),
     ]},
     {title:"次に することを 自分で 決める",topics:[topic],solo:true,rows:[
-      scene("5年4組","学級会で やりたい 活動",["クイズ","しおり作り"],[[2,1],[1,3],[2,3]],1,0),
-      scene("図工クラブ","使いたい 材料",["色紙","毛糸"],[[4,2],[2,3],[3,1]],2,1),
-      scene("放送委員会","次の 放送で 紹介したい 話題",["給食","行事"],[[2,2],[2,3],[1,2]],3,2),
+      scene("5年4組","学級会で やりたい 活動",["クイズ","しおり作り"],[[2,1],[1,3],[2,3]],1,[0,1,2,0,2]),
+      scene("図工クラブ","使いたい 材料",["色紙","毛糸"],[[4,2],[2,3],[3,1]],2,[0,2,1,0,1]),
+      scene("放送委員会","次の 放送で 紹介したい 話題",["給食","行事"],[[2,2],[2,3],[2,1]],3,[1,0,1,2,0]),
     ]},
   ];
   const totals=(q,groups=q.groups.map((_,i)=>i))=>q.items.map((_,i)=>groups.reduce((n,j)=>n+q.groups[j][i],0));
@@ -35,7 +35,7 @@ const StatStudyStepsData=(()=>{
       ["項目ごとに 票の 合計を 出して 比べる。","最後の 班の 票だけで、全体を 比べる。","どちらが 多いか 調べずに、理由を 書く。"],
       [result(q),"ほかの 学校でも、同じ 結果だと 言える。","選んだ 理由まで 分かったと 言える。"],
     ][phase];
-    const right=(phase+q.offset)%pairs.length;
+    const right=q.positions[phase];
     return {options:pairs.map((_,i)=>pairs[(i-right+pairs.length)%pairs.length]),right};
   }
   return {title,topic,phases,example,stages,totals,winner,question,plan,result,actions};
@@ -69,7 +69,7 @@ const StatStudyStepsLesson=(()=>{
     if(!row())return "れんしゅう おしまい。";
     if(state.done)return "調べたことが まとまったね。";
     if(state.mode==="collect")return "各班の 票を 表に 入れよう。";
-    if(state.mode==="compare")return "合計を比べて、多い方を選ぼう。";
+    if(state.mode==="compare")return "二つの 合計を 比べよう。同じなら「同じ」を えらぼう。";
     if(state.model)return actions(row(),state.phase).options[actions(row(),state.phase).right];
     return "今の ところから、次に 何を する？";
   }
