@@ -73,3 +73,5 @@
 .g4measure-digits .g4measure-keep { border-color: #3a5a9a; outline: 1px solid #3a5a9a; }
 .g4measure-digits .g4measure-look { border: 2px dashed #815610; padding: calc(.34rem - 1px) calc(.4rem - 1px); }
 .g4measure-pair .g4measure-replace { background: #eaf4ed; }
+
+.g4measure-product-range .g4measure-art text { font-size: 16px; }

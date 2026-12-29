@@ -559,6 +559,8 @@ grade	route	classification	title
 4	rounding/12	teaching-sequence	丸めてから 差を 見積もる
 4	rounding/13	teaching-sequence	丸めてから 何組かの 見当を つける
 4	rounding/14	rounding	自分で がい数を 使い分ける
+4	rounding/15	teaching-sequence	同じ 長さを つないで 積の はんいを 出す
+4	rounding/16	review-required	積の はんいを 自分で たしかめる
 4	multiples/1	teaching-sequence	もとに する 一つ分の 帯を えらぶ
 4	multiples/2	teaching-sequence	くらべる 量は 一つ分の 何倍かを もとめる
 4	multiples/3	teaching-sequence	一つ分を つないで くらべる 量を 作る

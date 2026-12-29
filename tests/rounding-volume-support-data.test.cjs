@@ -2,7 +2,7 @@
 
 const assert=require("node:assert/strict");
 const {test}=require("node:test");
-const mixed=require("../grade-four-rounding.js").stages.at(-1);
+const mixed=require("../grade-four-rounding.js").stages.find(stage=>stage.replayBuild);
 const solid=require("../grade-five-solid-data.js");
 
 test("each rounding example keeps the topic and applies the correct operation to new quantities",()=>{

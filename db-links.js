@@ -730,6 +730,8 @@ const SansuDbLinks = (() => {
     ["rounding/12","丸めてから 差を 見積もる","s4-round"],
     ["rounding/13","丸めてから 何組かの 見当を つける","s4-round"],
     ["rounding/14","自分で がい数を 使い分ける","s4-round","tb-n4-round-meaning","tb-n4-purposeful-rounding"],
+    ["rounding/15","同じ 長さを つないで 積の はんいを 出す","tb-m-reasonableness"],
+    ["rounding/16","積の はんいを 自分で たしかめる","tb-m-reasonableness"],
     ["multiples/1","もとに する 一つ分の 帯を えらぶ","tb-r4-base-comparison","tb-r4-find-related-quantity"],
     ["multiples/2","くらべる 量は 一つ分の 何倍かを もとめる","tb-r4-simple-ratio","tb-r4-find-related-quantity"],
     ["multiples/3","一つ分を つないで くらべる 量を 作る","tb-r4-find-related-quantity"],

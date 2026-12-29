@@ -64,10 +64,10 @@ test("rounding banks isolate place, cutoff, endpoints and pre-rounded calculatio
         const mode=step.prompt.includes("切りすて")?"floor":step.prompt.includes("切り上げ")?"ceil":"near";
         assert.equal(step.answer,round.rounding(value,model.u,mode));
       }
-      if(step.kind==="endpoint"){
+      if(step.kind==="endpoint" && model.kind==="round-range"){
         assert.equal(step.answer,Number(round.rounding(model.target,model.u)!==model.result));
       }
-      if(step.kind==="lower" || step.kind==="upper"){
+      if(model.kind==="round-range" && (step.kind==="lower" || step.kind==="upper")){
         assert.equal(step.answer,model.result+(step.kind==="lower"?-1:1)*model.u/2);
       }
       if(step.kind==="total"){
@@ -80,5 +80,18 @@ test("rounding banks isolate place, cutoff, endpoints and pre-rounded calculatio
         }
       }
     }
+  }
+});
+
+test("product bounds scale both endpoints and keep the upper endpoint open",()=>{
+  const [guided,solo] = round.stages.slice(-2);
+  const contexts = [guided.example(0), ...[1,2,3,4,5,6].flatMap(seed=>[guided.build(seed),solo.build(seed)])];
+  const triples = contexts.map(({model})=>[model.low,model.high,model.factor]);
+  assert.equal(new Set(triples.map(triple=>JSON.stringify(triple))).size,13);
+  for(const {model:{low,high,factor},steps} of contexts){
+    assert.ok(high>low && factor>=2);
+    assert.equal(steps[0].answer,low*factor);
+    assert.equal(steps[1].answer,high*factor);
+    assert.equal(steps[2].options[steps[2].answer],"下の はしだけ");
   }
 });

@@ -119,6 +119,30 @@ const GradeFourRounding = (() => {
     ]};
   }
 
+  function productRange(seed, solo=false) {
+    const examples = [
+      [12, 16, 3],
+      [14, 18, 2], [21, 27, 4], [16, 24, 3],
+      [24, 32, 5], [15, 25, 2], [32, 38, 4],
+      [23, 31, 5], [18, 26, 2], [13, 17, 3],
+      [17, 29, 4], [25, 35, 3], [19, 27, 5],
+    ];
+    const position=seed===0?0:1+(seed-1)%6+(solo?6:0);
+    const [low, high, factor] = examples[position];
+    const lower=low*factor, upper=high*factor;
+    const options=seed%2?["上の はしだけ","下の はしだけ","両方"]:["両方","上の はしだけ","下の はしだけ"];
+    const setup="同じ 長さの テープ "+factor+"本を、かさねずに つなぎます。";
+    return {model:{kind:"round-product-range",low,high,factor},steps:[
+      num("lower",setup+" 全体の 下の はしは 何 cm？",lower,
+        "1本の 下の はしを、テープの 本数だけ 集めよう。",low+" × "+factor+" ＝ "+lower+" cm。"),
+      num("upper","全体の 上の はしは 何 cm？",upper,
+        "上の はしにも、下の はしと 同じ 本数を かけよう。",high+" × "+factor+" ＝ "+upper+" cm。"),
+      choose("endpoint","全体の はんいに 入る はしは どれ？",options,options.indexOf("下の はしだけ"),
+        "1本の 数直線で、●は 入る 数。○は 入らない 数。つないでも はしの きまりは 同じだよ。",
+        "全体は "+lower+" cm以上、"+upper+" cm未満。●の 下の はしは 入ります。○の 上の はしは 入りません。"),
+    ]};
+  }
+
   const stage=(heading,topics,build,solo=false)=>({title:heading,topics,build,solo});
   function mixed(n) {
     if (n%3===0) return placeTask(n+10,"upper");
@@ -143,6 +167,9 @@ const GradeFourRounding = (() => {
       example:(seed,level)=>mixed(seed%3+(level===3?9:12)),
       replayBuild:(seed,[placeOffset,priceOffset,boundOffset]) => seed===1 ? interval(seed+10,true,boundOffset) :
         seed===2 ? buy(seed+10,priceOffset) : placeTask(seed+10,"upper",placeOffset)},
+    {...stage("同じ 長さを つないで 積の はんいを 出す",["tb-m-reasonableness"],seed=>productRange(seed)),
+      example:()=>productRange(0)},
+    stage("積の はんいを 自分で たしかめる",["tb-m-reasonableness"],seed=>productRange(seed,true),true),
   ];
   return {title,stages,rounding,between,digit,place};
 })();

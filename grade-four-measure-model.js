@@ -187,6 +187,31 @@ const GradeFourMeasureModel = (() => {
     return svg(out,description,112);
   }
 
+  function productRange(m,ctx) {
+    const done = kind => ctx.completed?.find(step=>step.kind===kind)?.answer;
+    const axis = (y,label,left,right,marks) => {
+      let out = text([160,y-20],label)+line([34,y],[286,y],"g4measure-axis");
+      out += line([72,y],[248,y],"span");
+      for(const [x,value,style] of [[72,left,"closed"],[248,right,"open"]]){
+        out += line([x,y-8],[x,y+8],"g4measure-axis");
+        if(marks) out += circle([x,y],style,6);
+        else if(value==null) out += text([x,y-7],"□");
+        if(value!=null) out += text([x,y+26],value+" cm");
+      }
+      return out;
+    };
+    const lower = done("lower"), upper = done("upper");
+    const step = ctx.current?.kind;
+    const pointer = x => line([x,28],[x,43],"pointer");
+    const cue = !ctx.support ? "" : step==="lower" ? pointer(72) : step==="upper" ? pointer(248) :
+      step==="endpoint" ? pointer(72)+pointer(248) : "";
+    const graphic = axis(51,"1本の 長さ",m.low,m.high,true)+cue+
+      axis(131,m.factor+"本を つないだ 長さ",lower,upper,ctx.solved);
+    return '<p>'+m.low+' cm以上、'+m.high+' cm未満の テープが '+m.factor+'本。</p>'+
+      '<div class="g4measure-product-range">'+
+      svg(graphic,"1本の 長さと、全部を つないだ 長さの はしを 違う 数直線で 示した 図",174)+'</div>';
+  }
+
   function digits(m,ctx){
     const ns=String(m.n);
     const keep=ns.length-1-Math.round(Math.log10(m.u));
@@ -214,6 +239,7 @@ const GradeFourMeasureModel = (() => {
     if(m.kind==="protractor") return protractor(m,ctx);
     if(m.kind==="angle-triangle") return triangle(ctx);
     if(m.kind==="round-line" || m.kind==="round-range")return numberLine(m,ctx);
+    if(m.kind==="round-product-range")return productRange(m,ctx);
     if(m.kind==="round-place")return digits(m,ctx);
     return form(m,ctx);
   }
