@@ -39,7 +39,15 @@ async function placeFlow(page, touch) {
   const press = id => touch ? page.locator(id).tap() : page.locator(id).press("Enter");
   const select = i => press("#place-tile-1-"+i);
   const target = page.locator("#place-to-0");
-  await open(page,route,"tap");
+  async function completeExample() {
+    for (const instruction of ["交かんする ぶんを かこむ","となりの くらいへ うつす","れんしゅうへ"]) {
+      await page.locator("#place-first-example").filter({hasText:instruction}).waitFor();
+      await press("#place-first-example");
+    }
+    await page.locator(cue+'[data-action-cue="tap"]').waitFor();
+  }
+  await open(page,route,"action");
+  await completeExample();
   assert.equal(await page.locator(".place-transfer-source button").count(),10);
   await shot(page,touch ? "exchange-390-initial" : "exchange-1024-initial");
   for (const i of [0,1,2]) await select(i);
@@ -101,7 +109,7 @@ async function placeFlow(page, touch) {
   await shot(page,touch ? "exchange-390-repeat" : "exchange-1024-repeat");
   if (touch) await again.tap(); else await again.press("Enter");
   await page.waitForURL(url=>url.searchParams.get("run")==="place/2~1");
-  await page.locator(cue+'[data-action-cue="tap"]').waitFor();
+  await completeExample();
   assert.equal(await page.locator(".place-transfer-tray strong").innerText(),"えらんだ 0 / 10");
   assert.equal(await page.evaluate(()=>localStorage.getItem("sansu-place-v1")),original);
 }
@@ -128,7 +136,15 @@ async function placeFlow(page, touch) {
     await phone.locator("#hc-next").waitFor();
     await phone.locator("#hc-next").tap();
 
-    await open(desk,"rectangle/2","tap");
+    const rectangleNote = await open(desk,"rectangle/2","action");
+    assert.match(await rectangleNote.innerText(),/直角に しるし/);
+    assert.equal(await desk.locator(".rect-board button").count(),0);
+    await desk.locator("#rect-preview").press("Enter");
+    await rectangleNote.filter({hasText:"れんしゅうへ"}).waitFor();
+    assert.equal(await rectangleNote.getAttribute("data-action-cue"),"action");
+    assert.equal(await desk.locator(".rect-board button").count(),0);
+    await desk.locator("#rect-begin").press("Enter");
+    await desk.locator("#lesson-action-note[data-action-cue=tap]").waitFor();
     const corners = desk.locator(".rect-board button[data-lesson-target=tap]");
     assert.equal(await corners.count(),4);
     await corners.first().press("Enter");
@@ -140,7 +156,12 @@ async function placeFlow(page, touch) {
     await desk.locator("#rect-next").waitFor();
     await desk.locator("#rect-next").press("Enter");
 
-    await open(phone,"three/1","trace");
+    await phone.goto(base+"#three/1",{waitUntil:"domcontentloaded"});
+    await phone.locator("#three-modelstep").tap();
+    await phone.locator("#three-modelstep").tap();
+    await phone.locator("#three-modelclose").tap();
+    await phone.locator(cue+'[data-action-cue="trace"]').waitFor();
+    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"three/1");
     const points = phone.locator(".three-trace");
     await phone.locator("#three-check").tap();
     await phone.locator("#three-hint").tap();
