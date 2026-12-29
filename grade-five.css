@@ -245,6 +245,11 @@
   height: 2rem;
 }
 .g5-df-reduction > p { margin-block: .45rem; }
+.g5-df-arithmetic-operand { margin-block: .6rem; }
+.g5-df-arithmetic .g5-df-added { background: #c15b12; }
+.g5-df-arithmetic .g5-df-removed {
+  background: repeating-linear-gradient(135deg,#fff 0 4px,#666 4px 6px);
+}
 
 .g5-practice-model p { margin-block: 0.25rem; }
 .g5-practice-bar { display: grid; grid-template-columns: repeat(var(--parts), minmax(0, 1fr)); min-height: 1.25rem; border: 1px solid currentColor; }

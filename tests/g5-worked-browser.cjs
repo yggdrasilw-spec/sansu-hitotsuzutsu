@@ -7,6 +7,18 @@ const base=pathToFileURL(path.resolve(__dirname,"../index.html")).href;
 
 async function show(page,route,touch=false) {
   await page.goto(base+"#"+route);
+  if(route==="fraction-add-subtract/4") {
+    assert.match(await page.locator("#g5-prompt").innerText(),/お手本/);
+    for (const control of ["left","right","apply"]) {
+      const button=page.locator("#g5-arithmetic-"+control);
+      if(touch) await button.tap(); else await button.press("Enter");
+    }
+    const result=page.locator(".g5-df-arithmetic-result");
+    assert.equal(await result.locator(".g5-df-tape i").count(),14);
+    assert.equal(await result.locator(".g5-df-tape i.filled").count(),9);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    return;
+  }
   const box=page.locator(".g5-worked-example");
   const summary=box.locator("summary");
   const activate=locator=>touch?locator.tap():locator.press("Enter");
@@ -19,10 +31,6 @@ async function show(page,route,touch=false) {
   if(route==="polygon-area/6") {
     assert.equal(await figure.locator("polygon.geo-moving").count(),1);
     assert.match(await figure.locator("svg").getAttribute("aria-label"),/同じ 台形2枚/);
-  }
-  if(route==="fraction-add-subtract/4") {
-    assert.equal(await figure.locator(".g5-df-tape i").count(),10);
-    assert.equal(await figure.locator(".g5-df-tape i.filled").count(),7);
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route);
   if(process.env.G5_EVIDENCE) await box.screenshot({path:path.join(process.env.G5_EVIDENCE,"worked-"+route.replace("/","-")+".png")});
