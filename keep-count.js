@@ -6,15 +6,15 @@ const KeepCountData = (() => {
   const topic = "tb-m-conservation";
   const relations = ["へった", "おなじ", "ふえた"];
   const stages = [
-    {title:"いしを うごかして くらべる", topics:[topic], rows:[[7,0,0],[6,1,1],[8,-1,2]]},
-    {title:"かずの かわりかたを じぶんで みる", topics:[topic], solo:true, rows:[[5,1,2],[9,-1,1],[8,0,0]]},
+    {title:"いしを うごかして くらべる", topics:[topic], rows:[[5,0,0],[3,1,1],[10,-1,2]]},
+    {title:"かずの かわりかたを じぶんで みる", topics:[topic], solo:true, rows:[[10,1,2],[5,-1,1],[3,0,0]]},
   ];
   const patterns = [
-    [0,6,2,8,4,10,1,11,9],
-    [1,8,3,6,4,10,11,0,9],
-    [2,9,0,11,4,7,6,3,10],
+    [0,6,2,8,4,10,1,11,9,3,5],
+    [1,8,3,6,4,10,11,0,9,2,5],
+    [2,9,0,11,4,7,6,3,10,1,5],
   ];
-  const example = [4,0,2];
+  const example = [2,0,2];
   const slotFor = (row,i) => patterns[row[2]][i];
   const removed = row => row[1]===-1 ? Math.floor(row[0]/2) : -1;
   const extraSlot = row => patterns[row[2]][row[0]];
@@ -35,7 +35,7 @@ const KeepCountLesson = (() => {
     try { LessonRuns.storage.setItem(key,JSON.stringify({...read(),[index]:state})); } catch {}
   };
   const fresh = (results = [], model = false) => ({
-    results, model, moved:[], shown:false, pick:"", wrong:false, helped:false, hint:false, done:false,
+    results, model, version:2, moved:[], shown:false, pick:"", wrong:false, helped:false, hint:false, done:false,
   });
   const stage = () => stages[index];
   const row = () => state.model ? example : stage()?.rows[state.results.length];
@@ -166,7 +166,10 @@ const KeepCountLesson = (() => {
       if (shouldFocus) panel.querySelector("#stage-title").focus({preventScroll:true});
       return null;
     }
-    state = saved[index] || fresh([],!stage().solo);
+    const previous = saved[index];
+    // A replaced set must not inherit placements or choices from different stones.
+    state = !previous ? fresh([],!stage().solo) : previous.version===2 ? previous :
+      fresh(previous.done ? [...previous.results,!previous.helped] : previous.results,previous.model);
     panel.addEventListener("click",click);
     render(shouldFocus ? "stage-title" : "");
     if (shouldFocus) speak(spoken());

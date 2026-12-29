@@ -6,7 +6,7 @@ const BoxInParenthesesData = (() => {
   const example = {total:12,left:5,known:3,first:false};
   const item = (total,left,known,first=false) => ({total,left,known,first});
   const stages = [
-    {title:"とった まとまりを 分ける",topics:[topic],rows:[item(15,7,3),item(13,6,2,true),item(16,9,4)]},
+    {title:"とった まとまりを 分ける",topics:[topic],rows:[item(11,4,3),item(13,6,2,true),item(16,9,4)]},
     {title:"□を じぶんで もとめる",topics:[topic],solo:true,rows:[
       item(14,6,2,true),item(17,8,5),item(18,9,6,true),
     ]},
@@ -38,7 +38,7 @@ const BoxInParenthesesLesson = (() => {
     try{LessonRuns.storage.setItem(key,JSON.stringify({...read(),[index]:state}));}catch{}
   };
   const fresh=(results=[],model=false,showSteps=true)=>({
-    results,model,showSteps,left:0,known:0,step:0,text:"",status:"",helped:false,done:false,
+    results,model,showSteps,version:2,left:0,known:0,step:0,text:"",status:"",helped:false,done:false,
   });
   const button=(action,label,cls="quiet-button",attrs="")=>
     '<button type="button" class="'+cls+'" id="pbox-'+action+'"'+attrs+'>'+label+'</button>';
@@ -166,7 +166,11 @@ const BoxInParenthesesLesson = (() => {
       return null;
     }
     const solo=stage().solo;
-    state=saved[index]||fresh([],!solo,!solo);
+    const previous=saved[index];
+    // Only the first guided problem changed. Keep completed work and all other positions.
+    state=!previous ? fresh([],!solo,!solo) :
+      !solo && previous.version!==2 && !previous.model && previous.results.length===0 ?
+        fresh(previous.done?[!previous.helped]:[]) : previous;
     panel.addEventListener("click",click);
     panel.addEventListener("input",event=>{
       if(event.target.id==="pbox-answer"){state.text=event.target.value;save();}

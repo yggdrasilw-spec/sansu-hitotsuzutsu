@@ -50,7 +50,7 @@ const SubtractionCheckLesson = (() => {
   function spoken(){
     if(index===undefined)return title;
     if(!row())return "れんしゅう おしまい。";
-    if(state.done)return "できたね。";
+    if(state.done)return matches(row())?"元の 数に もどったね。":"検算で、答えの ずれを 見つけたね。";
     if(state.model>=0)return "引いた 数を もどして、もとの 数に なるか くらべます。";
     return ["検算に 使う 式を えらぼう。","たした 答えを 書こう。","はじめの 数と くらべると、引き算の 答えは？"][state.step];
   }
@@ -95,13 +95,22 @@ const SubtractionCheckLesson = (() => {
       '<div class="subcheck-actions">'+button("check","たしかめる","primary")+chartAction+'</div>';
   }
 
+  function correction(q){
+    const checked=q.given+" ＋ "+q.taken+" ＝ "+sum(q);
+    const original=q.whole+" − "+q.taken+" ＝ "+(q.whole-q.taken);
+    const note=matches(q)?"たした 数が 元の 数と 同じなので、答えは 合っています。":
+      "たすと "+sum(q)+"になり、元の 数 "+q.whole+"に もどりません。出ていた 答え "+q.given+"は 直します。";
+    return '<div class="subcheck-summary"><p>'+note+'</p><p>検算した 式　'+checked+'</p>'+
+      '<p class="subcheck-equation" data-read-question>正しい 式　'+original+'</p></div>';
+  }
+
   function render(focus){
     const q=row(),s=stage();
     panel.innerHTML='<a class="back-link" href="#subtraction-check">れんしゅうを えらぶ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+s.title+'</h2>'+
       (q?'<small>'+(state.model>=0?"べつの みほん":(state.results.length+1)+" / "+s.rows.length+"もん")+'</small>':"")+
       '<h3 id="subcheck-prompt" tabindex="-1">'+spoken()+'</h3>'+
-      (q?'<p class="subcheck-equation" data-read-question>'+equation(q)+'</p>'+
+      (q?(state.done?correction(q):'<p class="subcheck-equation" data-read-question>'+equation(q)+'</p>')+
         (state.showChart?chart(q):"")+actions(q)+'<p class="carry-status" role="status">'+state.status+'</p>':
         '<p>さいしょから じぶんで できた '+state.results.filter(Boolean).length+' / '+s.rows.length+'もん</p>'+
         (!s.solo?'<a class="primary" href="#subtraction-check/2">自分で 検算する</a> ':"")+button("restart","はじめから"));
