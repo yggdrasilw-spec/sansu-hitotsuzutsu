@@ -26,6 +26,7 @@ const WaterData = (() => {
       {kind:"change", left:[0,3,70], fields:[2], exchange:"openDl"},
       {kind:"change", left:[0,18,0], fields:mixed, exchange:"pack"},
       {kind:"change", left:[0,2,40], fields:[2], independent:true, mlReading:true},
+      {kind:"change", left:[0,26,0], fields:mixed, independent:true},
     ]},
     {title:"同じ たんい どうしで 計算", topics:[add,sub], rows:[
       calc("+",[2,1,0],[1,4,0],"じょうろの 水を あわせる。"),
