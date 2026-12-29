@@ -35,10 +35,18 @@ const center = async locator => {
 };
 
 async function placeFlow(page, touch) {
+  await page.bringToFront();
   const route = "place/2";
   const press = id => touch ? page.locator(id).tap() : page.locator(id).press("Enter");
   const select = i => press("#place-tile-1-"+i);
   const target = page.locator("#place-to-0");
+  async function advance() {
+    await page.locator("#place-next").waitFor();
+    await page.locator("#lesson-action-note").waitFor({state:"detached"});
+    await page.locator(".place-transfer-arrival").evaluate(tile=>
+      Promise.allSettled(tile.getAnimations().map(animation=>animation.finished)));
+    await press("#place-next");
+  }
   async function completeExample() {
     for (const instruction of ["交かんする ぶんを かこむ","となりの くらいへ うつす","れんしゅうへ"]) {
       await page.locator("#place-first-example").filter({hasText:instruction}).waitFor();
@@ -79,10 +87,12 @@ async function placeFlow(page, touch) {
   assert.equal(await page.locator(".place-transfer .p1").count(),0);
   assert.match(await page.locator(".place-transfer + p").innerText(),/100の まま/);
   await shot(page,touch ? "exchange-390-result" : "exchange-1024-result");
-  await press("#place-next");
+  await advance();
   for (const [index] of stages[1].items.slice(1).entries()) {
     const q = problem(stages[1],index+1);
-    assert.equal(await page.locator(".place-transfer-source button").count(),q.before[q.from]);
+    const source = page.locator(".place-transfer-source button");
+    await source.first().waitFor();
+    assert.equal(await source.count(),q.before[q.from],"exchange problem "+(index+2));
     for (let i=0;i<10;i++) await select(i);
     if (index === 0 && !touch) {
       const from = await center(page.locator(".place-transfer-pack"));
@@ -96,7 +106,7 @@ async function placeFlow(page, touch) {
       [...board.querySelectorAll(".place-cell")].map(cell=>cell.querySelectorAll(".place-tile").length));
     assert.deepEqual(after,q.after);
     assert.equal(after.reduce((sum,n,i)=>sum+n*[100,10,1][i],0),q.number);
-    await press("#place-next");
+    await advance();
   }
   await page.locator(".attempt-finish strong").waitFor();
   const again = page.locator(".attempt-finish [data-new-run]").first();
