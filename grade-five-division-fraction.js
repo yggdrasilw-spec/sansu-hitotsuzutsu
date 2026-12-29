@@ -120,11 +120,14 @@ const GradeFiveDivisionFraction = (() => {
         button("arithmetic-reset","はじめの 帯に 戻す",' data-geometry="model-arithmetic-reset"') : "")+'</div>';
   }
 
-  function arithmeticExample(kind,s,button) {
+  function arithmeticExampleTitle(kind) {
     const m=arithmeticSamples[kind];
-    return '<h3 id="g5-prompt" tabindex="-1">お手本　'+data.fmt([m.n,m.d])+
-      (kind==="frac-sub"?" − ":" ＋ ")+data.fmt([m.p,m.e])+'</h3>'+
-      arithmeticTapes(m,s,button,true)+button("arithmetic-start",
+    return "お手本　"+data.fmt([m.n,m.d])+(kind==="frac-sub"?" − ":" ＋ ")+data.fmt([m.p,m.e]);
+  }
+
+  function arithmeticExample(kind,s,button) {
+    return '<h3 id="g5-prompt" tabindex="-1">'+arithmeticExampleTitle(kind)+'</h3>'+
+      arithmeticTapes(arithmeticSamples[kind],s,button,true)+button("arithmetic-start",
         s.arithmeticApplied?"れんしゅうへ":"お手本を とばす","",s.arithmeticApplied?"primary":"quiet-button");
   }
 
@@ -435,6 +438,6 @@ const GradeFiveDivisionFraction = (() => {
     return denominator===item.answer[1];
   }
   return {isTask,draw,controls,act,check,columnControl,digitControl,scaleFeedback,choiceFeedback,warnings,fractionAnswer,
-    reductionExample,reductionPractice,commonExample,commonPractice,arithmeticExample,arithmeticTapes};
+    reductionExample,reductionPractice,commonExample,commonPractice,arithmeticExampleTitle,arithmeticExample,arithmeticTapes};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveDivisionFraction;

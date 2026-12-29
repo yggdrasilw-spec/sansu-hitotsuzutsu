@@ -84,7 +84,8 @@ const GradeFiveLesson = (() => {
     if (showPieExample()) return GradeFiveGraphPattern.pieExampleText(state.geometry||{});
     if (showPeopleExample()) return GradeFiveGraphPattern.exampleText(state.geometry||{});
     if (showCommonExample()) return "お手本、1/2 と 1/3。2本の 帯の 区切りを そろえよう。";
-    if (showArithmeticExample()) return "お手本。2本の 帯を 同じ 大きさに 区切ってから "+(stage().kind==="frac-sub"?"取ろう。":"つなごう。");
+    if (showArithmeticExample()) return GradeFiveDivisionFraction.arithmeticExampleTitle(stage().kind)+
+      "。2本の 帯を 同じ 大きさに 区切ってから "+(stage().kind==="frac-sub"?"取ろう。":"つなごう。");
     if (showReduceExample()) return state.geometry?.reduceExample===1 ?
       "4こずつ まとめると、色の ある 組は 2つ。全部の 組は 3つ。色の 長さは 同じ。" :
       "お手本、8/12。4こずつ まとめる ボタンを おそう。";
