@@ -69,7 +69,7 @@ const GradeFiveLesson = (() => {
     if(state.pieReader) return GradeFiveGraphPattern.readerTask(item,state.phase);
     if(peopleSteps()) return GradeFiveGraphPattern.peopleTask(item,state.phase);
     if (item.equation && state.phase === 0) return {
-      prompt:["convert","distance"].includes(item.kind)?item.prompt+" 式を えらぼう。":"どの 式で 求められる？",
+      prompt:["convert","distance","compared"].includes(item.kind)?item.prompt+" 式を えらぼう。":"どの 式で 求められる？",
       choices:item.equation.choices, answer:item.equation.answer, issue:"equation",
     };
     if (item.count && !state.phase) return {

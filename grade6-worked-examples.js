@@ -99,8 +99,8 @@ const GradeSixWorkedExamples = (() => {
     }
     if (key==="ratioValue") {
       const q={...sample,phases:[key]};
-      return {frames:[[draw(GradeSixVolumeRatioVisuals,q,key,{}, {practice:true}),"白の 3が 前、青の 8が 後。コロンの 前の 数から 読む。"],
-        [equation("3 : 8 → 3 ÷ 8 ＝ 3/8"),"前の 数は 後の 数の 3/8倍。割る 順に 注意する。"]],seen:[GradeSixVolumeRatioData.ratioIdentity(q)]};
+      return {frames:[[draw(GradeSixVolumeRatioVisuals,q,key),"白3こが 前、青8こが 後。左はしを そろえて 帯を くらべる。"],
+        [draw(GradeSixVolumeRatioVisuals,q,key,{}, {ratioModel:{reference:"last"}}),"後の 青8こを 1と見る。前の 白3こは 3 ÷ 8 ＝ 3/8倍。"]],seen:[GradeSixVolumeRatioData.ratioIdentity(q)]};
     }
     const q=key==="scaledRatio"||key==="sameRule"?{...sample,phases:["bundles","scaledRatio"]}:sample;
     return {frames:[[example(q,"bundles",1),"白い石3こ、青い石8こを 一組に する。比は 白と 青の 順。"],

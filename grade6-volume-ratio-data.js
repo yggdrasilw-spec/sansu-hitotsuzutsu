@@ -70,7 +70,7 @@ const GradeSixVolumeRatioData = (() => {
         ]),
         stage("比の値は前項を後項で割る",[meaning],[
           pair(9,12,["ratioValue"],{labels:["白いテープ","青いテープ"]}),
-          pair(11,10,["ratioValue"],{labels:["短いひも","長いひも"],reverse:true}),
+          pair(11,10,["ratioValue"],{labels:["赤いひも","黄色いひも"],reverse:true}),
           pair(14,14,["ratioValue"],{labels:["午前の冊数","午後の冊数"]}),
         ]),
         stage("両方を同じ倍にして等しい比を作る",[equivalent],[
@@ -128,6 +128,10 @@ const GradeSixVolumeRatioData = (() => {
 
 
   function changeRatioModel(q,key,model,action) {
+    if(key==="ratioValue") {
+      const reference=action==="ratio-model-reference-first"?"first":action==="ratio-model-reference-last"?"last":null;
+      return reference ? {reference:model?.reference===reference?null:reference} : model;
+    }
     if (key==="scaledRatio") {
       const step=action==="ratio-model-add"?1:-1;
       return {groups:Math.min(q.groups,Math.max(1,(model?.groups??1)+step))};

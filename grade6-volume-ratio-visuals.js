@@ -171,15 +171,37 @@ const GradeSixVolumeRatioVisuals = (() => {
       '<p role="status">'+status+'</p></figure>';
   }
 
+  function ratioValueFigure(q,ctx) {
+    const [first,last]=ratioOrder(q);
+    const [left,right]=labels(q);
+    const [frontName,backName]=q.reverse?[right,left]:[left,right];
+    const selected=ctx.ratioModel?.reference;
+    const enabled=ctx.button && ctx.liveRatioModel && ctx.statsInteractive!==false;
+    const max=Math.max(first,last);
+    const tape=(id,name,value,position,pattern)=>{
+      const content='<span>'+position+' '+name+' '+value+(selected===id&&id==="last"?"　1と見る":"")+'</span>'+
+        '<span class="vr-value-bar '+pattern+'" aria-hidden="true" style="width:'+100*value/max+'%"></span>';
+      return enabled?ctx.button("ratio-model-reference-"+id,content,'aria-pressed="'+(id===selected)+'"'):
+        '<div class="vr-value-row">'+content+'</div>';
+    };
+    return '<figure class="geo-figure vr-ratio vr-value-reference"'+(enabled?' data-action-cue="tap"':'')+'>'+
+      '<figcaption>'+(enabled?"基準の 1と 見る 帯を えらぼう。":"前と 後の 帯の 左はしを そろえて くらべる。")+'</figcaption>'+
+      tape("first",frontName,first,"前","vr-left")+tape("last",backName,last,"後","vr-right")+
+      (selected?'<p role="status">'+(selected==="last"?
+        backName+'を 1と見る。'+frontName+'は その 何倍？　'+first+' ÷ '+last+' ＝ □':
+        '後の 量を 1と 見ます。「後」の 帯を えらび直そう。')+'</p>':"")+'</figure>';
+  }
+
   function ratioPicture(q,key,ctx) {
-    if (ctx.solo || key==="simpleRatio" || key==="ratioValue" && !ctx.practice) return "";
+    if (ctx.solo || key==="simpleRatio") return "";
+    if (key==="ratioValue") return ratioValueFigure(q,ctx);
     if (ctx.button && ctx.liveRatioModel && key==="scaledRatio") return scaleGroups(q,ctx);
     if (ctx.liveRatioModel && q.phases.includes("partsTotal") && ["partsTotal","onePart","leftShare","rightShare"].includes(key)) {
       return divideTape(q,key,ctx);
     }
     const [left,right]=labels(q);
     const strip=(items,description)=>'<div class="vr-strips" role="img" aria-label="'+description+'">'+items+'</div>';
-    if (ctx.practice && (key==="ratioWrite" || key==="ratioValue")) {
+    if (ctx.practice && key==="ratioWrite") {
       const [first,last]=ratioOrder(q);
       const [firstLabel,lastLabel]=q.reverse?[right,left]:[left,right];
       const [firstStyle,lastStyle]=q.reverse?["vr-right","vr-left"]:["vr-left","vr-right"];

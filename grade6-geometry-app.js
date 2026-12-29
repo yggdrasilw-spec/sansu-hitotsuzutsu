@@ -168,7 +168,7 @@ const GradeSixGeometryLesson = (() => {
   const stage = () => LessonRuns.order(unit()?.stages[stageIndex]);
   const actualStages = () => unit().stages.map((entry,i)=>i===stageIndex?stage():entry);
   const mode = () => state?.recovery?.mode;
-  const ratioVisualStage = () => unitId==="ratio" && [3,6].includes(stageIndex);
+  const ratioVisualStage = () => unitId==="ratio" && [2,3,6].includes(stageIndex);
   const histogramStage = () => unitId==="data-investigation" && stageIndex<2;
   const rangeStage = () => unitId==="data-investigation" && stageIndex===2;
   const rangePractice = () => rangeStage() && state.rangeVersion===1 && originalQuestion()?.phases[0]==="compareView";

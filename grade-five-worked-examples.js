@@ -37,7 +37,15 @@ const GradeFiveWorkedExamples = (() => {
       [ratio("tapes",{...base,unknown:"original"},{base:true}),"42 cmは もとの 70%。短い方は 0.7の 位置、もとは 1の 位置に なる。"],
       [given,"42 ÷ 0.7 ＝ 60 cm。もとの 帯に もどすと 長くなる。"],
     ];
-    if (kind==="compared" || kind==="product") return [
+    if (kind==="compared") {
+      const sample={base:180,sheets:1};
+      return [
+        [ratio("percent-portion",sample),"180 cmが 100%。もとの 長さを 100等分する。"],
+        [ratio("percent-portion",sample,{split:true,cells:1}),"1ますは 1%。長さは 180 ÷ 100 ＝ 1.8 cm。"],
+        [ratio("percent-portion",sample,{split:true,cells:35}),"35%は 1%の 35こ分。1.8 × 35 ＝ 63 cm。180 × 0.35 と 同じ。"],
+      ];
+    }
+    if (kind==="product") return [
       [ratio("tapes",{...base,unknown:"compared"},{base:true}),"60 cmを 1に する。求めるのは その 70%（0.7倍）の 長さ。"],
       [given,"60 × 0.7 ＝ 42 cm。70%は 100%より 小さいので、できた 帯は 短い。"],
     ];

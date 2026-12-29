@@ -82,7 +82,7 @@ const GradeFiveRatioData = (() => {
         "もとの 長さは 何 cm？",base,"cm",part+" ÷ "+rate,part+" × "+rate],
     };
     const [story,prompt,answer,unit,rule,other]=fields[kind];
-    return {kind,story,prompt,answer,unit,model:solo?null:{...known,kind:kind==="rate"?"reference-tapes":"tapes",unknown:kind},equation:equation(rule,other,seed)};
+    return {kind,story,prompt,answer,unit,model:solo?null:{...known,kind:kind==="rate"?"reference-tapes":kind==="compared"?"percent-portion":"tapes",...(kind==="compared"?{sheets:p>100?2:1}:{}),unknown:kind},equation:equation(rule,other,seed)};
   }
 
   function numbers(kind,seed,solo) {

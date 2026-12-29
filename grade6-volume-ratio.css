@@ -86,3 +86,7 @@
 @media (max-width: 420px) {
   .vr-tape-cell button { min-height: 48px; }
 }
+
+.vr-value-reference button, .vr-value-row { display: block; width: 100%; text-align: start; margin-block: .35rem; }
+.vr-value-bar { display: block; box-sizing: border-box; height: 1.1rem; border: 1px solid #294967; margin-top: .25rem; }
+.vr-value-reference button[aria-pressed="true"] { outline: 2px solid #2b5280; outline-offset: -2px; }

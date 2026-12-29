@@ -64,18 +64,26 @@ const GradeFiveRatio = (() => {
       return '<div><p>'+ (sheet+1)+'枚目（100ます）</p><div class="g5-percent-grid" aria-hidden="true">'+cells+'</div></div>';
     }).join("");
     const filled=s.cells||0;
+    const quantity=model.kind==="percent-portion";
+    const caption=quantity?model.base+" cmが 100%。1ますは "+model.base/100+" cm（1%）。":
+      "100ますが 1。1ますは 0.01（1%）。";
     return '<figure class="g5-unit-tape g5-percent-model" data-action-cue="tap">'+
-      '<figcaption>100ますが 1。1ますは 0.01（1%）。'+
+      '<figcaption>'+caption+
       (interactive?"左上から 色を ぬる 最後の ますを おそう。":"")+'</figcaption>'+grids+
-      (filled?'<p class="visually-hidden">色を ぬった ます：'+filled+'</p>':"")+'</figure>';
+      (quantity?'<p class="g5-model-result" role="status">ぬった ます '+filled+'こ（'+filled+'%）</p>':
+        filled?'<p class="visually-hidden">色を ぬった ます：'+filled+'</p>':"")+'</figure>';
   }
 
   function previewControls(item,s,button) {
-    if(item.model?.kind==="percent-grid") {
+    const kind=item.model?.kind;
+    if(kind==="percent-grid" || kind==="percent-portion") {
       const count=s.cells||0, limit=item.model.sheets*100;
-      return '<div class="written-tools">'+[[10,"10ます ぬる"],[1,"1ます ぬる"],[-1,"1ます けす"],[-10,"10ます けす"]].map(([delta,label])=>
+      const split=kind==="percent-portion" ? button("ratio-model-portion-split",
+        s.split?"分ける 前に もどす":"もとの 量を 100等分する",
+        ' data-geometry="model-portion-split" aria-pressed="'+Boolean(s.split)+'"'):"";
+      return split+(kind==="percent-portion"&&!s.split?"": '<div class="written-tools">'+[[10,"10ます ぬる"],[1,"1ます ぬる"],[-1,"1ます けす"],[-10,"10ます けす"]].map(([delta,label])=>
         button("ratio-model-percent-step-"+delta,label,' data-geometry="model-percent-step-'+delta+'"'+
-          (delta>0&&count===limit || delta<0&&count===0?" disabled":""))).join("")+'</div>';
+          (delta>0&&count===limit || delta<0&&count===0?" disabled":""))).join("")+'</div>');
     }
     if(item.model?.kind!=="remaining-tape") return "";
     return '<div class="written-tools">'+button("ratio-model-remove",s.removed?"切る 前に もどす":"切った 部分を はずす",
@@ -156,6 +164,9 @@ const GradeFiveRatio = (() => {
       case "remaining-tape":return remainingTape(model,state);
       case "reference-tapes":return referenceTapes(model,state,interactive);
       case "percent-grid":return percentGrid(model,state,interactive);
+      case "percent-portion":return state.split ? percentGrid(model,state,interactive) :
+        '<figure class="g5-unit-tape"><figcaption>もとの 量 '+model.base+' cm（100%）</figcaption>'+
+        '<div class="g5-model-track" aria-hidden="true"></div></figure>';
       case "roles":return roles(model,hint);
       case "ratio-line":return ratioLine(model,state,hint,interactive);
       case "fraction-line":return fractionLine(model,state,hint);
@@ -203,7 +214,10 @@ const GradeFiveRatio = (() => {
       const role=action.slice("model-base-".length);
       return {...state,reference:state.reference===role?null:role,mistake:role==="green"};
     }
-    if(model?.kind==="percent-grid") {
+    if(model?.kind==="percent-portion" && action==="model-portion-split") {
+      return {...state,split:!state.split,cells:0};
+    }
+    if(model?.kind==="percent-grid" || model?.kind==="percent-portion" && state.split) {
       const cell=action.match(/^model-percent-cell-(\d+)$/), step=action.match(/^model-percent-step-(-?\d+)$/);
       if(cell || step) {
         const before=state.cells||0;
