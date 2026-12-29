@@ -332,6 +332,7 @@ const SansuDbLinks = (() => {
     ["combine/3","あとから きた ぶんを たす","tb-x1-picture-to-expression","a-basic"],
     ["combine/4","おはなしを まとまりと しきに","tb-x1-picture-to-expression"],
     ["combine/5","からの まとまりも しきに","a-basic","tb-x1-picture-to-expression","s1-count-visual"],
+    ["combine/6","ぜんぶに はいる ぶんを えらぶ","o1-add-meaning"],
     ["sort/1","えを ひとつずつ ならべる","tb-d1-picture"],
     ["sort/2","はしを そろえて ならべる","tb-d1-picture","s1-match-visual"],
     ["sort/3","ばしょが かわっても せいりする","tb-d1-picture","s1-count-visual"],

@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const { stages, counts, starting, total, check } = require("../combine-data.js");
 
 test("every scene conserves its two groups through selection, movement and expression", () => {
-  assert.equal(stages.reduce((sum, stage) => sum + stage.rows.length, 0), 15);
-  assert.equal(stages.reduce((sum, stage) => sum + stage.rows.length * stage.phases.length, 0), 72);
+  assert.equal(stages.reduce((sum, stage) => sum + stage.rows.length, 0), 18);
+  assert.equal(stages.reduce((sum, stage) => sum + stage.rows.length * stage.phases.length, 0), 87);
   for (const stage of stages) for (const row of stage.rows) {
     assert.equal(new Set(row.targets).size, 2);
     assert.ok(row.targets.every(i => Number.isInteger(row.groups[i][1])));

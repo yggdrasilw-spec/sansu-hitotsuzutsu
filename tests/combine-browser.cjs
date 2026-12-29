@@ -50,7 +50,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
 
   await dimensions(320,850,true);
   await hash("#combine",".combine-lesson ul");
-  assert.equal(await evalIn('document.querySelectorAll(".combine-lesson ul a").length'),5);
+  assert.equal(await evalIn('document.querySelectorAll(".combine-lesson ul a").length'),stages.length);
   let questions = 0, checks = 0;
   for (const [i, stage] of stages.entries()) {
     await hash("#combine/"+(i+1),id("prompt"));
@@ -64,8 +64,8 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
       assert.equal(await evalIn('document.querySelectorAll(".combine-tray .combine-group").length'),1);
     }
     await keyboard("intro");
-    if (i !== 2) await keyboard("intro");
-    assert.match(await text(".combine-equation"),i === 4 ? /0.*2.*2/ : i === 0 ? /1.*2.*3/ : /[234].*[234].*[56]/);
+    if (i !== 2 && i !== 5) await keyboard("intro");
+    assert.match(await text(".combine-equation"),i === 5 ? /4.*0.*4/ : i === 4 ? /0.*2.*2/ : i === 0 ? /1.*2.*3/ : /[234].*[234].*[56]/);
     await enoughSpace();
     assert.equal(await evalIn('getComputedStyle(document.querySelector("p.combine-equation")).display'),"block");
     await shot("combine-model-"+i+"-320");
@@ -97,7 +97,7 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
         await touch(id(name(second)));
       } else {
         const unrelated = q.groups.findIndex((_, index) => !q.targets.includes(index));
-        if (i===0 && j===2) {
+        if (i===0 && j===2 || i===5 && j===0) {
           await press(name(unrelated));
           await press(name(first));
           await press("check");
@@ -197,8 +197,8 @@ module.exports = async ({ click, hash, send, wait, evalIn, dimensions, noOverflo
     if (i === 2) assert.deepEqual(outcomes[1],[0,0,1,0,0]);
     if (i === 4) assert.deepEqual(outcomes[0],[0,0,0,1,0]);
   }
-  assert.equal(questions,15);
-  assert.equal(checks,72);
+  assert.equal(questions,18);
+  assert.equal(checks,87);
   const firstResults = (await saved(4)).outcomes;
   await dimensions(1024,768);
   await wait('!!document.querySelector(".attempt-repeat[data-new-run=\'combine/5\']")');

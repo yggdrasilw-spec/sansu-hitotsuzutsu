@@ -199,6 +199,7 @@ const CombineLesson = (() => {
     {item:"つみき",groups:[["はじめ",3,"square"],["あとから",2,"square"]],targets:[0,1],growth:true},
     {item:"カード",groups:[["アキの ぶん",2,"star"],["ヒロの ぶん",3,"star"],["はこの なか",1,"star"]],targets:[0,1]},
     {item:"タイル",groups:[["ひだり",0,"dot"],["みぎ",2,"dot"]],targets:[0,1]},
+    {item:"星",groups:[["この はこの はじめ",4,"star"],["あとから",0,"star"],["となりの はこ",2,"star"]],targets:[0,1],growth:true},
   ];
   const introMoved = q => q.targets.slice(0,Math.min(2,state.intro+(q.growth ? 1 : 0)));
   const introDone = q => state.intro >= (q.growth ? 2 : 3);
@@ -206,8 +207,10 @@ const CombineLesson = (() => {
     const q = starterRows[index];
     if (introDone(q)) return counts(q).includes(0) ? "からの わくは 0こ。あわせても ふえないね。" :
       "わくごとの かずを たすと、ぜんぶの かず。";
+    if (!state.intro && index === 5) return "この はこは 4こ。あとから 0こ。となりの はこは そのまま。";
     if (!state.intro) return q.growth ? "はじめの ぶんは、もう 大きな わくに あるよ。" :
       index === 3 ? "アキと ヒロの カードを あわせるよ。" : "ふたつの まとまりを ひとつずつ はこそう。";
+    if (index === 5) return "0この わくを うごかしても、星は 4この まま。";
     return introMoved(q).length === 2 ? "ふたつの まとまりが はいったよ。" :
       "ひとつ はいったね。つぎの まとまりを はこそう。";
   }

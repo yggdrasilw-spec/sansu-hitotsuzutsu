@@ -158,6 +158,7 @@ grade	route	first-control	visible-input-modes	title
 1	combine/3	action	action	あとから きた ぶんを たす
 1	combine/4	action	action	おはなしを まとまりと しきに
 1	combine/5	action	action	からの まとまりも しきに
+1	combine/6	action	action	ぜんぶに はいる ぶんを えらぶ
 1	sort/1	tap	tap	えを ひとつずつ ならべる
 1	sort/2	tap	tap	はしを そろえて ならべる
 1	sort/3	tap	tap	ばしょが かわっても せいりする

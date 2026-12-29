@@ -160,6 +160,7 @@ grade	route	classification	title
 1	combine/3	teaching-sequence	あとから きた ぶんを たす
 1	combine/4	teaching-sequence	おはなしを まとまりと しきに
 1	combine/5	teaching-sequence	からの まとまりも しきに
+1	combine/6	teaching-sequence	ぜんぶに はいる ぶんを えらぶ
 1	sort/1	teaching-sequence	えを ひとつずつ ならべる
 1	sort/2	teaching-sequence	はしを そろえて ならべる
 1	sort/3	teaching-sequence	ばしょが かわっても せいりする
