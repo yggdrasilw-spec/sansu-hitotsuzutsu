@@ -66,7 +66,11 @@ const GradeFourNextLesson = (() => {
     (step?.kind==="drop" ? writeDrop(step) : phases.includes(step?.kind));
   const spoken=()=>stage ? stepPrompt(current()) || (active() ? "この 問題が できたね。" : "れんしゅう おしまい。") : course?.title;
 
+  const gapStep = step => id==="multiples" && step?.kind==="difference";
   function stepPrompt(step) {
+    if (gapStep(step) && state.mode==="guide") return state.gapMarked ?
+      "しまの ぶんが 差。長い 帯から 短い 帯を ひこう。" :
+      "こんどは 差。左を そろえて、右に 余る 長さを 見よう。";
     if(setupActive()) return "筆算の 書き始め";
     if(dropStep(step) && state.mode!=="guide")
       return state.dropWritten ? "あまりと おろした 数字を 合わせると、いくつ？" :
@@ -295,6 +299,8 @@ const GradeFourNextLesson = (() => {
     if (["dec-fill","g4-plot","g4-connect","g4-interval"].includes(step.kind)) return guided ?
       button("trace",({ "dec-fill":"見本を ぬる", "g4-plot":"見本の 点を 打つ", "g4-connect":"右となりの 点と 結ぶ", "g4-interval":"2つの 曜日の 間を 見る" })[step.kind],"","primary") :
       '<form class="g4next-form"><button type="submit" class="primary" id="g4next-check">たしかめる</button></form>';
+    if (guided && gapStep(step)) return button("trace",state.gapMarked ?
+      active().model.large+" − "+active().model.base+" で 差を 見る" : "同じ 長さを 重ねる","","primary");
     if(guided && stage.positionNotebook)
       return '<p class="g4next-guide">上の □と、見ている 数の 位を そろえよう。</p>'+
         button("trace",state.positionExample ? "その 位に 商を たてる" : "左から 数を くらべる","","primary");
@@ -452,7 +458,7 @@ const GradeFourNextLesson = (() => {
       model(q.model,{entry,paint:state.paint,drop:interactive ? dropControls(q,step) : undefined,
         notebook: notebook() ? {setup,hint:state.hint>=2,written:state.dropWritten} : undefined,
         fadeDrop:dropStep(step),view:state.view,support:setup===undefined && !firstRound() && !stage.quotientZero && !divisorNotebook() && (demo || !notebook() && state.hint>=2),folded:state.folded,
-      guide:demo,current:step,completed,share:state.share,
+      guide:demo,gapMarked:demo && state.gapMarked,current:step,completed,share:state.share,
       guess:state.answer??(state.mode==="guide" && step?.range && step.kind!=="g4-plot" ? step.range.initial??step.range.min??0 : null),solved:done})+trialCard+placeDemo+estimateDemo+factorDemo+zeroExample;
   }
 
@@ -483,7 +489,7 @@ const GradeFourNextLesson = (() => {
         (done ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>'+
           button("next",demo ? "自分で やってみる" : nextIsRetry ? "べつの 問題で たしかめる" :
             state.results.length===2 ? "きろくを 見る" : "次の 問題","","primary") :
-          (state.applied ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>' : "")+
+          (gapStep(step) ? (demo ? "" : '<p role="status">今度は 差。左を そろえた 帯の、右に 余る 長さを 見よう。</p>') : state.applied ? '<p role="status" class="g4next-success">'+completed.at(-1).why+'</p>' : "")+
           (setupActive() ? "" : form(step))+
           (state.note && (!state.hint || ["blank","format","drop-source","drop-needs-source"].includes(state.note)) ? '<p role="status" class="carry-status">'+({blank:"答えを 入れてから、たしかめよう。",format:"答えを 数字で 入れよう。"}[state.note] || promptHint(step))+'</p>' : "")+
           (!demo && (!stage.solo || state.wrong) ?
@@ -510,6 +516,7 @@ const GradeFourNextLesson = (() => {
     state.note="";
     state.applied=true;
     delete state.phaseChoice;
+    delete state.gapMarked;
     delete state.positionExample;
     delete state.trialFactor;
     delete state.dropPicked;
@@ -651,6 +658,13 @@ const GradeFourNextLesson = (() => {
         case "notebook-back": state.notebookSetup--;focus=state.notebookSetup===0?"g4next-notebook-next":"g4next-notebook-back";break;
         case "notebook-close": delete state.notebookSetup;focus="g4next-trace";break;
         case "trace":
+          if (gapStep(step) && state.mode==="guide" && !state.gapMarked) {
+            state.gapMarked=true;
+            save();
+            render("g4next-trace");
+            narrate(spoken());
+            return;
+          }
           if(stage.positionNotebook && !state.positionExample && step.answer<active().model.math.digits.length-1) {
             state.positionExample=true;
             break;

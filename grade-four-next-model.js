@@ -248,7 +248,7 @@ const GradeFourNextModel = (() => {
         '</p><p>わる数 <strong>'+d+'</strong>'+marks(d)+'</p></div>':"")+'</div>';
   }
 
-  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint,notebook,staticExample}={}) {
+  function render(model,{view=0,support=false,folded=false,current,completed=[],share=0,guess,solved=false,guide,entry="",drop,fadeDrop,paint,notebook,staticExample,gapMarked}={}) {
     if(model.kind==="division-verify") return verification(model,current,completed,entry,solved);
     if(model.kind==="box") return box(model,view,support);
     if(model.kind==="net") return net(model,view,folded,solved);
@@ -283,7 +283,7 @@ const GradeFourNextModel = (() => {
         (groups ? storyGroups(model) : support && !drop ? visual(model,current,true,guess) : "");
     }
     if (["chunks","trial","invariant"].includes(model.kind)) return visual(model,current,support,guess);
-    const context={current,completed,support,guess,solved,guide,paint};
+    const context={current,completed,support,guess,solved,guide,paint,gapMarked};
     if(model.kind.startsWith("multiply-") || model.kind.startsWith("calc-"))
       return GradeFourPairModel.render(model,context);
     if(model.kind.startsWith("large-") || model.kind==="change-shape")

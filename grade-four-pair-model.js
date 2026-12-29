@@ -6,11 +6,12 @@ const GradeFourPairModel = (() => {
   const phrase=m=>m.story ? '<p class="g4pair-story" data-read-question>'+m.story+'</p>' : "";
   const valueFor=(n,unit)=>n==null ? "□ "+unit : n+" "+unit;
 
-  function bar(text,length,max,marks,emphasis){
+  function bar(text,length,max,marks,emphasis,gap){
     const amount=Math.max(0,Math.min(100,length/max*100));
     const stops=marks.map(p=>'<i style="--pos:'+p/max*100+'%"></i>').join("");
     return '<div class="g4pair-row"><strong>'+text+'</strong><div class="g4pair-track" aria-hidden="true">'+
-      '<span class="'+(emphasis?"base":"compare")+'" style="--length:'+amount+'%"></span>'+stops+"</div></div>";
+      '<span class="'+(emphasis?"base":"compare")+'" style="--length:'+amount+'%"></span>'+stops+
+      (gap ? '<b class="g4pair-overlap" style="--shared:'+gap+'%"></b><b class="g4pair-extra" style="--shared:'+gap+'%">差</b>' : "")+"</div></div>";
   }
 
   function bars(m,ctx) {
@@ -23,17 +24,19 @@ const GradeFourPairModel = (() => {
     const real=[m.base,m.large],nums=m.order?real:real.slice().reverse();
     const unknown=m.hide==="large" ? m.order : m.hide==="base" ? nominal : null;
     const disclosed=(m.hide==="large" && rule("product",completed)) || (m.hide==="base" && rule("base",completed)) || solved;
+    const compareGap=current?.kind==="difference" || rule("difference",completed);
+    const highlight=compareGap && (ctx.guide ? ctx.gapMarked || solved : support || solved);
     const ratioShown=support || amount!=null || Boolean(rule("factor",completed)) || disclosed;
     const showingReverse=active===m.order;
-    const leftLabel=active==null ? "" : "（1つ分）";
+    const leftLabel=compareGap || active==null ? "" : "（1つ分）";
     const max=m.hide==="large" ? Math.max(m.large,m.base*7) : m.large;
     return phrase(m)+'<div class="g4pair-bars">'+m.names.map((label,i)=>{
       const length=unknown===i && !disclosed ? amount==null ? 0 : i===m.order ? amount*m.base : m.base : nums[i];
       // When only one length is known, an unfilled outline does not encode the missing answer.
-      const positions=i===m.order && ratioShown && !showingReverse ?
+      const positions=!compareGap && i===m.order && ratioShown && !showingReverse ?
         Array.from({length:Math.max(0,(amount??m.rate)-1)},(_,j)=>(j+1)*m.base).filter(at=>at<length) : [];
       const annotation=unknown===i && !disclosed ? valueFor(null,m.unit) : valueFor(nums[i],m.unit);
-      return bar(label+(active===i ? leftLabel:"")+"　"+annotation,length,max,positions,active===i);
+      return bar(label+(active===i ? leftLabel:"")+"　"+annotation,length,max,positions,active===i,highlight && i===m.order ? 100*m.base/m.large : 0);
     }).join("")+"</div>"+
       (amount!=null&&support ? "<p>"+amount+"つの 帯を つないで あります。</p>" : "");
   }

@@ -58,6 +58,7 @@ const GradeFourWorkedHints = (() => {
     "fraction-meaning","fraction-add-sub","line-graph",
     "rounding","multiples","calculation-rules","change-patterns","large-numbers","concept-bridges"]);
   function cueFor(model,step) {
+    if(model.kind==="multiply-bars" && step?.kind==="difference") return "左を そろえ、短い 帯の 右はしから 長い 帯の 右はしまでを 見よう。";
     if (model.kind==="g4op-multiply") {
       if (model.mode==="groups") return "小さい 一ますの 量を 確かめ、同じ 量を 一組ずつ ならべる。";
       if (model.mode==="story") return "一つ分の 長さを 見つける。同じ 長さが 何組 あるかを 帯で たしかめる。";
