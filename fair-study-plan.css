@@ -1,0 +1,15 @@
+.fair-lesson h3 { line-height:1.45; }
+.fair-lesson p { line-height:1.42; }
+.fair-scenario, .fair-compare { background:#f5f9fc; border:1px solid #a5bdd0; border-radius:.65rem; margin:.55rem 0; padding:.5rem; }
+.fair-scenario p, .fair-compare p { margin:.25rem 0; }
+.fair-options { display:grid; gap:.4rem; min-width:0; margin:.55rem 0; padding:.45rem; border:1px solid #a5bdd0; border-radius:.5rem; }
+.fair-options legend { font-weight:700; }
+.fair-options button { text-align:left; line-height:1.4; }
+.fair-group { padding:.4rem .2rem; }
+.fair-group + .fair-group { border-top:1px solid #bacad8; }
+.fair-group ol { display:flex; flex-wrap:wrap; gap:.35rem; padding:0; margin:.3rem 0; list-style:none; }
+.fair-group li { min-width:2.3rem; text-align:center; padding:.3rem; border:1px solid #a5bdd0; border-radius:.4rem; }
+.fair-picked { font-weight:700; background:#d8ecff; color:#14385b; }
+.fair-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.45rem 0; }
+.fair-lesson button { min-height:44px; }
+.fair-options button[aria-pressed="true"] { border-color:#244f7c; background:#dbeafa; color:#163958; }

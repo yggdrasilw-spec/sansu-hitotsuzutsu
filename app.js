@@ -560,6 +560,14 @@ function routeLesson(shouldFocus) {
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
+  const fairStudyPlan = /^#fair-study-plan(?:\/(\d+))?$/.exec(location.hash);
+  if (fairStudyPlan) {
+    state.unit = null;
+    const stage = FairStudyPlanLesson.route(app, fairStudyPlan[1] ? Number(fairStudyPlan[1])-1 : undefined, speak, shouldFocus);
+    if (stage !== null) addDbReturn("fair-study-plan", stage);
+    if (shouldFocus) window.scrollTo(0,0);
+    return;
+  }
   const statQuestions = /^#stat-questions(?:\/(\d+))?$/.exec(location.hash);
   if (statQuestions) {
     state.unit = null;

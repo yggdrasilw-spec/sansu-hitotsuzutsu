@@ -39,7 +39,7 @@ const SansuLearningControls = (() => {
     "decimal-multiply":GradeFourNextLesson, "decimal-divide":GradeFourNextLesson,
     "fraction-meaning":GradeFourNextLesson, "fraction-add-sub":GradeFourNextLesson, "concept-bridges":GradeFourNextLesson,
     "grade-three-operations":GradeFourNextLesson,
-    strategy:StrategyLesson, "parentheses-box":BoxInParenthesesLesson, "subtraction-check":SubtractionCheckLesson, "stat-study-steps":StatStudyStepsLesson, "stat-questions":StatQuestionsLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
+    strategy:StrategyLesson, "parentheses-box":BoxInParenthesesLesson, "subtraction-check":SubtractionCheckLesson, "stat-study-steps":StatStudyStepsLesson, "stat-questions":StatQuestionsLesson, "fair-study-plan":FairStudyPlanLesson, triangle:TriangleLesson, circle:CircleLesson, weight:WeightLesson, "measure-length":MeasureLengthLesson, "review-one":GradeOneReview,
   };
   const host = document.querySelector("#app");
   const bar = document.querySelector("#learning-audio");
