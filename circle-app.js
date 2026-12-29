@@ -346,6 +346,8 @@ const CircleLesson = (() => {
     panel.innerHTML = '<a class="back-link" href="#circle">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
     if(p && !stage.solo && !done && !progress){
       SansuG3Examples.attach(panel.querySelector("#circle-prompt"),firstExample(),()=>{state.level=Math.max(1,state.level);save();});
+      if (p.kind==="silhouettes") panel.querySelector(".g3-first-example summary").textContent =
+        "べつの 立体で、見え方の みほんを 見る";
     }
     const input = panel.querySelector("#circle-value");
     if (input) input.value = state.text;
