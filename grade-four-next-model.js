@@ -241,8 +241,8 @@ const GradeFourNextModel = (() => {
       '<i></i>'.repeat(count)+'</span>';
     return '<div class="g4next-check-notebook" aria-label="商と あまりの 検算"><p data-read-question>'+n+' ÷ '+d+'</p>'+
       '<p>たしかめる 答え　商 <strong>'+q+'</strong>　あまり <strong>'+r+'</strong></p>'+
-      '<p>'+d+' × '+q+' ＝ '+(workingProduct?entry||"□":product)+'</p>'+
-      (!workingProduct?'<p>'+product+' ＋ '+r+' ＝ '+(workingTotal?entry||"□":sum)+'</p>':"")+
+      '<p data-read-question>'+d+' × '+q+' ＝ '+(workingProduct?entry||"□":product)+'</p>'+
+      (!workingProduct?'<p data-read-question>'+product+' ＋ '+r+' ＝ '+(workingTotal?entry||"□":sum)+'</p>':"")+
       (showComparison?'<div class="g4next-check-comparison"><p>足して できた 数 <strong>'+sum+
         '</strong>　もとの 数 <strong>'+n+'</strong></p><p>あまり <strong>'+r+'</strong>'+marks(r)+
         '</p><p>わる数 <strong>'+d+'</strong>'+marks(d)+'</p></div>':"")+'</div>';

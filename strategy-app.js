@@ -141,14 +141,14 @@ const StrategyLesson = (() => {
     const image=pair ? '<div class="strategy-tiles strategy-sample-tiles">'+sampleOrder.map(i=>
       '<span'+(selected.includes(i)?' data-grouped'+(index===0?' data-bundled':''):'')+'>'+
       q.numbers[i]+(index<=1?quantity(q.numbers[i]):"")+'</span>').join("")+'</div>'+
-      (step ? (index===0 ? '<p>'+grouped(q,selected)+'</p>'+quantity(result.middle):
-        index===1?'<p>（18 ＋ 12）＋ 7</p>':"")+
-        '<p>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
+      (step ? (index===0 ? '<p data-read-question>'+grouped(q,selected)+'</p>'+quantity(result.middle):
+        index===1?'<p data-read-question>（18 ＋ 12）＋ 7</p>':"")+
+        '<p data-read-question>（'+result.first.join(" ＋ ")+'）＝ '+result.middle+'</p>' : "") :
       index===5?'<p>のこっている 数</p>'+quantity(step?result.middle:q.numbers[0])+
         (step?'<p>先に とった 分</p>'+quantity(result.used):""):
       step ? splitStrip(q,result.used) : '<p class="strategy-whole">'+q.numbers[1]+'を 分ける</p>';
     return '<small>べつの お手本</small><h3 id="strategy-prompt" tabindex="-1">'+sampleText(q,result)+'</h3>'+
-      '<div class="strategy-model strategy-example"><p>'+expression(q)+'</p>'+image+
+      '<div class="strategy-model strategy-example"><p data-read-question>'+expression(q)+'</p>'+image+
       (step===2?'<p class="strategy-path">'+result.middle+' '+sign(q)+' '+result.rest+' ＝ '+result.end+'</p>':"")+
       button("example",step===2?"れんしゅうへ":step?"のこりも 計算する":pair?"二つを まとめる":"先に 使う 数を 分ける",true)+'</div>';
   }

@@ -438,15 +438,15 @@ const GradeFourNextLesson = (() => {
     const leadingPart=q.model.d-q.model.d%placeBase;
     const estimate=compareDemo ? Math.min(9,Math.floor(round.partial/leadingPart)) : null;
     const estimateDemo=compareDemo ?
-      '<p class="g4next-guide">'+leadingPart+'を もとに、商を '+estimate+'と ためします。'+
+      '<p class="g4next-guide" data-read-question>'+leadingPart+'を もとに、商を '+estimate+'と ためします。'+
       q.model.d+'×'+estimate+'＝'+q.model.d*estimate+'。'+
       (estimate>round.q ? 'いまの '+round.partial+'を こえるので、商を '+round.q+'に 下げます。' :
         'いまの '+round.partial+'を こえません。')+'</p>' : "";
     const factorDemo=demo && divisorNotebook() && step?.kind==="multiply" ?
-      '<p class="g4next-guide">'+q.model.d+'を 位ごとに 分けると、'+productParts(q.model.d,round.q)+
+      '<p class="g4next-guide" data-read-question>'+q.model.d+'を 位ごとに 分けると、'+productParts(q.model.d,round.q)+
         '。合わせて 積を 書きます。</p>' : "";
     const trialCard=step?.trial!==undefined && divisorNotebook() ?
-      '<div class="g4next-trial-card"><p>ためしの 商　'+step.trial+'</p><p>'+q.model.d+'×'+
+      '<div class="g4next-trial-card"><p>ためしの 商　'+step.trial+'</p><p data-read-question>'+q.model.d+'×'+
         step.trial+'＝'+q.model.d*step.trial+'</p></div>' : "";
     const cellPrompt=divisorNotebook() && step?.kind==="quotient" ?
       "商の "+place+"の位の □に 書こう。" : "筆算の □に 書こう。";

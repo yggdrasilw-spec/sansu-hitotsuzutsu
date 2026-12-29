@@ -68,7 +68,7 @@ const PrepLesson = (() => {
   function introduction() {
     const placed=introStep()===1;
     const text=introductionText[stage][introStep()];
-    const example=stage===0 ? '<p class="prep-partial">2'+(placed?'<mark>7</mark>':'7')+' ＋ '+(placed?'<mark>5</mark>':'5')+'</p>' :
+    const example=stage===0 ? '<p class="prep-partial" data-read-question>2'+(placed?'<mark>7</mark>':'7')+' ＋ '+(placed?'<mark>5</mark>':'5')+'</p>' :
       '<div class="prep-board"><div><strong>十のくらい</strong><div class="prep-rods">'+tile(10).repeat(stage===2?4:placed?2:1)+'</div></div>'+
       '<div><strong>一のくらい</strong><div class="prep-example-loose">'+tile(1).repeat(stage===2||placed?7:17)+'</div></div></div>';
     return '<div class="question"><small>べつの 見本</small><p id="prep-prompt" tabindex="-1" class="prompt">'+text+'</p>'+
@@ -125,16 +125,16 @@ const PrepLesson = (() => {
   }
 
   function work(q, step, level) {
-    const partial = '<p class="prep-partial">'+q.ones.join(" ＋ ")+' ＝ ';
+    const partial = q.ones.join(" ＋ ")+' ＝ ';
     if (step === "pick") return '<button type="submit" class="primary" id="prep-check">たしかめる</button>';
     if (step === "count") {
       const tiles = '<div class="prep-count" role="group" aria-label="左と右の 数の ばら">'+q.ones.map((n,i) =>
         '<div aria-label="'+(i===0 ? "左" : "右")+'の 数の ばら '+n+'こ">'+tile(1).repeat(n)+(n?"":"0こ")+
         (i===0 && level>=3 ? '<strong>'+n+'こ</strong>' : "")+'</div>').join("")+'</div>';
-      return partial+field("number",item.number,"あわせた ばらの 数",2)+'</p>'+(level>=2 ? tiles : "")+
+      return '<p class="prep-partial">'+partial+field("number",item.number,"あわせた ばらの 数",2)+'</p>'+(level>=2 ? tiles : "")+
         '<button type="submit" class="primary" id="prep-check">たしかめる</button>';
     }
-    if (step === "trade") return partial+q.loose+'（ばら）</p>'+diagram(q,"trade",level)+
+    if (step === "trade") return '<p class="prep-partial" data-read-question>'+partial+q.loose+'（ばら）</p>'+diagram(q,"trade",level)+
       '<p class="prep-selection" aria-live="polite">えらんだ ばら '+item.tiles.length+'こ</p><div class="prep-actions">'+
       button("exchange","十のくらいへ",'class="primary"')+button("keep","そのまま",'class="quiet-button"')+
       button("clear","えらび直す",'class="quiet-button"')+'</div>';
@@ -188,7 +188,7 @@ const PrepLesson = (() => {
       body = '<form id="prep-form"><p id="prep-prompt" tabindex="-1" class="prompt">'+
         (item.done ? "できたね。" : prompts[step])+'</p>'+expression(q,!item.done && step==="pick",level)+
         (item.done ? (q.carry && step==="write" ? diagram(q,"after",0) : "")+
-          '<p class="prep-partial">'+(step==="write" ? q.parts.join(" ＋ ")+" ＝ "+q.answer :
+          '<p class="prep-partial" data-read-question>'+(step==="write" ? q.parts.join(" ＋ ")+" ＝ "+q.answer :
             q.ones.join(" ＋ ")+" ＝ "+q.loose+"（ばら）")+'</p>'+
           button("next","つぎへ",'class="primary"') :
           work(q,step,level)+'<p id="prep-result">'+(feedback[item.error] || "")+'</p>'+

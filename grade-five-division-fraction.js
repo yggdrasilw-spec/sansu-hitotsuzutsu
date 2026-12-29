@@ -153,12 +153,12 @@ const GradeFiveDivisionFraction = (() => {
       '<div class="g5-df-digit-row g5-df-column-dividend">'+row(amount)+'</div>'+
       (tested?'<div class="g5-df-digit-row g5-df-product-row">'+row(product)+'</div>':"");
     const evidence=tested?
-      '<p>試した 計算　'+divisor+' × '+digit+' ＝ '+product+'</p>'+
-      (left>=0?'<p>'+amount+' − '+product+' ＝ '+left+'</p>':""):"";
+      '<p data-read-question>試した 計算　'+divisor+' × '+digit+' ＝ '+product+'</p>'+
+      (left>=0?'<p data-read-question>'+amount+' − '+product+' ＝ '+left+'</p>':""):"";
     const feedback=s.feedback?'<p class="g5-df-warning" role="status">'+s.feedback+'</p>':"";
     const hint=level>=2?'<p>かけた 数が 大きすぎず、引いた 残りが '+divisor+' より 小さく なれば いいよ。</p>':"";
     const cue=interactive?'<p data-action-cue="type">商の □に 一けた 書こう。</p>':"";
-    return wrap('<p>両方を '+10**shift+'倍すると、'+amount+' ÷ '+divisor+'。</p>'+cue+
+    return wrap('<p data-read-question>両方を '+10**shift+'倍すると、'+amount+' ÷ '+divisor+'。</p>'+cue+
       '<div class="g5-df-column-grid g5-df-trial-grid" style="--df-digits:'+width+'"><span class="g5-df-column-divisor">'+divisor+
       '</span><div>'+rows+'</div></div>'+evidence+feedback+hint);
   }
@@ -171,7 +171,7 @@ const GradeFiveDivisionFraction = (() => {
     const original=back===m.shift;
     const currentUnit=back>m.shift?"":original?"m":m.shift-back===1?"dm":"cm";
     const factor=10**m.shift;
-    return wrap('<p>整数に した 式　'+decimal.valueAt(m.a,m.shift)+' ÷ '+decimal.valueAt(m.b,m.shift)+'</p>'+
+    return wrap('<p data-read-question>整数に した 式　'+decimal.valueAt(m.a,m.shift)+' ÷ '+decimal.valueAt(m.b,m.shift)+'</p>'+
       '<p>長さの 単位を 変えても、商は '+m.q+' の まま。</p>'+
       '<div class="g5-df-remainder-track" aria-label="あまりの 単位を もどす">'+
         '<div><small>計算した あまり</small><strong>'+m.scaledR+' '+scaledUnit+'</strong></div>'+
