@@ -51,6 +51,7 @@ const GradeFiveLesson = (() => {
   const peopleSteps=()=>state.chartPeople;
   const chartSteps=()=>state.pieReader || peopleSteps();
   const buildSteps=()=>state.pieBuilder || state.bandBuilder;
+  const bandReading=()=>unit==="part-graphs" && index===2;
   const showBuildExample=()=>buildSteps() && state.results.length===0 && !state.recovery && (state.geometry?.pieBuildExampleStep||0)<3;
   const showPieExample=()=>state.pieReader && state.results.length===0 && !state.recovery && (state.geometry?.pieExampleStep||0)<3;
   const showPeopleExample=()=>peopleSteps() && state.results.length===0 && !state.recovery && (state.geometry?.exampleStep||0)<3;
@@ -303,6 +304,7 @@ const GradeFiveLesson = (() => {
     if (model.family === "division-fraction") return GradeFiveDivisionFraction.draw(model,state.geometry || {},support,divisionInput);
     if (model.family === "decimal-structure") return GradeFiveDecimalStructure.draw(model,state.geometry || {},support);
     if (model.family === "proportion-extension") return GradeFiveProportionExtension.draw(model,state.geometry || {},support);
+    if (bandReading()) return GradeFiveGraphPattern.bandReading(model,state.geometry||{},support,active&&!solo(),button);
     if (model.family === "graph-pattern") return GradeFiveGraphPattern.draw(model,state.geometry || {},support,
       peopleSteps()?{phase:state.phase,active}:null,state.pieReader?{phase:state.phase,active}:null,buildSteps()?{active}:null);
     if (model.family === "number-group") return GradeFiveNumberGroup.draw(model,state.geometry || {},support);
@@ -492,7 +494,9 @@ const GradeFiveLesson = (() => {
       "分子は 上、分母は 下。スラッシュの 前と 後を たしかめよう。" : "";
     const solidUnit = issue==="format" && ["cm³","m³"].includes(item.unit) && /(?:m2|cm2|平方|cm|m)$/i.test(state.value.normalize("NFKC").trim()) ?
       "体積は 立方単位。長さや 面積の 単位と ちがうよ。" : "";
-    state.error=specific || solidUnit || fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings?.[issue] || "答えを たしかめよう。";
+    const endpoint = bandReading() && !solo() && issue!=="format" ?
+      GradeFiveGraphPattern.bandReadingFeedback(item,guessed) : "";
+    state.error=specific || endpoint || solidUnit || fractional || percentUnit || decimalUnit || reversedFraction || directional || messages[issue] || manipulator(item).warnings?.[issue] || "答えを たしかめよう。";
     if (!solo() && issue !== "format" && !onDemand(item)) {
       state.help=Math.min(4,state.help+1);
       state.visible=true;
@@ -510,6 +514,15 @@ const GradeFiveLesson = (() => {
 
   function click(event) {
     const dial=event.target.closest("[data-g5-pie-dial], [data-g5-band-dial]");
+    if(dial && bandReading() && state.geometry?.bandReadOpen && !solo() && !state.offer && !state.passed) {
+      const position=GradeFiveGraphPattern.draftFromTap(dial,event);
+      if(position!=null) {
+        state.geometry=GradeFiveGraphPattern.act(state.geometry,"band-tick-"+position);
+        save();
+        render();
+      }
+      return;
+    }
     if(dial && buildSteps() && !state.offer && !state.passed) {
       const position=GradeFiveGraphPattern.draftFromTap(dial,event);
       if(position!=null) {
@@ -548,7 +561,7 @@ const GradeFiveLesson = (() => {
         {...geometryState,arithmeticStarted:true} : geometryState;
       state.geometry=manipulator(item).act(boardState,geometry,item.model);
       if (state.geometry.mistake) state.firstMiss=true;
-      if (geometry.startsWith("model-")) state.usedHelp=true;
+      if (geometry.startsWith("model-") || geometry==="band-open") state.usedHelp=true;
       state.error="";
     } else if (mark!==undefined) {
       state.marks=state.marks.includes(mark)?state.marks.filter(m=>m!==mark):[...state.marks,mark];

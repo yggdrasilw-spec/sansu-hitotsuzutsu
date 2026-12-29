@@ -353,3 +353,8 @@
 .g5-df-live-number { background: #e5edf9; font-weight: bold; }
 .g5-df-compare { display: block; width: min(100%, 260px); height: auto; }
 .g5-df-compare text { fill: #172a46; font-size: 12px; }
+
+.g5-gp-band .g5-band-end { stroke:#111827; stroke-width:2; stroke-dasharray:4 2; }
+.g5-gp-band .g5-band-end-shape { fill:white; stroke:#111827; stroke-width:2; }
+.g5-band-read-tools { border:1px solid #b6c5d3; border-radius:.7rem; padding:.5rem; }
+.g5-band-read-tools [aria-pressed="true"] { background:#dbeafe; color:#14375b; }

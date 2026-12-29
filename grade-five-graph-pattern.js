@@ -30,9 +30,19 @@ const GradeFiveGraphPattern = (() => {
         (i%4===0||i===10?'<text x="'+x+'" y="67" text-anchor="middle">'+(i*5)+(i===20?"%":"")+'</text>':"");
     }).join("");
     const aim=interaction?.draft==null ? "" : '<line class="g5-band-preview" x1="'+bandX(interaction.draft)+'" x2="'+bandX(interaction.draft)+'" y1="4" y2="49"/>';
-    const input=interaction?.dial ? '<rect class="g5-band-dial" x="10" y="1" width="280" height="57" data-g5-band-dial=""/>' : "";
+    const ends=interaction?.ends ?? [];
+    const edgeGuides=ends.map((value,index)=>{
+      if(value==null) return "";
+      const x=bandX(value);
+      return '<line class="g5-band-end" x1="'+x+'" x2="'+x+'" y1="4" y2="51"/>'+
+        (index===0?'<circle class="g5-band-end-shape" cx="'+x+'" cy="8" r="3.5"/>':
+          '<rect class="g5-band-end-shape" x="'+(x-3.5)+'" y="4.5" width="7" height="7"/>');
+    }).join("");
+    const extra=interaction?.ends ? 6 : 0;
+    const input=interaction?.dial ? '<rect class="g5-band-dial" x="'+(bandLayout.left-extra)+'" y="1" width="'+
+      (bandLayout.width+2*extra)+'" height="57" data-g5-band-dial=""/>' : "";
     return '<svg class="g5-gp-band" viewBox="0 0 '+bandLayout.view+' 72" aria-hidden="true"><rect x="10" y="8" width="280" height="35" fill="#f1f5f9"/>'+
-      parts+'<rect x="10" y="8" width="280" height="35" fill="none" stroke="#475569"/>'+ticks+aim+input+'</svg>';
+      parts+'<rect x="10" y="8" width="280" height="35" fill="none" stroke="#475569"/>'+ticks+edgeGuides+aim+input+'</svg>';
   }
   function pie(values,highlight,build,interaction) {
     const parts=series(values).map(({start,length,index})=>{
@@ -206,6 +216,38 @@ const GradeFiveGraphPattern = (() => {
       '</section>';
   }
 
+  function bandReading(m,s,level,available,button) {
+    const open=available && s.bandReadOpen;
+    const ends=s.bandReadEnds||[null,null];
+    const side=s.bandReadSide||0;
+    const tool=(key,label,attributes="")=>button("gp-"+key,label,' data-geometry="'+key+'"'+attributes);
+    const hasBoth=ends.every(n=>n!=null);
+    const status=(ends[0]==null?"始まりは まだなし":"始まり "+ends[0]+"%")+"、"+
+      (ends[1]==null?"終わりは まだなし":"終わり "+ends[1]+"%")+"。"+
+      (hasBoth ? ends[1]<=ends[0] ? "終わりは 始まりより 右に しよう。" : "終わりから 始まりを ひこう。" : "");
+    const chart=band(m.values,level>=2?m.index:undefined,false,{dial:open,ends:open?ends:[]});
+    const toolBar=open?'<div class="g5-band-read-tools"><div class="written-tools">'+
+      tool("band-left","○ 始まり",' aria-pressed="'+(side===0)+'"')+
+      tool("band-right","■ 終わり",' aria-pressed="'+(side===1)+'"')+'</div>'+
+      '<p>'+ (side===0?"始まり":"終わり")+'の 目盛りを おそう。ボタンで 5%ずつ 動かせるよ。</p>'+
+      '<div class="written-tools">'+tool("band-minus","−5%",' aria-label="えらんだ 印を 5% 左へ"')+
+      tool("band-plus","＋5%",' aria-label="えらんだ 印を 5% 右へ"')+
+      tool("band-clear","印を 消す")+'</div><p role="status">'+status+'</p>'+
+      tool("band-example",s.bandReadExample?"別の例を とじる":"別の例を みる",' aria-expanded="'+!!s.bandReadExample+'"')+
+      (s.bandReadExample?'<div class="g5-gp-example"><p>別の例。◆は 15%から 45%まで。</p>'+
+        band([15,30,55],1,false,{ends:[15,45]})+'<p>はばは 45 − 15 ＝ 30%。</p></div>':"")+'</div>':"";
+    const bounds=series(m.values).map(({start,length,index})=>m.names[index]+"は"+start+"%から"+(start+length)+"%まで").join("、");
+    return '<div class="g5-gp-graph">'+legend(m,false)+
+      (available?tool("band-open",open?"印の 道具を とじる":"両はしに 印を つける",' aria-expanded="'+!!open+'"'):"")+
+      chart+'<span class="g5-gp-sr">'+bounds+'</span>'+toolBar+'</div>';
+  }
+
+  function bandReadingFeedback(item,guess) {
+    const {start,length}=series(item.model.values)[item.model.index];
+    if(start>0 && guess===start+length) return "終わりの 目盛りは 場所だよ。始まりから 終わりまでの はばを 求めよう。";
+    return "";
+  }
+
   function graph(m,s,level) {
     const build=m.kind.endsWith("-build");
     const high=level>=2?m.index:undefined;
@@ -294,6 +336,17 @@ const GradeFiveGraphPattern = (() => {
     return "";
   }
   function act(s,action,m) {
+    if(action==="band-open") return {...s,bandReadOpen:!s.bandReadOpen};
+    if(action==="band-left" || action==="band-right") return {...s,bandReadSide:action==="band-left"?0:1};
+    if(action==="band-example") return {...s,bandReadExample:!s.bandReadExample};
+    if(action==="band-clear") return {...s,bandReadEnds:[null,null],bandReadSide:0};
+    if(action==="band-minus" || action==="band-plus" || /^band-tick-\d+$/.test(action)) {
+      const side=s.bandReadSide||0, ends=[...(s.bandReadEnds||[null,null])];
+      const initial=ends[side]??(side===1?ends[0]??0:0);
+      const value=action==="band-minus"?initial-5:action==="band-plus"?initial+5:Number(action.slice(10));
+      ends[side]=Math.max(0,Math.min(100,value));
+      return {...s,bandReadEnds:ends};
+    }
     if(action==="model-build") return {...s,pieBuildExampleStep:Math.min(3,(s.pieBuildExampleStep||0)+1)};
     if(action==="pie-undo") {
       const marks=s.marks||[];
@@ -343,6 +396,6 @@ const GradeFiveGraphPattern = (() => {
   };
   return {isTask,draw,controls,act,check,warnings,shapeEdges,peopleTask,peopleExample,exampleText,
     readerItem,readerTask,readerExample,pieExampleText,
-    builderItem,builderExample,buildExampleText,draftFromTap};
+    builderItem,builderExample,buildExampleText,draftFromTap,bandReading,bandReadingFeedback};
 })();
 if(typeof module!=="undefined") module.exports=GradeFiveGraphPattern;
