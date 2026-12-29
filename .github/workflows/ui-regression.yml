@@ -1,0 +1,15 @@
+name: Education UI regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    uses: yggdrasilw-spec/shogakusansu-trial/.github/workflows/ui-regression.yml@2f7d86fe13d7420f7f6243490c0fcdd8c70ab85c
+    with:
+      math-ref: 2f7d86fe13d7420f7f6243490c0fcdd8c70ab85c
