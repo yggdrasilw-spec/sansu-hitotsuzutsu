@@ -22,8 +22,11 @@ const SorobanLesson = (() => {
     const firstMoves = id === "soroban-g3" && stage === 0;
     const exchangeFive = id === "soroban-g3" && stage === 1;
     const exchangeTen = id === "soroban-g3" && stage === 2;
-    const hasExample = firstMoves || exchangeFive || exchangeTen;
-    const transferRows = exchangeTen ? [[7, "+", 5], [13, "-", 7], [9, "+", 6], [14, "-", 8]] :
+    const twoPlaces = id === "soroban-g3" && stage === 3;
+    const hasExample = firstMoves || exchangeFive || exchangeTen || twoPlaces;
+    const twoRodExample = exchangeTen || twoPlaces;
+    const transferRows = twoPlaces ? [[32, "+", 14], [87, "-", 23], [28, "+", 16], [83, "-", 27]] :
+      exchangeTen ? [[7, "+", 5], [13, "-", 7], [9, "+", 6], [14, "-", 8]] :
       exchangeFive ? [[4, "+", 3], [6, "-", 4], [1, "+", 4], [7, "-", 3]] :
       [[2, "+", 1], [9, "-", 2], [1, "+", 5], [6, "-", 5]];
     const original = () => lesson.questions[saved.index];
@@ -33,7 +36,14 @@ const SorobanLesson = (() => {
     const offerTransfer = () => hasExample && !LessonRuns.ordinal && !saved.transfer && (saved.usedHint || saved.mistakes.length > 0) &&
       !saved.seenTransfer?.includes(transfer().id);
     let demo = 0;
-    const exampleSteps = exchangeTen ? [
+    const exampleSteps = twoPlaces ? [
+      [12, "れいは 12＋21。21は、十が2つと 一が1つ。", "十の位を 2ふやす"],
+      [32, "十の位を 2ふやしたよ。一の位は そのまま。", "一の位を 1ふやす"],
+      [33, "一の位を 1ふやしたよ。12＋21は 33。", "ひき算の れいへ"],
+      [84, "つぎは 84−23。23は、十が2つと 一が3つ。", "十の位を 2へらす"],
+      [64, "十の位を 2へらしたよ。一の位は そのまま。", "一の位を 3へらす"],
+      [61, "一の位を 3へらしたよ。84−23は 61。", "もんだいへ"],
+    ] : exchangeTen ? [
       [8, "れいは 8＋2。一の位に2を そのまま 入れられないね。", "十の位に 1を 入れる"],
       [18, "十の位の1は、10だよ。2だけ ふやすために、一の位から8を もどそう。", "一の位から 8を もどす"],
       [10, "10 ふやして 8 もどすと、2 ふえる。8＋2は 10。", "ひき算の れいへ"],
@@ -52,22 +62,23 @@ const SorobanLesson = (() => {
     function example() {
       if (!demo) return saved.index === 0 && !saved.demoSeen ?
         '<button type="button" class="quiet-button sb-example-open" id="sb-example" data-sb="example">' +
-        (exchangeTen ? '十の位との 珠の入れかえを みる' :
+        (twoPlaces ? '十と一を 分けて 動かす れいを みる' :
+          exchangeTen ? '十の位との 珠の入れかえを みる' :
           exchangeFive ? '5と 1の珠の 入れかえを みる' : '珠の動かし方を みる') + '</button>' : "";
       const [value, description, action] = exampleSteps[demo - 1];
       const bead = (amount, y, active) => '<g' + (active ? ' class="near"' : '') +
         '><ellipse cx="50" cy="' + y + '" rx="22" ry="9"/><text x="50" y="' + (y + 5) + '">' + amount + '</text></g>';
-      const rods = data.board(value, exchangeTen ? 2 : 1).reverse().map((digit, i) => {
+      const rods = data.board(value, twoRodExample ? 2 : 1).reverse().map((digit, i) => {
         const lower = [1,2,3,4].map(n => {
           const active = n <= digit % 5;
           return bead(1, 66 + (n - 1) * 22 + (active ? 0 : 30), active);
         }).join("");
         return '<g transform="translate(' + (100 * i) + ' 0)"><path d="M50 5v178" stroke="#745139" stroke-width="3"/>' +
           '<path d="M12 53h76" stroke="#493627" stroke-width="6"/>' + bead(5, digit >= 5 ? 38 : 19, digit >= 5) +
-          lower + (exchangeTen ? '<text class="sb-example-place" x="50" y="201">' + (i === 0 ? '十' : '一') + '</text>' : '') + '</g>';
+          lower + (twoRodExample ? '<text class="sb-example-place" x="50" y="201">' + (i === 0 ? '十' : '一') + '</text>' : '') + '</g>';
       }).join("");
       return '<section class="sb-example" aria-label="珠の動かし方の お手本"><p>お手本</p>' +
-        '<svg' + (exchangeTen ? ' class="sb-example-wide" viewBox="0 0 200 210"' : ' viewBox="0 0 100 188"') +
+        '<svg' + (twoRodExample ? ' class="sb-example-wide" viewBox="0 0 200 210"' : ' viewBox="0 0 100 188"') +
         ' aria-hidden="true">' + rods + '</svg>' +
         '<p role="status">' + description + '</p><button type="button" class="quiet-button" id="sb-example" data-sb="example">' +
         action + '</button>' +
@@ -113,8 +124,8 @@ const SorobanLesson = (() => {
         const message = step ? data.placeName(q, step.position) + 'の位で ' + step.count +
           (q.direction > 0 ? " をたそう。" : " をひこう。") : "珠を動かして答えを作ろう。";
         const openHint = hasExample && hintOpen(step);
-        const showBeadHint = openHint && !exchangeTen;
-        const tenHint = exchangeTen && openHint ? tenHintPosition(step) : -1;
+        const showBeadHint = openHint && !twoRodExample;
+        const rodHint = twoRodExample && openHint ? placeHintPosition(step) : -1;
         const upperHint = showBeadHint && (exchangeFive ? exchangeNeedsUpper(step) : q.amount === 5);
         const rods = saved.rods.map((d, i) => {
           const name = data.placeName(q, i) + "の位";
@@ -124,7 +135,7 @@ const SorobanLesson = (() => {
             'の' + (n === 5 ? "5玉" : "1玉 " + n + "番目") + '"' + (saved.done ? ' disabled' : '') + '>' +
             (n === 5 ? '5' : '1') + '</button>';
           return '<div class="sb-rod' + (step?.position === i && !saved.done ? ' sb-current' : '') +
-            (tenHint === i ? ' sb-rod-hint' : '') +
+            (rodHint === i ? ' sb-rod-hint' : '') +
             '" role="group" aria-label="' + name + '"><div class="sb-top">' + make(5, d >= 5) +
             '</div><div class="sb-beam" aria-hidden="true"></div><div class="sb-ones">' +
             [1,2,3,4].map(n => make(n,d % 5 >= n)).join("") + '</div><span class="sb-place">' + data.placeName(q, i) + '</span></div>';
@@ -154,8 +165,23 @@ const SorobanLesson = (() => {
       if (saved.rods[0] !== step.after % 10) return 0;
       return -1;
     }
+    function placeHintPosition(step) {
+      if (exchangeTen || step.exchange === "carry" || step.exchange === "borrow") return tenHintPosition(step);
+      const other = 1 - step.position;
+      const expected = data.board(step.after, current().width);
+      if (saved.rods[other] !== expected[other]) return other;
+      return saved.rods[step.position] === expected[step.position] ? -1 : step.position;
+    }
     function hintText(step) {
-      if (exchangeTen) {
+      if (twoPlaces && step.exchange !== "carry" && step.exchange !== "borrow") {
+        const position = placeHintPosition(step);
+        if (position === -1) return "十の位と 一の位を たしかめよう。";
+        const label = data.placeName(current(), position) + "の位";
+        if (position !== step.position) return label + "の 珠を もとの位置へ もどそう。";
+        if (step.exchange === "five") return label + "で、5の珠と 1の珠を 入れかえよう。";
+        return label + "の数を " + step.count + (current().direction > 0 ? "ふやそう。" : "へらそう。");
+      }
+      if (exchangeTen || twoPlaces) {
         const position = tenHintPosition(step);
         const adding = current().direction > 0;
         if (position === 1) return adding ? "十の位を 1ふやそう。" : "十の位を 1へらそう。";
@@ -206,6 +232,7 @@ const SorobanLesson = (() => {
         saved.mistakes.push({at:saved.checkpoint, issue});
         saved.feedback = !saved.trail.length ? "まず、珠を動かそう。" :
           independent() ? "はりに寄った珠を、一の位から見直そう。" :
+          unmatched && twoPlaces ? data.placeName(q, placeHintPosition(step)) + "の位の 珠を もとの位置へ もどそう。" :
           unmatched ? "動かす位を見直そう。" : exchangeTen ?
             (tenHintPosition(step) === 1 ? "十の位の 珠を 見直そう。" : "一の位の 珠を 見直そう。") :
           upperNeeded ? "左となりの位も見直そう。" :
