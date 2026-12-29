@@ -43,6 +43,31 @@
 .weight-controls button[aria-pressed="true"] { border-color:#135eab; background:#e3efff; color:#163a62; }
 .weight-lesson h2, .weight-lesson .carry-prompt, .weight-lesson p { line-height:1.35; }
 .weight-instruction { margin:0.35rem 0; }
+.weight-interval-strip {
+  width:min(100%,19rem);
+  margin:.65rem auto;
+  color:#21364d;
+}
+.weight-interval-gaps {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border:2px solid currentColor;
+}
+.weight-interval-gaps span {
+  min-height:2rem;
+  display:grid;
+  place-items:center;
+  font-weight:700;
+}
+.weight-interval-gaps span + span { border-inline-start:2px solid currentColor; }
+.weight-interval-gaps .traced {
+  background:#dfefff;
+  box-shadow:inset 0 -.2rem #145ca1;
+}
+.weight-interval-labels {
+  display:flex;
+  justify-content:space-between;
+}
 .weight-answer {
   display:flex;
   align-items:center;

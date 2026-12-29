@@ -34,8 +34,8 @@ const WeightData = (() => {
       estimate("2Lの 水",["2g","20g","2kg"],2),
       estimate("小さな 消しゴム 1こ",["18kg","18g","1800g"],1),
     ]},
-    {title:"はかりの 一目盛りを 調べる",topics:[measure],rows:[
-      dial("interval",25,0),dial("interval",50,0,16),dial("interval",20,0),
+    {title:"はかりの 一目盛りを 調べる",topics:[measure],intervalPractice:true,rows:[
+      dial("interval",25,0),{...dial("interval",50,0,16),intervalStart:4},dial("interval",20,0),
     ]},
     {title:"針が さす 重さを 読む",topics:[measure],rows:[
       dial("read",50,5),dial("read",25,11),dial("read",100,13,16),
@@ -110,6 +110,7 @@ const WeightData = (() => {
     switch (p.kind) {
       case "interval":
         if (value===4*p.step) return "labelGap";
+        if (p.intervalStart && [p.intervalStart*p.step,(p.intervalStart+4)*p.step].includes(value)) return "labelValue";
         if (value===4 || value===5) return "ticks";
         return "interval";
       case "read":

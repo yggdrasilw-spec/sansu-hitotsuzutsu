@@ -57,8 +57,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         }
       }
       if (p.kind==="interval" && q===0 && !stage.solo) {
+        await click("check");
+        assert.match(await text("#weight-status"),/先に たどろう/);
         await dialDrag(p.count,0,4,"touch");
         assert.deepEqual((await saved(s)).trace,[0,4]);
+        assert.equal(await evalIn('document.querySelectorAll(".weight-interval-gaps .traced").length'),4);
         await input(digit(4*p.step));
         await click("check");
         assert.match(await text("#weight-status"),/あいだ 全体/);
@@ -69,6 +72,26 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
         assert.equal((await saved(s)).level,4);
         await shot("weight-interval-320");
         await click("hint");
+      }
+      if (stage.intervalPractice && q===1) {
+        for (let n=0;n<4;n++) {
+          await focus("#weight-trace");
+          await enter();
+        }
+        assert.deepEqual((await saved(s)).trace,[4,8]);
+        await input("400g");
+        await click("check");
+        assert.match(await text("#weight-status"),/太い 線の 重さ/);
+        await input("5g");
+        await click("check");
+        assert.match(await text("#weight-status"),/線の 本数/);
+        await send("Page.reload");
+        await wait('document.querySelector("#weight-value")?.value==="5g"');
+        assert.deepEqual((await saved(s)).trace,[4,8]);
+      }
+      if (stage.intervalPractice && q===2) {
+        assert.ok(await evalIn('!document.querySelector(".weight-interval-strip,[data-dial],#weight-trace,#weight-help")'));
+        await shot("weight-interval-independent-320");
       }
       if (p.kind==="read" && q===0 && !p.plan) {
         await click("trace");
@@ -142,6 +165,17 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
     assert.match(await text("#weight-prompt"),/おしまい/);
     assert.equal((await saved(s)).results.length,stage.rows.length);
     if (stage.solo) assert.ok((await saved(s)).results.every(({level,retried})=>level===0 && !retried));
+    if (stage.intervalPractice) {
+      const first = await saved(s);
+      assert.deepEqual(first.results.map(r=>r.retried),[true,true,false]);
+      assert.equal(first.results[2].level,0);
+      await wait(`!!document.querySelector('[data-new-run="weight/3"]')`);
+      await focus('[data-new-run="weight/3"]');
+      await enter();
+      await wait('new URLSearchParams(location.search).has("run") && !!document.querySelector("#weight-trace")');
+      assert.equal(await evalIn('JSON.parse(localStorage.getItem("sansu-runs-v1:weight/3")).repeats.length'),1);
+      assert.deepEqual(await saved(s),first);
+    }
   }
   assert.equal(checks,41);
   console.log("41 weight questions: touch trace, mouse needle, keys, 320/390/1024 widths, replay, H0–H4, exchange and independent results.");

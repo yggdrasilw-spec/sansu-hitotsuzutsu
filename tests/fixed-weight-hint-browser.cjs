@@ -12,6 +12,7 @@ function stage(route){
     LessonRuns.storage.setItem(key,JSON.stringify({[index]:{
       results:Array.from({length:i},()=>({level:0,retried:false})),keyboard:false,text:"",answer:null,issue:"",hint:0,
       level:0,done:false,loaded:0,mark:0,moved:false,trace:null,traded:0,joined:false,retried:false,
+      ...(spec.intervalPractice ? {intervalPractice:true} : {}),
     }}));
     WeightLesson.route(root,index,()=>{},false);
   }
@@ -40,6 +41,7 @@ function stage(route){
       const mode=recovery?"recovery":"independent";
       try{
         begin(i);
+        if(spec.intervalPractice && i<2) position(p,4);
         if(p.plan){
           click("plan-"+p.plan.estimate);click("plan-"+p.plan.tool);click("weigh");
         }

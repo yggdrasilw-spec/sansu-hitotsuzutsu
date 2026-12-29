@@ -15,6 +15,7 @@ const WeightLesson = (() => {
     estimate:"手に 持った ときの 重さを 思いうかべよう。1kgは 1gの 1000こ分だよ。",
     ticks:"線と 線の あいだが 一目盛り。線の 本数と くらべてみよう。",
     labelGap:"その 数は、数字が 書かれた 二つの 線の あいだ 全体の 重さだよ。",
+    labelValue:"その 数は、太い 線の 重さだよ。大きい 数から 小さい 数を ひいて、あいだの 重さを 見よう。",
     interval:"数字の 差を、同じ 大きさの 何こ分に 分けるかな。",
     origin:"数字が 書かれた 線から 進んだ ぶんを、その 線の 重さに 足そう。",
     labelOnly:"近くの 数字は 読めたね。そこから 針までの 分を 足そう。",
@@ -54,9 +55,11 @@ const WeightLesson = (() => {
       "gが 1000になったら kgに 1を 足すよ。のこりが 0gの ことも あるね。","別の 例。1kg850gと 650gを 合わせると 1kg1500g。1000gを 替えると 2kg500g。"],
   };
   const exampleDial = {kind:"read",step:40,mark:6,count:12};
+  const intervalExample = {kind:"interval",step:30,count:12,intervalStart:4};
   const fresh = (results = [], keyboard = false) => ({
     results, keyboard, text:"", answer:null, issue:"", hint:0, level:0, done:false,
     loaded:0, mark:0, moved:false, trace:null, traded:0, joined:false, retried:false,
+    ...(stage?.intervalPractice ? {intervalPractice:true} : {}),
   });
   let panel, stage, index, state, say, gesture, original;
   const practiceRows = p => {
@@ -73,7 +76,10 @@ const WeightLesson = (() => {
     stage?.rows[state.results.length];
   const solo = () => stage.solo && (!original || state.results.length > 0);
   const eligible = p => stage.solo && !original && Boolean(practiceRows(p));
-  const span = p => p.kind === "interval" ? [0,4] : [Math.floor(p.mark/4)*4,p.mark];
+  const span = p => p.kind === "interval" ? [p.intervalStart || 0,(p.intervalStart || 0)+4] : [Math.floor(p.mark/4)*4,p.mark];
+  const intervalTask = () => stage.intervalPractice && state.intervalPractice;
+  const guidedInterval = () => intervalTask() && state.results.length < 2;
+  const showIntervalStrip = () => intervalTask() && (guidedInterval() || state.hint >= 2);
   const hasTrace = p => {
     const [start,end] = span(p);
     return state.trace && Math.min(...state.trace) === start && Math.max(...state.trace) === end;
@@ -105,7 +111,9 @@ const WeightLesson = (() => {
       case "balance": return p.left+"と "+p.right+"。どちらが 重いかな。";
       case "estimate": return p.item+"の 重さに いちばん 近いのは どれかな。";
       case "relation": return p.context+" "+p.prompt;
-      case "interval": return "はかりの 一目盛りは 何gかな。";
+      case "interval": return guidedInterval() ?
+        span(p).map(n=>n*p.step+"g").join("と ")+ "の 間を たどろう。一目盛りは 何gかな。" :
+        "はかりの 一目盛りは 何gかな。";
       case "read": return "針が さしているのは 何gかな。";
       case "set": return "針を 動かして "+p.correct+"gを 表そう。";
       case "convert": return p.kg+"kg"+(p.grams ? " "+p.grams+"g" : "")+"は 何gかな。";
@@ -142,7 +150,7 @@ const WeightLesson = (() => {
       "。数字と 数字の 間は 4区間。"+(needle ? "針は "+base*p.step+"gの 線"+(delta ? "から "+delta+"区間 進んだ 線。" : "。") : "");
     let art = '<rect x="14" y="6" width="292" height="190" rx="24" class="weight-face"/>';
     art += arc(p,0,p.count,93,"weight-track");
-    if (guided && p.kind==="interval") art += arc(p,0,4,66,"weight-guide");
+    if (guided && p.kind==="interval") art += arc(p,...span(p),66,"weight-guide");
     if (guided && p.kind==="read") art += arc(p,base,Math.min(p.count,base+1),66,"weight-guide");
     if (guided && p.kind==="set") art += arc(p,mark,Math.min(p.count,mark+1),66,"weight-guide");
     if (trace) {
@@ -166,6 +174,29 @@ const WeightLesson = (() => {
     art += textAt([160,167],"g");
     if (example) art += textAt([160,187],"160g ＋ 40g × 2 ＝ 240g","weight-example-label");
     return '<svg viewBox="0 0 320 204" role="img" aria-label="'+desc+'">'+art+'</svg>';
+  }
+
+  function intervalStrip(p, trace) {
+    const [start,end] = span(p);
+    const [low,high] = trace ? [...trace].sort((a,b)=>a-b) : [0,0];
+    const traced = Math.max(0,Math.min(end,high)-Math.max(start,low));
+    const gaps = Array.from({length:end-start},(_,i) => {
+      const marked = start+i>=low && start+i<high;
+      return '<span'+(marked ? ' class="traced"' : '')+'>'+ (marked ? i+1 : '')+'</span>';
+    }).join("");
+    return '<div class="weight-interval-strip" role="img" aria-label="'+ start*p.step+'g から '+end*p.step+
+      'g。たどった 間は '+traced+'つ。"><div aria-hidden="true" class="weight-interval-gaps">'+gaps+
+      '</div><div aria-hidden="true" class="weight-interval-labels"><b>'+start*p.step+'g</b><b>'+end*p.step+'g</b></div></div>';
+  }
+
+  function intervalExampleFrames() {
+    const sample = intervalExample;
+    const frame = trace => '<div class="weight-board">'+dial(sample,0,trace,true)+'</div>'+intervalStrip(sample,trace);
+    return [
+      [frame(null),"120gと 240gの 太い 線を 見つける。"],
+      [frame([4,5]),"まず、となりの 線まで。一つの 間を たどる。"],
+      [frame([4,8]),"線は 5本、間は 4つ。120gの 差を 4つに 分けると、一目盛りは 30g。"],
+    ];
   }
 
   function balance(p, loaded = solo() ? 3 : state.loaded) {
@@ -202,8 +233,10 @@ const WeightLesson = (() => {
   function picture(p) {
     if (dialKind(p)) {
       const mark = p.kind==="set" ? state.mark : p.mark;
-      const gestureName = !state.done && (p.kind==="set" || !solo() || p.plan) ? ' data-dial="true"' : "";
-      return '<div class="weight-board"'+gestureName+'>'+dial(p,mark,state.trace,state.hint>=2)+'</div>';
+      const interactive = intervalTask() ? showIntervalStrip() : p.kind==="set" || !solo() || p.plan;
+      const gestureName = !state.done && interactive ? ' data-dial="true"' : "";
+      return '<div class="weight-board"'+gestureName+'>'+dial(p,mark,state.trace,guidedInterval() || state.hint>=2)+'</div>'+
+        (!state.done && showIntervalStrip() ? intervalStrip(p,state.trace) : "");
     }
     if (p.kind==="balance") {
       const tools = solo() || state.done ? "" : '<div class="weight-controls">'+[p.left,p.right].map((label,i) =>
@@ -214,20 +247,23 @@ const WeightLesson = (() => {
   }
 
   function dialTools(p) {
+    if (intervalTask() && !showIntervalStrip()) return "";
     if (!dialKind(p) || solo() && p.kind!=="set" && !p.plan) return "";
     if (p.kind==="set") {
       return '<div class="weight-controls">'+button("back","針を もどす",disabled(state.mark===0))+
         button("forward","針を 進める",disabled(state.mark===p.count))+
         button("clear","針を 0に もどす",disabled(!state.moved))+'</div>';
     }
-    return '<div class="weight-controls">'+button("trace","一目盛り たどる")+
+    return '<div class="weight-controls">'+button("trace","一目盛り たどる",disabled(intervalTask() && hasTrace(p)))+
       button("clear","なぞりを 消す",disabled(!state.trace))+'</div>';
   }
 
   function help(p) {
     if (solo() || state.done) return "";
+    const example = state.hint===4 && intervalTask() ? intervalExampleFrames()[2] : null;
     const detail = state.hint ? '<div id="weight-help" class="carry-help" tabindex="-1"><p>'+
-      (state.hint===1 && errors[state.issue] || hints[p.kind][state.hint-1])+'</p>'+
+      (example ? "別の 例。"+example[1] : state.hint===1 && errors[state.issue] || hints[p.kind][state.hint-1])+'</p>'+
+      (example ? example[0] : "")+
       (state.hint===4 && p.kind==="read" ?
         '<div class="weight-board">'+dial(exampleDial,6,[4,6],false,true)+'</div>' : "")+
       (state.hint<4 ? button("more",state.hint===3 ? "べつの れい" : "つぎの ヒント") : "")+'</div>' : "";
@@ -274,8 +310,8 @@ const WeightLesson = (() => {
         (original ? '<p>'+(solo() ? "あたらしい もんだいを じぶんで" : "べつの もんだいで れんしゅう")+'</p>' : "")+
         '<h3 class="carry-prompt" id="weight-prompt" tabindex="-1">'+(done ? "できたね。" : prompt(p))+'</h3>'+
         (done && p.kind==="relation" ? '<p>'+choices(p)[p.correct]+' です。</p>' : "")+
-        (!done && instructions[p.kind] && (!solo() || p.kind==="set") ?
-          '<p class="weight-instruction">'+instructions[p.kind]+'</p>' : "")+reason+
+        (!done && instructions[p.kind] && (!solo() || p.kind==="set") && (!intervalTask() || showIntervalStrip()) ?
+          '<p class="weight-instruction"'+(intervalTask() ? ' data-action-cue="trace"' : "")+'>'+instructions[p.kind]+'</p>' : "")+reason+
         (p.plan?'<p>'+p.plan.item+'　'+WeightData.scales[p.plan.tool].label+'</p>':"")+picture(p)+
         (done ? (original ? (solo() ? "" : button("retry","あたらしい もんだいへ","","primary")) :
           button("next",progress+1===stage.rows.length ? "きろくを みる" : "つぎの もんだい","","primary")) :
@@ -290,7 +326,8 @@ const WeightLesson = (() => {
         "べつの れんしゅうを ひらく" : "べつの もんだいで れんしゅう") : "";
     panel.innerHTML = '<a class="back-link" href="#weight">れんしゅうを えらぶ</a><h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body+extra;
     if(p && !stage.solo && !original && !done && !progress){
-      SansuG3Examples.attach(panel.querySelector("#weight-prompt"),SansuG3Examples.weight(index,dial,balance),()=>{state.level=Math.max(1,state.level);save();});
+      const frames = intervalTask() ? intervalExampleFrames() : SansuG3Examples.weight(index,dial,balance);
+      SansuG3Examples.attach(panel.querySelector("#weight-prompt"),frames,()=>{state.level=Math.max(1,state.level);save();});
     }
     const input = panel.querySelector("#weight-value");
     if (input) input.value = state.text;
@@ -306,7 +343,7 @@ const WeightLesson = (() => {
     if (!p || state.done) return;
     const typed = numeric(p) || state.keyboard ? state.text.trim() : "";
     const selected = p.kind==="set" ? state.mark*p.step : typed ? readAnswer(p,typed) : state.answer;
-    const issue = original && !solo() && !hasTrace(p) ? "traceFirst" :
+    const issue = (guidedInterval() || original && !solo()) && !hasTrace(p) ? "traceFirst" :
       p.kind==="balance" && !solo() && state.loaded!==3 ? "load" :
       p.kind==="set" && !state.moved ? "move" : typed && selected===null ? "format" : error(p,selected);
     const access = ["blank","format","load","move","traceFirst"].includes(issue);
@@ -398,6 +435,10 @@ const WeightLesson = (() => {
         const [start,end] = span(p);
         const current = state.trace?.[0]===start ? state.trace[1] : start;
         state.trace = [start,current>=end ? start : current+1];
+        if (intervalTask()) {
+          if (hasTrace(p)) focus = "weight-value";
+          say("線の あいだを "+(state.trace[1]-start)+"つ たどったよ。");
+        }
         break;
       }
       case "clear":
@@ -491,6 +532,7 @@ const WeightLesson = (() => {
     if (p.kind!=="set" || state.hint>=2) state.trace = [start,end];
     save();
     render();
+    if (intervalTask() && hasTrace(p)) say("線の あいだを "+Math.abs(end-start)+"つ たどったよ。");
   }
 
   function input(event) {
