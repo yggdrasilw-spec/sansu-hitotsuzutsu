@@ -5,6 +5,7 @@ const SansuDbLinks = (() => {
   const appBase = "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/";
   const dbBase = "https://yggdrasilw-spec.github.io/shogakusansu-trial/";
   const units = {
+    "keep-count": "ならべかたと かず",
     "share-equally": "おなじ かずずつ わける",
     "relative-place": "まえ・うしろと ひだり・みぎ、うえ・した",
     "equation-scene": "しきに あう おはなし",
@@ -310,6 +311,8 @@ const SansuDbLinks = (() => {
     ["group/4","ぜんぶと のこり","as-sub-basic","a-complement","tb-m-partwhole"],
     ["group/5","くみを つくって くらべる","s1-compare-visual","s1-match-visual"],
     ["group/6","かずの ならびを つなぐ","s1-order"],
+    ["keep-count/1","いしを うごかして くらべる","tb-m-conservation"],
+    ["keep-count/2","かずの かわりかたを じぶんで みる","tb-m-conservation"],
     ["ordinal/1","ひだり・みぎから なんばんめ","s1-order","tb-g1-position"],
     ["ordinal/2","うえ・したから なんばんめ","s1-order"],
     ["ordinal/3","まえ・うしろから なんばんめ","s1-order"],

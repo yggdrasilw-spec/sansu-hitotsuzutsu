@@ -1,0 +1,20 @@
+
+.keep-board { max-width:24rem; margin:.5rem 0; padding:.45rem; border:1px solid #b8c7d3; border-radius:.7rem; }
+.keep-board p { margin:0 0 .35rem; font-weight:700; }
+.keep-origin, .keep-origin > [role="img"], .keep-field > [role="img"] {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.1rem; justify-items:center;
+}
+.keep-field > [role="img"] { grid-template-columns:repeat(4,minmax(0,1fr)); row-gap:.35rem; }
+.keep-stone, .keep-ghost, .keep-empty {
+  display:block; width:min(100%,30px); height:28px; align-self:center; border:2px solid transparent; border-radius:47% 54% 50% 48%;
+}
+.keep-stone { background:#587c9b; border-color:#274660; }
+.keep-ghost { border-color:#93a8bc; border-style:dashed; }
+.keep-move { min-height:44px; width:100%; padding:.1rem; display:grid; place-items:center; }
+.keep-move .keep-stone { width:min(100%,30px); }
+.keep-lesson button { min-height:44px; }
+.keep-lesson .keep-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.55rem 0; }
+.keep-actions button[aria-pressed="true"] { background:#dbeafa; border-color:#244f7c; color:#163958; }
+@media (forced-colors:active) {
+  .keep-stone { forced-color-adjust:none; background:ButtonText; border-color:Canvas; }
+}

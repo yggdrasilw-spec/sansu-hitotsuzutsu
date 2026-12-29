@@ -147,6 +147,8 @@ grade	route	classification	title
 1	group/4	teaching-sequence	ぜんぶと のこり
 1	group/5	teaching-sequence	くみを つくって くらべる
 1	group/6	questions	かずの ならびを つなぐ
+1	keep-count/1	teaching-sequence	いしを うごかして くらべる
+1	keep-count/2	review-required	かずの かわりかたを じぶんで みる
 1	ordinal/1	teaching-sequence	ひだり・みぎから なんばんめ
 1	ordinal/2	teaching-sequence	うえ・したから なんばんめ
 1	ordinal/3	teaching-sequence	まえ・うしろから なんばんめ

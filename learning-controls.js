@@ -19,7 +19,7 @@ const SansuLearningControls = (() => {
     "prism-volume":GradeSixGeometryLesson, ratio:GradeSixGeometryLesson,
     "circle-area":GradeSixGeometryLesson, "shape-symmetry":GradeSixGeometryLesson,
     "fraction-multiply":FractionOperationsLesson, "fraction-divide":FractionOperationsLesson,
-    group:GroupLesson, ordinal:OrdinalLesson, combine:CombineLesson, sort:SortLesson,
+    group:GroupLesson, "keep-count":KeepCountLesson, ordinal:OrdinalLesson, combine:CombineLesson, sort:SortLesson,
     "make-ten":EarlyTensLesson, "take-ten":EarlyTensLesson, "early-tens":EarlyTensLesson, three:ThreeLesson,
     capacity:CapacityLesson, carry:CarryLesson, "ten-bridge":BorrowLesson, borrow:BorrowLesson, remain:RemainLesson,
     length:LengthLesson, solid:SolidLesson, sugoroku:SugorokuLesson, kuku:KukuLesson, rectangle:RectangleLesson,
