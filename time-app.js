@@ -18,6 +18,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     interval:"二つの 時こくの あいだを 数えよう。", hour:"長い はりが 12を 通ると、時も かわるよ。",
     splitBoundary:"おわりの 前に、まだ 通っていない ちょうどの 時が あるよ。手前の 時を 押そう。",
     splitOrder:"一つずつ すすもう。まだ 通っていない 点の うち、いちばん 近い 点を 押そう。",
+    backShort:"まだ もどる 分が のこっているよ。もどった 分と くらべよう。",
+    backLong:"もどりすぎたよ。「ひとつ もどす」で、前の 操作を 取り消そう。",
     minute:"長い はりが 12から 何分の ところか 見よう。", period:"お昼の 12時から 午後に なるよ。",
     retry:"もういちど たしかめよう。",
     ...extraNotes,
@@ -41,8 +43,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
   const solo = () => stage.solo && state.recovery?.mode !== "practice";
   const splitActive = () => stage.splitAtHour && state.splitStep !== undefined;
   const jumpActive = () => stage.jumpTime && state.jumpTime;
-  const jumpSample = {kind:"later",start:463,offset:32};
-  const jumpSamplePositions = [0,17,32];
+  const movingBack = q => q.kind === "earlier";
+  const chooseJumpDirection = q => jumpActive() && movingBack(q) && !state.jumpPicked && state.phase === "trace";
   const jumpDemo = () => jumpActive() && !state.results.length && !state.recovery && !state.jumpDemoDone;
   const jumpDemoStep = () => state.jumpDemoStep || 0;
   const splitSample = {start:471,offset:21};
@@ -218,38 +220,60 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
         ["8時まで すすむ","おわりまで すすむ","れんしゅうへ"][count],{primary:true});
   }
   function jumpDemoText() {
-    return [
+    const text = movingBack(row()) ? [
+      "4時13分の 32分まえ。「まえ」は 左へ。まず、ちょうどの 4時まで 13分 もどろう。",
+      "13分 もどって 4時。のこりの 19分を 左へ もどろう。",
+      "32分 もどると、3時41分。とまった 時計の 時こくを 読むよ。",
+    ] : [
       "7時43分の 32分あと。まず、ちょうどの 8時まで 17分 すすもう。",
       "17分 すすんで 8時。のこりの 15分を すすもう。",
       "32分 すすむと、8時15分。着いた 時計の 時こくを 読むよ。",
-    ][jumpDemoStep()];
+    ];
+    return text[jumpDemoStep()];
   }
   function jumpDemoBoard() {
     const i = jumpDemoStep();
+    const back = movingBack(row());
+    const sample = back ? {kind:"earlier",start:253,offset:-32} : {kind:"later",start:463,offset:32};
+    const positions = back ? [0,-13,-32] : [0,17,32];
+    const actions = back ? ["← 13分 もどる","← 19分 もどる","れんしゅうへ"] : ["17分 すすむ","15分 すすむ","れんしゅうへ"];
     return '<small>べつの お手本</small><h3 id="time-prompt" tabindex="-1">'+jumpDemoText()+'</h3>'+
-      '<div class="time-model">'+diagram(jumpSample,{position:jumpSamplePositions[i]},true)+'</div>'+
-      button("jump-demo",["17分 すすむ","15分 すすむ","れんしゅうへ"][i],{primary:true});
+      '<div class="time-model">'+diagram(sample,{position:positions[i]},true)+'</div>'+
+      button("jump-demo",actions[i],{primary:true});
   }
   const jumpSteps = [1,5,10,60];
   const jumpLimit = 180;
-  const nextHourJump = q => 60-(q.start+state.position)%60;
+  const nextHourJump = q => {
+    const minute = (q.start+state.position)%60;
+    return movingBack(q) ? minute || 60 : 60-minute;
+  };
+  const jumpBalance = q => Math.abs(q.offset)-Math.abs(state.position);
   function jumpModel(q) {
     const supported = state.results.length < 2;
+    const back = movingBack(q);
     const current = clockTime(q.start+state.position);
-    const balance = q.offset-state.position;
-    return '<div class="time-model"><div id="time-diagram">'+diagram(q)+'</div>'+
+    const balance = jumpBalance(q);
+    const direction = chooseJumpDirection(q);
+    const move = back ? " もどる" : " すすむ";
+    const diagramMarkup = '<div class="time-model"><div id="time-diagram">'+diagram(q)+'</div>';
+    if (direction) return diagramMarkup+
+      '<p data-action-cue="tap">「まえ」へ うごく 向きを えらぼう。</p><div class="time-actions" role="group" aria-label="動く 向き">'+
+      button("jump-left","← 左へ")+button("jump-right","右へ →")+'</div></div>';
+    return diagramMarkup+
       (state.phase === "trace" ?
         (supported ? '<p class="time-jump-progress">いま '+current+' ・ <b>'+
-          (balance < 0 ? (-balance)+"分 すすみすぎ" : "あと "+balance+"分")+'</b></p>' : "")+
-        '<p data-action-cue="tap">ボタンで 時計の はりを すすめよう。</p>'+
-        '<div class="time-actions" role="group" aria-label="時計を すすめる">'+
-        jumpSteps.map(n => button("advance-"+n,n === 60 ? "60分（1時間）すすむ" : n+"分 すすむ",
-          {disabled:state.position+n > jumpLimit})).join("")+
-        (supported ? button("advance-hour","つぎの ちょうどの 時へ",{disabled:state.position+nextHourJump(q) > jumpLimit}) : "")+
+          (balance < 0 ? (-balance)+(back ? "分 もどりすぎ" : "分 すすみすぎ") : (back ? "のこり " : "あと ")+balance+"分")+'</b></p>' : "")+
+        '<p data-action-cue="tap">'+(back ? "ボタンで 時計の はりを もどそう。" : "ボタンで 時計の はりを すすめよう。")+'</p>'+
+        '<div class="time-actions" role="group" aria-label="時計を 動かす">'+
+        jumpSteps.map(n => button("advance-"+n,(back ? "← " : "")+(n === 60 ? "60分（1時間）" : n+"分")+move,
+          {disabled:Math.abs(state.position)+n > jumpLimit})).join("")+
+        (supported ? button("advance-hour",back ? "← 手前の ちょうどの 時へ" : "つぎの ちょうどの 時へ",
+          {disabled:Math.abs(state.position)+nextHourJump(q) > jumpLimit}) : "")+
         button("undo","ひとつ もどす")+'</div>' : "")+'</div>';
   }
   function diagram(q,view=state,example=false) {
-    const [min,max] = jumpActive() ? [0,Math.ceil(Math.max(q.offset,view.position)/60)*60] : limits(q);
+    const span = Math.ceil(Math.max(Math.abs(q.offset),Math.abs(view.position))/60)*60;
+    const [min,max] = jumpActive() ? movingBack(q) ? [-span,0] : [0,span] : limits(q);
     const percent = n => (n-min)/(max-min)*100+"%";
     const p = view.position;
     const tickValues = Array.from({length:(max-min)/5+1},(_,i) => min+5*i);
@@ -323,7 +347,8 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     if (splitActive() && state.phase === "trace" && state.hint === 3)
       return "線の 上で、点線の わくが ついた 時こくを 押そう。";
     if (jumpActive() && state.phase === "trace" && state.hint === 3)
-      return "わくが ついた ボタンで、時計を 合わせよう。";
+      return chooseJumpDirection(q) ? "時間の 線で、前の 時こくは 左の ほうだよ。" :
+        "わくが ついた ボタンで、時計を 合わせよう。";
     if (state.hint === 3 && state.phase === "answer" && q.kind !== "classify") {
       return gradeThree && canGroup(q) ? "□の となりの たんいを 見て、60の まとまりと のこりを 使おう。" :
         periodAnswer(q) ? "お昼の 12時の まえか あとかを えらび、時と 分を 入れよう。" :
@@ -337,8 +362,9 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     panel.querySelectorAll("[data-guide]").forEach(el => el.removeAttribute("data-guide"));
     if (state.hint !== 3) return;
     if (jumpActive() && state.phase === "trace") {
-      const left = q.offset-state.position;
-      const action = left < 0 ? "undo" : !left ? "check" : "advance-"+jumpSteps.findLast(n => n <= left);
+      const left = jumpBalance(q);
+      const action = chooseJumpDirection(q) ? "jump-left" :
+        left < 0 ? "undo" : !left ? "check" : "advance-"+jumpSteps.findLast(n => n <= left);
       panel.querySelector("#time-"+action)?.setAttribute("data-guide","");
       return;
     }
@@ -374,7 +400,7 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
           (mode === "practice" ? button("retry","あたらしい もんだいへ",{primary:true}) :
             button("next",state.results.length+1 === stage.rows.length ? "きろくを みる" : "つぎの もんだい",{primary:true})) :
           mode === "offer" ? form(q)+button("practice","れんしゅうする",{primary:true}) :
-            state.phase === "trace" ? splitActive() ? "" : button("check","たしかめる",{primary:true}) : form(q))+
+            state.phase === "trace" ? splitActive() || chooseJumpDirection(q) ? "" : button("check","たしかめる",{primary:true}) : form(q))+
         '<p id="time-status" class="carry-status" role="status">'+
         (mode === "offer" ? "べつの もんだいで れんしゅうしてから、じぶんで たしかめよう。" :
           state.issue && (!state.hint || solo()) ? notes[state.issue] : "")+'</p>'+
@@ -449,7 +475,11 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const issue = tracing ? operationIssue(q,state.position,state.grouped) :
       q.kind === "classify" ? !state.selection ? "choose" : state.selection !== expected(q) ? "pointSpan" : "" :
         numberIssue(q,state.values,state.period);
-    if (issue) { report(issue); return; }
+    if (issue) {
+      const rewind = tracing && jumpActive() && movingBack(q);
+      report(rewind && issue === "short" ? "backShort" : rewind && issue === "long" ? "backLong" : issue);
+      return;
+    }
     Object.assign(state,{phase:tracing ? "answer" : "done",hint:0,issue:""});
     save();
     render(tracing ? "time-prompt" : state.recovery?.mode === "practice" ? "time-retry" : "time-next");
@@ -478,11 +508,18 @@ function createTimeLesson(data, routeId, extraNotes = {}, extraHelp = {}) {
     const action = target.id.slice(5);
     let focus = target.id;
     if (action.startsWith("digit-") || action === "erase") { digit(action); return; }
+    if ((action === "jump-left" || action === "jump-right") && chooseJumpDirection(row())) {
+      if (action === "jump-right") { report("direction"); return; }
+      Object.assign(state,{jumpPicked:true,issue:"",hint:0});
+      save();
+      render("time-prompt");
+      return;
+    }
     if (action.startsWith("advance-") && jumpActive() && state.phase === "trace") {
       const q = row();
       const delta = action === "advance-hour" ? nextHourJump(q) : Number(action.slice(8));
-      const end = state.position+delta;
-      if (end <= jumpLimit) {
+      const end = state.position+(movingBack(q) ? -delta : delta);
+      if (Math.abs(end) <= jumpLimit) {
         recordChange();
         moveTo(end,focus);
       }

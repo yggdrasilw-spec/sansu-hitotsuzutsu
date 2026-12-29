@@ -34,10 +34,11 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
       assert.ok(await evalIn('!document.querySelector(".time-split-line .lesson-action-note")'));
     }
     if (stage.jumpTime) {
+      const back = stage.rows[0].kind === "earlier";
       await touch("#time-jump-demo");
-      assert.match(await text("#time-prompt"),/8時/);
+      assert.match(await text("#time-prompt"),back ? /4時/ : /8時/);
       await key("#time-jump-demo");
-      assert.match(await text("#time-prompt"),/8時15分/);
+      assert.match(await text("#time-prompt"),back ? /3時41分/ : /8時15分/);
       await key("#time-jump-demo");
       assert.ok(await evalIn('!document.querySelector("#time-position")'));
     }
@@ -86,6 +87,39 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
             assert.ok(await noOverflow());
             await shot("time-calc-independent-1024");
           }
+        } else if (stage.jumpTime && q.kind === "earlier") {
+          if (j === 0) {
+            await touch("#time-jump-right");
+            assert.match(await text("#time-help"),/反対/);
+            assert.ok(await evalIn('!document.querySelector("#time-advance-1")'));
+            await touch("#time-jump-left");
+            assert.ok(await evalIn('!document.querySelector("#time-help")'));
+            await check();
+            assert.match(await text("#time-help"),/のこって/);
+            await key("#time-advance-60");
+            await check();
+            assert.match(await text("#time-help"),/もどりすぎ/);
+            await touch("#time-undo");
+            assert.match(await text(".time-jump-progress"),/6時48分.*のこり 23分/);
+            for (const n of [10,10,1,1,1]) await touch("#time-advance-"+n);
+          } else if (j === 1) {
+            await touch("#time-jump-left");
+            await touch("#time-advance-hour");
+            await send("Page.reload");
+            await wait('!!document.querySelector("#time-advance-hour")');
+            assert.match(await text(".time-jump-progress"),/3時0分.*のこり 16分/);
+            for (const n of [10,5,1]) await key("#time-advance-"+n);
+          } else {
+            await key("#time-jump-left");
+            assert.ok(await evalIn('!document.querySelector(".time-jump-progress,#time-advance-hour,#time-help")'));
+            for (const n of [60,10,5]) await key("#time-advance-"+n);
+            assert.match(await text(".time-readout"),/75分 もどった/);
+            await shot("time-calc-earlier-two-hours-1024");
+          }
+          assert.ok(await noOverflow());
+          await check();
+          checks++;
+          await wait('!!document.querySelector("#time-value-0")');
         } else if (stage.jumpTime) {
           if (j === 0) {
             await touch("#time-advance-60");
@@ -115,13 +149,6 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           checks++;
           await wait('!!document.querySelector("#time-value-0")');
         } else if (!stage.solo) {
-          if (i === 4 && j === 0) {
-            await touch("#time-more");
-            await check();
-            assert.match(await text("#time-help"),/反対/);
-            await touch("#time-less-jump");
-            assert.equal(await position(),-9);
-          }
           if (i === 7 && j === 0) {
             assert.ok(await evalIn('!!document.querySelector(".time-second-hand")'));
             await touch("#time-group");
@@ -149,6 +176,12 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
           await touch("#time-digit-9");
           await touch("#time-erase");
           await touch("#time-digit-7");
+        } else if (stage.jumpTime && q.kind === "earlier" && j === 0) {
+          await input(0,answer[0]-1);
+          await input(1,answer[1]);
+          await check();
+          assert.match(await text("#time-help"),/長い はり/);
+          await input(0,answer[0]);
         } else if (stage.jumpTime && j === 0) {
           await input(0,answer[0]);
           await input(1,q.offset);
@@ -228,5 +261,19 @@ module.exports = async ({hash,wait,evalIn,dimensions,noOverflow,focus,enter,touc
   await check();
   await key("#time-next");
   assert.ok(await evalIn('!!document.querySelector("#time-advance-hour") && !document.querySelector("#time-jump-demo")'));
+  await evalIn(`(() => {
+    const key = "sansu-hitotsuzutsu-time-calc-v1";
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved[4] = {
+      results:[], keys:false, phase:"trace", position:-11, previous:{position:-10,grouped:false},
+      grouped:false, hint:0, level:0, issue:"", wrong:false, values:["",""],
+      field:0, selection:"", period:""
+    };
+    localStorage.setItem(key,JSON.stringify(saved));
+  })()`);
+  await hash("#time-calc/5","#time-position");
+  assert.equal(await position(),-11);
+  await key("#time-undo");
+  assert.equal(await position(),-10);
   console.log("Grade 3 time: 34 questions, 52 successful checks plus 7 landmark moves, H0–H4, 320/390/1024px, touch, keys, persistence and 10 solo questions.");
 };

@@ -32,8 +32,12 @@ function stage(route){
       return;
     }
     if(spec.jumpTime && read().phase==="trace"){
+      if(get("jump-left")){
+        click(wrong ? "jump-right" : "jump-left");
+        if(wrong)return;
+      }
       if(!wrong) for(const step of [60,10,5,1]){
-        while(q.offset-read().position>=step) click("advance-"+step);
+        while(Math.abs(q.offset)-Math.abs(read().position)>=step) click("advance-"+step);
       }
       click("check");return;
     }
