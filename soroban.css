@@ -24,3 +24,7 @@
 .sb-example text { fill:#fff; text-anchor:middle; font-size:16px; font-weight:700; }
 .sb .sb-bead.sb-bead-hint { outline:2px dashed #215878; outline-offset:1px; }
 .sb .sb-bead.sb-bead-hint:focus-visible { outline:3px solid #14628b; }
+
+.sb-example .sb-example-wide { width:200px; max-width:100%; height:auto; }
+.sb-example .sb-example-place { fill:#473222; }
+.sb-rod.sb-rod-hint { outline:3px dashed #215878; outline-offset:2px; }
