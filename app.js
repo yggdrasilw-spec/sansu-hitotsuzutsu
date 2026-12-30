@@ -104,6 +104,25 @@ function addDbReturn(unit, stageIndex) {
   app.append(footer);
 }
 
+window.eduTeacherContext = () => {
+  const unit = currentExercise || (/^#grade\/[1-6]$/.test(location.hash) ? location.hash.slice(1) : undefined);
+  const mappings = SansuDbLinks.exerciseSteps.find(([route]) => route === unit)?.slice(2) || [];
+  const topic = new URLSearchParams(location.search).get("topic");
+  const concept = mappings.includes(topic) ? topic : mappings.length === 1 ? mappings[0] : undefined;
+  const panel = app.querySelector(".lesson-panel");
+  const marker = panel?.dataset;
+  const progress = panel?.querySelector('#progress [aria-hidden].current');
+  const slot = progress ? [...progress.parentElement.children].indexOf(progress) + 1 : undefined;
+  const problem = marker?.reviewProblem || (state.unit ? "item-" + (state.item + 1) : slot ? "item-" + slot : undefined);
+  const stateName = marker?.reviewState || (!panel ? "entry"
+    : panel.querySelector(".complete,[data-stage-complete]") ? "results"
+    : panel.querySelector('details[open].comparison-hint,[aria-expanded="true"][data-action="hint"]') || state.unit && visibleLegacyHint() ? "hint"
+    : state.unit && state.starterOpen ? "example"
+    : state.unit && state.feedback === "correct" ? "correct"
+    : state.unit && state.wrong ? "incorrect" : "question");
+  return {unit, concept, problem, step:marker?.reviewStep || unit?.split("/").slice(1).join("-"), state:stateName};
+};
+
 function route(shouldFocus = true) {
   if (!LessonRuns.followRoute()) return;
   attempts.reset();

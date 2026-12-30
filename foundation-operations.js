@@ -471,6 +471,10 @@ const FoundationOperationsLesson = (() => {
       const q = current();
       const d = state.draft;
       const results = state.results;
+      panel.dataset.reviewState = example ? "example" : !q ? "results" : d.done ? "correct" :
+        d.help ? "hint" : d.tried ? "incorrect" : "question";
+      panel.dataset.reviewProblem = q ? String(q.id || "item-" + (state.index + 1)) : "";
+      panel.dataset.reviewStep = example ? "example-" + (state.intro + 1) : "1";
       const firstCorrect = results.filter(row=>row.observation==="first-independent").length;
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 tabindex="-1" id="stage-title">'+lesson.title+'</h2>'+
         (example || (q ? '<p>'+ (targeted&&d.curriculum.assisted?"ヒントを 使った 問題":targeted&&state.repeated?"もう一度":state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
