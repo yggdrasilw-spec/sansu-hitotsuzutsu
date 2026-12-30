@@ -41,7 +41,8 @@ const FoundationOperationsLesson = (() => {
     (typeof module === "object" ? require("./upper-curriculum-operations.js") : null) : UpperCurriculumOperations;
   const middleCurriculum = typeof MiddleCurriculumOperations === "undefined" ?
     (typeof module === "object" ? require("./middle-curriculum-operations.js") : null) : MiddleCurriculumOperations;
-  const curriculumFor = q=>[curriculum,upperCurriculum,middleCurriculum].find(subject=>subject?.handled(q));
+  const direct = typeof DirectConditions==="undefined" ? (typeof module==="object" ? require("./direct-conditions.js") : null) : DirectConditions;
+  const curriculumFor = q=>[curriculum,upperCurriculum,middleCurriculum,direct].find(subject=>subject?.handled(q));
   const directions=[["ひだり","まんなか","みぎ"],["まえ","まんなか","うしろ"],["うえ","まんなか","した"]];
   const correct = (q,d) => {
     const subject=curriculumFor(q);
@@ -132,12 +133,14 @@ const FoundationOperationsLesson = (() => {
   };
 
   function route(app,id,speak,focus) {
-    const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id] || upperCurriculum.units[id] || middleCurriculum.units[id];
+    const lesson = FoundationOperationsData[id] || numbers.units[id] || curriculum.units[id] || upperCurriculum.units[id] || middleCurriculum.units[id] || direct?.units[id];
+    const targeted=!!direct?.units[id];
     const pass = read()[id];
     const storyLesson = id==="choose-operation";
     const state = pass && Array.isArray(pass.results) &&
       (storyLesson?pass.results.filter(row=>!row.followUp).length:pass.results.length) <= lesson.items.length
       ? pass : {index:0,results:[],intro:0,draft:draft(lesson.items[0],true)};
+    if(targeted&&LessonRuns.ordinal)state.repeated=true;
     const current = () => {
       const item=lesson.items[state.index];
       return item&&storyLesson?storyCheck(item,state.storyPair):item;
@@ -451,6 +454,7 @@ const FoundationOperationsLesson = (() => {
     }
 
     function introduction() {
+      if(targeted)return state.index===0?direct.intro(id,state.intro,button):"";
       const model=introductions[id], step=state.intro;
       if(id==="make-same-number" && step<4) return makeNumberExample(step);
       if(id==="which-subtraction-part") return subtractionExample(step);
@@ -469,15 +473,15 @@ const FoundationOperationsLesson = (() => {
       const results = state.results;
       const firstCorrect = results.filter(row=>row.observation==="first-independent").length;
       panel.innerHTML = '<a class="back-link" href="#home">もくじへ</a><h2 tabindex="-1" id="stage-title">'+lesson.title+'</h2>'+
-        (example || (q ? '<p>'+ (state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
+        (example || (q ? '<p>'+ (targeted&&d.curriculum.assisted?"ヒントを 使った 問題":targeted&&state.repeated?"もう一度":state.index===0 ? "やってみよう" : "じぶんで たしかめよう")+
           ' '+(state.index+1)+' / '+lesson.items.length+(state.storyPair?'　別の 問題':'')+'</p>' +
           (d.done ? (q.kind==="same-number"?'<p class="fo-expression">'+numberExpression(q)+'</p>':"")+button("next",d.storyAid&&newStoryPair(q,lesson.items,results)?"別の 問題を 自分で":"つぎへ","class=\"primary\"") :
-          activity(q,d)+((q.kind==="equation-part"||q.kind==="sub-part"||q.kind==="same-number"?state.index>0||q.kind==="equation-part":state.index===0||storyLesson&&d.storyIssue)?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
-          (d.help&&(q.kind==="same-number"||q.kind==="sub-part"||q.kind==="equation-part")?"":d.help&&d.storyAid?storyHelp(q,d):d.help?'<p>'+ (d.storyGroups?"どの わくにも 同じ 数が 入るよ。1わくの 数と、わくの 数を 見よう。":lesson.hint)+'</p>'+(q.kind==="strip" && d.tried ?
+          activity(q,d)+(targeted?button("hint",d.help?"ヒントを とじる":"ヒント",'aria-expanded="'+d.help+'"'):(q.kind==="equation-part"||q.kind==="sub-part"||q.kind==="same-number"?state.index>0||q.kind==="equation-part":state.index===0||storyLesson&&d.storyIssue)?button("hint","ヒント",'aria-expanded="'+d.help+'"'):"")+
+          (targeted?"":d.help&&(q.kind==="same-number"||q.kind==="sub-part"||q.kind==="equation-part")?"":d.help&&d.storyAid?storyHelp(q,d):d.help?'<p>'+ (d.storyGroups?"どの わくにも 同じ 数が 入るよ。1わくの 数と、わくの 数を 見よう。":lesson.hint)+'</p>'+(q.kind==="strip" && d.tried ?
             '<figure class="fo-strip-board fo-strip-sample">'+stripDiagram({start:0,length:4,size:2},[0,2],4)+
             '<figcaption>みほん。こまの はしと はしを そろえる。</figcaption></figure>' : ""):"")+(d.done||d.storyGroups&&d.storyGroups.length!==q.b?"":button("check","たしかめる",'class="primary"'))) :
-          '<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
-          (results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':"")))+
+          targeted&&state.repeated?'<p data-stage-complete>同じ 問題の 練習が できました。自力の 記録は ふえません。</p>'+button("dcrepeat","同じ 問題を もう一度"):'<p data-stage-complete>自力で 一度目に できた 新しい 問題 '+firstCorrect+' / '+(lesson.items.length-1)+'</p>'+
+          (targeted?"<p>見本の あとの 練習 1問は 自力の 数に 入れません。ヒントつき "+results.filter(r=>r.observation==="supported").length+"問</p>"+button("dcrepeat","同じ 問題を もう一度"):"")+(results.some(r=>r.observation==="retry")?'<p>やり直して できた 問題も あります。</p>':"")))+
         '<p id="fo-status" role="status">'+message+'</p>';
       if (focusTarget) {
         const control=panel.querySelector(focusTarget);
@@ -498,6 +502,9 @@ const FoundationOperationsLesson = (() => {
     panel.addEventListener("click", event => {
       const action = event.target.closest("button[data-action]")?.dataset.action;
       if (!action) return;
+      if(targeted&&action==="dcrepeat"&&!current()){
+        state.index=0;state.intro=0;state.originalResults??=state.results;state.results=[];state.repeated=true;state.draft=draft(current(),true);save();render("#stage-title");return;
+      }
       if(action==="intro"&&introduction()){
         state.intro++;
         save();
@@ -594,8 +601,9 @@ const FoundationOperationsLesson = (() => {
       if (op==="check" && !d.done) {
         if (correct(q,d)) {
           d.done = true;
-          const observation=state.index===0?"practice":d.storyAid||d.numberSupport?"supported":d.tried?"retry":"first-independent";
+          const observation=targeted&&state.repeated?"repeat":state.index===0?"practice":d.storyAid||d.numberSupport||targeted&&d.curriculum.assisted?"supported":d.tried?"retry":"first-independent";
           state.results.push({item:state.index,observation,
+            ...(targeted?{assisted:d.curriculum.assisted,corrected:d.tried,repeated:!!state.repeated}:{}),
             ...(storyLesson?{question:storyKey(q),...(state.storyPair?{followUp:true}:{})}:{})});
           focusTarget = '[data-action="next"]';
           message = q.kind==="same-number"?numberExpression(q)+"。できたよ。":
@@ -604,7 +612,11 @@ const FoundationOperationsLesson = (() => {
         } else {
           const asked = subject ? subject.fields(q) : (q.kind==="sub-part" || q.kind==="equation-part") ? ["part"] : q.kind==="same-number" ? ["op"] : q.kind==="operation" ? ["op","total"] : q.kind==="share" ? ["each"] : q.kind==="relative" ? ["place","read"] : isNumber(q) ? numbers.fields(q) : q.kind==="bundle" ? ["groups","loose"] : q.kind==="area" ? ["compare"] : ["tiles"];
           const incomplete = q.kind==="scene" ? d.sceneStep < 3 : asked.some(name=>!d.answers[name]);
-          if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
+          if (targeted) {
+            if(incomplete)d.curriculum.assisted=true;
+            else d.tried=true;
+            message=direct.advice(q,d);
+          } else if (q.kind==="number-range" && q.cards.some((_,i)=>!d.number.cards[i])) {
             message = "どの カードも、入るか 入らないかを えらぼう。";
           } else if (incomplete) {
             message = q.kind==="scene" ? "おはなしを さいごまで うごかそう。" : "こたえを 入れてから たしかめよう。";
@@ -635,6 +647,7 @@ const FoundationOperationsLesson = (() => {
       }
       save();
       render(focusTarget,message);
+      if(targeted&&op==="check")panel.querySelector(d.done?'[data-action="next"]':"#fo-status")?.scrollIntoView({block:"nearest"});
       if (message) speak(message);
     });
 

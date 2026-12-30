@@ -26,7 +26,7 @@ function catalogue() {
       rectangle:[...RectangleData.stages,{title:RectangleGridLesson.title,questions:RectangleGridLesson.questions,fixed:true}],
     },
     foundation:{...FoundationOperationsData,...GradeTwoNumberOperations.units,...CurriculumOperations.units,
-      ...UpperCurriculumOperations.units,...MiddleCurriculumOperations.units},
+      ...UpperCurriculumOperations.units,...MiddleCurriculumOperations.units,...DirectConditions.units},
   })`,scope);
 }
 

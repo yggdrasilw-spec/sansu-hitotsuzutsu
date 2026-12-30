@@ -149,3 +149,22 @@
 .fo-equation-chapter[data-picked="true"] { outline: 2px solid #163f73; }
 .fo-equation-objects { display: flex; flex-wrap: wrap; justify-content: center; gap: .12rem; margin-top: .32rem; }
 .fo-equation-objects i { width: .7rem; height: .7rem; border-radius: 50%; background: #175683; }
+
+.foundation-operations .dc {max-width:35rem;margin:auto;text-align:center}
+.dc fieldset {min-width:0;margin:.4rem 0;padding:.35rem;border:2px solid #8aabc6;border-radius:12px}
+.dc legend {padding:0 .45rem;font-weight:bold}
+.dc-group,.dc-demo,.dc-boxes {display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;align-items:stretch}
+.dc-boxes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6.7rem,45%),1fr))}
+.dc .dc-boxes>* {min-width:0;padding:.4rem;border:2px solid #226797;background:#edf7ff;color:#13344d;border-radius:12px;display:grid;align-content:center;justify-items:center;min-height:5rem}
+.dc .dc-boxes>button {background:#1c6297;color:white}
+.dc-ticket,.dc .dc-group button {display:grid;min-width:4.3rem;min-height:44px;padding:.35rem .5rem;font-size:1rem;line-height:1.35;border:2px solid #226797;border-radius:10px;background:white;color:#13344d}
+.dc .dc-group button[aria-pressed=true] {background:#c6f7ec;color:#093a34;border:3px solid #09685c;padding:calc(.35rem - 1px) calc(.5rem - 1px)}
+.dc .dc-group b,.dc-ticket b {color:#944303}
+.dc-dots {display:inline-flex;gap:.2rem;padding:.3rem .1rem}
+.dc-dots i {width:.8rem;height:.8rem;border-radius:50%;background:#12538e}
+.dc button:focus-visible {outline:3px solid #b04705;outline-offset:2px}
+.dc input {max-width:6em}
+
+.dc .dc-strip {grid-template-columns:repeat(3,minmax(0,1fr))}
+.dc .dc-strip>div {padding:.25rem}
+.dc p,.foundation-operations:has(.dc) #fo-status {line-height:1.45}

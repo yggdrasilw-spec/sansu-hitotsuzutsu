@@ -9,6 +9,8 @@ grade	route	classification	title
 1	cover-colour/1	fixed-activity	いろの ついた ところの ひろさ
 3	g3-group-products/1	fixed-activity	かけ算の 先に まとめる 数を かえる
 3	g3-metric-compare/1	fixed-activity	長さ・かさ・重さの キロと ミリを くらべる
+4	g4-buy-now/1	fixed-activity	今 買う 分の 代金
+4	g4-every-box/1	fixed-activity	どの 箱も 同じ 数ずつか たしかめる
 4	g4-build-general-rule/1	fixed-activity	数量の 組を 調べて、きまりの 式を 作る
 4	g4-combined-chart/1	fixed-activity	棒と 折れ線を 同じ グラフで 読む
 5	g5-compare-converted/1	fixed-activity	二つの 分数を 通分して くらべる
