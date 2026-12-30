@@ -1171,10 +1171,26 @@ const SansuDbLinks = (() => {
     if (!step) return null;
     const topics = step.slice(2);
     const url = new URL(dbBase);
-    url.searchParams.set("topic", topics.includes(requestedTopic) ? requestedTopic : topics[0]);
+    const topic = topics.includes(requestedTopic) ? requestedTopic : topics[0];
+    const goal = Object.values(gradeOneGoals).find(goal=>goal.route===route&&goal.topic===topic);
+    url.searchParams.set("topic", goal?.dbTopic || topic);
     return url.href;
   }
 
-  return { units, steps: catalog, exerciseSteps: steps, appUrl, dbUrl };
+  // These families use related DB topics for diagnosis. Their native practices
+  // bind to the exact target, not to any other family sharing that DB topic.
+  const gradeOneGoals = {
+    XGADD: {topic:"o1-add-meaning", dbTopic:"tb-m-partwhole", route:"combine/6", lecture:"together"},
+    XGSUB: {topic:"o1-sub-meaning", dbTopic:"tb-m-partwhole", route:"which-subtraction-part/1", lecture:"takeout"},
+    XGSUMDIFF: {topic:"n1-number-as-sumdiff", dbTopic:"a-complement", route:"make-same-number/1", lecture:"inout"},
+    XGEXPR: {topic:"o1-addsub-expression", dbTopic:"tb-x1-picture-to-expression", route:"which-equation-part/1", lecture:"storysign"},
+  };
+  function gradeOneGoal(code,target) {
+    const goal = Object.hasOwn(gradeOneGoals,code) && gradeOneGoals[code];
+    if (!goal || goal.topic!==target) return undefined;
+    const step=steps.find(([route,,...topics])=>route===goal.route&&topics.includes(target));
+    return step?{...goal, step}:undefined;
+  }
+  return { units, steps: catalog, exerciseSteps: steps, appUrl, dbUrl, gradeOneGoals, gradeOneGoal };
 })();
 if (typeof module === "object") module.exports = SansuDbLinks;

@@ -417,7 +417,8 @@ test("links use the published URLs and the return topic is limited to that step"
     for (const topic of topics) {
       assert.match(topic, /^[a-z0-9-]+$/);
       assert.equal(appUrl(route, topic), "https://yggdrasilw-spec.github.io/sansu-hitotsuzutsu/?topic=" + topic + "#" + route);
-      assert.equal(dbUrl(route, topic), "https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=" + topic);
+      const goal = Object.values(require("../db-links.js").gradeOneGoals).find(g=>g.route===route&&g.topic===topic);
+    assert.equal(dbUrl(route, topic), "https://yggdrasilw-spec.github.io/shogakusansu-trial/?topic=" + (goal?.dbTopic || topic));
     }
     assert.equal(dbUrl(route, "https://example.com/"), dbUrl(route, topics[0]));
   }
@@ -442,4 +443,14 @@ test("grade summaries open directly from the grade menu", () => {
     contents.render(host, grade, null, false);
     assert.match(host.innerHTML, new RegExp('data-unit="'+id+'"><a[^>]*href="#'+id+'"'), id);
   }
+});
+
+
+test("grade-one practices validate the exact diagnostic target before opening",()=>{
+  const {gradeOneGoal, gradeOneGoals} = require("../db-links.js");
+  for (const [code,goal] of Object.entries(gradeOneGoals)){
+    assert.deepEqual(gradeOneGoal(code,goal.topic)?.step.slice(0,1),[goal.route]);
+    assert.equal(gradeOneGoal(code,goal.dbTopic),undefined);
+  }
+  assert.equal(gradeOneGoal("constructor","o1-add-meaning"),undefined);
 });

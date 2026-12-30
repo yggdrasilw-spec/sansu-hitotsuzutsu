@@ -24,7 +24,10 @@ const G2ActivitiesLesson=(()=>{
     },
     "g2-add-estimate": {
       text:["24は 20と30の、どちらに 近いかな。17も 10と20で くらべよう。","24は20に、17は20に 近い。20＋20で、およそ40だね。"],
-      diagram:["24から 20まで4、30まで6　｜　17から 10まで7、20まで3","24 → 20　｜　17 → 20　　20 ＋ 20 ≈ 40"],
+      diagram:[
+        ["24から 20まで 4、30まで 6","17から 10まで 7、20まで 3"],
+        ["24 → 20","17 → 20","20 ＋ 20 ≈ 40"],
+      ],
       action:"近い 十に そろえる",
     },
     "g2-factor-pairs": {
@@ -127,7 +130,7 @@ const G2ActivitiesLesson=(()=>{
     function workedExample() {
       const step=introStep();
       return '<div class="question"><small>べつの 見本</small><h3 id="g2a-prompt" tabindex="-1">'+sample.text[step]+'</h3>'+
-        '<p class="fo-expression">'+sample.diagram[step]+'</p>'+button("intro",step?"れんしゅうへ":sample.action,'data-action-cue="action"',true)+'</div>';
+        '<p class="fo-expression">'+[].concat(sample.diagram[step]).join("<br>")+'</p>'+button("intro",step?"れんしゅうへ":sample.action,'data-action-cue="action"',true)+'</div>';
     }
 
     function render(focus){
