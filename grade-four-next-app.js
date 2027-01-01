@@ -497,9 +497,12 @@ const GradeFourNextLesson = (() => {
     }
     host.innerHTML='<a class="back-link" href="'+SansuContents.hashFor(id)+'">もくじへ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage.title+'</h2>'+body;
+    if(q) host.dataset.reviewProblem = (demo ? "intro" : "item-"+(state.results.length+1)+
+      (state.mode==="retry" ? "-retry" : ""))+"-part-"+(state.move+1);
+    else delete host.dataset.reviewProblem;
+    host.dataset.reviewState = !q ? "results" : demo ? "example" : done ? "correct" :
+      state.hint ? "hint" : state.note && state.wrong ? "incorrect" : "question";
     if(stage===GradeFourDivision.twoDigitDrop) {
-      host.dataset.reviewState = !q ? "results" : demo ? "example" : done ? "correct" :
-        state.hint ? "hint" : state.note && state.wrong ? "incorrect" : "question";
       const link=document.createElement("a");
       link.className=state.mode==="end" ? "primary" : "back-link";
       link.href="?lecture=divpen&practice=standard#division-column/3";

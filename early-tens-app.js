@@ -452,9 +452,17 @@ const EarlyTensLesson = (() => {
   }
 
   function render(focus) {
-    if (warmup()) return renderWarmup(focus);
+    if (warmup()) {
+      panel.dataset.reviewState = "example";
+      panel.dataset.reviewProblem = "intro-"+(state.warmup+1);
+      return renderWarmup(focus);
+    }
     const q = row();
     const kind = phase();
+    if (q) panel.dataset.reviewProblem = "item-"+(state.outcomes.length+1)+"-part-"+(state.phaseIndex+1);
+    else delete panel.dataset.reviewProblem;
+    panel.dataset.reviewState = !q ? "results" : !kind ? "correct" :
+      state.open ? "hint" : state.issue && state.level ? "incorrect" : "question";
     const partial = state.open && state.level === 3;
     const result = state.outcomes.flat();
     const independent = state.outcomes.filter(levels => levels.every(level => level === 0)).length;

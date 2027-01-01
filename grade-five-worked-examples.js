@@ -34,7 +34,7 @@ const GradeFiveWorkedExamples = (() => {
       [equation("前回 32本 → 1　／　今回 40本 → くらべる量"),"文で 指定された 前回を 1と する。多い方が いつも 1に なるわけではない。"],
     ];
     if (kind==="original") return [
-      [ratio("tapes",{...base,unknown:"original"},{base:true}),"42 cmは もとの 70%。短い方は 0.7の 位置、もとは 1の 位置に なる。"],
+      [ratio("tapes",{...base,p:70,unknown:"original"},{base:true,split:true}),"42 cmは もとの 70%。短い方は 0.7の 位置、もとは 1の 位置に なる。"],
       [given,"42 ÷ 0.7 ＝ 60 cm。もとの 帯に もどすと 長くなる。"],
     ];
     if (kind==="compared") {

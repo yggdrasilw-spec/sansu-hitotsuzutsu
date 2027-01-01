@@ -115,7 +115,7 @@ window.eduTeacherContext = () => {
   const progress = panel?.querySelector('#progress [aria-hidden].current');
   const slot = progress ? [...progress.parentElement.children].indexOf(progress) + 1 : undefined;
   const problem = marker?.reviewProblem || (state.unit ? "item-" + (state.item + 1) : slot ? "item-" + slot : undefined);
-  const stateName = marker?.reviewState || (!panel ? "entry"
+  const stateName = panel?.querySelector(".g5-worked-example[open]") ? "example" : marker?.reviewState || (!panel ? "entry"
     : panel.querySelector(".complete,[data-stage-complete]") ? "results"
     : panel.querySelector('details[open].comparison-hint,[aria-expanded="true"][data-action="hint"]') || state.unit && visibleLegacyHint() ? "hint"
     : state.unit && state.starterOpen ? "example"

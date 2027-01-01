@@ -121,3 +121,38 @@ test("independent first questions and supported retries have distinct parameters
     }
   }
 });
+
+test("original length: compare equal units from zero without exposing a solution",()=>{
+  const stage=data.courses["percentage-ratio"].stages[5];
+  for(const p of [25,40,50,70,75,120,125,150]) {
+    const m={kind:"tapes",unknown:"original",p,part:80*p/100};
+    const before=model.draw(m,{},0);
+    assert.equal(before,model.draw({...m,base:12345},{},0));
+    assert.equal((before.match(/<b>0<\/b>/g)||[]).length,2);
+    assert.match(before,/100%（□ cm）/);
+    assert.ok(before.includes(p+"%（"+m.part+" cm）"));
+    const split=model.act({},"model-compare",m);
+    const html=model.draw(m,split,2);
+    const bars=[...html.matchAll(/width:([\d.]+)%" aria-hidden="true">((?:<span><\/span>)+)/g)];
+    assert.equal(bars.length,2);
+    const [a,b]=bars.map(row=>+row[1]);
+    const [x,y]=bars.map(row=>row[2].match(/<span>/g).length);
+    assert.equal(Math.max(a,b),100);
+    assert.ok(Math.abs(a*p-100*b)<1e-9);
+    assert.equal(x*p,y*100);
+    assert.ok(html.includes("上は "+x+"こ分、下は "+y+"こ分"));
+    assert.ok(model.originalHelp(m,2).includes((80/x)+" cm"));
+    assert.ok(model.originalHelp(m,3).includes(m.part+" ÷ "+p/100));
+    assert.equal(model.draw(m,model.act(split,"model-compare",m),0),before);
+  }
+  stage.rows.forEach((row,i)=>{
+    for(const item of [row,data.variant(stage,i,"practice")]){
+      assert.equal(item.model.unknown,"original");
+      assert.ok(model.previewControls(item,{},id=>id).includes("model-compare"));
+    }
+    const retry=data.variant(stage,i,"retry");
+    assert.equal(retry.model,null);
+    assert.equal(model.previewControls(retry,{},id=>id),"");
+    assert.notEqual(retry.story,row.story);
+  });
+});

@@ -108,6 +108,12 @@
 .g5-ratio-tapes p { margin: .65rem 0 .15rem; }
 .g5-ratio-tape { height: 1.35rem; box-sizing: border-box; border: 1px solid #294967; }
 .g5-ratio-base { background: #bacfe6; }
+.g5-original .g5-origin { position: relative; margin-inline: 1.35rem .25rem; }
+.g5-origin > b { position: absolute; left: -1.25rem; top: 50%; transform: translateY(-50%); }
+.g5-original .g5-ratio-tape { display: flex; border: 0; height: 1.65rem; outline: 2px solid #294967; }
+.g5-original .g5-ratio-tape span { flex: 1 1 0; }
+.g5-original .g5-ratio-tape span + span { box-shadow: -2px 0 #294967; }
+.g5-original p { margin-block: .55rem .25rem; }
 .g5-ratio-part { background: repeating-linear-gradient(135deg,#b9dfd9 0 6px,#e3f4ef 6px 12px); border-style: double; }
 .g5-ratio-svg .g5-ratio-axis,.g5-ratio-svg .g5-ratio-major { stroke-width: 2.6; }
 .g5-ratio-svg .g5-ratio-line-part { stroke: #2f665f; stroke-width: 9; }

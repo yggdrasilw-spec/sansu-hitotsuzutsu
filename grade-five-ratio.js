@@ -11,18 +11,57 @@ const GradeFiveRatio = (() => {
     '" role="img" aria-label="'+description+'">'+body+'</svg>';
   const box=(width,style)=>'<div class="g5-ratio-tape '+style+'" style="width:'+width+'%"></div>';
 
+  // The scale and unit depend only on the two percentages given in the story.
+  function comparison({p,part}) {
+    let unit=100, rest=p;
+    while(rest) [unit,rest]=[rest,unit%rest];
+    const baseCount=100/unit, count=p/unit;
+    const one=part/count;
+    const value=Number.isInteger(one) ? " ＝ "+one+" cm" : "";
+    return {unit,baseCount,count,
+      caption:unit+"%ずつに 分けると、上は "+baseCount+"こ分、下は "+count+"こ分。",
+      one:unit+"%の 長さは、"+part+(count===1?" cm。":" ÷ "+count+value+"。")};
+  }
+
+  function originalTapes(model,state) {
+    const {p,part}=model;
+    const {unit,caption}=comparison(model);
+    const tape=(percent,style)=>{
+      const cells=state.split ? percent/unit : 1;
+      return '<div class="g5-ratio-tape '+style+'" style="width:'+percent*100/Math.max(p,100)+'%" aria-hidden="true">'+
+        '<span></span>'.repeat(cells)+'</div>';
+    };
+    return '<div class="g5-ratio-tapes g5-original">'+
+      '<p data-read-question>もとの 長さ　100%（□ cm）</p>'+
+      '<div class="g5-origin"><b>0</b>'+tape(100,"g5-ratio-base")+'</div>'+
+      '<p data-read-question>わかる 長さ　'+p+'%（'+part+' cm）</p>'+
+      '<div class="g5-origin"><b>0</b>'+tape(p,"g5-ratio-part")+'</div>'+
+      '<p role="status" data-read-question>'+(state.split ? caption : "左の 0を そろえたよ。")+'</p></div>';
+  }
+
+  function originalHelp(model,level) {
+    const {p,part}=model;
+    const {one,baseCount}=comparison(model);
+    return [
+      "下の "+part+" cmは "+p+"%。上の 100%は、下より "+(p>100?"短く":"長く")+"なるよ。",
+      one+(baseCount===1?" この 1こ分が 100%だよ。":" 同じ 長さを "+baseCount+"こ 集めると 100%だよ。"),
+      p+"%は "+p/100+"倍。□ × "+p/100+" ＝ "+part+" だから、逆に "+part+" ÷ "+p/100+" で もどすよ。",
+    ][level-1];
+  }
+
   function tapes(model,state,hint) {
-    const largest=Math.max(model.unknown==="original"?0:model.base,model.unknown==="compared"?0:model.part);
+    if(model.unknown==="original") return originalTapes(model,state);
+    const largest=Math.max(model.base,model.unknown==="compared"?0:model.part);
     const width=n=>n/largest*100;
-    const base=model.unknown==="original"?"□ cm":model.base+" cm";
+    const base=model.base+" cm";
     const part=model.unknown==="compared"?"□ cm":model.part+" cm";
     const isTrace=model.trace===true;
     return '<div class="g5-ratio-tapes">'+
       '<p data-read-question>もとの 量　'+base+(state.base||!isTrace?"（1＝100%）":"")+'</p>'+
-      (model.unknown==="original"?"":box(width(model.base),"g5-ratio-base"))+
+      box(width(model.base),"g5-ratio-base")+
       '<p>くらべる 量　'+part+'</p>'+
       (model.unknown==="compared"?"":box(width(model.part),"g5-ratio-part"))+
-      (hint>=2?'<p>両方の テープを 左の 0から くらべます。</p>':"")+
+      (hint>=2 && model.unknown!=="compared"?'<p>両方の テープを 左の 0から くらべます。</p>':"")+
       '</div>';
   }
 
@@ -76,6 +115,10 @@ const GradeFiveRatio = (() => {
 
   function previewControls(item,s,button) {
     const kind=item.model?.kind;
+    if(kind==="tapes" && item.model.unknown==="original") {
+      return button("ratio-model-compare",s.split ? "区切りを 消す" : "2本を "+comparison(item.model).unit+"%ずつに 分ける",
+        ' data-geometry="model-compare" aria-pressed="'+Boolean(s.split)+'"');
+    }
     if(kind==="percent-grid" || kind==="percent-portion") {
       const count=s.cells||0, limit=item.model.sheets*100;
       const split=kind==="percent-portion" ? button("ratio-model-portion-split",
@@ -210,6 +253,7 @@ const GradeFiveRatio = (() => {
   }
 
   function act(state,action,model) {
+    if(model?.unknown==="original" && action==="model-compare") return {...state,split:!state.split};
     if(model?.kind==="reference-tapes" && (action==="model-base-blue" || action==="model-base-green")) {
       const role=action.slice("model-base-".length);
       return {...state,reference:state.reference===role?null:role,mistake:role==="green"};
@@ -258,6 +302,6 @@ const GradeFiveRatio = (() => {
     "decimal-fraction":"小数の けたを 数え、同じ 大きさの 分数に しよう。",
     "fraction-compare":"丸める前の 値を、同じ 分母で くらべよう。",
   };
-  return {draw,controls,previewControls,axisChoice,act,check,warnings,isTask};
+  return {draw,controls,originalHelp,previewControls,axisChoice,act,check,warnings,isTask};
 })();
 if (typeof module!=="undefined") module.exports=GradeFiveRatio;

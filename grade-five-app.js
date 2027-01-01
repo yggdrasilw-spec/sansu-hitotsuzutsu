@@ -278,7 +278,8 @@ const GradeFiveLesson = (() => {
       "円 一周の 人数 × 割合の 数 ÷ 100 で 求められるよ。",
       "別の 例。60人の 25%なら、60 × 25 ÷ 100 で 15人。",
     ] : null;
-    const wording=pieHelp ? pieHelp[state.help-1] : state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1];
+    const original=item.model?.unknown==="original" && GradeFiveRatio.originalHelp(item.model,state.help);
+    const wording=original || (pieHelp ? pieHelp[state.help-1] : state.help===1 && GradeFiveWorkedExamples.cueFor(item) || hints[state.help-1]);
     const helpLabel = onDemand(item) ? "ん？ 図とヒントを見る" : "ヒントを見る";
     return '<div class="g5-help-controls">'+button("hint",state.visible?"ヒントを とじる":helpLabel,
       ' aria-expanded="'+state.visible+'"')+
@@ -354,6 +355,14 @@ const GradeFiveLesson = (() => {
   }
 
   function render(focus) {
+    // Fixed stage positions only. Never copy prompts, input or feedback into the review.
+    const variant=state.recovery==="practice"?"-practice":state.recovery==="retry"?"-retry":"";
+    if(state.done) delete panel.dataset.reviewProblem;
+    else panel.dataset.reviewProblem="item-"+(state.results.length+1)+variant+"-part-"+(state.phase+1);
+    panel.dataset.reviewState=state.done?"results":state.passed?"correct":state.offer?"practice":
+      state.visible?"hint":state.error && state.firstMiss?"incorrect":
+      showBuildExample() || showPieExample() || showPeopleExample() || showReduceExample() ||
+      showCommonExample() || showArithmeticExample()?"example":"question";
     panel.innerHTML='<a class="back-link" href="#home">もくじへ</a>　<a class="back-link" href="#'+unit+'">単元の ステップ</a>'+
       '<h2 id="stage-title" tabindex="-1">'+stage().title+'</h2>'+
       (state.done?summary():content(current()));
@@ -602,6 +611,10 @@ const GradeFiveLesson = (() => {
         }
         default: return;
       }
+    }
+    if(item?.model?.unknown==="original" && state.visible && state.help>=2 &&
+        ["g5-hint","g5-more-hint"].includes(pressed.id)) {
+      state.geometry={...state.geometry,split:true};
     }
     save();
     const nextMinute=pressed.id.startsWith("g5-measure-model-")&&["minute-tape","distance-tape"].includes(item?.model?.kind) ?
