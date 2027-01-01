@@ -11,6 +11,7 @@ if (variationLabel) replayLabel.textContent = variationLabel;
 exerciseContents.insertAdjacentHTML("afterbegin", MathIcons.action("book"));
 document.querySelector("#read-aloud").insertAdjacentHTML("afterbegin", MathIcons.action("listen"));
 let currentExercise;
+let lectureReview;
 const storageKey = "sansu-hitotsuzutsu-v1";
 let saved = {};
 try {
@@ -105,7 +106,7 @@ function addDbReturn(unit, stageIndex) {
 }
 
 window.eduTeacherContext = () => {
-  const unit = currentExercise || (/^#grade\/[1-6]$/.test(location.hash) ? location.hash.slice(1) : undefined);
+  const unit = lectureReview?.unit || currentExercise || (/^#grade\/[1-6]$/.test(location.hash) ? location.hash.slice(1) : undefined);
   const mappings = SansuDbLinks.exerciseSteps.find(([route]) => route === unit)?.slice(2) || [];
   const topic = new URLSearchParams(location.search).get("topic");
   const concept = mappings.includes(topic) ? topic : mappings.length === 1 ? mappings[0] : undefined;
@@ -120,13 +121,15 @@ window.eduTeacherContext = () => {
     : state.unit && state.starterOpen ? "example"
     : state.unit && state.feedback === "correct" ? "correct"
     : state.unit && state.wrong ? "incorrect" : "question");
-  return {unit, concept, problem, step:marker?.reviewStep || unit?.split("/").slice(1).join("-"), state:stateName};
+  return {unit, concept, problem, step:marker?.reviewStep || unit?.split("/").slice(1).join("-"),
+    detail:lectureReview?.detail, state:stateName};
 };
 
 function route(shouldFocus = true) {
   if (!LessonRuns.followRoute()) return;
   attempts.reset();
   currentExercise = null;
+  lectureReview = null;
   const [, id, part] = /^#([^/]+)(?:\/([^/]+))?/.exec(location.hash) || [];
   const grade = SansuContents.gradeOf(id);
   SansuLearningControls.startRoute(id, part);
@@ -217,7 +220,10 @@ function routeLesson(shouldFocus) {
     const stage = GradeFourNextLesson.route(app, unit, step ? Number(step)-1 : undefined, speak, shouldFocus,twoDigits);
     if (stage !== null) addDbReturn(unit,stage);
     // Preserve the topic link, but never award completion of the regular stage.
-    if (twoDigits) currentExercise=null;
+    if (twoDigits) {
+      currentExercise=null;
+      if (stage===2) lectureReview={unit:"division-column/3",detail:"lecture-divpen"};
+    }
     if (shouldFocus) window.scrollTo(0,0);
     return;
   }
