@@ -607,7 +607,9 @@ const EarlyTensLesson = (() => {
     state = prior[index] || fresh();
     if (!LessonRuns.ordinal && !prior[index] && ((index === 0 && tenCourse()) || lineIntro() || arithmeticIntro() || placeIntro() || compareIntro())) state.warmup = 0;
     panel.addEventListener("click", handle);
-    EnclosureInput.bindTouchConfirm(panel,"#early-tens-check",drawingTen,handle);
+    // Chrome can suppress the first synthetic click after a drawing gesture.
+    // Use the same tap-only guard for undo as for confirm; never act on a scroll.
+    EnclosureInput.bindTouchConfirm(panel,"#early-tens-check,#early-tens-undoLoop:enabled",drawingTen,handle);
     const saveInput = event => {
       const field = event.target;
       if (!field.id.startsWith("early-tens-value-") || event.isComposing) return;

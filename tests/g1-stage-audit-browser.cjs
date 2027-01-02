@@ -202,7 +202,17 @@ async function drawAround(page, targetIndex, {touch,closed = true,cancel = false
   }
   const first = await objects.locator('[data-enclose-object="'+targetIndex+'"]').boundingBox();
   const end = await objects.locator('[data-enclose-object="'+last+'"]').boundingBox();
-  const left = first.x+3, right = end.x+end.width-3, top = first.y+3, bottom = end.y+end.height-3;
+  let left = first.x+3, right = end.x+end.width-3, top = first.y+3;
+  const bottom = end.y+end.height-3;
+  if (pad === "#early-tens-enclosure" && last === 9) {
+    // Start outside the paper and return to that margin, with room for a finger.
+    const paper = await objects.boundingBox(), field = await surface.boundingBox();
+    assert.ok(first.x - field.x >= 30 && first.y - field.y >= 28);
+    assert.ok(field.x + field.width - end.x - end.width >= 30);
+    left = paper.x - 5;
+    right = paper.x + paper.width + 5;
+    top = paper.y - 5;
+  }
   const points = [[left,top],[right,top],[right,bottom],[left,bottom]];
   if (closed) points.push([left,top]);
   if (touch || pen) {
@@ -773,7 +783,13 @@ async function audit() {
         await page.locator("#contents-grade").waitFor();
         const routes = await page.evaluate(() => SansuDbLinks.exerciseSteps
           .filter(([route]) => SansuContents.gradeOf(route.split("/")[0]) === 1).map(([id,title]) => ({id,title})));
-        assert.equal(routes.length, 109);
+        assert.equal(routes.length, 117);
+        if (process.argv.includes("--ten-only")) {
+          await verifyTenLoop(page, activate, touch);
+          assert.deepEqual(errors, []);
+          console.log(width+"px: early-tens drawing margin, correction, resume and transfer");
+          continue;
+        }
         for (const {id, title} of routes) {
           await go(page, id);
           assert.ok(await page.locator("#stage-title").innerText(), id);
